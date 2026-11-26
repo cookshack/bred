@@ -69,6 +69,7 @@ before.
 | mh1 | man | a1 | triage | man and welcome write five classes with no rule | js/man-render.mjs, js/man.mjs, js/welcome.mjs |
 | ch7 | core | a1 | triage | win-maximize, bred-timing-w, test_buffer-picker, assist-patch-files-file, ascii-col-specifier have no rule | js/win.mjs, js/bred.mjs, js/wode-lang.mjs |
 | ch8 | core | a1 | triage | the ext the step buffer's six classes have no rule | ext/step/step.mjs, ext/step/stepper.mjs |
+| ch9 | core | a1 | triage | the ext the assist extension has four classes with no rule | ext/assist/assist.mjs |
 
 ## Done
 

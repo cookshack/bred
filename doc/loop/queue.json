@@ -2462,6 +2462,19 @@
         "ext/step/stepper.mjs"
       ],
       "notes": "css-hunt: css-comp-val, css-rules-speci, css-rules-inherited, dom-el-text, step-w-controls (ext/step/step.mjs) and step-h (ext/step/stepper.mjs) have no rule. This is the step/debugger extension's own UI, which has the least attention of any area."
+    },
+    {
+      "id": "ch9",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "hunt",
+      "title": "the ext the assist extension has four classes with no rule",
+      "files": [
+        "ext/assist/assist.mjs"
+      ],
+      "notes": "css-hunt: assist-branch-name, assist-branch-hash, assist-branch-icon and assist-dir have no rule in ext/assist/assist.css or elsewhere. They are one component (the git branch block), so they are one row."
     }
   ],
   "measures": {

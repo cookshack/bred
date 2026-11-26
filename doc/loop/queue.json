@@ -2534,6 +2534,20 @@
       ],
       "repro": "npx mocha --exit test/pane-dir-ops.mjs fails standalone with 'Exception during run: ReferenceError: Cannot access _onSeize before initialization' at js/mode.mjs:223 from js/wode-mode.mjs:21; the full suite passes only because another file evaluates mode.mjs first",
       "notes": "Proven by the handover check: fails standalone at 1579972c, 4d47adf2 and 9dbfaa9d (pre-existing, not today's run). node --input-type=module -e \"await import('./js/mode.mjs')\" throws; importing Buf.mjs or pane-helpers.mjs first is clean, so it is import order, not a broken export. Two candidate fixes: make wode-mode register lazily, or move the let above the imports' needs; the invariant worth a check is that every test file imports cleanly alone."
+    },
+    {
+      "id": "lh1",
+      "area": "loop",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a second park of one lane cannot rename its branch: the -r<n>-aborted name is taken",
+      "files": [
+        "bin/loop-merge.mjs",
+        "test/loop.mjs"
+      ],
+      "repro": "claim an item, merge it twice so it parks twice: git branch -m fails with 'a branch named ...-r0-aborted already exists'"
     }
   ],
   "measures": {

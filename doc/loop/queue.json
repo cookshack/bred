@@ -2658,7 +2658,8 @@
         "test/loop-state.mjs"
       ],
       "repro": "with p59 claimed on a1, Queue.pick over the real queue hides p147/a2 and p151+p152/a3 as 'overlap'; reproduce in isolation with two ready rows sharing one file, p1 on the claimed a1 and p2 on free a2 -- pick returns only p1 and skips p2",
-      "proof": "npx mocha --exit test/loop-state.mjs test/loop.mjs"
+      "proof": "npx mocha --exit test/loop-state.mjs test/loop.mjs",
+      "note": "pick --claim leases one lane and one item, but the queue's overlap pass ran before it knew which lanes could be handed out: a row on a lane already claimed (p59 held a1) still reserved its files, so the same file's work on a free lane was skipped as 'overlap' and pick exited 2 with a ready row on an idle lane. Queue.pick now takes the dispatchable lane set (and why the rest are out), skips a row whose lane is not in it before the overlap test, and reserves a lane once a row is picked so a second row on that lane cannot hide a free lane's files; pick --claim reads each lane's state first and names a refused lane once. Measured on the live queue with p59 holding a1: p147@a2 (ready) is now offered where it was hidden as 'overlap', along with p151/p152@a3. Three pins (two unit in test/loop-state.mjs, one end-to-end in test/loop.mjs) all red at base; full suite 2208 passing, 2 pending; npm run check clean; landed at 9e839e7c."
     }
   ],
   "measures": {

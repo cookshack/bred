@@ -1054,6 +1054,68 @@ function pickTriage
 }
 
 test('pick --claim', 'takes a triage row only with --triage', withRepo(pickTriage))
+
+// `--n` binds what is *taken*, not what is *looked at*. A worker on a queue whose
+// first row sits on a lane another worker already leased must be handed the next
+// row on a free lane, not told there is nothing: stopping the scan at `--n 1`
+// made `pick` choose p1 on the leased lane, skip it, and exit 2 with p2 ready on
+// a free lane. That is an idle rig with work queued, the failure this rig exists
+// to remove.
+function pickSkipsAHead
+(dir) {
+  let out, res
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\n')
+  writeRowsCommitted(dir, [ queueRow('p1', { lane: 'a1', status: 'ready', files: [ 'one.js' ] }),
+                            queueRow('p2', { lane: 'a2', status: 'ready', files: [ 'two.js' ] }) ])
+  loop(dir, [ 'lanes-up' ])
+  // a1 is busy with somebody else's work, a2 is free.
+  loop(dir, [ 'claim', 'p1', '--lane', 'a1', '--ttl', '30' ])
+
+  res = loopRaw(dir, [ 'pick', '--claim', '--n', '1' ])
+  equal(res.status, 0, 'the free lane is offered: ' + res.out)
+  equal(res.out.includes('claimed  p2'), true, 'p2 on the free lane, not "nothing available": ' + res.out)
+  equal(res.out.includes('lane a2'), true, res.out)
+  out = Claims.list(Path.join(dir, 'wt', 'bred-loop')).map(c => c.id).sort()
+  equal(out.join(','), 'p1,p2', 'the busy lane keeps its own claim')
+}
+
+// And it must not turn `--n 1` into "take whatever is free": it takes one item
+// and leaves the rest for the next worker.
+function pickTakesOne
+(dir) {
+  let out
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\n')
+  writeRowsCommitted(dir, [ queueRow('p1', { lane: 'a1', status: 'ready', files: [ 'one.js' ] }),
+                            queueRow('p2', { lane: 'a2', status: 'ready', files: [ 'two.js' ] }) ])
+  loop(dir, [ 'lanes-up' ])
+  out = loop(dir, [ 'pick', '--claim', '--n', '1' ])
+  equal(out.includes('claimed  p1'), true, out)
+  equal(out.includes('claimed  p2'), false, 'one item, not one per free lane: ' + out)
+  equal(Claims.list(Path.join(dir, 'wt', 'bred-loop')).length, 1, out)
+}
+
+// A crashed worker's dirt hides only its own lane; the rest of the queue is
+// still work and the dirty lane is still named in the skip line.
+function pickSkipsDirtySearch
+(dir) {
+  let res
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\n')
+  writeRowsCommitted(dir, [ queueRow('p1', { lane: 'a1', status: 'ready', files: [ 'one.js' ] }),
+                            queueRow('p2', { lane: 'a2', status: 'ready', files: [ 'two.js' ] }) ])
+  loop(dir, [ 'lanes-up' ])
+  Fs.writeFileSync(Path.join(lane(dir, 1), 'left-behind.txt'), 'x\n')
+  res = loopRaw(dir, [ 'pick', '--claim', '--n', '1' ])
+  equal(res.status, 0, 'a dirty a1 does not hide ready work on a2: ' + res.out)
+  equal(res.out.includes('claimed  p2'), true, res.out)
+  equal(res.out.includes('left-behind.txt'), true, 'the dirty lane is still named: ' + res.out)
+}
+
+test('pick --claim', 'finds work on a free lane behind a taken one', withRepo(pickSkipsAHead))
+test('pick --claim', 'still takes only one item', withRepo(pickTakesOne))
+test('pick --claim', 'finds work on a free lane behind a dirty one', withRepo(pickSkipsDirtySearch))
 test('pick --claim', 'takes one item, leases its lane and prints the worktree', withRepo(pickClaims))
 test('pick --claim', 'leases by ttl, because an agent has no pid', withRepo(pickClaimsTtl))
 test('pick --claim', 'exits 2 when nothing is available', withRepo(pickNothing))

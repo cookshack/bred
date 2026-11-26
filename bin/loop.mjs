@@ -670,7 +670,7 @@ function hotInfo
 // One place decides what is dispatchable, so `pick` and `round` cannot
 // disagree about it.
 function choose
-(n, minutes) {
+(n, minutes, queue) {
   let info, hot, area
 
   minutes = minutes == undefined ? 120 : minutes
@@ -686,7 +686,7 @@ function choose
   }
 
   area = option('--area')
-  return dedupeLanes(Queue.pick(loadQueue(),
+  return dedupeLanes(Queue.pick(queue || loadQueue(),
                                 { n,
                                   area,
                                   triage: flag('--triage'),
@@ -754,9 +754,9 @@ function pickCmd
   q = loadQueue()
 
   if (flag('--claim'))
-    return pickClaim(q, n)
+    return pickClaim(q)
 
-  res = choose(n, minutes == undefined ? 120 : Number(minutes))
+  res = choose(n, minutes == undefined ? 120 : Number(minutes), q)
 
   res.picked.forEach(item => console.log(item.id + '  ' + item.lane + '  ' + item.title.slice(0, 90)))
   if (res.picked.length == 0)
@@ -805,11 +805,20 @@ function workerPid
 }
 
 function pickClaim
-(q, n) {
+(q) {
   let i, picked, res, ttl
 
   ttl = Number(option('--ttl') || 60)
-  res = choose(n, option('--hot') == undefined ? 120 : Number(option('--hot')))
+  // A `pick --claim` takes ONE item, so `--n` does not bound this scan: `n` is
+  // how many a worker would take, and a worker takes one. It must not bound the
+  // *look* either, because a candidate can be refused for a reason that has
+  // nothing to do with the queue -- its lane is leased by another worker, or a
+  // crashed one left the worktree dirty. Stopping the scan at `--n 1` made
+  // `pick` choose that one candidate, skip it, and exit 2 with the rest of the
+  // queue ready on free lanes: an idle rig with work queued, which is the
+  // failure this rig exists to remove.
+  res = choose(Infinity,
+               option('--hot') == undefined ? 120 : Number(option('--hot')), q)
   picked = res.picked
   i = 0
 

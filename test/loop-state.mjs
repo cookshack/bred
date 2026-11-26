@@ -218,6 +218,39 @@ test('queue', 'a lane-aware pick reserves the lane, not just the item',
                  'one item on a1, and the free lane keeps its shared file')
      })
 
+// A merge is landed and logged before the queue is derived from it, so between
+// the two the row is still `ready`. `pick` reads the queue, not the log, so it
+// hands that item out again -- a worker takes work that is already on main, and
+// because the row still owns its files it shadows every other row that shares
+// them. That is not theoretical: p59 landed at 0f1668e6, its worker exited 1
+// before the supervisor could settle, and its `js/man-parse.mjs` hid every other
+// a1 man row for the rest of the run.
+test('queue', 'pick does not offer an item already recorded as merged',
+     () => {
+       let queue, out
+
+       queue = Queue.empty()
+       queue.items = [ item('p1', [ 'a.mjs' ]), item('p2', [ 'b.mjs' ]) ]
+       out = Queue.pick(queue, { n: 3, landed: [ 'p1' ] })
+       deepEqual(out.picked.map(entry => entry.id), [ 'p2' ],
+                 'the logged row is not work, so it must not be offered')
+       equal(out.skipped.some(s => (s.id == 'p1') && s.why == 'landed'), true,
+             'and the skip says why, instead of the row silently vanishing')
+     })
+
+// The file set matters as much as the row: a landed row that still reserves its
+// files starves a ready row that shares them, which is the starvation above.
+test('queue', 'a landed row does not reserve the files it still owns',
+     () => {
+       let queue, out
+
+       queue = Queue.empty()
+       queue.items = [ item('p1', [ 'shared.mjs' ]), item('p2', [ 'shared.mjs' ]) ]
+       out = Queue.pick(queue, { n: 3, landed: [ 'p1' ] })
+       deepEqual(out.picked.map(entry => entry.id), [ 'p2' ],
+                 'the landed row is out, so its files are free')
+     })
+
 test('queue', 'finish marks done and records the hash',
      () => {
        let queue, entry, out

@@ -94,10 +94,18 @@ function touches
 // job that turns a symptom into an item, and without it a queue of triage rows
 // is a queue of blockers. `triage: 1` opts in; it is off by default so `pick`
 // stays a "there is finished work" signal for anything that wants one.
+//
+// `landed` is the ids that `doc/loop/merges.jsonl` already records. A merge is
+// landed and logged before the queue is derived from it, so between the two the
+// row still reads `ready`, and `pick` -- which reads the queue -- would hand it
+// out again. Worse than wasted work: the row still reserves its files, so it
+// hides every other row that shares them (p59's `js/man-parse.mjs` starved a1
+// for a whole run). A logged merge is not a candidate for either, whatever the
+// queue says, until `settle` catches the row up.
 export
 function pick
 (queue, opts) {
-  let n, dirty, hot, area, open, picked, skipped, taken, lanes, laneWhy, lanesTaken
+  let n, dirty, hot, area, open, landed, picked, skipped, taken, lanes, laneWhy, lanesTaken
 
   opts = opts || {}
   n = opts.n == undefined ? 3 : opts.n
@@ -105,6 +113,7 @@ function pick
   hot = opts.hot || []
   area = opts.area
   open = opts.triage ? [ 'ready', 'triage' ] : [ 'ready' ]
+  landed = opts.landed || []
   lanes = opts.lanes
   laneWhy = opts.laneWhy || {}
   picked = []
@@ -120,7 +129,9 @@ function pick
                         lane = laneOf(item)
                         if (item.files.length == 0)
                           skipped.push({ id: item.id, why: 'no files' })
-                        if (lanes && (lanes.includes(lane) == 0))
+                        if (landed.includes(item.id))
+                          skipped.push({ id: item.id, why: 'landed' })
+                        else if (lanes && (lanes.includes(lane) == 0))
                           skipped.push({ id: item.id, why: 'lane ' + lane + ': ' + (laneWhy[ lane ] || 'unavailable') })
                         else if (lanes && lanesTaken.includes(lane))
                           skipped.push({ id: item.id, why: 'lane ' + lane + ' already taken by this pick' })

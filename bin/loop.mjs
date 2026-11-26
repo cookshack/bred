@@ -603,6 +603,14 @@ function readMerges
                          }).filter(r => r)
 }
 
+// The ids the log records as merged. `pick` needs these because a row stays
+// `ready` from its merge until `settle` derives the queue from the log, so the
+// queue alone says there is work that is already on main.
+function landedIds
+() {
+  return readMerges().map(r => r.id)
+}
+
 function queueSummary
 () {
   let q, counts, i
@@ -698,7 +706,13 @@ function choose
            area,
            triage: flag('--triage'),
            dirty: dirtyPaths(),
-           hot }
+           hot,
+           // A landed item is not work, however its row reads. The log is the
+           // truth between a merge and the settle that derives the queue from
+           // it, and `pick` reads the queue -- so without this it re-offers what
+           // is already on main, and the row's files stay reserved against rows
+           // that are real (p59 starved a1's `js/man-parse.mjs` that way).
+           landed: landedIds() }
   // Only the claim path knows which lanes are free, and only it needs the
   // queue to know: a row on a lane it cannot hand out must not reserve its files.
   if (laneOpts) {

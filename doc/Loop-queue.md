@@ -35,6 +35,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | p153 | core | a3 | ready | test/em.mjs assumes a pristine Em.root, so it fails after em-seq-*.mjs in one mocha process (base: 11 failing, each file alone green) | test/em.mjs |
+| ch12 | code | a1 | ready | code-sessions-del is the only unstyled column in a session row | ext/code/sessions.mjs, ext/code/code.css, test/code-css.mjs |
 
 ## Backlog
 
@@ -77,7 +78,6 @@ before.
 | ch9 | core | a1 | triage | the assist extension's four branch classes have no rule | ext/assist/assist.mjs |
 | ch10 | core | a1 | triage | the query extension's four classes have no rule | ext/query/query.mjs |
 | ch11 | code | a1 | triage | code-option-label, assist-subagent-name and ascii-col-specifier have no rule | ext/code/code.mjs, ext/code/ui.mjs, ext/ascii/ascii.mjs |
-| ch12 | code | a1 | triage | code-sessions-del is the only unstyled column in a session row | ext/code/sessions.mjs, ext/code/code.css, test/code-css.mjs |
 
 ## Done
 

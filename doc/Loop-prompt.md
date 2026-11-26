@@ -48,12 +48,18 @@ on it.
     the failure this design exists to remove:
 
     1. Run an audit with a rule and a proof. `node bin/css-hunt.mjs` is the worked
-       example: it prints queue-row shapes for dead CSS classes. A rule that is
-       wrong files false rows, so put the rule you used in `--repro`.
-    2. Otherwise read one module end to end and look for what is actually wrong: a
+       example: it prints a row shape for each dead CSS class, and its "written,
+       no rule defines it, nothing reads it back" rule turned 231 candidates into
+       47 real rows. A rule you cannot state in one sentence is the one that files
+       false rows, so state it in the row's `--repro`.
+    2. There is a laws harness (`bin/law-hunt.mjs hunt <suite> --seeds N`) for
+       invariants that hold over a sequence of operations, but it has found
+       nothing on two toy suites and is parked: use it only with a real invariant,
+       not because it is there.
+    3. Otherwise read one module end to end and look for what is actually wrong: a
        guard that cannot fire, an error swallowed, a path that disagrees with its
        comment, a test that passes whatever the code does.
-    3. File what you find, then take it:
+    4. File what you find, then take it:
 
            bin/loop.mjs file --title "the symptom" --files a,b \
                             --repro "how to see it"

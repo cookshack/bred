@@ -175,7 +175,8 @@
         "test/man-render.mjs"
       ],
       "proof": "npx mocha --exit test/man-parse.mjs",
-      "notes": "Found in b4's lane report (2026-11-25): `.sp 2` is one block, so toText and man-render draw one gap where groff draws two. The block needs a count and both consumers need it. Measurement-neutral (man-diff collapses blanks) and no installed page depends on it yet, so it is next, not ready: the model change is shared with man-render."
+      "notes": "Found in b4's lane report (2026-11-25): `.sp 2` is one block, so toText and man-render draw one gap where groff draws two. The block needs a count and both consumers need it. Measurement-neutral (man-diff collapses blanks) and no installed page depends on it yet, so it is next, not ready: the model change is shared with man-render.",
+      "note": "A space block now carries a count, so '.sp N' draws N blank lines in toText and y gaps in the viewer; previously every N drew one, losing the count. Where the count comes from is measured, not assumed: 'groff -Tutf8 -man' draws no fractional line, which is round-to-nearest with the half going down (0.5 none, 0.53 one, 1.5 one, 1.55 two, 2.6 three), the install corpus's units scale to the line (i 6, c 2.36, m/n 0.6, p 1/12, v/P 1), '.sp 0' draws nothing but still breaks the paragraph, and a negative amount or an unknown unit draws no gap rather than reading its digits as a count. man-render emits one '.man-space' per line so the 0.5em height stays in css/manpage.css. Verified: the four new man-parse pins and both man-render pins fail at base and pass after (7 red, 436 green), render-golden and the full suite pass (2190 passing, 2 pending), 'npm run check' clean, and bin/man-diff over a 600-page sample reports 0 pages with missing words, which is expected because the measure collapses blank lines."
     },
     {
       "id": "p128",

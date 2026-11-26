@@ -2544,14 +2544,16 @@
       "area": "loop",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "ready",
       "source": "human",
       "title": "a second park of one lane cannot rename its branch: the -r<n>-aborted name is taken",
       "files": [
         "bin/loop-merge.mjs",
         "test/loop.mjs"
       ],
-      "repro": "claim an item, merge it twice so it parks twice: git branch -m fails with 'a branch named ...-r0-aborted already exists'"
+      "repro": "claim an item, merge it twice so it parks twice: git branch -m fails with 'a branch named ...-r0-aborted already exists'",
+      "proof": "npx mocha --exit test/loop.mjs --grep \"own aborted name\"",
+      "notes": "PROMOTED TO READY 2026-11-26: the failing test is now in test/loop.mjs (a second park of the same lane renames its branch to an aborted name that already exists, so git branch -m fails and the work stays on the live lane). The proof is red at base with the lane test file and green after."
     },
     {
       "id": "th1",
@@ -2612,6 +2614,21 @@
       ],
       "repro": "groff -Tutf8 -man on 'a', '.sp 9q', 'b' prints nine blank lines; bred prints one",
       "notes": "Found by the p129 verifier at fa903264: groff treats an unrecognised scale indicator as lines, so .sp 9q, 2q, 5x, 5z and 11y all equal their number. The landed test asserts .sp 9q -> one line, which is wrong. No installed page uses an unknown scale (census: 33885 .sp, 29624 bare, 3414 negative), so this is latent. Fix scale=1 for unknown units, and change that assert."
+    },
+    {
+      "id": "mh4",
+      "area": "man",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a fractional .sp rounds at 0.5 but groff cuts at 0.525: .sp .52 draws a line where groff draws none",
+      "files": [
+        "js/man-parse.mjs",
+        "test/man-parse.mjs"
+      ],
+      "repro": "bred draws one gap for .sp .52; groff draws none",
+      "notes": "Found by the p129 verifier at fa903264. Bisected against groff -Tutf8 -man: 0.5249 -> 0 lines, 0.525 -> 1. The landed code uses ceil(n-0.5), so it rounds at 0.5; .sp .5 appears on bash(1) (8 places). Fix the threshold to 0.525 and pin .52 and .525."
     }
   ],
   "measures": {

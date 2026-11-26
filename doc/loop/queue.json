@@ -2475,6 +2475,19 @@
         "ext/assist/assist.mjs"
       ],
       "notes": "css-hunt: assist-branch-name, assist-branch-hash, assist-branch-icon and assist-dir have no rule in ext/assist/assist.css or elsewhere. They are one component (the git branch block), so they are one row."
+    },
+    {
+      "id": "ch10",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "hunt",
+      "title": "the ext the query extension has four classes with no rule",
+      "files": [
+        "ext/query/query.mjs"
+      ],
+      "notes": "css-hunt: query-ml-brow, query-ml-ext, query-tool-y and query-tool-n have no rule. query-ml-* is one group (minibuffer) and query-tool-* another (tool state, y/n)."
     }
   ],
   "measures": {

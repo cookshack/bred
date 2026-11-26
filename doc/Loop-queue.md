@@ -79,6 +79,7 @@ before.
 | mh2 | man | a1 | triage | a fractional .sp rounds at 0.5, but groff cuts at 0.525: .sp .52 draws a line where groff draws none | js/man-parse.mjs, test/man-parse.mjs |
 | mh3 | man | a2 | triage | an unknown .sp scale is lines, not one line: .sp 9q is nine gaps, the code draws one | js/man-parse.mjs, test/man-parse.mjs |
 | mh4 | man | a1 | triage | a fractional .sp rounds at 0.5 but groff cuts at 0.525: .sp .52 draws a line where groff draws none | js/man-parse.mjs, test/man-parse.mjs |
+| th3 | tooling | a1 | triage | pick hands out an item already recorded in doc/loop/merges.jsonl, so a landed-but-unsettled row shadows its whole file set | bin/loop-queue.mjs, bin/loop.mjs, test/loop-state.mjs |
 
 ## Done
 

@@ -2582,6 +2582,36 @@
       ],
       "repro": "a row whose only change is test/*.mjs always parks as 'the proof already passes at base'",
       "notes": "p153 evidence: base ec42a3e8 with base test/em.mjs = 9 failing; same base with lane's test/em.mjs = 65 passing; the fix is entirely in the test file, which redGate checks out before running the proof. Needs an explicit merge override with a recorded reason, or a pin outside the diff's test files."
+    },
+    {
+      "id": "mh2",
+      "area": "man",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a fractional .sp rounds at 0.5, but groff cuts at 0.525: .sp .52 draws a line where groff draws none",
+      "files": [
+        "js/man-parse.mjs",
+        "test/man-parse.mjs"
+      ],
+      "repro": "node -e \"import('./js/man-parse.mjs').then(P=>console.log(JSON.stringify(P.toText(P.parse('.TH T 1\\na\\n.sp .52\\nb\\n').doc.blocks))))\" draws one gap; groff draws none",
+      "notes": "Found by the p129 verifier at fa903264. Bisected against groff -Tutf8 -man: 0.5249 -> 0 lines, 0.525 -> 1. Landed code uses ceil(n-0.5), so it rounds at 0.5; .sp .5 on bash(1) (8 places) gains a blank line. Fix threshold to ceil(n-0.525) and pin .52 and .525."
+    },
+    {
+      "id": "mh3",
+      "area": "man",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "an unknown .sp scale is lines, not one line: .sp 9q is nine gaps, the code draws one",
+      "files": [
+        "js/man-parse.mjs",
+        "test/man-parse.mjs"
+      ],
+      "repro": "groff -Tutf8 -man on 'a', '.sp 9q', 'b' prints nine blank lines; bred prints one",
+      "notes": "Found by the p129 verifier at fa903264: groff treats an unrecognised scale indicator as lines, so .sp 9q, 2q, 5x, 5z and 11y all equal their number. The landed test asserts .sp 9q -> one line, which is wrong. No installed page uses an unknown scale (census: 33885 .sp, 29624 bare, 3414 negative), so this is latent. Fix scale=1 for unknown units, and change that assert."
     }
   ],
   "measures": {

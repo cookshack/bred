@@ -1551,7 +1551,7 @@
       "area": "code",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "title": "session.step.streamed is dropped (seen live); decide whether it must translate",
       "files": [
         "ext/code/event.mjs",
@@ -1559,7 +1559,8 @@
       ],
       "proof": "npx mocha --exit test/code-events.mjs",
       "notes": "The reference client stores only assistant.time.streamed from this event (shared-events, case \"session.step.streamed\"); no visible text or status follows from it. That supports the verdict \"no legacy event needed\", but a triage row still needs a decision and the gate needs a red proof, so it stays next until someone either drops it with a recorded verdict or finds a consumer. Verdict 2026-11-25: do not translate. session.step.streamed carries only { sessionID, assistantMessageID }; the reference client sets assistant.time.streamed, and nothing in bred reads a first-token time. Bred's busy state comes from session.execution.* and text from text.delta. The conformance drop is intentional; close.",
-      "note": "Verdict: session.step.streamed must not translate. It carries only sessionID and assistantMessageID; the reference client stores assistant.time.streamed and nothing in bred reads a first-token time, while busy state comes from session.execution.* and text from text.delta. The decision lived only in the queue, so the conformance measure's dropped count could not tell it from an unhandled type: event.mjs now names it in an ignored table with its reason, and ignoredReason() is the lookup the measure can use. Measured red first with base's event.mjs (TypeError: Ev.ignoredReason is not a function) and green after (34 passing in test/code-events.mjs); the merge gate saw red at base and green after the rebase, the suite and npm run check passed, and main fast-forwarded to 37e63e0d."
+      "note": "Verdict: session.step.streamed must not translate. It carries only sessionID and assistantMessageID; the reference client stores assistant.time.streamed and nothing in bred reads a first-token time, while busy state comes from session.execution.* and text from text.delta. The decision lived only in the queue, so the conformance measure's dropped count could not tell it from an unhandled type: event.mjs now names it in an ignored table with its reason, and ignoredReason() is the lookup the measure can use. Measured red first with base's event.mjs (TypeError: Ev.ignoredReason is not a function) and green after (34 passing in test/code-events.mjs); the merge gate saw red at base and green after the rebase, the suite and npm run check passed, and main fast-forwarded to 37e63e0d.",
+      "doneHash": "41b79000"
     },
     {
       "id": "c3",

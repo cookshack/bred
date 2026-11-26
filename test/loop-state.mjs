@@ -32,14 +32,20 @@ function item
 
 // Claims
 
+// A lease must name its holder: a pid that outlives the call, or an expiry.
+// It must not default to `process.pid`, because that process is the CLI and it
+// exits — see test/loop.mjs's `cliClaimSurvives` for the bug that caused.
 test('claims', 'a second claim fails until the first is released',
      () => {
        let root, first, second, third
 
        root = tempDir()
-       first = Claims.claim(root, 'p1', { lane: 'a1', branch: 'b1' })
+       first = Claims.claim(root, 'p1', { lane: 'a1',
+                                          branch: 'b1',
+                                          expires: new Date(Date.now() + 600000).toISOString() })
        equal(first.ok, 1)
-       equal(first.claim.pid, process.pid)
+       equal(first.claim.pid, undefined)
+       equal(Claims.live(first.claim), 1)
        second = Claims.claim(root, 'p1', { lane: 'a2', branch: 'b2' })
        equal(second.ok, 0)
        equal(second.err, 'claimed')

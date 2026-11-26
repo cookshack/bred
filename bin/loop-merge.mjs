@@ -301,8 +301,13 @@ function mergeOne
   if (revParse(repo, lane.branch) == 0)
     return fail(res, 'no branch ' + lane.branch)
   if (ok(repo, 'merge-base', '--is-ancestor', lane.branch, work)) {
+    // Nothing to merge: the work is already integrated. That is not a failure,
+    // but calling it "merged" hides the case and would make a `merges.jsonl`
+    // line claim a merge that did not happen.
     res.ok = 1
+    res.already = 1
     res.tip = revParse(repo, lane.branch)
+    res.notes.push('already on ' + work + '; nothing merged')
     return res
   }
   if (Fs.existsSync(wt) == 0)
@@ -457,8 +462,13 @@ function mergeLane
   res.fatal = res.fatal || one.fatal
   res.problems = res.problems.concat(one.problems.map(p => one.id + ': ' + p))
   res.notes = res.notes.concat(one.notes.map(n => one.id + ': ' + n))
-  if (one.ok)
+  if (one.ok) {
     res.merged.push(one.id)
+    // A lane that was already integrated is reported apart from one that was
+    // merged, because "merged" would be a record of work that did not happen.
+    if (one.already)
+      res.already = 1
+  }
   else if (one.parked)
     res.parked.push(one.id)
 }

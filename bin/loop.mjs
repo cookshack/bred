@@ -1351,6 +1351,10 @@ function laneFree
   if (claim.length > 0)
     return { free: 0, why: 'claimed by ' + claim[0].id + ' (' + holderOf(claim[0]) + ')' }
   dirt = laneDirt(wt)
+  // An unreadable worktree is not a clean one: handing it to a worker is how a
+  // broken lane gets worse.
+  if (dirt.known == 0)
+    return { free: 0, why: 'cannot read the tree at ' + wt }
   if (dirt.paths.length > 0)
     return { free: 0, why: 'dirty: ' + dirt.paths.slice(0, 3).join(', ') }
   return { free: 1, wt, branch: br }
@@ -1475,6 +1479,17 @@ function mergeCmd
 () {
   let id, item, lane, res, live
 
+  // The guard `round` already has, and the reason is not symmetry: `root` is
+  // resolved from the script, so a worker running this from its lane worktree
+  // would fast-forward the LANE branch and land the queue there while printing
+  // "landed" -- main keeps no work and the row stays ready. A worker has no way
+  // to notice, because the output says it worked, which is exactly the failure
+  // this rig exists to remove.
+  if (canonical() == 0) {
+    console.error('loop: merge runs from the main checkout; the lanes have their own worktrees')
+    return 1
+  }
+
   id = args[ 1 ]
   if (id == undefined)
     return usage()
@@ -1517,7 +1532,7 @@ function mergeCmd
   }
 
   console.log('merge ' + id + '  loop/i' + id + ' from ' + res.base.slice(0, 8))
-  res.merged.forEach(x => console.log('merged   ' + x))
+  res.merged.forEach(x => console.log((res.already ? 'already  ' : 'merged   ') + x))
   res.parked.forEach(x => console.log('parked   ' + x))
   ;(res.notes || []).forEach(note => console.log('note     ' + note))
   res.problems.forEach(p => console.log('problem  ' + p))
@@ -1549,6 +1564,27 @@ function mergeCmd
   return 0
 }
 
+// Regenerate the queue view inside a scratch worktree. `writeQueueView` writes
+// to the canonical root, so it cannot be used here: the commit has to carry the
+// view, and the checkout has to stay clean.
+function writeViewIn
+(wt, q) {
+  let block, file, text
+
+  file = Path.join(wt, 'doc', 'Loop-queue.md')
+  try {
+    text = Fs.readFileSync(file, 'utf8')
+  }
+  catch {
+    return 0
+  }
+  if ((text.includes('<!-- loop:queue -->') == 0) || (text.includes('<!-- /loop:queue -->') == 0))
+    return 0
+  block = Queue.report(q)
+  Fs.writeFileSync(file, replaceBlock(text, block))
+  return 1
+}
+
 // A done hash must be the commit that did the work, so `check` needs the lane's
 // own tip, not main's. This is the step `settle` will replace with a log.
 //
@@ -1577,7 +1613,14 @@ function markMerged
     target = Path.join(scratch, 'doc', 'loop', 'queue.json')
     Queue.finish(q, item.id, hash)
     Queue.save(target, q)
-    git(scratch, 'add', 'doc/loop/queue.json')
+    // The generated view is derived from the queue, and `check` fails when the
+    // two drift. Per-item landing would otherwise leave `check` red on every
+    // item just landed, which is how a check stops being read. The view is
+    // optional: a repo without it has nothing to keep in step.
+    if (writeViewIn(scratch, q))
+      git(scratch, 'add', 'doc/loop/queue.json', 'doc/Loop-queue.md')
+    else
+      git(scratch, 'add', 'doc/loop/queue.json')
     git(scratch, 'commit', '-qm', 'loop: mark ' + item.id + ' done\n\nLoop-item: ' + item.id)
     git(root, 'branch', '-f', work, git(scratch, 'rev-parse', 'HEAD'))
   }

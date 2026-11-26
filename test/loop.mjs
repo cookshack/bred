@@ -991,9 +991,12 @@ test('pick --claim', 'skips a lane a crashed worker left dirty', withRepo(pickSk
 // row marked with the lane's own hash.
 function mergeOneItem
 (dir) {
-  let out, laneTip, hash
+  let out, laneTip, hash, before
 
   Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\n')
+  // A generated view, so a landed item must keep `check` from reporting drift.
+  Fs.writeFileSync(Path.join(dir, 'doc', 'Loop-queue.md'),
+                   '# Queue\n\n<!-- loop:queue -->\nold\n<!-- /loop:queue -->\n')
   writeRowsCommitted(dir, [ queueRow('p1', { status: 'ready', files: [ 'allowed.js', 'test/allowed.mjs' ], proof: 'test -f allowed.js' }) ])
   loop(dir, [ 'lanes-up' ])
 
@@ -1005,6 +1008,7 @@ function mergeOneItem
   laneTip = git(lane(dir, 1), [ 'rev-parse', 'HEAD' ])
 
   loop(dir, [ 'pick', '--claim', '--n', '1' ])
+  before = git(dir, [ 'rev-parse', 'main' ])
   out = loop(dir, [ 'merge', 'p1', '--no-suite' ])
   equal(out.includes('merged   p1'), true, out)
   equal(out.includes('landed'), true, out)
@@ -1019,6 +1023,14 @@ function mergeOneItem
   hash = queueOf(dir).items.filter(i => i.id == 'p1')[ 0 ].doneHash
   equal(hash, laneTip.slice(0, 8), 'the row is marked with the lane hash, not main')
   equal(Claims.list(Path.join(dir, 'wt', 'bred-loop')).length, 0, 'the claim is released')
+
+  // The assertion whose absence let a real bug through: main must actually move.
+  equal((git(dir, [ 'rev-parse', 'main' ]) == before) == 0, true, 'main moved')
+
+  // And the next check must be green, so a landed item does not leave the rig
+  // reporting drift on the thing it just landed.
+  equal(loop(dir, [ 'check' ]).includes('0 problem(s)'), true,
+        'check is clean after a merge: ' + loopRaw(dir, [ 'check' ]).out)
 }
 
 // A merge without a lease would touch a worktree nobody holds — the exact thing
@@ -1046,7 +1058,34 @@ function mergeWrongLane
   equal(res.out.includes('claims on lane a2') || res.out.includes('claimed on lane a2'), true, res.out)
 }
 
+// `root` is resolved from the script, so a worker running merge from its lane
+// would fast-forward the LANE branch while printing "landed": main keeps no
+// work, the row stays ready, and the worker cannot tell. This is the guard.
+function mergeFromLane
+(dir) {
+  let before, env, res
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\n')
+  writeRowsCommitted(dir, [ queueRow('p1', { status: 'ready', files: [ 'allowed.js' ], proof: 'test -f allowed.js' }) ])
+  loop(dir, [ 'lanes-up' ])
+  Fs.writeFileSync(Path.join(lane(dir, 1), 'allowed.js'), 'x\n')
+  git(lane(dir, 1), [ 'add', '-A' ])
+  git(lane(dir, 1), [ 'commit', '-qm', 'lane work\n\nLoop-item: p1' ])
+  loop(dir, [ 'pick', '--claim', '--n', '1' ])
+  before = git(dir, [ 'rev-parse', 'main' ])
+
+  // Run the tool from the lane worktree, the way a worker would.
+  env = { ...process.env, BRED_WORKTREE_ROOT: Path.join(dir, 'wt'), BRED_WORKSPACE: 'test1234' }
+  res = spawnSync('./bin/loop.mjs', [ 'merge', 'p1', '--no-suite' ],
+                  { cwd: lane(dir, 1), encoding: 'utf8', env })
+  equal(res.status, 1, 'a merge from a lane is refused: ' + res.stdout + res.stderr)
+  equal((res.stdout + res.stderr).includes('main checkout'), true, 'and says why')
+  equal(git(dir, [ 'rev-parse', 'main' ]), before, 'main did not move')
+  equal(queueOf(dir).items.filter(i => i.id == 'p1')[ 0 ].status, 'ready', 'the row is untouched')
+}
+
 test('merge', 'gates one item, lands one fast-forward and marks the row', withRepo(mergeOneItem))
+test('merge', 'refuses to run from a lane worktree', withRepo(mergeFromLane))
 test('merge', 'refuses an item nobody has claimed', withRepo(mergeNeedsClaim))
 test('merge', 'refuses a claim that names another lane', withRepo(mergeWrongLane))
 

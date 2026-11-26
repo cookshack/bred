@@ -1583,7 +1583,7 @@
       "area": "code",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "title": "provider.updated / model.updated are dropped (session-less); decide whether the UI needs them",
       "files": [
         "ext/code/event.mjs",
@@ -1591,7 +1591,8 @@
       ],
       "proof": "npx mocha --exit test/code-events.mjs",
       "notes": "Verdict 2026-11-25: do not translate. provider.updated/model.updated carry an empty data and only a location; the reference client invalidates a provider/model store that bred does not have (every consumer calls model.list fresh). No handler could consume a legacy event; close.",
-      "note": "Verdict: provider.updated and model.updated must not translate. Both are session-less -- data is {} and the only payload is a location -- and the reference client acts on them only by invalidating a provider/model store and re-syncing it; bred keeps no such store, calling provider.list/model.list fresh at every consumer, so no legacy event exists and no handler could consume one. The decision lived only in the queue, where the conformance measure's dropped count could not tell a decided drop from an unhandled type: event.mjs now names both in the ignored table with the reason (alongside session.step.streamed), and ignoredReason() is the lookup. Measured red first with the base tree (ignoredReason('provider.updated') returned undefined, the assertion expected a string) and green after (35 passing in test/code-events.mjs); the merge gate saw red at base and green after the rebase, the suite and npm run check passed, and main fast-forwarded to 9afd178a."
+      "note": "Verdict: provider.updated and model.updated must not translate. Both are session-less -- data is {} and the only payload is a location -- and the reference client acts on them only by invalidating a provider/model store and re-syncing it; bred keeps no such store, calling provider.list/model.list fresh at every consumer, so no legacy event exists and no handler could consume one. The decision lived only in the queue, where the conformance measure's dropped count could not tell a decided drop from an unhandled type: event.mjs now names both in the ignored table with the reason (alongside session.step.streamed), and ignoredReason() is the lookup. Measured red first with the base tree (ignoredReason('provider.updated') returned undefined, the assertion expected a string) and green after (35 passing in test/code-events.mjs); the merge gate saw red at base and green after the rebase, the suite and npm run check passed, and main fast-forwarded to 9afd178a.",
+      "doneHash": "30c4f380"
     },
     {
       "id": "c5",

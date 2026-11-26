@@ -1670,6 +1670,51 @@ function cssHuntRule
         'only a class with no rule and no hook is dead')
 }
 
+// The rule gitEnv() states, applied to every spawn in this file: a test that
+// builds its own repository must not inherit the outer one's GIT_DIR and
+// GIT_INDEX_FILE. 572c1d20 fixed the two helpers and missed these, so the
+// pre-commit hook failed a commit that was fine -- the exact failure the fix
+// was written for.
+//
+// The environment here points GIT_DIR at a directory that is not a repository,
+// which is what an outer repo's values do to a temp one: anything that honours
+// them fails with "index file open failed" instead of quietly reading the
+// wrong tree. A count, not a path, because the path is the outer checkout's.
+function hookEnv
+(dir) {
+  return Object.assign(gitEnv(),
+                       { GIT_DIR: Path.join(dir, 'not-a-repo'),
+                         GIT_INDEX_FILE: Path.join(dir, 'not-a-repo', 'index'),
+                         GIT_WORK_TREE: dir })
+}
+
+function spawnsUnderHook
+(dir) {
+  let out, pidFile, claim
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\n')
+  writeRowsCommitted(dir, [ queueRow('p1', { lane: 'a1', status: 'ready' }) ])
+  loop(dir, [ 'lanes-up' ])
+
+  pidFile = Path.join(dir, 'out', 'loop', 'worker-1.pid')
+  Fs.mkdirSync(Path.dirname(pidFile), { recursive: true })
+  Fs.writeFileSync(pidFile, String(process.pid) + '\n')
+
+  out = spawnSync('node', [ Path.join(dir, 'bin', 'loop.mjs'), 'pick', '--claim', '--n', '1' ],
+                  { cwd: dir,
+                    encoding: 'utf8',
+                    env: Object.assign(hookEnv(dir),
+                                       { BRED_WORKTREE_ROOT: Path.join(dir, 'wt'),
+                                         BRED_WORKSPACE: 'test1234',
+                                         LOOP_WORKER: '1' }) })
+  equal(out.status, 0, out.stdout + out.stderr)
+  claim = Claims.list(Path.join(dir, 'wt', 'bred-loop'))[ 0 ]
+  equal(claim.pid, process.pid, 'the lease still names the worker under a hook environment')
+}
+
+test('hook environment', 'a spawned pick ignores the outer GIT_DIR',
+     withRepo(spawnsUnderHook))
+
 // These tests build real repositories and spawn the tool, which takes seconds
 // and is slower still while the pre-commit hook runs `check` beside the suite.
 // Mocha's 2s default turned that load into a flaky failure.

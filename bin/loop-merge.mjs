@@ -42,6 +42,7 @@ defaultBuffer = 64 * 1024 * 1024
 // GIT_WORK_TREE for the hook's own repository. A lane worktree is a different
 // repository, so inheriting them makes every command there look for the outer
 // index ("index file open failed: Not a directory"). Clear them once, here.
+export
 function env
 () {
   let out

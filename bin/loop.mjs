@@ -52,7 +52,7 @@ applyFields = [ 'area', 'status', 'type', 'title', 'lane', 'files', 'proof', 'no
 
 function git
 (repo, ...argv) {
-  return execFileSync('git', argv, { cwd: repo, encoding: 'utf8' }).trimEnd()
+  return execFileSync('git', argv, { cwd: repo, encoding: 'utf8', env: Merge.env() }).trimEnd()
 }
 
 function tryGit

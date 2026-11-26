@@ -13,7 +13,7 @@ import * as Roff from './man-roff.mjs'
 
 let fonts, predefinedStrings, predefinedRegisters, escapeChars, escapeIgnored, mdocAtNames, mdocLbNames, mdocInlineNames, mdocNoArg, mdocEncloseNames
 let tableRequests, tableKeyChars, tableRuleChars, tableSpecifiers, expandDepth
-let manFontStyles, manFontCopies, tableCellMacros, spaceUnits
+let manFontStyles, manFontCopies, tableCellMacros, spaceUnits, manMacroNames
 
 fonts = { B: 'bold',
           BI: 'bold',
@@ -2051,6 +2051,35 @@ manFontCopies = { B: 1,
                   RB: 2,
                   RI: 2 }
 
+// groff's man(7) lives in `an-old.tmac`, which `.TH` itself loads (`an-old.tmac`
+// sets `.als TH reload-man`, so `.TH` is what pulls the package in). A page with
+// no `.TH` therefore has the whole man macro set *undefined*: troff warns
+// "macro 'SH' not defined" and prints nothing for the line, argument included,
+// so `.SH NAME` draws no heading. Only requests built into troff and macros the
+// page defines itself still run. pcre2demo(3) is the corpus's one such page: it
+// has no `.TH` at all and defines EX/EE itself, so groff prints its banner with
+// no `NAME` above it.
+//
+// The mdoc twin already behaves this way: `.Sh` before `.Dd` is an unsupported
+// macro and the page is refused. Here the man macros are dropped instead of
+// refused, because pcre2demo(3) renders faithfully once they are gone.
+//
+// `.TH` is not in this set: it is the request that loads the package, so it
+// always runs. Neither are the tbl requests (`.TS`/`.TE`), which belong to the
+// preprocessor rather than the macro package.
+manMacroNames = { SH: 1, SS: 1, PP: 1, LP: 1, P: 1, IP: 1, TP: 1, HP: 1, RS: 1, RE: 1, B: 1, I: 1, BR: 1, IR: 1, BI: 1, RB: 1, RI: 1, IB: 1, SM: 1, SB: 1, TQ: 1, DT: 1, UC: 1, EX: 1, EE: 1, SY: 1, YS: 1, OP: 1, UR: 1, UE: 1, MT: 1, ME: 1, PD: 1 }
+
+// A man macro is undefined before `.TH` unless the page defined its own macro of
+// that name, which then wins (pcre2demo(3)'s `.de EX`/`.de EE`).
+function manMacroUndefined
+(c, name) {
+  if ((c.manLoaded == 0) == 0)
+    return 0
+  if (c.macros[name] || c.aliases[name])
+    return 0
+  return manMacroNames[name] ? 1 : 0
+}
+
 // mdoc's inline text macros print only their arguments, so a cell can hold
 // their expansion. A macro that opens a block, a link or a list is not here:
 // it needs a line of its own, which a cell does not have.
@@ -3786,11 +3815,16 @@ function handleLine
   if (c.mode == 'mdoc')
     if (mdocLine(c, control))
       return
+  // A man macro before `.TH` is undefined in groff (see manMacroUndefined), so
+  // the line prints nothing and its argument goes with it.
+  if ((c.mode == 'man') && manMacroUndefined(c, name))
+    return
   rest = stripComment((control.rest || '').replace(/^[ \t]+/, ''))
   args = splitArgs(rest)
 
   switch (name) {
   case 'TH':
+    c.manLoaded = 1
     c.doc.title = expandText(c, args[0] || '', c.lineNo)
     c.doc.section = expandText(c, args[1] || '', c.lineNo)
     c.doc.date = expandText(c, args[2] || '', c.lineNo)
@@ -4286,6 +4320,7 @@ function parse
         font: 'roman',
         fontStack: [],
         mode: (Roff.scan(text).kind == 'mdoc') ? 'mdoc' : 'man',
+        manLoaded: 0,
         mdoc: mdocState(),
         root: { kind: 'doc', blocks: [] },
         boxes: [],

@@ -49,6 +49,42 @@ test('headings', 'SH and SS make headings',
        equal(r.doc.blocks[1].level, 2)
      })
 
+// A page with no `.TH` loads no macro package in groff: `.SH` and every other
+// man macro is *undefined*, so troff warns "macro 'SH' not defined" and prints
+// nothing for it (its argument is discarded with it). Only built-in requests
+// (`.nf`, `.sp`, `.de`, ...) and macros the page defines itself still run.
+// pcre2demo(3) is the corpus's one such page, and its `.de EX`/`.de EE` do
+// work; groff prints its banner with no `NAME` heading above it.
+test('headings', 'a man macro before TH is undefined, as in groff',
+     () => {
+       let r
+
+       // No `.TH` at all: `.SH NAME` draws no heading in groff.
+       r = parsed('.SH NAME\ntext\n')
+       equal(r.ok, 1)
+       equal(asText('.SH NAME\ntext\n'), 'text\n')
+
+       // `.B` is undefined too, so its arguments are not printed as bold text
+       // and the following text line stands alone.
+       equal(asText('.B bold\ntext\n'), 'text\n')
+
+       // `.SS` likewise.
+       equal(asText('.SS Sub\ntext\n'), 'text\n')
+
+       // The page's own definitions still run before `.TH`: pcre2demo(3)
+       // defines EX/EE and groff draws its example from them.
+       equal(asText('.de EX\n.  nf\n..\n.de EE\n.  fi\n..\n' +
+                    '.EX\ncode  here\n.EE\n'),
+             'code  here\n')
+
+       // A built-in request is not a macro, so `.sp` before `.TH` still draws.
+       equal(asText('.sp\ntext\n'), '\ntext\n')
+
+       // The control: once `.TH` is present the same macros are defined and
+       // draw, so this rule cannot be "ignore headings everywhere".
+       equal(asText('.TH T 1\n.SH NAME\ntext\n'), '\nNAME\ntext\n')
+     })
+
 test('paragraphs', 'text lines fill one paragraph',
      () => {
        let r

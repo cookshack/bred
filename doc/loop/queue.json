@@ -2518,6 +2518,22 @@
       ],
       "repro": "run npx mocha --exit test/code-css.mjs: it fails on 'the delete button is not'",
       "notes": "css-hunt, narrowed from the four-class row. The session row in ext/code/sessions.mjs writes code-sessions-del for its delete button; its siblings in the same row (code-sessions-id, -agent, -snippet) all have rules in ext/code/code.css and this one has none, so the button drew as an unstyled glyph between two monospace columns.\n\nA LANE MUST WRITE THE RED TEST FIRST, and it must not exist on main before then: the suite gate forbids a red test on main (a first attempt committed one and turned main red). Write test/code-css.mjs asserting the rule exists, the way test/code-prompt-e2e.mjs's agentColourSelector reads a stylesheet, watch it fail, then add the rule to ext/code/code.css."
+    },
+    {
+      "id": "ch13",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "lane",
+      "title": "importing js/mode.mjs alone throws a TDZ ReferenceError: wode-mode calls Mode.setOnSeize at module top level while the mode.mjs cycle is still evaluating its let",
+      "files": [
+        "js/mode.mjs",
+        "js/wode-mode.mjs",
+        "test/pane-dir-ops.mjs"
+      ],
+      "repro": "npx mocha --exit test/pane-dir-ops.mjs fails standalone with 'Exception during run: ReferenceError: Cannot access _onSeize before initialization' at js/mode.mjs:223 from js/wode-mode.mjs:21; the full suite passes only because another file evaluates mode.mjs first",
+      "notes": "Proven by the handover check: fails standalone at 1579972c, 4d47adf2 and 9dbfaa9d (pre-existing, not today's run). node --input-type=module -e \"await import('./js/mode.mjs')\" throws; importing Buf.mjs or pane-helpers.mjs first is clean, so it is import order, not a broken export. Two candidate fixes: make wode-mode register lazily, or move the let above the imports' needs; the invariant worth a check is that every test file imports cleanly alone."
     }
   ],
   "measures": {

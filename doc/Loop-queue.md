@@ -78,6 +78,7 @@ before.
 | ch10 | core | a1 | triage | the query extension's four classes have no rule | ext/query/query.mjs |
 | ch11 | code | a1 | triage | code-option-label, assist-subagent-name and ascii-col-specifier have no rule | ext/code/code.mjs, ext/code/ui.mjs, ext/ascii/ascii.mjs |
 | ch12 | code | a1 | triage | code-sessions-del is the only unstyled column in a session row | ext/code/sessions.mjs, ext/code/code.css |
+| ch13 | core | a1 | triage | importing js/mode.mjs alone throws a TDZ ReferenceError: wode-mode calls Mode.setOnSeize at module top level while the mode.mjs cycle is still evaluating its let | js/mode.mjs, js/wode-mode.mjs, test/pane-dir-ops.mjs |
 
 ## Done
 

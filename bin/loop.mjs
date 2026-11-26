@@ -982,6 +982,14 @@ function applyCmd
 () {
   let file, text, batch, q, changes, problems, i
 
+  // A queue write must happen in the canonical checkout: `root` resolves from
+  // the script, so from a lane this would edit the lane's queue and leave main's
+  // untouched -- silently. Same trap `merge` refuses for.
+  if (canonical() == 0) {
+    console.error('loop: apply runs from the main checkout; the lanes have their own worktrees')
+    return 1
+  }
+
   file = args[ 1 ]
   if (file == undefined)
     return applyUsage()
@@ -1669,6 +1677,16 @@ function noteCmd
 () {
   let id, item, q, text
 
+  // A queue write must happen in the canonical checkout. `root` is resolved
+  // from the script's directory, so a worker running this from its lane
+  // worktree would edit the LANE's queue -- committing a done row to a branch
+  // that is about to be discarded, and leaving main's queue untouched. Silent,
+  // and it is the same trap `merge` refuses for.
+  if (canonical() == 0) {
+    console.error('loop: note runs from the main checkout; the lanes have their own worktrees')
+    return 1
+  }
+
   id = args[ 1 ]
   text = args.slice(2).join(' ')
   if ((id == undefined) || (text.length == 0))
@@ -1708,6 +1726,16 @@ function commitQueue
 function fileCmd
 () {
   let area, files, id, lane, notes, q, repro, source, title
+
+  // A queue write must happen in the canonical checkout. `root` is resolved
+  // from the script's directory, so a worker running this from its lane
+  // worktree would edit the LANE's queue -- committing a done row to a branch
+  // that is about to be discarded, and leaving main's queue untouched. Silent,
+  // and it is the same trap `merge` refuses for.
+  if (canonical() == 0) {
+    console.error('loop: file runs from the main checkout; the lanes have their own worktrees')
+    return 1
+  }
 
   title = option('--title')
   if ((title == undefined) || (title.length == 0)) {
@@ -1787,6 +1815,16 @@ function suggestArea
 function settleCmd
 () {
   let applied, i, log, problems, q
+
+  // A queue write must happen in the canonical checkout. `root` is resolved
+  // from the script's directory, so a worker running this from its lane
+  // worktree would edit the LANE's queue -- committing a done row to a branch
+  // that is about to be discarded, and leaving main's queue untouched. Silent,
+  // and it is the same trap `merge` refuses for.
+  if (canonical() == 0) {
+    console.error('loop: settle runs from the main checkout; the lanes have their own worktrees')
+    return 1
+  }
 
   log = readMerges()
   if (log.length == 0) {

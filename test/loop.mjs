@@ -1280,6 +1280,41 @@ test('file', 'a filing is the loop\'s own commit and touches only the queue', wi
 test('note', 'writes one paragraph onto the row', withRepo(noteWrites))
 
 test('merge', 'gates one item, lands one fast-forward and marks the row', withRepo(mergeOneItem))
+// Every command that writes the queue has to run in the canonical checkout.
+// `root` resolves from the script, so from a lane it would edit the LANE's
+// queue: a done row committed to a branch that is about to be discarded, and
+// main's queue left behind. Silent, which is why it is a guard and not a note.
+function queueWritesRefuseLane
+(dir) {
+  let env, n
+
+  writeRowsCommitted(dir, [ queueRow('p1', { status: 'ready', files: [ 'a.js' ] }) ])
+  loop(dir, [ 'lanes-up' ])
+  env = { ...process.env, BRED_WORKTREE_ROOT: Path.join(dir, 'wt'), BRED_WORKSPACE: 'test1234' }
+  Fs.writeFileSync(Path.join(dir, 'rows.json'), JSON.stringify({ items: [ { id: 'p1', notes: 'x' } ] }))
+
+  for (let argv of [ [ 'note', 'p1', 'a note' ],
+                     [ 'file', '--title', 'a symptom', '--files', 'a.js' ],
+                     [ 'settle' ],
+                     [ 'apply', Path.join(dir, 'rows.json') ] ]) {
+    let out
+
+    out = spawnSync('./bin/loop.mjs', argv, { cwd: lane(dir, 1), encoding: 'utf8', env })
+    equal(out.status, 1, argv[ 0 ] + ' refuses from a lane: ' + out.stdout + out.stderr)
+    equal((out.stdout + out.stderr).includes('main checkout'), true,
+          argv[ 0 ] + ' says why: ' + out.stdout + out.stderr)
+  }
+
+  // And it did not touch the lane's queue on the way out.
+  equal(Fs.readFileSync(Path.join(lane(dir, 1), 'doc', 'loop', 'queue.json'), 'utf8')
+    .includes('"status": "done"'),
+        false,
+        'the lane queue is untouched')
+  n = queueOf(dir).items.filter(i => i.status == 'done').length
+  equal(n, 0, 'and main\'s queue is untouched too')
+}
+
+test('queue writes', 'refuse to run from a lane worktree', withRepo(queueWritesRefuseLane))
 test('merge', 'refuses to run from a lane worktree', withRepo(mergeFromLane))
 // A park is a final answer for that worker, and merge already owns the release
 // on the success path. Leaving the claim held keeps a lane nobody is in out of

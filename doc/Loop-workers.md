@@ -401,6 +401,32 @@ the smallest, and they need no new oracle.
   status so "someone noticed this" is distinguishable from "a hunt filed this"?
   `source` already distinguishes them; a status does not seem worth it.
 
+## Three things this rig cost to learn
+
+Written down because each was learned twice, by two agents, in one session, and
+none of the three is obvious from the code.
+
+**A finding and its fix are separate claims.** Every blocker found in the review
+of this rig was real, and three of the explanations for them were wrong: a
+lease that could use a pid, a test that would catch a dirty tree, a hunt that
+would make its own files hot. The way to tell the two apart is to plant the
+break and watch the test fail; if it passes, the fix may be right and the
+reason is not, and only the second one teaches you anything.
+
+**Assert the observable state, not the mechanism.** One test asserted a working
+tree was clean after a settle, but ran `note` afterwards, whose own commit swept
+up the dirt — so it passed with the bug present. Another asserted a consequence
+that could not occur, and passed whatever the code did. Both looked like tests
+and neither could fail. Assert the thing the command claims: `main` moved, the
+claim list is empty, the patch exists.
+
+**The count is the last thing to trust.** `data-run` was 124 before the variants
+were found and 126 after; dead CSS classes were 231, then 205, then 48. Each
+error was the same shape — a pattern that missed a spelling — and each was
+found by running the check against the real tree rather than reasoning about the
+pattern. A number in this file that was produced by a regex has probably not
+been verified; one produced by a command in `bin/` has.
+
 ## Relation to `doc/Loop.md`
 
 This file sits **beside** the loop's protocol, not in place of it, until the

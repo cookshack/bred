@@ -1253,7 +1253,27 @@ function filesTwo
 
 test('file', 'turns a symptom into a triage row with its area from the files', withRepo(filesSymptom))
 test('file', 'refuses a missing title, an empty repro and no files', withRepo(fileRefusals))
+// A filing is the loop's own commit, so it must not count as somebody else's
+// work in the hot window. In practice a filing touches only the queue and its
+// view -- never the files it names -- so it could not make those files hot even
+// if it were miscategorised. Asserting that is what keeps the next reader from
+// "fixing" isOurs for a reason that does not exist, and the trailer assertion
+// keeps the categorisation right for the files it *does* touch.
+function fileIsOurs
+(dir) {
+  let show
+
+  loop(dir, [ 'file', '--title', 'a symptom', '--files', 'js/buf.mjs' ])
+  show = git(dir, [ 'show', '--name-only', '--format=', 'HEAD' ])
+  equal(show.includes('doc/loop/queue.json'), true, 'the filing commits the queue')
+  equal(show.includes('js/buf.mjs'), false,
+        'a filing names files but does not touch them, so it cannot make them hot')
+  equal(git(dir, [ 'log', '-1', '--format=%B' ]).includes('Loop-file: ch1'), true,
+        'and it is recognisable as the loop\'s own commit')
+}
+
 test('file', 'gives each report a fresh id', withRepo(filesTwo))
+test('file', 'a filing is the loop\'s own commit and touches only the queue', withRepo(fileIsOurs))
 
 test('note', 'writes one paragraph onto the row', withRepo(noteWrites))
 

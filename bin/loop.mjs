@@ -543,9 +543,15 @@ function dirtyPaths
 
 // A commit this loop made. Its files are not "hot": the rule exists for work
 // somebody else may be in the middle of.
+//
+// `file` counts. A filing is the loop's own commit, and without it here its
+// files read as somebody else's work and are excluded from `pick` for the hot
+// window -- so filing a symptom would make that symptom harder to pick up,
+// which is backwards. The bug only shows once a lane commit shares the window,
+// because `hotInfo` filters nothing when it finds no trailer at all.
 function isOurs
 (rev) {
-  return /^Loop-(item|round|verify): /m.test(git(root, 'log', '-1', '--format=%B', rev))
+  return /^Loop-(item|round|verify|file): /m.test(git(root, 'log', '-1', '--format=%B', rev))
 }
 
 // `--hot 0` disables it. Until every lane commit carries a `Loop-item:`

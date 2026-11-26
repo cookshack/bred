@@ -370,8 +370,19 @@ Each step is independently useful, and each has a proof:
    "there is no reproduction" when the truth is "nobody wrote it down"). It does
    not promote the row: a symptom is not an item until a failing test pins it,
    which is the triage worker's job.
-6. **The first hunt** — the CSS selector rule, since it is the only proposed
-   surface left that needs building, and its acceptance is the yield threshold.
+6. **The first hunt** — the CSS selector rule (built: `bin/css-hunt.mjs`). The
+   rule is a class is dead when it is written as a DOM helper's *class* argument,
+   no stylesheet defines it, and nothing reads it back as a hook. Without all
+   three the first scan reported 231 dead classes of which most were text labels
+   and element names; with them it reports **48**, and the ones checked by hand
+   are real (`code-sessions-del` has three call sites and no rule while its
+   siblings do; `options-name`/`options-type` are grid children with no rule
+   while `options-val` has padding).
+
+   So the hunt clears the two-row threshold and is worth scheduling, unlike the
+   two that measured nil. Its remaining work is the 48 rows themselves, which is
+   ordinary queue work: each is either a missing rule or a class that should be
+   deleted.
 7. **Retire the man supply**, and make measurement periodic.
 
 Steps 1–3 are the ones that make round 68's failure impossible. They are also

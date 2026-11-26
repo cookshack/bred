@@ -1,6 +1,7 @@
 import { equal } from 'node:assert/strict'
 
 import * as Claims from '../bin/loop-claims.mjs'
+import * as Hunt from '../bin/css-hunt.mjs'
 import * as Measure from '../bin/loop-measure.mjs'
 import * as Queue from '../bin/loop-queue.mjs'
 import { land, matches, mergeOne, mergeRound, provision } from '../bin/loop-merge.mjs'
@@ -1273,6 +1274,7 @@ function fileIsOurs
 }
 
 test('file', 'gives each report a fresh id', withRepo(filesTwo))
+test('css hunt', 'the rule: no rule and no hook is dead', cssHuntRule)
 test('file', 'a filing is the loop\'s own commit and touches only the queue', withRepo(fileIsOurs))
 
 test('note', 'writes one paragraph onto the row', withRepo(noteWrites))
@@ -1312,6 +1314,31 @@ test('apply', 'updates a row and keeps check clean', withRepo(appliesReady))
 test('apply', 'refuses a bad proposal and writes nothing', withRepo(applyRefusals))
 test('apply', 'creates a row only with new: 1 and a free id', withRepo(appliesNew))
 test('apply', 'regenerates the generated view', withRepo(appliesView))
+
+// The CSS hunt's rule, tested on a planted case rather than the real tree: a
+// hunt whose rule is wrong files false rows, and that is the failure mode we
+// killed laws over. This pins the three parts of the rule.
+function cssHuntRule
+() {
+  let src
+
+  src = [ [ "divCl('has-rule styled', 'content')",
+            "divCl('no-rule', 'content')",
+            "divCl('hook', 'a label is not a class')",
+            "div('div content is not a class', 'has-rule')",
+            "w.querySelector('.hook')" ].join('\n') ]
+  // has-rule/styled: a stylesheet rule -> not dead.
+  // no-rule: nothing -> DEAD.
+  // span(content, classes): the label is content, so it is not counted; its
+  // classes argument contributes nothing dead.
+  // hook: written but only read back as a selector -> not dead.
+  // div(content, classes): the *first* argument is content, so the label must not
+  // be counted; its second argument is the class list, so `has-rule` there is
+  // fine. This is the case that pins the per-helper argument positions.
+  equal(Hunt.deadClasses(src, { selectors: new Set([ 'has-rule', 'styled' ]) }).join(','),
+        'no-rule',
+        'only a class with no rule and no hook is dead')
+}
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,

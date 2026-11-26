@@ -2433,6 +2433,21 @@
         "js/welcome.mjs"
       ],
       "notes": "css-hunt: man-unknown (js/man-render.mjs), manpage-msg and manpage-action (js/man.mjs), bred-welcome-recent-cmds and bred-welcome-rf-h (js/welcome.mjs) have no rule. bred-welcome-rf-h has four call sites. manpage-msg has three, which suggests it is meant to be styled as a message block."
+    },
+    {
+      "id": "ch7",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "hunt",
+      "title": "win-maximize, bred-timing-w, test_buffer-picker, assist-patch-files-file, ascii-col-specifier have no rule",
+      "files": [
+        "js/win.mjs",
+        "js/bred.mjs",
+        "js/wode-lang.mjs"
+      ],
+      "notes": "css-hunt: one class each, no rule, no hook: win-maximize (js/win.mjs), bred-timing-w and test_buffer-picker (js/bred.mjs), assist-patch-files-file (js/wode-lang.mjs). test_buffer-picker and bred-timing-w are in test/dev scaffolding, so deleting the string may be the right answer rather than styling it."
     }
   ],
   "measures": {

@@ -67,6 +67,7 @@ before.
 | ch5 | core | a1 | triage | browse-reload, dir-size-mil, dir-counts, bred-exts-buttons have no rule | js/browse.mjs, js/dir.mjs, js/ext.mjs |
 | ch6 | core | a1 | triage | the code-sessions family has four classes with no rule | js/dir.mjs |
 | mh1 | man | a1 | triage | man and welcome write five classes with no rule | js/man-render.mjs, js/man.mjs, js/welcome.mjs |
+| ch7 | core | a1 | triage | win-maximize, bred-timing-w, test_buffer-picker, assist-patch-files-file, ascii-col-specifier have no rule | js/win.mjs, js/bred.mjs, js/wode-lang.mjs |
 
 ## Done
 

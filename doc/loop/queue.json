@@ -2418,6 +2418,21 @@
         "js/dir.mjs"
       ],
       "notes": "css-hunt: code-sessions-none, code-sessions-list, code-session-entry and dir-cs-title are written by js/dir.mjs with no rule. These are the Code Sessions list in the dir buffer, whose siblings in ext/code/code.css ARE styled (code-sessions-ww, -w, -h, -id, -agent, -search). A naming collision across two files is part of the question."
+    },
+    {
+      "id": "mh1",
+      "area": "man",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "hunt",
+      "title": "man and welcome write five classes with no rule",
+      "files": [
+        "js/man-render.mjs",
+        "js/man.mjs",
+        "js/welcome.mjs"
+      ],
+      "notes": "css-hunt: man-unknown (js/man-render.mjs), manpage-msg and manpage-action (js/man.mjs), bred-welcome-recent-cmds and bred-welcome-rf-h (js/welcome.mjs) have no rule. bred-welcome-rf-h has four call sites. manpage-msg has three, which suggests it is meant to be styled as a message block."
     }
   ],
   "measures": {

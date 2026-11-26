@@ -205,6 +205,7 @@ function help
   console.log('  note <id> <text>  one paragraph about what the item did and what it measured')
   console.log('  settle      apply doc/loop/merges.jsonl to the queue, idempotently')
   console.log('  file --title "..." --files a,b [--area x] [--lane a1] [--repro "..."]')
+  console.log('       [--notes "..."] [--source human|hunt]')
   console.log('              a symptom somebody noticed, as a triage row (source: human)')
   console.log('  land <n>    fast-forward main to loop/r<n>, only once its tip carries')
   console.log('              the round record (`Loop-verify:`); never a force')
@@ -1706,7 +1707,7 @@ function commitQueue
 // write that test and promote the row.
 function fileCmd
 () {
-  let area, files, id, lane, q, repro, title
+  let area, files, id, lane, notes, q, repro, source, title
 
   title = option('--title')
   if ((title == undefined) || (title.length == 0)) {
@@ -1725,6 +1726,12 @@ function fileCmd
     console.error('loop: file wants --files a,b: a row with no file set cannot be gated')
     return 2
   }
+  notes = option('--notes')
+  source = option('--source') || 'human'
+  if ([ 'human', 'hunt', 'lane', 'triage', 'measure' ].includes(source) == 0) {
+    console.error('loop: --source must be human, hunt, lane, triage or measure')
+    return 2
+  }
   area = option('--area') || suggestArea(files)
   lane = option('--lane') || 'a1'
   q = loadQueue()
@@ -1734,10 +1741,11 @@ function fileCmd
                  lane,
                  type: 'triage',
                  status: 'triage',
-                 source: 'human',
+                 source,
                  title,
                  files,
-                 repro })
+                 repro,
+                 notes })
   // No `Loop-item:` trailer: that means "this commit did this item", which
   // `check` requires to be a done row. Filing a symptom is not doing it.
   commitQueue(q, 'loop: file ' + id + '\n\nLoop-file: ' + id)
@@ -1771,6 +1779,8 @@ function suggestArea
     return 'code'
   if (files.some(f => f.startsWith('bin/') || f.startsWith('test/loop')))
     return 'tooling'
+  // `core` is the catch-all: js/*.mjs and the extensions that have no area of
+  // their own. Only `ext/code` is an area, so it is named above.
   return 'core'
 }
 

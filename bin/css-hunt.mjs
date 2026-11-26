@@ -157,6 +157,15 @@ function classesWritten
   return written
 }
 
+// A DOM sentinel: a class with no rule and no selector, whose only reader is a
+// DOM relationship (`el.nextElementSibling`, or `frame.startMarker` used as an
+// object key). It must stay, so a hunt that reports it files a false row. Named
+// rather than detected: the usage is not a selector, so nothing mechanical
+// distinguishes it from a class nobody reads.
+let sentinels
+
+sentinels = new Set([ 'startMarker' ])
+
 // The rule, as a function so the test can pin it on a planted case. `opts.selectors`
 // lets a test supply the stylesheet set instead of reading the tree.
 export
@@ -167,18 +176,19 @@ function deadClasses
   def = (opts && opts.selectors) || classesDefined()
   hooked = classesHooked(srcs)
   written = classesWritten(srcs)
-  return [ ...written.keys() ].filter(c => (def.has(c) == 0) && (hooked.has(c) == 0))
+  return [ ...written.keys() ].filter(c => (def.has(c) == 0) && (hooked.has(c) == 0) && (sentinels.has(c) == 0))
 }
 
 function hunt
 () {
-  let def, hooked, srcs, written, dead
+  let def, srcs, written, dead
 
   srcs = files('js/*.mjs').concat(files('ext/*/*.mjs')).map(read)
   def = classesDefined()
-  hooked = classesHooked(srcs)
   written = classesWritten(srcs)
-  dead = [ ...written.keys() ].filter(c => (def.has(c) == 0) && (hooked.has(c) == 0))
+  // One path to the verdict: a scan that re-implements the rule is a scan that
+  // can disagree with the test that pins it.
+  dead = deadClasses(srcs, { selectors: def })
 
   console.log('stylesheets  ' + files('css/*.css').concat(files('ext/*/*.css')).length)
   console.log('selectors    ' + def.size)

@@ -2123,7 +2123,7 @@
       "status": "ready",
       "type": "fix",
       "title": "js/man-roff.mjs still classifies the 27 escapes groff ignores as unknown and fails the static scan, so the inventory disagrees with the interpreter after b6",
-      "lane": "a1",
+      "lane": "a2",
       "files": [
         "js/man-roff.mjs",
         "test/man-roff.mjs"

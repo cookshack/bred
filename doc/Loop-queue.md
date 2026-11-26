@@ -39,7 +39,6 @@ before.
 | p148 | man | a1 | ready | \L( reads a 2-char name like \l( did; the same paren class as p133, found while grooming it | js/man-parse.mjs, test/man-parse.mjs |
 | p151 | man | a3 | ready | a `\^`-only table row is a continuation of the row above but the model marks both its cells `cont` with the bar folded on, so a renderer that honours cont would draw a spare empty row | js/man-parse.mjs, js/man-render.mjs, test/man-parse.mjs, test/man-render.mjs |
 | p152 | man | a3 | ready | tableFit builds a cell even when a row has fewer data cells than ncols, so rows can be short and tableCellAt can return undefined; a renderer that assumes a full grid throws | js/man-parse.mjs, js/man-render.mjs, test/man-parse.mjs, test/man-render.mjs |
-| th1 | tooling | a2 | ready | pick --claim --n 1 truncates candidates before checking lanes, so a claimed lane hides a free one and the worker exits 2 with work queued | bin/loop.mjs, test/loop.mjs |
 
 ## Backlog
 
@@ -234,5 +233,6 @@ before.
 | p145 | man | a1 | done:949bf23c | `\t` is zero width in a text line but a tab stop in copy mode (a macro argument or a .de body): b6 made both zero width and troff(1)/unzip(1) lost 78 words | js/man-parse.mjs, test/man-parse.mjs |
 | l3 | tooling | a3 | done:4c58d7d7 | Claims.live returns on a future expires before it looks at the pid, so a dead lane's lease survives reap and blocks its item until someone releases it by hand | bin/loop-claims.mjs, test/loop.mjs |
 | lh1 | loop | a1 | done:daf3c315 | a second park of one lane cannot rename its branch: the -r<n>-aborted name is taken | bin/loop-merge.mjs, test/loop.mjs |
+| th1 | tooling | a2 | done:7af83af1 | pick --claim --n 1 truncates candidates before checking lanes, so a claimed lane hides a free one and the worker exits 2 with work queued | bin/loop.mjs, test/loop.mjs |
 
 <!-- /loop:queue -->

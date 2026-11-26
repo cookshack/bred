@@ -2361,6 +2361,20 @@
         "js/opt-ui.mjs"
       ],
       "notes": "css-hunt: .options-all is a three-column grid and .options-val (the middle child) has padding, but options-name and options-type have no rule at all. Sibling inconsistency in the same component."
+    },
+    {
+      "id": "ch3",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "hunt",
+      "title": "about.mjs writes five classes that nothing styles",
+      "files": [
+        "js/about.mjs"
+      ],
+      "repro": "open the help/about buffer and compare it with the styled parts",
+      "notes": "css-hunt: bred-help-h, describe_key-cmd, describe_cmd-name, describe_cmd-mode and mess-type are written by js/about.mjs with no rule anywhere. bred-help-w and bred-help-heading ARE styled, so bred-help-h looks like a missing rule. Note also the describe_key-cmd vs describe_cmd-name inconsistency: _ in one, - in the other, in the same component."
     }
   ],
   "measures": {

@@ -1010,8 +1010,7 @@ function applyCmd
     return 1
   }
 
-  Queue.save(queueFile(), q)
-  writeQueueView(q)
+  commitQueue(q, 'loop: apply ' + changes.length + (changes.length == 1 ? ' row' : ' rows'))
   changes.forEach(c => console.log('applied  ' + c))
   return 0
 }
@@ -1588,6 +1587,9 @@ function mergeCmd
     logMerge(item, 'loop/i' + id, res)
     much = Merge.land(root, { work: 'loop/i' + id, verify: res.tip })
     if (much.ok == 0) {
+      // A refused land must leave no record: a log line for a merge that never
+      // reached main is a record that lies, and settle would read it.
+      tryGit(root, 'branch', '-f', 'loop/i' + id, res.tip)
       console.error('loop: land refused: ' + much.why)
       return 1
     }
@@ -1662,10 +1664,24 @@ function noteCmd
     return 1
   }
   item.note = text
-  Queue.save(queueFile(), q)
-  writeQueueView(q)
+  commitQueue(q, 'loop: note ' + id)
   console.log('noted    ' + id)
   return 0
+}
+
+// A queue edit is a doc edit, and `land` refuses a dirty doc tree -- so whoever
+// writes the queue has to commit it, or the *next* worker's merge dies at the
+// last step with a failure it did not cause. `merge` cannot be the one to commit
+// it: a worker sits in a lane worktree and its checkout is not the canonical
+// one, which is the guard that stops it landing the wrong branch.
+function commitQueue
+(q, message) {
+  Queue.save(queueFile(), q)
+  writeQueueView(q)
+  git(root, 'add', 'doc/loop/queue.json')
+  if (exists(Path.join(root, 'doc', 'Loop-queue.md')))
+    git(root, 'add', 'doc/Loop-queue.md')
+  git(root, 'commit', '-qm', message)
 }
 
 function settleCmd
@@ -1703,8 +1719,7 @@ function settleCmd
     return 0
   }
 
-  Queue.save(queueFile(), q)
-  writeQueueView(q)
+  commitQueue(q, 'loop: settle ' + applied + (applied == 1 ? ' merge' : ' merges'))
   problems = Queue.check(q)
   problems.forEach(p => console.log('problem  ' + p))
   console.log('settle   applied ' + applied + ' of ' + log.length)

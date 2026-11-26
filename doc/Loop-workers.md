@@ -349,7 +349,17 @@ Each step is independently useful, and each has a proof:
    a torn line (a worker killed mid-append), carries an `already` flag so a line
    cannot claim a merge that did not happen, and regenerates the view in the
    same commit. `note <id> <text>` writes the paragraph that is now the only
-   narrative a worker-landed item has.
+   narrative a worker-landed item has. A queue edit is a doc edit, so `settle`,
+   `note` and `apply` each commit their own change: `land` refuses a dirty doc
+   tree, and leaving it dirty breaks the *next* worker's merge at its last step,
+   with a failure it did not cause.
+
+   Between a merge and its settle, `check` reports exactly one problem — "a
+   `Loop-item` trailer exists but the queue says ready" — because the lane's
+   commit carries the trailer while the row is still unmarked. That is the
+   window the log design creates, and `settle` is what closes it. Do not skip
+   the settle on the belief that a merge leaves `check` clean; it does not, by
+   design.
 4. **The two `check`s** (`data-run`/`Cmd.add`, `Cmd.run`/`Cmd.add`) beside
    `bin/check-layering.mjs`, failing loudly and naming the value and file.
 5. **`file`** with `source: human`, and triage → `ready` promotion.

@@ -1151,7 +1151,53 @@ function noteWrites
         'the task line was slanted; the mark now has its own span')
 }
 
+// The test whose absence let the second blocker through: a worker that does a
+// whole item leaves the tree clean, so the NEXT worker's merge can land. Every
+// single-item test passes even when this is broken, because one worker never
+// meets the dirt it left.
+function twoWorkers
+(dir) {
+  let out, wt
+
+  // `wt/` is the lane root, so the workspace layout does not look like dirt.
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\nwt/\n')
+  // A generated view, so a queue edit has something to keep in step.
+  Fs.writeFileSync(Path.join(dir, 'doc', 'Loop-queue.md'),
+                   '# Queue\n\n<!-- loop:queue -->\nold\n<!-- /loop:queue -->\n')
+  writeRowsCommitted(dir, [ queueRow('p1', { status: 'ready', files: [ 'a.js' ], proof: 'test -f a.js' }),
+                            queueRow('p2', { lane: 'a2', status: 'ready', files: [ 'b.js' ], proof: 'test -f b.js' }) ])
+  loop(dir, [ 'lanes-up' ])
+  for (let n = 1; n <= 2; n += 1) {
+    let file
+
+    file = (n == 1) ? 'a.js' : 'b.js'
+    Fs.writeFileSync(Path.join(lane(dir, n), file), 'fix\n')
+    git(lane(dir, n), [ 'add', '-A' ])
+    git(lane(dir, n), [ 'commit', '-qm', 'work\n\nLoop-item: p' + n ])
+  }
+
+  // Worker 1: the whole loop a worker runs.
+  loop(dir, [ 'pick', '--claim', '--n', '1' ])
+  out = loop(dir, [ 'merge', 'p1', '--no-suite' ])
+  equal(out.includes('landed'), true, 'worker 1 lands: ' + out)
+  loop(dir, [ 'settle' ])
+  loop(dir, [ 'note', 'p1', 'a note from worker 1' ])
+
+  equal(git(dir, [ 'status', '--porcelain' ]).replace(/\n/g, ''),
+        '',
+        'a finished worker leaves the tree clean')
+
+  // Worker 2: if worker 1 left dirt, this merge dies at the last step.
+  loop(dir, [ 'pick', '--claim', '--n', '1' ])
+  out = loop(dir, [ 'merge', 'p2', '--no-suite' ])
+  equal(out.includes('landed'), true, 'worker 2 lands after worker 1: ' + out)
+  wt = 'agent/bred-test1234-a2'
+  equal(git(dir, [ 'merge-base', '--is-ancestor', wt, 'main' ]) == '', true,
+        'worker 2\'s commit is on main')
+}
+
 test('settle', 'derives the queue from the log, twice', withRepo(settleIdempotent))
+test('settle', 'a finished worker leaves the tree clean for the next one', withRepo(twoWorkers))
 test('settle', 'survives a torn line', withRepo(settleTornLine))
 test('note', 'writes one paragraph onto the row', withRepo(noteWrites))
 

@@ -65,6 +65,7 @@ before.
 | ch3 | core | a1 | triage | about.mjs writes five classes that nothing styles | js/about.mjs |
 | ch4 | core | a1 | triage | float-f-path is written in three files and has no rule | js/bred.mjs, js/dir-common.mjs, js/dir-ops.mjs |
 | ch5 | core | a1 | triage | browse-reload, dir-size-mil, dir-counts, bred-exts-buttons have no rule | js/browse.mjs, js/dir.mjs, js/ext.mjs |
+| ch6 | core | a1 | triage | the code-sessions family has four classes with no rule | js/dir.mjs |
 
 ## Done
 

@@ -1,0 +1,170 @@
+// The run's observable state, in the repository rather than the session's
+// worktree root.
+//
+// Why it lives here: `$BRED_WORKTREE_ROOT/bred-loop` is mounted per container,
+// and `bin/codesh` mints a fresh workspace directory for each one. So a claims
+// file written by a worker in one container is invisible to an agent in another,
+// which means "how is the run doing?" could not be answered from a Code buffer.
+// `~/src/bred` is mounted into every container, so state under `out/loop/` -- and
+// `out/` is already gitignored -- is visible from anywhere, including the host.
+//
+// What is here: one heartbeat per worker and one for the supervisor, plus an
+// append-only log. Claims stay in the worktree root because a lease is a
+// per-container question (it names a pid), and `pick` reads them there.
+//
+// Interface:
+//   put(job, extra)        write out/loop/<job>.json atomically
+//   beat(job, extra)       put() with a fresh timestamp -- the liveness signal
+//   del(job)               remove it
+//   all()                  every job record, for status
+//   live(record, now, ms)  1 when its heartbeat is recent enough
+//   log(event)             append one line to out/loop/log.jsonl, capped
+//   lines(n)               the last n log records, oldest first
+//   dir(repo)              out/loop for a repository
+
+import Fs from 'node:fs'
+import Path from 'node:path'
+
+let defaultStaleMs, defaultCap
+
+// A worker writes a beat between steps, so a minute of silence means it is
+// stalled or gone. The supervisor beats more often.
+defaultStaleMs = 120000
+// The log is for a person and for an agent; a few thousand lines is a day.
+defaultCap = 4000
+
+export
+function dir
+(repo) {
+  return Path.join(repo, 'out', 'loop')
+}
+
+function ensure
+(repo) {
+  Fs.mkdirSync(dir(repo), { recursive: true })
+}
+
+function fileOf
+(repo, job) {
+  return Path.join(dir(repo), job + '.json')
+}
+
+export
+function put
+(repo, job, extra) {
+  let tmp
+
+  ensure(repo)
+  // Written and renamed, so a reader never sees half a record.
+  tmp = fileOf(repo, job) + '.tmp'
+  Fs.writeFileSync(tmp, JSON.stringify(Object.assign({ job, at: new Date().toISOString() }, extra), null, 2) + '\n')
+  Fs.renameSync(tmp, fileOf(repo, job))
+}
+
+export
+function beat
+(repo, job, extra) {
+  put(repo, job, extra)
+}
+
+export
+function del
+(repo, job) {
+  try {
+    Fs.unlinkSync(fileOf(repo, job))
+    return 1
+  }
+  catch {
+    return 0
+  }
+}
+
+export
+function all
+(repo) {
+  let out
+
+  out = []
+  try {
+    Fs.readdirSync(dir(repo)).forEach(f => {
+                                        if ((f.endsWith('.json') == 0) || f.endsWith('.tmp'))
+                                          return
+                                        try {
+                                          out.push(JSON.parse(Fs.readFileSync(Path.join(dir(repo), f), 'utf8')))
+                                        }
+                                        catch {
+                                        // A torn record is not a reason to fail a status call.
+                                        }
+                                      })
+  }
+  catch {
+    return []
+  }
+  return out.sort((a, b) => String(a.job).localeCompare(String(b.job)))
+}
+
+export
+function live
+(record, now, staleMs) {
+  let ms
+
+  if (record == undefined)
+    return 0
+  ms = (now || Date.now()) - Date.parse(record.at)
+  return (ms >= 0) && (ms < (staleMs || defaultStaleMs)) ? 1 : 0
+}
+
+export
+function age
+(record, now) {
+  if (record == undefined)
+    return 0
+  return (now || Date.now()) - Date.parse(record.at)
+}
+
+export
+function log
+(repo, event) {
+  let file
+
+  ensure(repo)
+  file = Path.join(dir(repo), 'log.jsonl')
+  Fs.appendFileSync(file, JSON.stringify(Object.assign({ ts: new Date().toISOString() }, event)) + '\n')
+
+  // Cap by rewriting, which is safe because only one supervisor writes here and
+  // a cap is housekeeping rather than a guarantee.
+  try {
+    let text
+
+    text = Fs.readFileSync(file, 'utf8')
+    if (text.split('\n').length > defaultCap)
+      Fs.writeFileSync(file, text.split('\n').slice(-defaultCap).join('\n'))
+  }
+  catch {
+    // A log that cannot be trimmed is still a log.
+  }
+}
+
+export
+function lines
+(repo, n) {
+  let out
+
+  out = []
+  try {
+    Fs.readFileSync(Path.join(dir(repo), 'log.jsonl'), 'utf8').split('\n').forEach(l => {
+                                                                                     if (l.length == 0)
+                                                                                       return
+                                                                                     try {
+                                                                                       out.push(JSON.parse(l))
+                                                                                     }
+                                                                                     catch {
+                                                                                     // A torn line is expected: the log is appended without a lock.
+                                                                                     }
+                                                                                   })
+  }
+  catch {
+    return []
+  }
+  return out.slice(-(n || 20))
+}

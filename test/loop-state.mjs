@@ -135,6 +135,24 @@ test('queue', 'two items that share an exclusive path are not both picked',
        deepEqual(out.skipped.map(entry => entry.id), [ 'p2' ])
      })
 
+// A triage row is a known symptom without a red test. Leaving it untakeable
+// makes a queue of triage rows a queue of blockers -- which is what turned a
+// worker into "pick one row, then exit 2". `triage` is opt-in so `pick` without
+// it still means "there is finished work".
+test('queue', 'pick takes ready rows only, unless triage is asked for',
+     () => {
+       let queue, out
+
+       queue = Queue.empty()
+       queue.items = [ item('p1', [ 'a.mjs' ]), item('p2', [ 'b.mjs' ], { status: 'triage' }),
+                       item('p3', [ 'c.mjs' ], { status: 'next' }) ]
+       out = Queue.pick(queue, { n: 3 })
+       deepEqual(out.picked.map(entry => entry.id), [ 'p1' ], 'a triage row is not picked by default')
+       out = Queue.pick(queue, { n: 3, triage: 1 })
+       deepEqual(out.picked.map(entry => entry.id), [ 'p1', 'p2' ], 'triage: 1 takes them')
+       deepEqual(out.picked.length, 2, 'and `next` is still not work')
+     })
+
 test('queue', 'pick takes at most n',
      () => {
        let queue, out

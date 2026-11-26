@@ -1,6 +1,7 @@
 import { equal } from 'node:assert/strict'
 
 import * as Claims from '../bin/loop-claims.mjs'
+import * as RunState from '../bin/loop-run-state.mjs'
 import * as Hunt from '../bin/css-hunt.mjs'
 import * as Measure from '../bin/loop-measure.mjs'
 import * as Queue from '../bin/loop-queue.mjs'
@@ -69,7 +70,7 @@ function repo
   git(dir, [ 'config', 'commit.gpgsign', 'false' ])
   Fs.mkdirSync(Path.join(dir, 'bin'))
   names = [ 'loop.mjs', 'loop-clock.mjs', 'loop-queue.mjs', 'loop-claims.mjs', 'loop-merge.mjs',
-            'loop-measure.mjs' ]
+            'loop-measure.mjs', 'loop-run-state.mjs' ]
   i = 0
 
   while (i < names.length) {
@@ -987,6 +988,24 @@ function pickSeesRealDirt
 
 test('pick --claim', 'a file outside the provisioned paths is still dirt', withRepo(pickSeesRealDirt))
 
+// A triage row is work, but only when asked for: `--triage` lets a worker take
+// a symptom and write its red test. Without it the same row is skipped, so an
+// unattended run with nothing `ready` does not sit on a queue full of triage.
+function pickTriage
+(dir) {
+  let out, res
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\n')
+  writeRowsCommitted(dir, [ queueRow('p1', { lane: 'a1', status: 'triage', files: [ 'one.js' ] }) ])
+  loop(dir, [ 'lanes-up' ])
+
+  res = loopRaw(dir, [ 'pick', '--claim', '--n', '1' ])
+  equal(res.status, 2, 'a triage row is not ready work: ' + res.out)
+  out = loop(dir, [ 'pick', '--claim', '--n', '1', '--triage' ])
+  equal(out.includes('claimed  p1'), true, out)
+}
+
+test('pick --claim', 'takes a triage row only with --triage', withRepo(pickTriage))
 test('pick --claim', 'takes one item, leases its lane and prints the worktree', withRepo(pickClaims))
 test('pick --claim', 'leases by ttl, because an agent has no pid', withRepo(pickClaimsTtl))
 test('pick --claim', 'exits 2 when nothing is available', withRepo(pickNothing))
@@ -1314,6 +1333,57 @@ function queueWritesRefuseLane
   equal(n, 0, 'and main\'s queue is untouched too')
 }
 
+// The run's state has to be in the repository, not the session's worktree root,
+// because `bin/codesh` mints a fresh root per container: a heartbeat written
+// there is invisible to an agent in another container, so "how is the run doing"
+// could not be answered from a Code buffer. These tests pin the location and the
+// liveness rule, not the printing.
+function runStateLivesInRepo
+(dir) {
+  let rec
+
+  RunState.beat(dir, 'worker-1', { item: 'p1', step: 'working' })
+  equal(Fs.existsSync(Path.join(dir, 'out', 'loop', 'worker-1.json')), true,
+        'the record is under the repo, not a worktree root')
+  rec = RunState.all(dir)[ 0 ]
+  equal(rec.item, 'p1')
+  equal(RunState.live(rec), 1, 'a fresh beat is live')
+  equal(RunState.live(rec, Date.now() + 600000), 0, 'a ten-minute-old beat is not')
+}
+
+function runStateIgnoresTorn
+(dir) {
+  Fs.mkdirSync(Path.join(dir, 'out', 'loop'), { recursive: true })
+  Fs.writeFileSync(Path.join(dir, 'out', 'loop', 'worker-2.json'), '{"job":"worker-2","it')
+  RunState.beat(dir, 'worker-1', {})
+  equal(RunState.all(dir).length, 1, 'a torn record is skipped, not thrown at the reader')
+}
+
+// A worker that dies leaves its record behind. The supervisor reads age, not a
+// pid: a pid is meaningless across containers.
+function runStateStaleness
+(dir) {
+  let rec
+
+  RunState.beat(dir, 'worker-3', { item: 'p2' })
+  rec = RunState.all(dir)[ 0 ]
+  equal(RunState.live(rec, Date.now(), 120000), 1, 'within the window')
+  equal(RunState.live(rec, Date.now() + 121000, 120000), 0, 'past the window')
+  equal(RunState.age(rec, Date.now()) < 10000, true, 'age is reported so a reader can judge')
+}
+
+function runStateLog
+(dir) {
+  RunState.log(dir, { event: 'claim', item: 'p1' })
+  RunState.log(dir, { event: 'merge', item: 'p1' })
+  equal(RunState.lines(dir, 10).map(e => e.event).join(','), 'claim,merge')
+  equal(RunState.lines(dir, 1).map(e => e.event).join(','), 'merge', 'the tail is the newest')
+}
+
+test('run state', 'lives in the repo so another container can read it', withRepo(runStateLivesInRepo))
+test('run state', 'skips a torn record', withRepo(runStateIgnoresTorn))
+test('run state', 'a worker is live by heartbeat age, not by pid', withRepo(runStateStaleness))
+test('run state', 'the log appends and reads back oldest first', withRepo(runStateLog))
 test('queue writes', 'refuse to run from a lane worktree', withRepo(queueWritesRefuseLane))
 test('merge', 'refuses to run from a lane worktree', withRepo(mergeFromLane))
 // A park is a final answer for that worker, and merge already owns the release

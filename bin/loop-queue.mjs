@@ -78,35 +78,41 @@ function touches
 // Ready items whose files are free: disjoint from each other, from the dirty
 // tree and from the files another agent touched recently. `skipped` says why,
 // so the caller can print it instead of wondering.
+// Which statuses a worker may take. `ready` has its red test already; `triage`
+// does not, and taking one means writing the test before the fix -- which is the
+// job that turns a symptom into an item, and without it a queue of triage rows
+// is a queue of blockers. `triage: 1` opts in; it is off by default so `pick`
+// stays a "there is finished work" signal for anything that wants one.
 export
 function pick
 (queue, opts) {
-  let n, dirty, hot, area, picked, skipped, taken
+  let n, dirty, hot, area, open, picked, skipped, taken
 
   opts = opts || {}
   n = opts.n == undefined ? 3 : opts.n
   dirty = opts.dirty || []
   hot = opts.hot || []
   area = opts.area
+  open = opts.triage ? [ 'ready', 'triage' ] : [ 'ready' ]
   picked = []
   skipped = []
   taken = []
 
   queue.items.forEach(item => {
-                        if (item.status == 'ready' && (area == undefined || item.area == area))
-                          if (item.files.length == 0)
-                            skipped.push({ id: item.id, why: 'no files' })
-                          else if (touches(item, dirty))
-                            skipped.push({ id: item.id, why: 'dirty' })
-                          else if (touches(item, hot))
-                            skipped.push({ id: item.id, why: 'hot' })
-                          else if (touches(item, taken))
-                            skipped.push({ id: item.id, why: 'overlap' })
-                          else if (picked.length < n) {
-                            picked.push(item)
-                            taken = taken.concat(item.files, item.exclusive || [])
-                          }
-
+                        if ((open.includes(item.status) == 0) || ((area == undefined || item.area == area) == 0))
+                          return
+                        if (item.files.length == 0)
+                          skipped.push({ id: item.id, why: 'no files' })
+                        if (touches(item, dirty))
+                          skipped.push({ id: item.id, why: 'dirty' })
+                        else if (touches(item, hot))
+                          skipped.push({ id: item.id, why: 'hot' })
+                        else if (touches(item, taken))
+                          skipped.push({ id: item.id, why: 'overlap' })
+                        else if (picked.length < n) {
+                          picked.push(item)
+                          taken = taken.concat(item.files, item.exclusive || [])
+                        }
                       })
   return { picked, skipped }
 }

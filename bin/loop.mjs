@@ -33,6 +33,7 @@ import * as Clock from './loop-clock.mjs'
 import * as Measure from './loop-measure.mjs'
 import * as Merge from './loop-merge.mjs'
 import * as Queue from './loop-queue.mjs'
+import * as RunState from './loop-run-state.mjs'
 
 let root
 
@@ -184,8 +185,9 @@ function help
   console.log('')
   console.log('bin/loop.mjs — the unattended loop\'s mechanical half')
   console.log('')
-  console.log('  status      the tip, the record\'s tip, the trailers, the parked')
-  console.log('              branches, the lane worktrees, and the dirty paths')
+  console.log('  status      the tip, the record\'s tip, the trailers, the parked, the run')
+  console.log('              branches, the lane worktrees, the dirty paths, and the run')
+  console.log('              in out/loop (--json for a machine-readable form)')
   console.log('  lanes-up    bring bred-a1..a3 to main; never resets a branch with')
   console.log('              unmerged commits; provisions node_modules and ext/*/lib')
   console.log('  pick        three disjoint items from doc/loop/queue.json, skipping')
@@ -348,6 +350,11 @@ function status
 () {
   let t, budget, commit, ahead, parked, lanes, stale, dirty
 
+  if (flag('--json')) {
+    console.log(JSON.stringify(statusJson(), null, 2))
+    return 0
+  }
+
   t = trailers()
   commit = git(root, 'log', '-1', '--format=%h %s', 'main')
   ahead = t.record ? laneSince(t.record).length : -1
@@ -382,6 +389,7 @@ function status
   if (t.rounds.length > 0)
     console.log('rounds     ' + t.rounds.join(' '))
   console.log('dirty      ' + (dirty.length > 0 ? 'yes (uncommitted work; outside claims)' : 'no'))
+  runLines()
 
   if (ahead > 0)
     console.log('\nwarning: main is ' + ahead + ' commit(s) ahead of the last verified tip.')
@@ -474,6 +482,80 @@ function loadQueue
 
 // Why a claim is live is the thing a bare count hid: a count cannot tell a
 // worker holding an item from a lease nobody will ever release.
+// The run's own state, read from out/loop/ inside the repo rather than the
+// session's worktree root: `bin/codesh` mints a fresh root per container, so a
+// worker's heartbeat written there is invisible to an agent in another
+// container. This is the half of "how is the run doing" that crosses containers;
+// the queue crosses in git and the claims stay in the root because a lease names
+// a pid.
+function runLines
+() {
+  let jobs, now, sup, workers
+
+  jobs = RunState.all(root)
+  now = Date.now()
+  sup = jobs.filter(j => j.job == 'supervisor')[ 0 ]
+  workers = jobs.filter(j => (j.job == 'supervisor') == 0)
+
+  if ((jobs.length == 0) && (RunState.lines(root, 1).length == 0)) {
+    console.log('run        none (no out/loop in this checkout)')
+    return 0
+  }
+
+  if (sup == undefined)
+    console.log('supervisor none')
+  else
+    console.log('supervisor ' + (RunState.live(sup, now, 300000) ? 'alive' : 'STALE') +
+                '  ' + Math.round(RunState.age(sup, now) / 1000) + 's ago' +
+                '  ' + (sup.workers || '?') + ' worker(s)' +
+                (sup.until ? ', until ' + sup.until : ''))
+
+  console.log('workers    ' + (workers.length == 0 ? 'none' : ''))
+  workers.forEach(w => console.log('           ' + w.job + '  ' +
+                                    (RunState.live(w, now) ? 'up  ' : 'gone') + '  ' +
+                                    Math.round(RunState.age(w, now) / 1000) + 's  ' +
+                                    (w.item || '-') + '  ' + (w.step || '')))
+
+  RunState.lines(root, 8).forEach(e => console.log('log        ' + (e.ts || '').slice(11, 19) + '  ' +
+                                                    (e.event || '?') + (e.item ? '  ' + e.item : '') +
+                                                    (e.text ? '  ' + e.text : '')))
+  return 0
+}
+
+function clockJson
+() {
+  let b
+
+  b = clockBudget()
+  return (b == 0) ? 0 : b
+}
+
+// `status --json` for an agent that wants to reason rather than read a screen.
+function statusJson
+() {
+  let q, jobs, now
+
+  q = loadQueue()
+  jobs = RunState.all(root)
+  now = Date.now()
+  return { root,
+           main: git(root, 'log', '-1', '--format=%h %s', 'main'),
+           clock: clockJson(),
+           queue: Queue.rows(q),
+           counts: q.items.reduce((a, i) => {
+                                   a[ i.status ] = (a[ i.status ] || 0) + 1
+                                   return a
+                                 }, {}),
+           claims: Claims.list(loopDir),
+           supervisor: jobs.filter(j => j.job == 'supervisor')
+                           .map(j => Object.assign({}, j, { live: RunState.live(j, now, 300000),
+                                                            ageMs: RunState.age(j, now) }))[ 0 ] || 0,
+           workers: jobs.filter(j => (j.job == 'supervisor') == 0)
+                        .map(j => Object.assign({}, j, { live: RunState.live(j, now),
+                                                         ageMs: RunState.age(j, now) })),
+           log: RunState.lines(root, 40) }
+}
+
 function claimsSummary
 () {
   let claims
@@ -604,7 +686,12 @@ function choose
   }
 
   area = option('--area')
-  return dedupeLanes(Queue.pick(loadQueue(), { n, area, dirty: dirtyPaths(), hot }))
+  return dedupeLanes(Queue.pick(loadQueue(),
+                                { n,
+                                  area,
+                                  triage: flag('--triage'),
+                                  dirty: dirtyPaths(),
+                                  hot }))
 }
 
 // One lane is one worktree and one branch. Two items on one lane would share

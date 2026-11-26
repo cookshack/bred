@@ -321,6 +321,38 @@ function parksNotRed
 
 test('merge', 'a proof that passes at base is not a red and parks', withRepo(parksNotRed))
 
+// A lane can be parked more than once in one round -- two different items, or
+// a retry after the patch was read. The aborted name is derived from the lane
+// and the round, so the second park found it taken and the work stayed on the
+// lane branch, where the next `lanes-up` could not tell it from a live lane.
+function parksTwice
+(dir) {
+  let row, res, wt
+
+  git(dir, [ 'branch', 'work', 'main' ])
+  row = laneSetup(dir, 'a1', [ 'allowed.js', 'other.js' ])
+  row.files = [ 'allowed.js' ]
+  res = mergeOne(dir, row, 'work', mergeOpts(dir))
+  equal(res.parked, 1, res.problems.join('; '))
+
+  // The first park left a fresh lane branch at `work`; give it another change
+  // outside the set and park that too.
+  wt = Path.join(dir, 'wt', 'bred-a1')
+  Fs.writeFileSync(Path.join(wt, 'other2.js'), 'y\n')
+  git(wt, [ 'add', 'other2.js' ])
+  git(wt, [ 'commit', '-qm', 'lane work again' ])
+  res = mergeOne(dir, row, 'work', mergeOpts(dir))
+
+  equal(res.parked, 1, res.problems.join('; '))
+  equal(res.problems.join('; ').includes('could not park the branch'), false,
+        'a second park still renames its branch: ' + res.problems.join('; '))
+  equal(git(dir, [ 'rev-parse', '--verify', 'agent/bred-test1234-a1-r1-aborted' ]).length > 0, true,
+        'the first aborted branch is kept')
+  equal(Fs.existsSync(Path.join(dir, 'lo', 'p1.patch')), true)
+}
+
+test('merge', 'a second park of the same lane gets its own aborted name', withRepo(parksTwice))
+
 function landsWork
 (dir) {
   let row, res, tip

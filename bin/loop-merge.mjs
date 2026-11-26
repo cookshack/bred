@@ -282,7 +282,7 @@ function park
     res.problems.push('could not write the patch: ' + e.message)
   }
 
-  aborted = lane.branch + '-r' + (opts.round || 0) + '-aborted'
+  aborted = freeAbortedName(repo, lane.branch + '-r' + (opts.round || 0) + '-aborted')
 
   try {
     git(repo, 'branch', '-m', lane.branch, aborted)
@@ -295,6 +295,24 @@ function park
   }
 
   return res
+}
+
+// A lane can be parked twice in one round: two items on it, or a retry after
+// somebody read the patch. The name is derived from the lane and the round, so
+// the second rename found the first aborted branch in the way and left the work
+// on the live lane, where `lanes-up` cannot tell it from work in progress.
+// Suffix until the name is free, so every park keeps its own branch.
+function freeAbortedName
+(repo, base) {
+  let name, n
+
+  name = base
+  n = 2
+  while (revParse(repo, name)) {
+    name = base + '-' + n
+    n += 1
+  }
+  return name
 }
 
 function cleanTree

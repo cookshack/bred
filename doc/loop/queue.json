@@ -2503,6 +2503,22 @@
         "ext/ascii/ascii.mjs"
       ],
       "notes": "css-hunt: code-option-label (ext/code/code.mjs), code-sessions-del (ext/code/sessions.mjs, three call sites) and assist-subagent-name (ext/code/ui.mjs) have no rule; ascii-col-specifier (ext/ascii/ascii.mjs) likewise. code-sessions-del is the delete button on a session row and its siblings are all styled, so it is the clearest single defect in the 47."
+    },
+    {
+      "id": "ch12",
+      "area": "code",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "hunt",
+      "title": "code-sessions-del is the only unstyled column in a session row",
+      "files": [
+        "ext/code/sessions.mjs",
+        "ext/code/code.css",
+        "test/code-css.mjs"
+      ],
+      "repro": "run npx mocha --exit test/code-css.mjs: it fails on 'the delete button is not'",
+      "notes": "css-hunt, narrowed from the four-class row. The session row in ext/code/sessions.mjs writes code-sessions-del for its delete button; its siblings in the same row (code-sessions-id, -agent, -snippet) all have rules in ext/code/code.css and this one has none, so the button drew as an unstyled glyph between two monospace columns. A red test is already written at test/code-css.mjs and fails now; the fix is a rule in code.css."
     }
   ],
   "measures": {

@@ -1420,7 +1420,174 @@ test('apply', 'refuses a bad proposal and writes nothing', withRepo(applyRefusal
 test('apply', 'creates a row only with new: 1 and a free id', withRepo(appliesNew))
 test('apply', 'regenerates the generated view', withRepo(appliesView))
 
-// The CSS hunt's rule, tested on a planted case rather than the real tree: a
+// The supervisor. It is driven as a module against a scratch repository, with a
+// stand-in worker as `--cmd`: the policy (respawn, settle, back off, stop) is the
+// part worth testing, and a test that needed a model would test the model.
+let loopRunPath
+
+loopRunPath = join(dirname(loopPath), 'loop-run.mjs')
+
+function supervisor
+(dir, argv) {
+  let res
+
+  res = spawnSync('node', [ loopRunPath ].concat(argv),
+                  { cwd: dir,
+                    encoding: 'utf8',
+                    timeout: 120000,
+                    env: Object.assign({}, process.env, { LOOP_ROOT: dir }) })
+  return { code: res.status, out: (res.stdout || '') + (res.stderr || '') }
+}
+
+function supervisorLog
+(dir) {
+  return RunState.lines(dir, 200)
+}
+
+// A worker that exits 0 means "did work", so the supervisor settles. The queue
+// write is the proof it ran the command rather than just logging the exit.
+function supervisorSettles
+(dir) {
+  let res
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\nout/\n')
+  res = supervisor(dir, [ '--once', '--cmd', 'exit 0' ])
+  equal(res.code, 0, res.out)
+  equal(res.out.includes('exit 0'), true, 'it says what the worker returned: ' + res.out)
+  equal(RunState.all(dir).filter(j => j.job == 'supervisor')[ 0 ].step, 'stopped',
+        'the supervisor records that it stopped')
+}
+
+test('loop-run', 'runs a worker, records it, and stops at --once', withRepo(supervisorSettles))
+
+// Exit 2 is "nothing available", and a supervisor that kept spawning on it would
+// burn a run on an empty queue. The bound is consecutive idle exits.
+function supervisorStopsOnIdle
+(dir) {
+  let res, stops
+
+  res = supervisor(dir, [ '--workers', '3', '--idle-limit', '2', '--backoff', '0', '--cmd', 'exit 2' ])
+  stops = supervisorLog(dir).filter(e => e.event == 'stop')
+
+  equal(res.code, 0, res.out)
+  equal(stops.length, 1, 'it stopped exactly once')
+  equal(stops[ 0 ].why.includes('stayed empty'), true, stops[ 0 ].why)
+  equal(res.out.includes('nothing available'), true, 'it names the worker\'s answer')
+}
+
+test('loop-run', 'stops after --idle-limit empty workers', withRepo(supervisorStopsOnIdle))
+
+// A failure is the one an unattended rig must not hide: the log carries the
+// worker's own last lines, so "it kept stopping" has an answer without the
+// worker's transcript surviving.
+function supervisorStopsOnFailure
+(dir) {
+  let res, fails
+
+  res = supervisor(dir, [ '--workers', '2', '--fail-limit', '2', '--backoff', '0',
+                          '--cmd', 'echo the-build-is-broken; exit 1' ])
+  fails = supervisorLog(dir).filter(e => e.event == 'fail')
+
+  equal(res.code, 0, res.out)
+  equal(fails[ 0 ].text.includes('the-build-is-broken'), true,
+        'the worker\'s own output is in the log: ' + JSON.stringify(fails[ 0 ]))
+  equal(res.out.includes('2 failures in a row'), true, res.out)
+}
+
+test('loop-run', 'stops after --fail-limit failures and logs the tail', withRepo(supervisorStopsOnFailure))
+
+// The clock is the stop that survives a restart, so the supervisor refuses to
+// start at all when it says so -- rather than running one worker first.
+function supervisorHonoursClock
+(dir) {
+  let q, res
+
+  q = JSON.parse(Fs.readFileSync(Path.join(dir, 'doc', 'loop', 'queue.json'), 'utf8'))
+  q.run.stopNew = '2020-01-02T00:00:00Z'
+  Fs.writeFileSync(Path.join(dir, 'doc', 'loop', 'queue.json'), JSON.stringify(q, null, 2) + '\n')
+  git(dir, [ 'add', 'doc/loop/queue.json' ])
+  git(dir, [ 'commit', '-qm', 'expire the clock' ])
+
+  res = supervisor(dir, [ '--once', '--cmd', 'exit 0' ])
+  equal(res.code, 1, res.out)
+  equal(res.out.includes('stopNew passed'), true, res.out)
+}
+
+test('loop-run', 'refuses to start when the clock says stop', withRepo(supervisorHonoursClock))
+
+// `--once` fills the pool and waits, so a run of one round does not kill the
+// other workers mid-item and leave their claims and lane edits behind.
+function supervisorOnceIsOneRound
+(dir) {
+  let res, exits
+
+  res = supervisor(dir, [ '--workers', '3', '--once', '--cmd', 'sleep 0.2; exit 0' ])
+  exits = supervisorLog(dir).filter(e => e.event == 'exit')
+
+  equal(res.code, 0, res.out)
+  equal(exits.length, 3, 'all three slots ran: ' + res.out)
+}
+
+test('loop-run', '--once runs the whole pool once, then stops', withRepo(supervisorOnceIsOneRound))
+
+// A lane must never run the supervisor: `settle` would write the lane's queue
+// and main would never see it. The guard is at startup so the failure is one
+// line rather than one per worker.
+function supervisorRefusesLane
+(dir) {
+  let res
+
+  loop(dir, [ 'lanes-up' ])
+  res = spawnSync('node', [ loopRunPath, '--once', '--cmd', 'exit 0' ],
+                  { cwd: lane(dir, 1),
+                    encoding: 'utf8',
+                    timeout: 60000,
+                    env: Object.assign({}, process.env, { LOOP_ROOT: lane(dir, 1) }) })
+  equal(res.status, 1, 'a lane refuses: ' + res.stdout + res.stderr)
+  equal(((res.stdout || '') + (res.stderr || '')).includes('main checkout'), true,
+        'and says why')
+}
+
+// A successful worker clears the failure streak, or an early failure plus a
+// later one would stop a rig that is doing fine in between -- which is the shape
+// of a long run, not an edge case.
+function supervisorResetsOnSuccess
+(dir) {
+  let cmd, out
+
+  Fs.mkdirSync(Path.join(dir, 'doc'), { recursive: true })
+  cmd = 'echo x >> ' + Path.join(dir, 'calls.txt') + '; ' +
+        'if [ $(wc -l < ' + Path.join(dir, 'calls.txt') + ') -lt 2 ]; then exit 1; fi; exit 2'
+  out = supervisor(dir, [ '--workers', '1', '--fail-limit', '2', '--idle-limit', '2',
+                          '--backoff', '0', '--cmd', cmd ])
+  equal(out.code, 0, out.out)
+  equal(supervisorLog(dir).filter(e => e.event == 'stop')[ 0 ].why.includes('stayed empty'), true,
+        'the second exit was idle, so the failure streak had been cleared: ' + out.out)
+}
+
+test('loop-run', 'a successful worker clears the failure streak', withRepo(supervisorResetsOnSuccess))
+
+// The supervisor's own record is what another container reads. After a normal
+// stop it must say "stopped", or an agent would report a finished rig as alive
+// for the whole stale window.
+function supervisorStoppedRecord
+(dir) {
+  let rec
+
+  supervisor(dir, [ '--once', '--workers', '1', '--cmd', 'exit 0', '--backoff', '0' ])
+  rec = RunState.all(dir).filter(j => j.job == 'supervisor')[ 0 ]
+  equal(rec.step, 'stopped')
+  equal(rec.running, 0)
+  equal(rec.rounds, 1)
+  equal(RunState.live(rec), 1, 'and it is still recent, so `status` can show when it ended')
+}
+
+test('loop-run', 'leaves a stopped record, not a stale alive one',
+     withRepo(supervisorStoppedRecord))
+
+test('loop-run', 'refuses to run from a lane worktree', withRepo(supervisorRefusesLane))
+
+// The CSS hunt's rule, tested on a planted case rather than the real tree:
 // hunt whose rule is wrong files false rows, and that is the failure mode we
 // killed laws over. This pins the three parts of the rule.
 function cssHuntRule

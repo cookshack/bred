@@ -1,0 +1,536 @@
+#!/usr/bin/env node
+
+// The supervisor: keep N workers running until the run's clock says stop.
+//
+// Why a supervisor rather than one long agent: the previous rig was a single
+// scheduler that died of context exhaustion after a few hours, taking the run
+// with it. A worker here is short-lived -- it takes one item, lands it, exits --
+// so a worker dying costs one item, and the supervisor's job is only the part
+// that has to survive: spawn, notice, settle, respawn, stop.
+//
+// What it does on each worker exit, in this order:
+//   1. record the exit in out/loop/log.jsonl, with the code and, for a failure,
+//      the tail of the worker's own output (out/loop/worker-<n>.log),
+//   2. `bin/loop.mjs settle` after a worker that did work -- a worker never
+//      settles, by design, so the queue it leaves behind is derived here,
+//   3. decide: exit 0 respawns at once; exit 2 means the queue is empty, so back
+//      off and try again; exit 1 is a failure, so back off longer and stop after
+//      too many in a row.
+//
+// The stop conditions are the clock's `stopNew`/`deadline` and two counters that
+// stop a rig that would otherwise spin: consecutive idle exits and consecutive
+// failures. A stopped rig says why, in the log and on stdout, so "it stopped" is
+// never a mystery.
+//
+//   bin/loop-run.mjs                       the real thing, three workers
+//   bin/loop-run.mjs --workers 2 --once    two workers, then stop
+//   bin/loop-run.mjs --cmd 'node fake.mjs' a stand-in worker instead of opencode
+//
+// Interface (for tests, and for a script that wants to drive it):
+//   main(argv) -> exit code
+
+import { spawn, spawnSync } from 'node:child_process'
+import Fs from 'node:fs'
+import Path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import * as Clock from './loop-clock.mjs'
+import * as RunState from './loop-run-state.mjs'
+
+let root, args, state, message
+
+// `LOOP_ROOT` lets a test run the supervisor against a scratch repository: the
+// canonical-checkout guard and the settle it drives both operate on `root`, so
+// pointing it elsewhere is the only way to exercise them off the real queue.
+root = process.env.LOOP_ROOT || Path.join(Path.dirname(fileURLToPath(import.meta.url)), '..')
+
+// The prompt a worker gets. Deliberately one line: `doc/Loop-prompt.md` is the
+// contract and it is in the repository, so this points at it rather than
+// becoming a second, staler copy.
+message = 'You are one worker on the Bred loop. Read doc/Loop-prompt.md and follow it exactly: ' +
+          'take one item with `bin/loop.mjs pick --claim --n 1 --triage`, do it, merge it, note it, ' +
+          'then exit 0. Do not start a second item.'
+
+function flag
+(name) {
+  return args.includes(name) ? 1 : 0
+}
+
+function option
+(name, fallback) {
+  let i
+
+  i = args.indexOf(name)
+  if ((i < 0) || (args[ i + 1 ] == undefined))
+    return fallback
+  return args[ i + 1 ]
+}
+
+function num
+(name, fallback) {
+  let v
+
+  v = option(name)
+  return (v == undefined) ? fallback : Number(v)
+}
+
+function say
+(text) {
+  console.log(text)
+}
+
+// The supervisor runs `settle` after every worker, and `settle` refuses outside
+// the canonical checkout -- `root` resolves from the script, so from a lane it
+// would write that lane's queue and lose it. Refusing at startup says so once,
+// instead of failing every worker's settle with the same line.
+function canonical
+() {
+  let res, dirs
+
+  res = spawnSync('git', [ 'rev-parse', '--git-dir', '--git-common-dir' ],
+                  { cwd: root, encoding: 'utf8' })
+  if (res.status)
+    return 0
+  dirs = (res.stdout || '').trim().split('\n')
+  return (dirs.length == 2) && (dirs[ 0 ] == dirs[ 1 ]) ? 1 : 0
+}
+
+function queueFile
+() {
+  return Path.join(root, 'doc', 'loop', 'queue.json')
+}
+
+function loadQueue
+() {
+  return JSON.parse(Fs.readFileSync(queueFile(), 'utf8'))
+}
+
+// The clock, read the same way `bin/loop.mjs clock` reads it, so the supervisor
+// and the command disagree only if the queue changed under them.
+function budget
+() {
+  let clock, q
+
+  try {
+    q = loadQueue()
+  }
+  catch (e) {
+    return { why: 'cannot read ' + Path.relative(root, queueFile()) + ': ' + e.message }
+  }
+  clock = Clock.read(q)
+  if (clock == 0)
+    return { why: 'no run clock; add run.start, run.deadline and run.stopNew to ' +
+                  Path.relative(root, queueFile()) }
+  return Clock.budget(clock, Date.now(), 0)
+}
+
+function stopWhy
+(b) {
+  if (b.clock == undefined)
+    return b.why
+  if ((b.clock.state == 'active') == 0)
+    return 'the run is ' + b.clock.state
+  if (b.stopNewInMs <= 0)
+    return 'stopNew passed ' + Clock.duration(-b.stopNewInMs) + ' ago'
+  return ''
+}
+
+// One worker's output goes to its own file: three interleaved transcripts on one
+// tty is unreadable, and the tail of a failed worker's file is the first thing
+// anyone looks at.
+function workerLog
+(n) {
+  return Path.join(RunState.dir(root), 'worker-' + n + '.log')
+}
+
+function tail
+(file, n) {
+  let text
+
+  try {
+    text = Fs.readFileSync(file, 'utf8')
+  }
+  catch {
+    return []
+  }
+  return text.split('\n').filter(l => l.length > 0).slice(-n)
+}
+
+// Each run starts with a fresh transcript, so a tail after a failure is this
+// worker's failure and not the one before it.
+function truncate
+(file) {
+  try {
+    Fs.writeFileSync(file, '')
+  }
+  catch {
+    // A log that cannot be reset is still a log.
+  }
+}
+
+// The worker's model. Explicit rather than inherited: the ambient default in a
+// fresh container was a provider whose key had expired, and the only symptom was
+// an auth error in a log file nobody reads. A supervisor that names the thing it
+// spawns can be told where to look.
+function model
+() {
+  return option('--model', process.env.LOOP_MODEL || 'goat/deepseek/deepseek-v4.1-flash')
+}
+
+// The worker command. `--cmd` exists so a test can drive the supervisor without
+// a model in the loop; the default is the real thing.
+function spawnWorker
+(n) {
+  let file, out, env, cmd
+
+  file = workerLog(n)
+  truncate(file)
+  out = Fs.openSync(file, 'a')
+  env = Object.assign({}, process.env, { LOOP_WORKER: String(n) })
+  cmd = option('--cmd')
+
+  if (cmd == undefined)
+    return spawn('opencode', [ 'run',
+                               '--auto',
+                               '--agent', option('--agent', 'build'),
+                               '--model', model(),
+                               message ],
+                 { cwd: root, env, stdio: [ 'ignore', out, out ] })
+  return spawn(cmd, { cwd: root, env, shell: true, stdio: [ 'ignore', out, out ] })
+}
+
+function loopCmd
+(...argv) {
+  let res
+
+  res = spawnSync(process.execPath, [ 'bin/loop.mjs' ].concat(argv),
+                  { cwd: root, encoding: 'utf8', timeout: 120000 })
+  return { code: res.status == undefined ? 1 : res.status,
+           text: ((res.stdout || '') + (res.stderr || '')).trim() }
+}
+
+// `settle` is the supervisor's, not the worker's: a worker that settled would
+// write the queue from a lane and lose it (see `canonical()` in bin/loop.mjs).
+function settle
+() {
+  let res
+
+  res = loopCmd('settle')
+  if (res.code == 0)
+    return 1
+  say('settle     failed: ' + (res.text || 'exit ' + res.code))
+  return 0
+}
+
+function beat
+() {
+  let jobs
+
+  jobs = Object.keys(state.running).sort()
+  RunState.beat(root, 'supervisor',
+                { workers: state.workers,
+                  running: jobs.length,
+                  items: jobs.map(n => 'worker-' + n) })
+  jobs.forEach(n => RunState.beat(root, 'worker-' + n,
+                                  { step: 'working',
+                                    since: new Date(state.running[ n ].started).toISOString() }))
+}
+
+function runOne
+(n) {
+  let child, started, finish
+
+  finish = (code, how) => {
+             if (state.running[ n ] == undefined)
+               return
+             delete state.running[ n ]
+             RunState.beat(root, 'worker-' + n,
+                           { step: 'exited ' + how, exit: code, ms: Date.now() - started })
+             state.exits.push({ n, code, ms: Date.now() - started })
+             drainWaiters()
+           }
+
+  started = Date.now()
+  child = spawnWorker(n)
+  state.running[ n ] = { child, started }
+  RunState.beat(root, 'worker-' + n, { step: 'working', since: new Date(started).toISOString() })
+  RunState.log(root, { event: 'spawn', worker: n })
+  beat()
+
+  child.on('error', err => {
+                      say('worker ' + n + '  cannot start: ' + err.message)
+                      finish(1, 'error')
+                    })
+  child.on('exit', (code, signal) => {
+                     if (code == undefined)
+                       return finish(1, String(signal))
+                     return finish(code, String(code))
+                   })
+}
+
+function drainWaiters
+() {
+  while ((state.waiters.length > 0) && (state.exits.length > 0))
+    state.waiters.shift()()
+}
+
+// The policy, in one place and in the order a reader asks the questions. Returns
+// how long to wait before the next spawn, or 0 to spawn at once.
+function afterExit
+(r) {
+  state.rounds += 1
+  RunState.log(root, { event: 'exit', worker: r.n, code: r.code, ms: r.ms })
+  say('worker ' + r.n + '  exit ' + r.code + '  ' + Clock.duration(r.ms) + '  (' +
+      (r.code == 0 ? 'did work' : (r.code == 2 ? 'nothing available' : 'failed')) + ')')
+
+  if (r.code == 0) {
+    state.idle = 0
+    state.fails = 0
+    if (settle() == 0)
+      state.fails += 1
+    return 0
+  }
+
+  if (r.code == 2) {
+    state.idle += 1
+    state.fails = 0
+    RunState.log(root, { event: 'idle', worker: r.n, consecutive: state.idle })
+    if (state.idle >= num('--idle-limit', 5)) {
+      let b, why
+
+      b = budget()
+      why = 'the queue stayed empty for ' + state.idle + ' workers in a row'
+      if (b.clock == undefined)
+        why += '; ' + b.why
+      else
+        why += '; stopNew in ' + Clock.duration(b.stopNewInMs)
+      return stop(why)
+    }
+    return backoffMs()
+  }
+
+  state.fails += 1
+  state.idle = 0
+  tail(workerLog(r.n), 3).forEach(l => say('           ' + l))
+  RunState.log(root, { event: 'fail',
+                       worker: r.n,
+                       consecutive: state.fails,
+                       text: tail(workerLog(r.n), 3).join(' / ') })
+  if (state.fails >= num('--fail-limit', 3))
+    return stop(state.fails + ' failures in a row; see out/loop/worker-' + r.n + '.log')
+  return backoffMs()
+}
+
+function stop
+(why) {
+  say('stop       ' + why)
+  RunState.log(root, { event: 'stop', why })
+  state.stopping = 1
+  return 0
+}
+
+// Longer after a failure than after an empty queue: an empty queue may fill from
+// a worker's own `file`, whereas a failure is usually the model or a broken
+// build, and hammering either burns the run.
+function backoffMs
+() {
+  return num('--backoff', 120) * 1000
+}
+
+function sleep
+(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms))
+}
+
+// Sleep in slices so a stop request is honoured quickly rather than after a
+// two-minute backoff, and so the heartbeat keeps flowing while it waits.
+async function sleepBeating
+(ms) {
+  let end
+
+  end = Date.now() + ms
+  while ((Date.now() < end) && (state.stopping == 0)) {
+    beat()
+    await sleep(Math.max(200, Math.min(5000, end - Date.now())))
+  }
+}
+
+function killAll
+() {
+  Object.keys(state.running).forEach(n => {
+                                       try {
+                                         state.running[ n ].child.kill('SIGTERM')
+                                       }
+                                       catch {
+                                         // Already gone.
+                                       }
+                                     })
+}
+
+function installSignal
+() {
+  let onSignal
+
+  onSignal = sig => {
+               say('signal     ' + sig + '; stopping workers')
+               state.stopping = 1
+               killAll()
+             }
+  process.on('SIGINT', () => onSignal('SIGINT'))
+  process.on('SIGTERM', () => onSignal('SIGTERM'))
+}
+
+function freeSlot
+() {
+  let n
+
+  n = 1
+  while (n <= state.workers) {
+    if (state.running[ n ] == undefined)
+      return n
+    n += 1
+  }
+  return 0
+}
+
+// The next finished worker, as a promise. Completions queue in `state.exits` and
+// waiters are served oldest first, so a burst of exits is handled in the order
+// they happened rather than in whatever order a race resolves.
+function nextExit
+() {
+  return new Promise(resolve => {
+                       state.waiters.push(() => resolve(state.exits.shift()))
+                       drainWaiters()
+                     })
+}
+
+// Fill every free slot, then handle one exit at a time. Serialising the queue
+// work is deliberate: a worker's `settle` must not land while another's merge is
+// mid-flight, and while the integration lock already refuses a second merge, a
+// supervisor that fights the lock spends its time on retries instead of items.
+async function runLoop
+() {
+  let once, started
+
+  once = flag('--once')
+  started = 0
+
+  while (state.stopping == 0) {
+    let b, why, done
+
+    b = budget()
+    why = stopWhy(b)
+    if (why.length > 0) {
+      stop(why)
+      break
+    }
+
+    // `--once` means one round of the pool, not one worker: every slot that was
+    // free at the start is filled, and then it waits for all of them. Returning
+    // on the first exit killed two workers mid-item and left their claims and
+    // their lane edits behind, which is a failure mode the rig exists to avoid.
+    if ((once == 0) || (started < state.workers)) {
+      let n
+
+      n = freeSlot()
+      if (n > 0) {
+        runOne(n)
+        started += 1
+        beat()
+        if (Object.keys(state.running).length < state.workers)
+          continue
+      }
+    }
+
+    if (Object.keys(state.running).length == 0)
+      break
+
+    done = await nextExit()
+    if (afterExit(done) > 0)
+      await sleepBeating(backoffMs())
+  }
+
+  return 0
+}
+
+export
+async function main
+(argv) {
+  let b, why, timer
+
+  args = argv || process.argv.slice(2)
+  if (flag('--help')) {
+    console.log('usage: bin/loop-run.mjs [--workers N] [--once] [--model ID] [--cmd CMD] ' +
+                '[--backoff SEC] [--idle-limit N] [--fail-limit N]')
+    return 0
+  }
+
+  state = { running: {},
+            exits: [],
+            waiters: [],
+            stopping: 0,
+            workers: num('--workers', 3),
+            idle: 0,
+            fails: 0,
+            rounds: 0 }
+  Fs.mkdirSync(RunState.dir(root), { recursive: true })
+
+  if (canonical() == 0) {
+    console.error('loop-run: runs from the main checkout; a lane has its own queue, so every ' +
+                  'settle it did would be lost')
+    return 1
+  }
+
+  if (canonical() == 0) {
+    console.error('loop-run: runs from the main checkout; a lane has its own queue, so nothing ' +
+                  'it settled would be main\'s')
+    return 1
+  }
+
+  b = budget()
+  why = stopWhy(b)
+  if (why.length > 0) {
+    console.error('loop-run: not starting: ' + why)
+    return 1
+  }
+
+  installSignal()
+  RunState.log(root, { event: 'start',
+                       workers: state.workers,
+                       stopNew: new Date(b.clock.stopnew).toISOString() })
+  say('start      ' + state.workers + ' worker(s), stopNew in ' + Clock.duration(b.stopNewInMs) +
+      ', deadline in ' + Clock.duration(b.deadlineInMs))
+  beat()
+
+  // The heartbeat is what makes the rig visible from another container while it
+  // works: a record whose `at` stops advancing is a rig that is gone.
+  timer = setInterval(beat, 20000)
+  timer.unref()
+
+  try {
+    await runLoop()
+  }
+  finally {
+    clearInterval(timer)
+    killAll()
+  }
+
+  say('stopped    ' + state.rounds + ' worker(s) run')
+  RunState.log(root, { event: 'stopped', rounds: state.rounds })
+  RunState.beat(root, 'supervisor',
+                { workers: state.workers, running: 0, step: 'stopped', rounds: state.rounds })
+  return 0
+}
+
+function runCli
+() {
+  main(process.argv.slice(2)).then(code => process.exit(code), err => {
+                                                                 console.error(err.stack || String(err))
+                                                                 process.exit(1)
+                                                               })
+}
+
+// Importable: a test drives `main` with a `--cmd` worker, so the supervisor's
+// policy is testable without a model. Only a direct run starts one.
+if (process.argv[ 1 ] == fileURLToPath(import.meta.url))
+  runCli()

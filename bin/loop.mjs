@@ -128,6 +128,8 @@ function main
     return clockCmd()
   case 'round':
     return roundCmd()
+  case 'merge':
+    return mergeCmd()
   case 'land':
     return landCmd()
   case 'measure':
@@ -151,7 +153,7 @@ function main
 
 function usage
 () {
-  console.log('usage: bin/loop.mjs [status|lanes-up|pick|claim|release|reap|check|round|land|measure|mark|apply|report|help]')
+  console.log('usage: bin/loop.mjs [status|lanes-up|pick|claim|release|reap|check|round|merge|land|measure|mark|apply|report|help]')
   return 2
 }
 
@@ -182,6 +184,8 @@ function help
   console.log('              unmerged commits; provisions node_modules and ext/*/lib')
   console.log('  pick        three disjoint items from doc/loop/queue.json, skipping')
   console.log('              dirty paths, hot files and overlaps; --n 2, --hot 0')
+  console.log('              --claim takes ONE item and leases its lane, printing the')
+  console.log('              worktree to work in; exit 2 when nothing is available')
   console.log('  claim <id>  take an item (a lease with a pid, not a bare mkdir)')
   console.log('  release <id>, reap   give one back; reap the dead ones')
   console.log('  check       the queue against git: schema, ids, done hashes, trailers')
@@ -190,6 +194,8 @@ function help
   console.log('              exit 1 when it may not; `round` refuses the same way)')
   console.log('  round <n>   merge picked lanes onto loop/r<n>, gate each, run the suite')
   console.log('              (--items p1,p2, --no-suite, --allow-no-proof, --force)')
+  console.log('  merge <id>  gate one claimed item onto loop/i<id>, land it, mark it done')
+  console.log('              (--no-suite, --allow-no-proof, --no-land)')
   console.log('  land <n>    fast-forward main to loop/r<n>, only once its tip carries')
   console.log('              the round record (`Loop-verify:`); never a force')
   console.log('  measure     --area man (default) or --area all, at --tip: each area in a')
@@ -421,12 +427,10 @@ function lanesUp
 // The provisioning links are excluded, since a dangling link is not work.
 function cleanTree
 (wt) {
-  try {
-    return git(wt, 'status', '--porcelain', '--', '.', ':(exclude)node_modules', ':(exclude)ext/*/lib').length == 0
-  }
-  catch {
-    return 0
-  }
+  let dirt
+
+  dirt = laneDirt(wt)
+  return (dirt.known && (dirt.paths.length == 0)) ? 1 : 0
 }
 
 // Reset to main only when that cannot lose a commit: the branch must already
@@ -615,6 +619,10 @@ function pickCmd
   n = Number(option('--n') || 3)
   minutes = option('--hot')
   q = loadQueue()
+
+  if (flag('--claim'))
+    return pickClaim(q, n)
+
   res = choose(n, minutes == undefined ? 120 : Number(minutes))
 
   res.picked.forEach(item => console.log(item.id + '  ' + item.lane + '  ' + item.title.slice(0, 90)))
@@ -625,6 +633,59 @@ function pickCmd
   console.log('')
   res.skipped.forEach(s => console.log('skip  ' + s.id + '  ' + s.why + overlapNote(q, res.picked, s.id)))
   return 0
+}
+
+// `pick --claim` is the worker's first step: choose one item, lease its lane, and
+// print the worktree to work in. It is the only atomic part of the rig, because
+// two workers must not take one item or one lane worktree.
+//
+// Exit codes are the supervisor's only signal: 0 took an item, 2 nothing
+// available (not an error), 1 something is wrong.
+// The lease is the lock, so this writes no queue status: a claim refuses a
+// second claim on the item (EEXIST) and marks its lane busy, which is what
+// stops two workers taking one thing. Writing `in-round` here would dirty
+// doc/loop/queue.json in the canonical checkout and make `land` refuse the very
+// merge the item was claimed for.
+function pickClaim
+(q, n) {
+  let i, picked, res, ttl
+
+  ttl = Number(option('--ttl') || 60)
+  res = choose(n, option('--hot') == undefined ? 120 : Number(option('--hot')))
+  picked = res.picked
+  i = 0
+
+  while (i < picked.length) {
+    let claim, free, item, lane
+
+    item = picked[ i ]
+    i += 1
+    lane = item.lane || 'a1'
+    free = laneFree(Number(String(lane).replace(/^a/, '')))
+    if (free.free == 0) {
+      console.log('skip  ' + item.id + '  lane ' + lane + ': ' + free.why)
+      continue
+    }
+    claim = Claims.claim(loopDir, item.id,
+                         { lane,
+                           branch: free.branch,
+                           host: Os.hostname(),
+                           expires: new Date(Date.now() + (ttl * 60000)).toISOString() })
+    if (claim.ok == 0) {
+      console.log('skip  ' + item.id + '  lane ' + lane + ': ' + claim.err)
+      continue
+    }
+    console.log('claimed  ' + item.id + '  lane ' + lane + '  (' + holderOf(claim.claim) + ')')
+    console.log('worktree ' + free.wt)
+    console.log('branch   ' + free.branch)
+    console.log('files    ' + (item.files || []).join(' '))
+    if (item.proof)
+      console.log('proof    ' + item.proof)
+    return 0
+  }
+
+  console.error('loop: nothing available: ' + (picked.length == 0 ? 'no ready item' : 'every candidate lane is taken or dirty'))
+  return 2
 }
 
 // Name the file, not just "overlap": the item's own set is what the reader
@@ -1258,6 +1319,43 @@ function lockHolder
   }
 }
 
+// The dirty-lane question, in one place: both `lanes-up` and `pick --claim` ask
+// "is this worktree safe to hand to a worker", so they must answer it the same
+// way. Provisioned paths are excluded because a dangling link is not work.
+function laneDirt
+(wt) {
+  let out
+
+  try {
+    out = git(wt, 'status', '--porcelain', '--', '.',
+              ':(exclude)node_modules', ':(exclude)lib', ':(exclude)ext/*/lib')
+  }
+  catch {
+    return { known: 0, paths: [] }
+  }
+  return { known: 1, paths: lines(out) }
+}
+
+// A lane is free when nothing is working in it and nothing is left in it.
+// `live` is the lease question the pid/ttl fix made answerable; the dirt is the
+// tree question a crashed worker leaves behind.
+function laneFree
+(n) {
+  let br, claim, dirt, wt
+
+  wt = Path.join(laneRoot(), 'bred-a' + n)
+  if (exists(wt) == 0)
+    return { free: 0, why: 'no worktree at ' + wt }
+  br = 'agent/bred-' + workspace() + '-a' + n
+  claim = Claims.list(loopDir).filter(c => c.lane == ('a' + n) && Claims.live(c))
+  if (claim.length > 0)
+    return { free: 0, why: 'claimed by ' + claim[0].id + ' (' + holderOf(claim[0]) + ')' }
+  dirt = laneDirt(wt)
+  if (dirt.paths.length > 0)
+    return { free: 0, why: 'dirty: ' + dirt.paths.slice(0, 3).join(', ') }
+  return { free: 1, wt, branch: br }
+}
+
 function roundCmd
 () {
   let n, b
@@ -1265,6 +1363,7 @@ function roundCmd
   n = Number(args[ 1 ])
   if (n == 0)
     return usage()
+
   if (canonical() == 0) {
     console.error('loop: round runs from the main checkout; the lanes have their own worktrees')
     return 1
@@ -1363,6 +1462,130 @@ function runRound
   console.log('      commit it with Loop-round: ' + n + ' and Loop-verify: ' + res.tip.slice(0, 8) + ',')
   console.log('      then: bin/loop.mjs land ' + n)
   return 0
+}
+
+// `merge <id>` is `round` for one lane: the same gate, one fast-forward. It is
+// what makes a worker's item reach main without a scheduler waiting on it.
+//
+// The claim check is deliberately weak. A claim cannot identify an agent (an
+// agent has no pid — see the lease fix), so a "does the caller hold it" test
+// could never fail. What is checkable is that *somebody* live holds the claim
+// for this lane, which is the fact that matters before touching its worktree.
+function mergeCmd
+() {
+  let id, item, lane, res, live
+
+  id = args[ 1 ]
+  if (id == undefined)
+    return usage()
+
+  item = loadQueue().items.filter(x => x.id == id)[ 0 ]
+  if (item == undefined) {
+    console.error('loop: no queue item ' + id)
+    return 1
+  }
+  lane = laneOf(item)
+  live = Claims.list(loopDir).filter(c => c.id == id && Claims.live(c))
+  if (live.length == 0) {
+    console.error('loop: ' + id + ' has no live claim; run `bin/loop.mjs pick --claim` first')
+    return 1
+  }
+  if ((live[0].lane == lane.lane) == 0) {
+    console.error('loop: ' + id + ' is claimed on lane ' + live[0].lane + ', but the row says ' + lane.lane)
+    return 1
+  }
+
+  if (acquireRound(0) == 0) {
+    console.error('loop: a merge is already running: pid ' + lockHolder().pid + ' since ' +
+                  lockHolder().started)
+    return 1
+  }
+
+  try {
+    res = Merge.mergeRound(root, { lanes: [ lane ],
+                                   work: 'loop/i' + id,
+                                   base: 'main',
+                                   laneRoot: laneRoot(),
+                                   logDir: loopDir,
+                                   round: 0,
+                                   allowNoProof: flag('--allow-no-proof'),
+                                   suite: flag('--no-suite') ? 0 : 'npx mocha --exit',
+                                   check: 'npm run check' })
+  }
+  finally {
+    Fs.rmSync(lockPath(), { force: true })
+  }
+
+  console.log('merge ' + id + '  loop/i' + id + ' from ' + res.base.slice(0, 8))
+  res.merged.forEach(x => console.log('merged   ' + x))
+  res.parked.forEach(x => console.log('parked   ' + x))
+  ;(res.notes || []).forEach(note => console.log('note     ' + note))
+  res.problems.forEach(p => console.log('problem  ' + p))
+  if (res.suite)
+    console.log('suite    ' + (res.suite.ok ? 'ok' : 'FAILED') + ' at ' + res.suite.tip.slice(0, 8))
+
+  if (res.ok == 0) {
+    console.error('loop: ' + id + ' did not merge (' + res.tip.slice(0, 8) + ')')
+    return 1
+  }
+
+  if (flag('--no-land') == 0) {
+    let much
+
+    // The row is marked on the integration branch, before the fast-forward, so
+    // main's commit carries it and nothing is left dirty for `land` to refuse.
+    // It is doc-only, which is what `land` allows after the verified tip.
+    markMerged(item, 'loop/i' + id)
+    much = Merge.land(root, { work: 'loop/i' + id, verify: res.tip })
+    if (much.ok == 0) {
+      console.error('loop: land refused: ' + much.why)
+      return 1
+    }
+    console.log('landed   main -> ' + much.tip.slice(0, 8) + '  (' + much.why + ')')
+  }
+
+  Claims.release(loopDir, id)
+  console.log('released ' + id)
+  return 0
+}
+
+// A done hash must be the commit that did the work, so `check` needs the lane's
+// own tip, not main's. This is the step `settle` will replace with a log.
+//
+// It is committed on the integration branch, not left in the checkout, because
+// `land` refuses a dirty doc tree — and the queue is a doc. `docOnly` then
+// allows it after the verified tip, which is exactly what that rule is for.
+function markMerged
+(item, work) {
+  let hash, q, scratch, target
+
+  hash = git(root, 'rev-parse', '--short=8',
+             revParse(root, 'agent/bred-' + workspace() + '-' + item.lane))
+  q = loadQueue()
+  scratch = Path.join(laneRoot(), 'bred-loop-mark')
+  target = queueFile()
+
+  try {
+    if (exists(scratch) == 0)
+      git(root, 'worktree', 'add', '--detach', scratch, work)
+    else {
+      git(scratch, 'checkout', '--detach', work)
+      git(scratch, 'reset', '--hard', '--quiet', work)
+    }
+    // Write the mark into the scratch worktree's copy, not the checkout's: the
+    // canonical tree must stay clean or `land` refuses its own queue.
+    target = Path.join(scratch, 'doc', 'loop', 'queue.json')
+    Queue.finish(q, item.id, hash)
+    Queue.save(target, q)
+    git(scratch, 'add', 'doc/loop/queue.json')
+    git(scratch, 'commit', '-qm', 'loop: mark ' + item.id + ' done\n\nLoop-item: ' + item.id)
+    git(root, 'branch', '-f', work, git(scratch, 'rev-parse', 'HEAD'))
+  }
+  finally {
+    if (exists(scratch))
+      tryGit(root, 'worktree', 'remove', '--force', scratch)
+  }
+  console.log('marked   ' + item.id + ' done at ' + hash)
 }
 
 function markCmd

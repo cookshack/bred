@@ -747,6 +747,17 @@ test('clock', 'round refuses when the run has no clock', withRepo(missingRefuses
 // `apply` is how a helper's proposals reach the queue: one validated write, so
 // the scheduler never edits the JSON and a bad proposal leaves the file alone.
 
+// Lanes are created from main, so the test's `.gitignore` and queue must be
+// committed before `lanes-up` or every lane starts with uncommitted changes —
+// which `lanes-up` correctly refuses to reset, and `pick --claim` refuses to
+// hand over.
+function writeRowsCommitted
+(dir, items) {
+  writeRows(dir, items)
+  git(dir, [ 'add', '-A' ])
+  git(dir, [ 'commit', '-qm', 'rows' ])
+}
+
 function writeRows
 (dir, items) {
   let q
@@ -860,6 +871,184 @@ function appliesView
   equal(text.includes('old'), false)
   equal(text.includes('| p1 | man | a1 | ready |'), true)
 }
+
+test('apply', 'updates a row and keeps check clean', withRepo(appliesReady))
+test('apply', 'refuses a bad proposal and writes nothing', withRepo(applyRefusals))
+test('apply', 'creates a row only with new: 1 and a free id', withRepo(appliesNew))
+
+// A worker's first step: pick one item and lease its lane. The rig's only
+// atomic operation, because two workers must never share an item or a worktree.
+function pickClaims
+(dir) {
+  let out, again
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\n')
+  writeRowsCommitted(dir, [ queueRow('p1', { lane: 'a1', status: 'ready', files: [ 'one.js' ], proof: 'test -f one.js' }),
+                            queueRow('p2', { lane: 'a2', status: 'ready', files: [ 'two.js' ], proof: 'test -f two.js' }) ])
+  loop(dir, [ 'lanes-up' ])
+
+  out = loop(dir, [ 'pick', '--claim', '--n', '1' ])
+  equal(out.includes('claimed  '), true, out)
+  equal(out.includes('lane a1'), true, out)
+  equal(out.includes(Path.join(dir, 'wt', 'bred-a1')), true, 'names the worktree')
+  equal(Claims.list(Path.join(dir, 'wt', 'bred-loop')).length, 1,
+        'the claim is the lock, so the item cannot be taken twice')
+
+  // The first item is leased, so a second pick must take the *other* one.
+  again = loopRaw(dir, [ 'pick', '--claim', '--n', '2' ])
+  equal(again.out.includes('claimed  p2'), true, 'the other item is free: ' + again.out)
+  equal(again.out.includes('claimed  p1'), false, 'the leased item is not handed out again')
+  equal(again.out.includes('lane a2'), true, again.out)
+}
+
+function pickClaimsTtl
+(dir) {
+  let claim, rec
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\n')
+  writeRowsCommitted(dir, [ queueRow('p1', { lane: 'a1', status: 'ready' }) ])
+  loop(dir, [ 'lanes-up' ])
+  loop(dir, [ 'pick', '--claim', '--ttl', '17' ])
+  claim = Claims.list(Path.join(dir, 'wt', 'bred-loop'))[ 0 ]
+  equal(claim.pid, undefined, 'an agent has no pid to lease')
+  rec = Date.parse(claim.expires) - Date.now()
+  equal((rec > (16 * 60000)) && (rec <= (17 * 60000)), true, 'the ttl is what holds it')
+}
+
+function pickNothing
+(dir) {
+  let res
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\n')
+  writeRowsCommitted(dir, [ queueRow('p1', { lane: 'a1', status: 'ready' }) ])
+  loop(dir, [ 'lanes-up' ])
+  loop(dir, [ 'pick', '--claim', '--n', '1' ])
+  res = loopRaw(dir, [ 'pick', '--claim', '--n', '1' ])
+  equal(res.status, 2, 'nothing available is exit 2, not a failure')
+  equal(res.out.includes('nothing available'), true, res.out)
+}
+
+// A crashed worker leaves edits behind. Handing that worktree to a new worker
+// would make the new one commit them or fight them, so the lane is not free.
+function pickSkipsDirty
+(dir) {
+  let res
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\n')
+  writeRowsCommitted(dir, [ queueRow('p1', { lane: 'a1', status: 'ready' }) ])
+  loop(dir, [ 'lanes-up' ])
+  Fs.writeFileSync(Path.join(lane(dir, 1), 'left-behind.txt'), 'x\n')
+  res = loopRaw(dir, [ 'pick', '--claim', '--n', '1' ])
+  equal(res.status, 2, 'a dirty lane is not offered')
+  equal(res.out.includes('dirty'), true, res.out)
+  equal(res.out.includes('left-behind.txt'), true, 'it names the path')
+}
+
+// The provisioning links are not work, so a lane that only has those is clean.
+// `provision` creates them as links, so the test writes *inside* the linked
+// paths rather than creating them: a file under node_modules is provisioned, a
+// file beside it is real work.
+function pickIgnoresProvisioned
+(dir) {
+  let out, wt
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\n')
+  writeRowsCommitted(dir, [ queueRow('p1', { lane: 'a1', status: 'ready' }) ])
+  // `provision` needs the primary checkout to have node_modules to link to.
+  Fs.mkdirSync(Path.join(dir, 'node_modules'), { recursive: true })
+  loop(dir, [ 'lanes-up' ])
+  wt = lane(dir, 1)
+  Fs.writeFileSync(Path.join(wt, 'node_modules', 'junk.txt'), 'x\n')
+  out = loopRaw(dir, [ 'pick', '--claim', '--n', '1' ])
+  equal(out.out.includes('claimed  '), true, 'a file under node_modules is not dirt: ' + out.out)
+}
+
+test('pick --claim', 'ignores provisioned paths', withRepo(pickIgnoresProvisioned))
+
+// And the other half of that rule: a file outside the provisioned paths in the
+// same worktree is dirt, which is what makes the exclusion meaningful.
+function pickSeesRealDirt
+(dir) {
+  let out
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\n')
+  writeRowsCommitted(dir, [ queueRow('p1', { lane: 'a1', status: 'ready' }) ])
+  loop(dir, [ 'lanes-up' ])
+  Fs.writeFileSync(Path.join(lane(dir, 1), 'node_modules-mark.txt'), 'x\n')
+  out = loopRaw(dir, [ 'pick', '--claim', '--n', '1' ])
+  equal(out.status, 2, 'a file beside node_modules is dirt')
+  equal(out.out.includes('dirty'), true, out.out)
+}
+
+test('pick --claim', 'a file outside the provisioned paths is still dirt', withRepo(pickSeesRealDirt))
+
+test('pick --claim', 'takes one item, leases its lane and prints the worktree', withRepo(pickClaims))
+test('pick --claim', 'leases by ttl, because an agent has no pid', withRepo(pickClaimsTtl))
+test('pick --claim', 'exits 2 when nothing is available', withRepo(pickNothing))
+test('pick --claim', 'skips a lane a crashed worker left dirty', withRepo(pickSkipsDirty))
+
+// `merge <id>` is `round` for one lane: the same gate, one fast-forward, and the
+// row marked with the lane's own hash.
+function mergeOneItem
+(dir) {
+  let out, laneTip, hash
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\n')
+  writeRowsCommitted(dir, [ queueRow('p1', { status: 'ready', files: [ 'allowed.js', 'test/allowed.mjs' ], proof: 'test -f allowed.js' }) ])
+  loop(dir, [ 'lanes-up' ])
+
+  Fs.mkdirSync(Path.join(lane(dir, 1), 'test'), { recursive: true })
+  Fs.writeFileSync(Path.join(lane(dir, 1), 'allowed.js'), 'x\n')
+  Fs.writeFileSync(Path.join(lane(dir, 1), 'test', 'allowed.mjs'), 'x\n')
+  git(lane(dir, 1), [ 'add', '-A' ])
+  git(lane(dir, 1), [ 'commit', '-qm', 'lane work\n\nLoop-item: p1' ])
+  laneTip = git(lane(dir, 1), [ 'rev-parse', 'HEAD' ])
+
+  loop(dir, [ 'pick', '--claim', '--n', '1' ])
+  out = loop(dir, [ 'merge', 'p1', '--no-suite' ])
+  equal(out.includes('merged   p1'), true, out)
+  equal(out.includes('landed'), true, out)
+  // main carries the lane's work plus the doc-only mark commit, so the lane tip
+  // is an ancestor of main rather than main itself.
+  equal(git(dir, [ 'merge-base', '--is-ancestor', laneTip, 'main' ]) == '', true,
+        'the lane tip is on main')
+  equal(git(dir, [ 'log', '--format=%s', laneTip + '..main' ]),
+        'loop: mark p1 done',
+        'only the mark commit follows: one fast-forward and a doc-only commit')
+
+  hash = queueOf(dir).items.filter(i => i.id == 'p1')[ 0 ].doneHash
+  equal(hash, laneTip.slice(0, 8), 'the row is marked with the lane hash, not main')
+  equal(Claims.list(Path.join(dir, 'wt', 'bred-loop')).length, 0, 'the claim is released')
+}
+
+// A merge without a lease would touch a worktree nobody holds — the exact thing
+// the claim exists to make impossible.
+function mergeNeedsClaim
+(dir) {
+  let res
+
+  writeRows(dir, [ queueRow('p1', { lane: 'a1', status: 'ready' }) ])
+  loop(dir, [ 'lanes-up' ])
+  res = loopRaw(dir, [ 'merge', 'p1', '--no-suite' ])
+  equal(res.status, 1)
+  equal(res.out.includes('no live claim'), true, res.out)
+}
+
+function mergeWrongLane
+(dir) {
+  let res
+
+  writeRows(dir, [ queueRow('p1', { lane: 'a1', status: 'ready' }) ])
+  loop(dir, [ 'lanes-up' ])
+  loop(dir, [ 'claim', 'p1', '--lane', 'a2', '--ttl', '10' ])
+  res = loopRaw(dir, [ 'merge', 'p1', '--no-suite' ])
+  equal(res.status, 1)
+  equal(res.out.includes('claims on lane a2') || res.out.includes('claimed on lane a2'), true, res.out)
+}
+
+test('merge', 'gates one item, lands one fast-forward and marks the row', withRepo(mergeOneItem))
+test('merge', 'refuses an item nobody has claimed', withRepo(mergeNeedsClaim))
+test('merge', 'refuses a claim that names another lane', withRepo(mergeWrongLane))
 
 test('apply', 'updates a row and keeps check clean', withRepo(appliesReady))
 test('apply', 'refuses a bad proposal and writes nothing', withRepo(applyRefusals))

@@ -6,9 +6,10 @@ record of what the loop did; this file is the proposal for what replaces it.
 
 Status: proposed, 2026-11-26. Reviewed by the loop's scheduler in `A102.md`;
 five disagreements raised, all accepted, and the supply section rewritten with
-the measured yield of four candidate hunts (two of them nil). **Not agreed, not
-implemented** — the steps below are unbuilt, and step 1 of "Order of work" is a
-bug in `main` that blocks the rest.
+the measured yield of four candidate hunts (two of them nil). **Steps 1 and 2 of
+"Order of work" are built** — the lease fix (`2bffa985`) and per-item
+`pick --claim`/`merge <id>`. The rest is unbuilt, so the file still calls itself
+a proposal rather than a replacement for `doc/Loop.md`.
 
 Supersedes `doc/Loop-upgrade.md`'s tracks B (lane lifecycle) and E (pipeline
 cadence) — this is a simpler answer to the same problems — and its track D
@@ -334,11 +335,13 @@ Each step is independently useful, and each has a proof:
    either `--pid` (the supervisor shape, where the caller has a real pid) or
    `--ttl`. A flipped test uses a short-lived child that claims and exits, then
    asserts the lease is live and survives a `reap`.
-2. **`pick --claim`** and **`merge <id>`**: a test that two picks take different
-   items and different lanes, that a live claim or a dirty lane worktree makes an
-   item unpickable, and that a merge of a one-item branch lands one fast-forward
-   with the suite green. Worker exit codes: 0 did work, 2 nothing available, 1
-   failed.
+2. **`pick --claim`** and **`merge <id>`** — *built*. `pick --claim` chooses one
+   item, refuses a lane that is claimed or dirty, leases by `--ttl` (an agent has
+   no pid), and prints the worktree, the branch, the files and the proof. Exit
+   0 took it, 2 nothing available, 1 broken. `merge <id>` runs the same gate as
+   `round` for one lane, commits the row's done mark on the merge branch (so the
+   checkout is never left dirty for `land`), fast-forwards once and releases the
+   claim. Eight tests, four of which fail without the guard they cover.
 3. **`note` + `merges.jsonl` + `settle`**: a test that settle is idempotent, that
    a killed worker's line survives, and that `check` still passes after
    settlement.

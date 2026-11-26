@@ -81,6 +81,7 @@ before.
 | ch13 | core | a1 | triage | importing js/mode.mjs alone throws a TDZ ReferenceError: wode-mode calls Mode.setOnSeize at module top level while the mode.mjs cycle is still evaluating its let | js/mode.mjs, js/wode-mode.mjs, test/pane-dir-ops.mjs |
 | lh1 | loop | a1 | triage | a second park of one lane cannot rename its branch: the -r<n>-aborted name is taken | bin/loop-merge.mjs, test/loop.mjs |
 | th1 | tooling | a2 | triage | pick --claim --n 1 truncates candidates before checking lanes, so a claimed lane hides a free one and the worker exits 2 with work queued | bin/loop.mjs, test/loop.mjs |
+| lh2 | loop | a1 | triage | the red gate cannot accept a test-only fix: it copies the lane's test file onto base, so base is green too | bin/loop-merge.mjs, test/loop.mjs |
 
 ## Done
 

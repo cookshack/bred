@@ -2563,6 +2563,21 @@
         "test/loop.mjs"
       ],
       "repro": "two ready rows, one on a1 and one on a2; claim the a1 row; pick --claim --n 1 then exits 2 (nothing available) although the a2 row is free -- observed live with p129 (a1) and c2 (a2)"
+    },
+    {
+      "id": "lh2",
+      "area": "loop",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the red gate cannot accept a test-only fix: it copies the lane's test file onto base, so base is green too",
+      "files": [
+        "bin/loop-merge.mjs",
+        "test/loop.mjs"
+      ],
+      "repro": "a row whose only change is test/*.mjs always parks as 'the proof already passes at base'",
+      "notes": "p153 evidence: base ec42a3e8 with base test/em.mjs = 9 failing; same base with lane's test/em.mjs = 65 passing; the fix is entirely in the test file, which redGate checks out before running the proof. Needs an explicit merge override with a recorded reason, or a pin outside the diff's test files."
     }
   ],
   "measures": {

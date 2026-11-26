@@ -326,6 +326,30 @@ function afterExit
     return backoffMs()
   }
 
+  // A park is not a failure. The worker contract says to park honestly when an
+  // item cannot be finished -- leave the commit, keep the patch, release the
+  // claim, exit 1 -- and that is recorded work: the branch and patch are there
+  // for the next attempt. Counting it against `--fail-limit` means two honest
+  // parks stop a run that is doing fine, which is what happened on the first
+  // real run: two parks in a row out of three, with 38 minutes still to run.
+  //
+  // It is not a success either: nothing landed, so it must not clear the streak
+  // or trigger a settle that would find no merge. It gets its own counter and
+  // its own higher bound, and the backoff is the same as a failure's because
+  // whatever blocked it is usually still there.
+  if (parked(r.n) == 1) {
+    state.parks += 1
+    state.idle = 0
+    tail(workerLog(r.n), 3).forEach(l => say('           ' + l))
+    RunState.log(root, { event: 'park',
+                         worker: r.n,
+                         consecutive: state.parks,
+                         text: tail(workerLog(r.n), 3).join(' / ') })
+    if (state.parks >= num('--park-limit', 6))
+      return stop(state.parks + ' parks in a row; see out/loop/worker-' + r.n + '.log')
+    return backoffMs()
+  }
+
   state.fails += 1
   state.idle = 0
   tail(workerLog(r.n), 3).forEach(l => say('           ' + l))
@@ -336,6 +360,23 @@ function afterExit
   if (state.fails >= num('--fail-limit', 3))
     return stop(state.fails + ' failures in a row; see out/loop/worker-' + r.n + '.log')
   return backoffMs()
+}
+
+// A worker that parked says so with `merge`'s own word, and its log is the only
+// place that survives the exit. The exit code alone cannot carry this: a worker
+// that lands an item and then runs `check` may exit 1 for a reason that has
+// nothing to do with failing, and a park and a crash are both 1.
+function parked
+(n) {
+  let text
+
+  try {
+    text = Fs.readFileSync(workerLog(n), 'utf8')
+  }
+  catch {
+    return 0
+  }
+  return (text.includes('parked') || text.includes('park honestly')) ? 1 : 0
 }
 
 function stop
@@ -478,7 +519,7 @@ async function main
   args = argv || process.argv.slice(2)
   if (flag('--help')) {
     console.log('usage: bin/loop-run.mjs [--workers N] [--once] [--model ID] [--cmd CMD] ' +
-                '[--backoff SEC] [--idle-limit N] [--fail-limit N]')
+                '[--backoff SEC] [--idle-limit N] [--fail-limit N] [--park-limit N]')
     return 0
   }
 
@@ -489,6 +530,7 @@ async function main
             workers: num('--workers', 3),
             idle: 0,
             fails: 0,
+            parks: 0,
             rounds: 0 }
   Fs.mkdirSync(RunState.dir(root), { recursive: true })
 

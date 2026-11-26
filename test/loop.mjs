@@ -1756,6 +1756,30 @@ function supervisorStoppedRecord
   equal(RunState.live(rec), 1, 'and it is still recent, so `status` can show when it ended')
 }
 
+// A park is recorded work, not a failure: the worker keeps its commit and its
+// patch and exits 1, and the next worker can land it. Counting parks against
+// `--fail-limit` stopped the first real run after two honest parks, with 38
+// minutes left in the clock.
+function supervisorParkIsNotAFailure
+(dir) {
+  let cmd, out, stops
+
+  cmd = 'echo "parked   p1"; echo "the row is too narrow"; exit 1'
+  out = supervisor(dir, [ '--workers', '3', '--fail-limit', '1', '--park-limit', '4',
+                          '--backoff', '0', '--cmd', cmd ])
+  stops = supervisorLog(dir).filter(e => e.event == 'stop')
+
+  equal(out.code, 0, out.out)
+  equal(out.out.includes('parked'), true, 'the supervisor names the park: ' + out.out)
+  equal(stops[ 0 ].why.includes('parks in a row'), true,
+        'it stopped on the park bound, not the failure bound: ' + stops[ 0 ].why)
+  equal(supervisorLog(dir).filter(e => e.event == 'fail').length, 0,
+        'and it recorded no failure')
+}
+
+test('loop-run', 'counts a park as a park, not as a failure',
+     withRepo(supervisorParkIsNotAFailure))
+
 test('loop-run', 'leaves a stopped record, not a stale alive one',
      withRepo(supervisorStoppedRecord))
 

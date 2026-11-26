@@ -2654,6 +2654,7 @@
       "files": [
         "bin/loop-queue.mjs",
         "bin/loop.mjs",
+        "test/loop.mjs",
         "test/loop-state.mjs"
       ],
       "repro": "with p59 claimed on a1, Queue.pick over the real queue hides p147/a2 and p151+p152/a3 as 'overlap'; reproduce in isolation with two ready rows sharing one file, p1 on the claimed a1 and p2 on free a2 -- pick returns only p1 and skips p2"

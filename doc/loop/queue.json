@@ -2375,6 +2375,21 @@
       ],
       "repro": "open the help/about buffer and compare it with the styled parts",
       "notes": "css-hunt: bred-help-h, describe_key-cmd, describe_cmd-name, describe_cmd-mode and mess-type are written by js/about.mjs with no rule anywhere. bred-help-w and bred-help-heading ARE styled, so bred-help-h looks like a missing rule. Note also the describe_key-cmd vs describe_cmd-name inconsistency: _ in one, - in the other, in the same component."
+    },
+    {
+      "id": "ch4",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "hunt",
+      "title": "float-f-path is written in three files and has no rule",
+      "files": [
+        "js/bred.mjs",
+        "js/dir-common.mjs",
+        "js/dir-ops.mjs"
+      ],
+      "notes": "css-hunt: float-f-path has three call sites across js/bred.mjs, js/dir-common.mjs and js/dir-ops.mjs, and no stylesheet rule. Three sites suggests it was meant to be styled."
     }
   ],
   "measures": {

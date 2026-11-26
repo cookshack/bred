@@ -779,6 +779,31 @@ function pickCmd
 // stops two workers taking one thing. Writing `in-round` here would dirty
 // doc/loop/queue.json in the canonical checkout and make `land` refuse the very
 // merge the item was claimed for.
+// The pid a claim can name, or undefined.
+//
+// A supervisor knows the pid of the worker it spawned and writes it to
+// `out/loop/worker-<n>.pid`; the worker passes its number in `LOOP_WORKER`, so
+// `pick` can name the process that will outlive this call. That makes the lease
+// end when the worker does: without it, a killed worker holds its lane and its
+// item out of `pick` for the whole ttl, which an unattended rig reads as "busy"
+// for an hour. An agent has no such pid, so it keeps the ttl.
+function workerPid
+() {
+  let n, text, pid
+
+  n = Number(process.env.LOOP_WORKER)
+  if (Number.isInteger(n) == 0)
+    return undefined
+  try {
+    text = Fs.readFileSync(Path.join(root, 'out', 'loop', 'worker-' + n + '.pid'), 'utf8')
+  }
+  catch {
+    return undefined
+  }
+  pid = Number(text.trim())
+  return Number.isInteger(pid) && (pid > 0) ? pid : undefined
+}
+
 function pickClaim
 (q, n) {
   let i, picked, res, ttl
@@ -799,9 +824,16 @@ function pickClaim
       console.log('skip  ' + item.id + '  lane ' + lane + ': ' + free.why)
       continue
     }
+    // A worker started by `bin/loop-run.mjs` has a supervisor that knows its
+    // pid, and passes it in `LOOP_WORKER_PID`. Naming it makes the lease end
+    // when the worker does: without it, a killed worker keeps its lane and its
+    // item out of `pick` for the whole ttl, which an unattended rig reads as
+    // "the lane is busy" for an hour. An agent has no such pid, so it stays on
+    // the ttl -- which is why this is an addition and not a replacement.
     claim = Claims.claim(loopDir, item.id,
                          { lane,
                            branch: free.branch,
+                           pid: workerPid(),
                            host: Os.hostname(),
                            expires: new Date(Date.now() + (ttl * 60000)).toISOString() })
     if (claim.ok == 0) {

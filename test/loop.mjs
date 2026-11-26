@@ -1025,6 +1025,48 @@ test('pick --claim', 'takes a triage row only with --triage', withRepo(pickTriag
 test('pick --claim', 'takes one item, leases its lane and prints the worktree', withRepo(pickClaims))
 test('pick --claim', 'leases by ttl, because an agent has no pid', withRepo(pickClaimsTtl))
 test('pick --claim', 'exits 2 when nothing is available', withRepo(pickNothing))
+// A worker the supervisor started can name its pid, and that is what makes its
+// lease end when it does. Without it a killed worker holds its lane and its item
+// out of `pick` for the whole ttl -- an hour of a third of the rig, read as
+// "busy", which is how a supervisor ends up idle with work queued.
+function pickClaimsPid
+(dir) {
+  let claim, env, out, pidFile
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\n')
+  writeRowsCommitted(dir, [ queueRow('p1', { lane: 'a1', status: 'ready' }) ])
+  loop(dir, [ 'lanes-up' ])
+
+  // The supervisor writes the pid before the worker picks; `LOOP_WORKER` is how
+  // the worker knows which file is its own.
+  pidFile = Path.join(dir, 'out', 'loop', 'worker-1.pid')
+  Fs.mkdirSync(Path.dirname(pidFile), { recursive: true })
+  Fs.writeFileSync(pidFile, String(process.pid) + '\n')
+  env = Object.assign({}, process.env,
+                      { BRED_WORKTREE_ROOT: Path.join(dir, 'wt'),
+                        BRED_WORKSPACE: 'test1234',
+                        LOOP_WORKER: '1' })
+  out = spawnSync('node', [ Path.join(dir, 'bin', 'loop.mjs'), 'pick', '--claim', '--n', '1' ],
+                  { cwd: dir, encoding: 'utf8', env })
+  equal(out.status, 0, out.stdout + out.stderr)
+
+  claim = Claims.list(Path.join(dir, 'wt', 'bred-loop'))[ 0 ]
+  equal(claim.pid, process.pid, 'the lease names the worker, so a dead worker dies with its lease')
+  equal(Claims.live(claim), 1, 'a live pid holds it')
+
+  // The other half of the rule: no pid file, no pid, and the ttl is the holder.
+  Claims.release(Path.join(dir, 'wt', 'bred-loop'), 'p1')
+  env = Object.assign({}, env, { LOOP_WORKER: '2' })
+  out = spawnSync('node', [ Path.join(dir, 'bin', 'loop.mjs'), 'pick', '--claim', '--n', '1' ],
+                  { cwd: dir, encoding: 'utf8', env })
+  equal(out.status, 0, out.stdout + out.stderr)
+  equal(Claims.list(Path.join(dir, 'wt', 'bred-loop'))[ 0 ].pid, undefined,
+        'a worker without a recorded pid keeps the ttl, not a guessed pid')
+}
+
+test('pick --claim', 'names the worker\'s pid when the supervisor recorded one',
+     withRepo(pickClaimsPid))
+
 test('pick --claim', 'skips a lane a crashed worker left dirty', withRepo(pickSkipsDirty))
 
 // `merge <id>` is `round` for one lane: the same gate, one fast-forward, and the

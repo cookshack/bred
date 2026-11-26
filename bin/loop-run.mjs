@@ -179,24 +179,34 @@ function model
 
 // The worker command. `--cmd` exists so a test can drive the supervisor without
 // a model in the loop; the default is the real thing.
+//
+// Every worker goes through one `sh -c` whose only job is to publish its own pid
+// as `LOOP_WORKER_PID` and `exec` the real command, so the pid it publishes is
+// the pid that lives for the worker's whole life. That matters because `pick
+// --claim` puts the pid in the lease: a lease naming the worker ends the moment
+// the worker does. Without it a killed worker holds its lane and its item for
+// the full ttl, and an unattended rig reads that as "busy" for an hour.
 function spawnWorker
 (n) {
-  let file, out, env, cmd
+  let file, out, env, cmd, argv
 
   file = workerLog(n)
   truncate(file)
   out = Fs.openSync(file, 'a')
   env = Object.assign({}, process.env, { LOOP_WORKER: String(n) })
   cmd = option('--cmd')
+  argv = (cmd == undefined)
+           ? [ 'opencode',
+               'run',
+               '--auto',
+               '--agent', option('--agent', 'build'),
+               '--model', model(),
+               message ]
+           : [ 'sh', '-c', cmd ]
 
-  if (cmd == undefined)
-    return spawn('opencode', [ 'run',
-                               '--auto',
-                               '--agent', option('--agent', 'build'),
-                               '--model', model(),
-                               message ],
-                 { cwd: root, env, stdio: [ 'ignore', out, out ] })
-  return spawn(cmd, { cwd: root, env, shell: true, stdio: [ 'ignore', out, out ] })
+  return spawn('sh',
+               [ '-c', 'LOOP_WORKER_PID=$$; export LOOP_WORKER_PID; exec "$@"', 'sh' ].concat(argv),
+               { cwd: root, env, stdio: [ 'ignore', out, out ] })
 }
 
 function loopCmd
@@ -253,6 +263,13 @@ function runOne
   started = Date.now()
   child = spawnWorker(n)
   state.running[ n ] = { child, started }
+  // The worker's pid, where `pick` can find it. Not an env var: the pid does not
+  // exist until after the fork, so it cannot be in the environment the fork was
+  // given. `pick` reads this file through `LOOP_WORKER` and puts the pid in its
+  // claim, which is what makes a killed worker's lease die with it rather than
+  // holding its lane for the rest of the ttl.
+  if (child.pid)
+    Fs.writeFileSync(Path.join(RunState.dir(root), 'worker-' + n + '.pid'), String(child.pid) + '\n')
   RunState.beat(root, 'worker-' + n, { step: 'working', since: new Date(started).toISOString() })
   RunState.log(root, { event: 'spawn', worker: n })
   beat()

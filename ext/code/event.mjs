@@ -11,7 +11,9 @@ import VopenCode from './lib/opencode/version.json' with { type: 'json' }
 
 let ignored
 
-ignored = { 'session.step.streamed': 'the reference sets assistant.time.streamed, and bred reads no first-token time' }
+ignored = { 'session.step.streamed': 'the reference sets assistant.time.streamed, and bred reads no first-token time',
+            'provider.updated': 'session-less: the reference invalidates a provider store and re-syncs it, and bred calls provider.list fresh',
+            'model.updated': 'session-less: the reference invalidates a model store and re-syncs it, and bred calls model.list fresh' }
 
 // Events the reference client acts on but bred deliberately does not translate,
 // with the reason. They are named rather than left to the silent `default`, so a

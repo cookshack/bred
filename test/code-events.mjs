@@ -173,6 +173,26 @@ test('translate', 'a decided drop is named, not silent',
        equal(leg.length, 0, 'a named ignore still translates to nothing')
      })
 
+// provider.updated and model.updated are session-less: their data is empty and
+// the only thing they carry is a location. The reference client acts on them by
+// invalidating a provider/model store and re-syncing it, and bred has no such
+// store -- every consumer calls provider.list/model.list fresh -- so there is no
+// legacy event and no handler that could consume one. Name the decision so the
+// measure can tell it from an unhandled type, and keep the drop pinned.
+test('translate', 'session-less provider/model updates are named drops',
+     () => {
+       let leg
+
+       equal(typeof Ev.ignoredReason('provider.updated'), 'string',
+             'the event has a recorded reason')
+       equal(typeof Ev.ignoredReason('model.updated'), 'string',
+             'the event has a recorded reason')
+       leg = Ev.translate(makeBuf(), Fake.event('provider.updated', {}, '/tmp'))
+       equal(leg.length, 0, 'a session-less provider update translates to nothing')
+       leg = Ev.translate(makeBuf(), Fake.event('model.updated', {}, '/tmp'))
+       equal(leg.length, 0, 'a session-less model update translates to nothing')
+     })
+
 test('translate', 'session.model.selected maps ModelRef to modelID',
      () => {
        let buf, leg

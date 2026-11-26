@@ -2122,7 +2122,7 @@
     {
       "id": "p135",
       "area": "man",
-      "status": "ready",
+      "status": "done",
       "type": "fix",
       "title": "js/man-roff.mjs still classifies the 27 escapes groff ignores as unknown and fails the static scan, so the inventory disagrees with the interpreter after b6",
       "lane": "a2",
@@ -2133,7 +2133,8 @@
       "proof": "npx mocha --exit test/man-roff.mjs",
       "notes": "Found by b6's lane 2026-11-25 at cab7cc0b: the interpreter now prints an unknown escape's own letter (p102), and groff ignores exactly 27 printable characters (`123456789;<=>@GIJKPQTUWijqy`, verified character by character). `Roff.scan('a \\\\Q b')` still returns `fails: [{ kind: 'escape', name: 'Q', cls: 'unknown' }]` and test/man-roff.mjs:165 asserts `a\\\\qb` fails, so the static inventory refuses what the interpreter accepts. doc/Man.md is explicit that the inventory and the interpreter must stay in sync. Fix: classify the 27 as ignored in man-roff.mjs, flip the test, and assert both halves agree for every printable character. Needs the red test written before dispatch, so next.",
       "source": "lane",
-      "note": "js/man-roff.mjs classified the 27 printable characters groff has no escape for as unknown, so the static inventory refused pages the interpreter renders; it now tables them 'ignore', and exports escapeClass so the inventory can be asked directly rather than through a scan. The red test was written first: 'an escape groff ignores is tolerated, not failed' and 'the inventory and the interpreter agree for every printable character' both failed at base (scan 0 vs parse 1 for \\\\Q and \\\\1), and the second walks all 95 printable characters with a well-formed argument for each of \\\\( \\\\[ \\\\f \\\\N. Measured: 33/33 in test/man-roff.mjs, 393 in test/man-parse.mjs, 436 across man-parse/man-render/man-corpus, npm run check clean. bin/man-audit --parse reads 4123/4150 parsed, 27 refused, identical to main before the change, so the classified escapes were not the corpus's refusals (those are undefined strings and fonts, not unknown escapes). Also fixed one character the row's 27 did not cover: \\\\~ is an unbreakable space and draws one, so it is render, not unknown; the printable-character test is what found it."
+      "note": "js/man-roff.mjs classified the 27 printable characters groff has no escape for as unknown, so the static inventory refused pages the interpreter renders; it now tables them 'ignore', and exports escapeClass so the inventory can be asked directly rather than through a scan. The red test was written first: 'an escape groff ignores is tolerated, not failed' and 'the inventory and the interpreter agree for every printable character' both failed at base (scan 0 vs parse 1 for \\\\Q and \\\\1), and the second walks all 95 printable characters with a well-formed argument for each of \\\\( \\\\[ \\\\f \\\\N. Measured: 33/33 in test/man-roff.mjs, 393 in test/man-parse.mjs, 436 across man-parse/man-render/man-corpus, npm run check clean. bin/man-audit --parse reads 4123/4150 parsed, 27 refused, identical to main before the change, so the classified escapes were not the corpus's refusals (those are undefined strings and fonts, not unknown escapes). Also fixed one character the row's 27 did not cover: \\\\~ is an unbreakable space and draws one, so it is render, not unknown; the printable-character test is what found it.",
+      "doneHash": "d16e84bc"
     },
     {
       "id": "p136",
@@ -2545,7 +2546,7 @@
       "area": "loop",
       "lane": "a1",
       "type": "triage",
-      "status": "ready",
+      "status": "done",
       "source": "human",
       "title": "a second park of one lane cannot rename its branch: the -r<n>-aborted name is taken",
       "files": [
@@ -2555,7 +2556,8 @@
       "repro": "claim an item, merge it twice so it parks twice: git branch -m fails with 'a branch named ...-r0-aborted already exists'",
       "proof": "npx mocha --exit test/loop.mjs --grep \"own aborted name\"",
       "notes": "PROMOTED TO READY 2026-11-26: the failing test is now in test/loop.mjs (a second park of the same lane renames its branch to an aborted name that already exists, so git branch -m fails and the work stays on the live lane). The proof is red at base with the lane test file and green after.",
-      "note": "A lane can be parked more than once in a round -- two items on it, or a retry after the patch was read -- and park() renamed the branch to a fixed <branch>-r<n>-aborted name, so the second git branch -m failed with 'a branch named ... already exists'. The work then stayed on the live lane branch, where lanes-up cannot tell it from work in progress, and the only trace was one line in the problems list. freeAbortedName() now suffixes -2, -3 until the name is free, so every park keeps its own branch. Measured: the new test (a second park of the same lane gets its own aborted name) fails at base ec42a3e8 with 'could not park the branch' and passes after; test/loop.mjs is 75 passing and npm run check is clean in the lane. Merge gate: files 2 inside the set, red at base, green after the rebase, suite ok at daf3c315."
+      "note": "A lane can be parked more than once in a round -- two items on it, or a retry after the patch was read -- and park() renamed the branch to a fixed <branch>-r<n>-aborted name, so the second git branch -m failed with 'a branch named ... already exists'. The work then stayed on the live lane branch, where lanes-up cannot tell it from work in progress, and the only trace was one line in the problems list. freeAbortedName() now suffixes -2, -3 until the name is free, so every park keeps its own branch. Measured: the new test (a second park of the same lane gets its own aborted name) fails at base ec42a3e8 with 'could not park the branch' and passes after; test/loop.mjs is 75 passing and npm run check is clean in the lane. Merge gate: files 2 inside the set, red at base, green after the rebase, suite ok at daf3c315.",
+      "doneHash": "daf3c315"
     },
     {
       "id": "th1",

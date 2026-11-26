@@ -2496,10 +2496,9 @@
       "type": "triage",
       "status": "triage",
       "source": "hunt",
-      "title": "code-sessions-del, code-option-label, assist-subagent-name and ascii-col-specifier have no rule",
+      "title": "code-option-label, assist-subagent-name and ascii-col-specifier have no rule",
       "files": [
         "ext/code/code.mjs",
-        "ext/code/sessions.mjs",
         "ext/code/ui.mjs",
         "ext/ascii/ascii.mjs"
       ],

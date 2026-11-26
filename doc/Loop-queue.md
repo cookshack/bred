@@ -76,7 +76,7 @@ before.
 | ch8 | core | a1 | triage | the step extension's six classes have no rule | ext/step/step.mjs, ext/step/stepper.mjs |
 | ch9 | core | a1 | triage | the assist extension's four branch classes have no rule | ext/assist/assist.mjs |
 | ch10 | core | a1 | triage | the query extension's four classes have no rule | ext/query/query.mjs |
-| ch11 | code | a1 | triage | code-sessions-del, code-option-label, assist-subagent-name and ascii-col-specifier have no rule | ext/code/code.mjs, ext/code/sessions.mjs, ext/code/ui.mjs, ext/ascii/ascii.mjs |
+| ch11 | code | a1 | triage | code-option-label, assist-subagent-name and ascii-col-specifier have no rule | ext/code/code.mjs, ext/code/ui.mjs, ext/ascii/ascii.mjs |
 
 ## Done
 

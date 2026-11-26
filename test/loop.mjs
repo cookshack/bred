@@ -1279,6 +1279,32 @@ test('note', 'writes one paragraph onto the row', withRepo(noteWrites))
 
 test('merge', 'gates one item, lands one fast-forward and marks the row', withRepo(mergeOneItem))
 test('merge', 'refuses to run from a lane worktree', withRepo(mergeFromLane))
+// A park is a final answer for that worker, and merge already owns the release
+// on the success path. Leaving the claim held keeps a lane nobody is in out of
+// `pick` for the whole ttl, and it does so silently: the worker has exited.
+function mergeParkReleases
+(dir) {
+  let out
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\nwt/\n')
+  writeRowsCommitted(dir, [ queueRow('p1', { status: 'ready', files: [ 'allowed.js' ], proof: 'test -f allowed.js' }) ])
+  loop(dir, [ 'lanes-up' ])
+  // A file outside the row, so the files gate parks the lane.
+  Fs.writeFileSync(Path.join(lane(dir, 1), 'outside.js'), 'x\n')
+  git(lane(dir, 1), [ 'add', '-A' ])
+  git(lane(dir, 1), [ 'commit', '-qm', 'work\n\nLoop-item: p1' ])
+  loop(dir, [ 'pick', '--claim', '--n', '1' ])
+
+  out = loopRaw(dir, [ 'merge', 'p1', '--no-suite' ])
+  equal(out.status, 1, 'a park is exit 1')
+  equal(out.out.includes('parked'), true, out.out)
+  equal(Claims.list(Path.join(dir, 'wt', 'bred-loop')).length, 0,
+        'the claim is released, so the lane is free again: ' + out.out)
+  // The parked work is kept, so releasing costs nothing.
+  equal(Fs.existsSync(Path.join(dir, 'wt', 'bred-loop', 'p1.patch')), true, 'the patch stays')
+}
+
+test('merge', 'a park releases the claim but keeps the work', withRepo(mergeParkReleases))
 test('merge', 'refuses an item nobody has claimed', withRepo(mergeNeedsClaim))
 test('merge', 'refuses a claim that names another lane', withRepo(mergeWrongLane))
 

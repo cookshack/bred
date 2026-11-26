@@ -1584,7 +1584,13 @@ function mergeCmd
     console.log('suite    ' + (res.suite.ok ? 'ok' : 'FAILED') + ' at ' + res.suite.tip.slice(0, 8))
 
   if (res.ok == 0) {
-    console.error('loop: ' + id + ' did not merge (' + res.tip.slice(0, 8) + ')')
+    // A park is a final answer for this worker, and this command already owns
+    // the release on the success path. Leaving the claim held would keep a lane
+    // that nobody is in out of `pick` for the whole ttl, and the failure is
+    // silent -- the worker has exited. The parked branch and patch stay, so
+    // nothing is lost by releasing.
+    Claims.release(loopDir, id)
+    console.error('loop: ' + id + ' did not merge (' + res.tip.slice(0, 8) + '); claim released')
     return 1
   }
 

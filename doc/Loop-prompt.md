@@ -58,9 +58,14 @@ on it.
         bin/loop.mjs note <id> "what changed and what you measured"
 
     Then exit 0. Do not start a second item. Do not run `round`, `land`,
-    `measure`, `mark`, `apply`, `settle` or `file` -- those belong to the
-    supervisor, except `file`, which anyone may use to report a symptom they
-    noticed:
+    `measure`, `mark` or `apply` -- those belong to the supervisor.
+
+    Do not run `settle` either, and do not be worried by what you see without it:
+    your row stays `ready` after the merge, and `check` reports exactly one
+    problem for it (a Loop-item trailer against a row that is not done). That is
+    the window the log design creates, and the supervisor's `settle` closes it.
+
+    `file` is the one exception: anyone may report a symptom they noticed:
 
         bin/loop.mjs file --title "what is wrong" --files a,b --repro "how to see it"
 

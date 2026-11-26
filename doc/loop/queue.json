@@ -2139,7 +2139,7 @@
     {
       "id": "p136",
       "area": "man",
-      "status": "next",
+      "status": "ready",
       "type": "fix",
       "title": "a literal tab in filled text is not modelled: groff advances to the next tab stop per line, b6 pinned only the .nf form and the zero-width \\t",
       "lane": "a1",
@@ -2185,10 +2185,10 @@
     {
       "id": "p147",
       "area": "man",
-      "status": "next",
+      "status": "ready",
       "type": "fix",
       "title": "b9 fixed copy-mode \\t but for the wrong reason in one place: audit every escape whose copy-mode and text meanings differ, since b6/b9 proved the pair is not uniform",
-      "lane": "a1",
+      "lane": "a2",
       "files": [
         "js/man-parse.mjs",
         "test/man-parse.mjs"
@@ -2216,7 +2216,7 @@
     {
       "id": "p148",
       "area": "man",
-      "status": "next",
+      "status": "ready",
       "type": "fix",
       "title": "\\L( reads a 2-char name like \\l( did; the same paren class as p133, found while grooming it",
       "lane": "a1",
@@ -2261,10 +2261,10 @@
     {
       "id": "p151",
       "area": "man",
-      "status": "next",
+      "status": "ready",
       "type": "fix",
       "title": "a `\\^`-only table row is a continuation of the row above but the model marks both its cells `cont` with the bar folded on, so a renderer that honours cont would draw a spare empty row",
-      "lane": "a2",
+      "lane": "a3",
       "files": [
         "js/man-parse.mjs",
         "js/man-render.mjs",
@@ -2278,10 +2278,10 @@
     {
       "id": "p152",
       "area": "man",
-      "status": "next",
+      "status": "ready",
       "type": "fix",
       "title": "tableFit builds a cell even when a row has fewer data cells than ncols, so rows can be short and tableCellAt can return undefined; a renderer that assumes a full grid throws",
-      "lane": "a2",
+      "lane": "a3",
       "files": [
         "js/man-parse.mjs",
         "js/man-render.mjs",

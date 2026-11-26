@@ -239,6 +239,14 @@ function charByNumber
   // surrogate is not a Unicode scalar value, so it has no text form here.
   if ((code >= 0xD800) && (code <= 0xDFFF))
     return 0
+  // Code point 0 is NUL. groff writes it as a NUL byte, so it *is* a glyph:
+  // refusing the page for it makes one NUL draw nothing and lose the rest of
+  // the line. groff -Tutf8 -man, each form proved on its own:
+  //   `K1 [a\[char0]b] K2`  -> `K1 [a\0b] K2`
+  //   `K1 [a\N'0'b] K2`     -> `K1 [a\0b] K2`
+  //   `K1 [a\[u0000]b] K2`  -> `K1 [a\0b] K2`
+  if (code == 0)
+    return '\0'
   if (Number.isFinite(code) && (code > 0) && (code < 0x110000))
     return String.fromCodePoint(code)
   return 0

@@ -622,14 +622,38 @@ test('characters', 'charN is a glyph lookup, not a bare code point',
 
        equal(flat(parsed('.TH T 1\nC\\[char65]D\n').doc.blocks[0].spans), 'CAD')
        equal(flat(parsed('.TH T 1\nC\\[char255]D\n').doc.blocks[0].spans), 'C\u00ffD')
-       // Above the Latin-1 glyph range groff warns and draws nothing; char0
-       // is NUL, which the model refuses (see the NUL tests below).
+       // Above the Latin-1 glyph range groff warns and draws nothing.
        r = parsed('.TH T 1\nE\\[char256]F\n')
        equal(r.ok, 1)
        equal(flat(r.doc.blocks[0].spans), 'EF')
        r = parsed('.TH T 1\nE\\[char57344]F\n')
        equal(r.ok, 1)
        equal(flat(r.doc.blocks[0].spans), 'EF')
+     })
+
+test('characters', 'char0 is the NUL glyph, not an unknown character',
+     () => {
+       let r
+
+       // groff -Tutf8 -man on `K1 [a\[char0]b] K2` writes a NUL byte between
+       // the `a` and the `b`; `\[char00]` and `\[char007]` are not found
+       // (char takes canonical decimal only, which the next test pins), and
+       // `\[char256]` warns and draws nothing. So char0 is a *known* glyph that
+       // the text model carries like U+0001..U+001F, and refusing the page for
+       // it was wrong.
+       r = parsed('.TH T 1\nK1 [a\\[char0]b] K2\n')
+       equal(r.ok, 1)
+       equal(flat(r.doc.blocks[0].spans), 'K1 [a\u0000b] K2')
+       // The other spellings of the same code point follow the same rule.
+       r = parsed('.TH T 1\nK1 [a\\[u0000]b] K2\n')
+       equal(r.ok, 1)
+       equal(flat(r.doc.blocks[0].spans), 'K1 [a\u0000b] K2')
+       r = parsed('.TH T 1\nK1 [a\\N[0]b] K2\n')
+       equal(r.ok, 1)
+       equal(flat(r.doc.blocks[0].spans), 'K1 [a\u0000b] K2')
+       r = parsed('.TH T 1\nK1 [a\\N\'0\'b] K2\n')
+       equal(r.ok, 1)
+       equal(flat(r.doc.blocks[0].spans), 'K1 [a\u0000b] K2')
      })
 
 test('registers', 'nr adds and subtracts a leading sign',
@@ -954,7 +978,9 @@ test('escapes', 'a size escape takes one signed digit or two plain ones',
 test('escapes', 'a unicode and a decimal character name resolve',
      () => {
        equal(asText('.TH T 1\nx \\[u2014] \\[char65] y\n'), 'x — A y\n')
-       equal(parsed('.TH T 1\nx \\N\'0\' y\n').ok, 0)
+       // \N'0' is NUL, which the text model carries; \N'0x41' is still refused
+       // (p88: the tail after the char is not modelled).
+       equal(asText('.TH T 1\nx \\N\'0\' y\n'), 'x \u0000 y\n')
      })
 
 test('refusal', 'a char name is decimal only',
@@ -3175,23 +3201,25 @@ test('escapes', 'N takes its number in brackets',
 test('refusal', 'a bracketed N argument is decimal digits only',
      () => {
        // groff -Tutf8: \N[0x41] is not hex, \N[1e2] is not a power of ten,
-       // \N[65x] is char 65 and then text, and \N[0] is NUL; none has a text
-       // form here, so the page is refused. The p88 rule still holds.
+       // and \N[65x] is char 65 and then text; none has a text form here, so
+       // the page is refused. The p88 rule still holds. \N[0] is NUL and does
+       // have one -- see `char0 is the NUL glyph` above.
        equal(parsed('.TH T 1\na \\N[0x41] b\n').ok, 0)
        equal(parsed('.TH T 1\na \\N[1e2] b\n').ok, 0)
        equal(parsed('.TH T 1\na \\N[65x] b\n').ok, 0)
-       equal(parsed('.TH T 1\na \\N[0] b\n').ok, 0)
      })
 
 test('refusal', 'an N argument is not a JavaScript number',
      () => {
        // groff -Tutf8 reads \N'0x41' as char 0 plus the text "41'" and
        // \N'1e2' as char 1 plus "2'"; neither is hex or scientific notation.
-       // Char 0 is NUL, which has no text form, so the page is refused.
+       // Deciding not to model that tail is the p88 decision and stands, so
+       // both still refuse the page.
        equal(parsed('.TH T 1\na \\N\'0x41\' b\n').ok, 0)
        equal(parsed('.TH T 1\na \\N\'1e2\' b\n').ok, 0)
-       // groff: \N'0' is NUL as well.
-       equal(parsed('.TH T 1\na \\N\'0\' b\n').ok, 0)
+       // groff: \N'0' is NUL, which the text model now carries like any other
+       // control character.
+       equal(asText('.TH T 1\na \\N\'0\' b\n'), 'a \u0000 b\n')
      })
 
 test('refusal', 'a surrogate code point is not a character',

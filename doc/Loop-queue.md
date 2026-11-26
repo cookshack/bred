@@ -64,14 +64,14 @@ before.
 | ch2 | core | a1 | triage | options-name and options-type are grid children with no rule | js/about.mjs, js/opt-ui.mjs |
 | ch3 | core | a1 | triage | about.mjs writes five classes that nothing styles | js/about.mjs |
 | ch4 | core | a1 | triage | float-f-path is written in three files and has no rule | js/bred.mjs, js/dir-common.mjs, js/dir-ops.mjs |
-| ch5 | core | a1 | triage | browse-reload, dir-size-mil, dir-counts, bred-exts-buttons have no rule | js/browse.mjs, js/dir.mjs, js/ext.mjs |
+| ch5 | core | a1 | triage | browse-reload, dir-size-mil, dir-counts and bred-exts-buttons have no rule | js/browse.mjs, js/dir.mjs, js/ext.mjs |
 | ch6 | core | a1 | triage | the code-sessions family has four classes with no rule | js/dir.mjs |
 | mh1 | man | a1 | triage | man and welcome write five classes with no rule | js/man-render.mjs, js/man.mjs, js/welcome.mjs |
-| ch7 | core | a1 | triage | win-maximize, bred-timing-w, test_buffer-picker, assist-patch-files-file, ascii-col-specifier have no rule | js/win.mjs, js/bred.mjs, js/wode-lang.mjs |
-| ch8 | core | a1 | triage | the ext the step buffer's six classes have no rule | ext/step/step.mjs, ext/step/stepper.mjs |
-| ch9 | core | a1 | triage | the ext the assist extension has four classes with no rule | ext/assist/assist.mjs |
-| ch10 | core | a1 | triage | the ext the query extension has four classes with no rule | ext/query/query.mjs |
-| ch11 | code | a1 | triage | the ext the code and ascii extensions have three classes with no rule | ext/code/code.mjs, ext/code/sessions.mjs, ext/code/ui.mjs, ext/ascii/ascii.mjs |
+| ch7 | core | a1 | triage | win-maximize, bred-timing-w, test_buffer-picker and assist-patch-files-file have no rule | js/win.mjs, js/bred.mjs, js/wode-lang.mjs |
+| ch8 | core | a1 | triage | the step extension's six classes have no rule | ext/step/step.mjs, ext/step/stepper.mjs |
+| ch9 | core | a1 | triage | the assist extension's four branch classes have no rule | ext/assist/assist.mjs |
+| ch10 | core | a1 | triage | the query extension's four classes have no rule | ext/query/query.mjs |
+| ch11 | code | a1 | triage | code-sessions-del, code-option-label, assist-subagent-name and ascii-col-specifier have no rule | ext/code/code.mjs, ext/code/sessions.mjs, ext/code/ui.mjs, ext/ascii/ascii.mjs |
 
 ## Done
 

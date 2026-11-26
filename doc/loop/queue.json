@@ -2398,7 +2398,7 @@
       "type": "triage",
       "status": "triage",
       "source": "hunt",
-      "title": "browse-reload, dir-size-mil, dir-counts, bred-exts-buttons have no rule",
+      "title": "browse-reload, dir-size-mil, dir-counts and bred-exts-buttons have no rule",
       "files": [
         "js/browse.mjs",
         "js/dir.mjs",
@@ -2441,7 +2441,7 @@
       "type": "triage",
       "status": "triage",
       "source": "hunt",
-      "title": "win-maximize, bred-timing-w, test_buffer-picker, assist-patch-files-file, ascii-col-specifier have no rule",
+      "title": "win-maximize, bred-timing-w, test_buffer-picker and assist-patch-files-file have no rule",
       "files": [
         "js/win.mjs",
         "js/bred.mjs",
@@ -2456,7 +2456,7 @@
       "type": "triage",
       "status": "triage",
       "source": "hunt",
-      "title": "the ext the step buffer's six classes have no rule",
+      "title": "the step extension's six classes have no rule",
       "files": [
         "ext/step/step.mjs",
         "ext/step/stepper.mjs"
@@ -2470,7 +2470,7 @@
       "type": "triage",
       "status": "triage",
       "source": "hunt",
-      "title": "the ext the assist extension has four classes with no rule",
+      "title": "the assist extension's four branch classes have no rule",
       "files": [
         "ext/assist/assist.mjs"
       ],
@@ -2483,7 +2483,7 @@
       "type": "triage",
       "status": "triage",
       "source": "hunt",
-      "title": "the ext the query extension has four classes with no rule",
+      "title": "the query extension's four classes have no rule",
       "files": [
         "ext/query/query.mjs"
       ],
@@ -2496,7 +2496,7 @@
       "type": "triage",
       "status": "triage",
       "source": "hunt",
-      "title": "the ext the code and ascii extensions have three classes with no rule",
+      "title": "code-sessions-del, code-option-label, assist-subagent-name and ascii-col-specifier have no rule",
       "files": [
         "ext/code/code.mjs",
         "ext/code/sessions.mjs",

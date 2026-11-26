@@ -342,9 +342,14 @@ Each step is independently useful, and each has a proof:
    `round` for one lane, commits the row's done mark on the merge branch (so the
    checkout is never left dirty for `land`), fast-forwards once and releases the
    claim. Eight tests, four of which fail without the guard they cover.
-3. **`note` + `merges.jsonl` + `settle`**: a test that settle is idempotent, that
-   a killed worker's line survives, and that `check` still passes after
-   settlement.
+3. **`note` + `merges.jsonl` + `settle`** — *built*. A landing appends one line
+   to `doc/loop/merges.jsonl` on the merge branch instead of writing the queue,
+   so workers never contend for `queue.json` and a crash costs a settle rather
+   than a row. `settle` derives the queue from the log, is idempotent, tolerates
+   a torn line (a worker killed mid-append), carries an `already` flag so a line
+   cannot claim a merge that did not happen, and regenerates the view in the
+   same commit. `note <id> <text>` writes the paragraph that is now the only
+   narrative a worker-landed item has.
 4. **The two `check`s** (`data-run`/`Cmd.add`, `Cmd.run`/`Cmd.add`) beside
    `bin/check-layering.mjs`, failing loudly and naming the value and file.
 5. **`file`** with `source: human`, and triage → `ready` promotion.

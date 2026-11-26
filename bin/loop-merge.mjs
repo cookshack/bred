@@ -430,6 +430,7 @@ function mergeRound
   let res, base
 
   res = { ok: 0, work: opts.work, base: 0, tip: 0, merged: [], parked: [], problems: [], suite: 0 }
+  res.already = []
   base = revParse(repo, opts.base || 'main')
   res.base = base
 
@@ -466,8 +467,10 @@ function mergeLane
     res.merged.push(one.id)
     // A lane that was already integrated is reported apart from one that was
     // merged, because "merged" would be a record of work that did not happen.
+    // Per item, not per round: with batched lanes a round-level flag would mark
+    // a sibling that really merged.
     if (one.already)
-      res.already = 1
+      res.already = (res.already || []).concat(one.id)
   }
   else if (one.parked)
     res.parked.push(one.id)

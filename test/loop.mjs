@@ -1017,20 +1017,31 @@ function mergeOneItem
   equal(git(dir, [ 'merge-base', '--is-ancestor', laneTip, 'main' ]) == '', true,
         'the lane tip is on main')
   equal(git(dir, [ 'log', '--format=%s', laneTip + '..main' ]),
-        'loop: mark p1 done',
-        'only the mark commit follows: one fast-forward and a doc-only commit')
+        'loop: record p1',
+        'only the log commit follows: one fast-forward and a doc-only commit')
 
-  hash = queueOf(dir).items.filter(i => i.id == 'p1')[ 0 ].doneHash
-  equal(hash, laneTip.slice(0, 8), 'the row is marked with the lane hash, not main')
+  // The landing is recorded in the log, not written to the queue: that is what
+  // makes concurrent workers harmless, and what settle derives the queue from.
+  equal(Fs.readFileSync(Path.join(dir, 'doc', 'loop', 'merges.jsonl'), 'utf8').includes('"id":"p1"'),
+        true,
+        'the merge is logged')
+  equal(queueOf(dir).items.filter(i => i.id == 'p1')[ 0 ].status, 'ready',
+        'the queue is untouched by a merge; settle owns it')
   equal(Claims.list(Path.join(dir, 'wt', 'bred-loop')).length, 0, 'the claim is released')
 
   // The assertion whose absence let a real bug through: main must actually move.
   equal((git(dir, [ 'rev-parse', 'main' ]) == before) == 0, true, 'main moved')
 
-  // And the next check must be green, so a landed item does not leave the rig
-  // reporting drift on the thing it just landed.
+  // settle derives the queue, and the row must carry the lane's own commit —
+  // a done hash has to be the commit that did the work, not main's.
+  loop(dir, [ 'settle' ])
+  hash = queueOf(dir).items.filter(i => i.id == 'p1')[ 0 ].doneHash
+  equal(hash, laneTip.slice(0, 8), 'the row is marked with the lane hash, not main')
+
+  // And check must be green, so a landed item does not leave the rig reporting
+  // drift on the thing it just landed.
   equal(loop(dir, [ 'check' ]).includes('0 problem(s)'), true,
-        'check is clean after a merge: ' + loopRaw(dir, [ 'check' ]).out)
+        'check is clean after settle: ' + loopRaw(dir, [ 'check' ]).out)
 }
 
 // A merge without a lease would touch a worktree nobody holds — the exact thing
@@ -1083,6 +1094,66 @@ function mergeFromLane
   equal(git(dir, [ 'rev-parse', 'main' ]), before, 'main did not move')
   equal(queueOf(dir).items.filter(i => i.id == 'p1')[ 0 ].status, 'ready', 'the row is untouched')
 }
+
+// settle is the only thing that writes the queue from a merge, so it must be
+// safe to run any number of times and after a crash: that is what lets workers
+// append to a log instead of contending for one JSON file.
+function settleIdempotent
+(dir) {
+  let first, second, rows
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\n')
+  writeRowsCommitted(dir, [ queueRow('p1', { status: 'ready', files: [ 'a.js' ] }),
+                            queueRow('p2', { status: 'ready', lane: 'a2', files: [ 'b.js' ] }) ])
+  Fs.writeFileSync(Path.join(dir, 'doc', 'loop', 'merges.jsonl'),
+                   JSON.stringify({ id: 'p1', lane: 'a1', hash: 'abc1234' }) + '\n' +
+                   JSON.stringify({ id: 'p2', lane: 'a2', hash: 'def5678', already: 1 }) + '\n')
+  git(dir, [ 'add', '-A' ])
+  git(dir, [ 'commit', '-qm', 'log' ])
+
+  first = loop(dir, [ 'settle' ])
+  equal(first.includes('applied 2 of 2'), true, first)
+  rows = queueOf(dir).items
+  equal(rows.filter(i => i.id == 'p1')[ 0 ].doneHash, 'abc1234')
+  equal(rows.filter(i => i.id == 'p2')[ 0 ].note.includes('already integrated'), true,
+        'an already-integrated merge says so in the row')
+
+  // Twice is a no-op, which is what makes a crash between merge and settle safe.
+  second = loop(dir, [ 'settle' ])
+  equal(second.includes('0 to apply'), true, second)
+  equal(queueOf(dir).items.filter(i => i.id == 'p1')[ 0 ].doneHash, 'abc1234')
+}
+
+// A half-written line (a worker killed mid-append) must not stop settle: the
+// records are appended without coordination, so a torn line is expected.
+function settleTornLine
+(dir) {
+  let out
+
+  writeRowsCommitted(dir, [ queueRow('p1', { status: 'ready', files: [ 'a.js' ] }) ])
+  Fs.writeFileSync(Path.join(dir, 'doc', 'loop', 'merges.jsonl'),
+                   '{"id":"p1","lane":"a1","hash":"abc1234"}\n{"id":"p2","la')
+  git(dir, [ 'add', '-A' ])
+  git(dir, [ 'commit', '-qm', 'log' ])
+  out = loop(dir, [ 'settle' ])
+  equal(out.includes('applied 1 of 1'), true, 'the good line is applied: ' + out)
+  equal(queueOf(dir).items.filter(i => i.id == 'p1')[ 0 ].doneHash, 'abc1234')
+}
+
+function noteWrites
+(dir) {
+  let out
+
+  writeRowsCommitted(dir, [ queueRow('p1', { status: 'ready', files: [ 'a.js' ] }) ])
+  out = loop(dir, [ 'note', 'p1', 'the task line was slanted; the mark now has its own span' ])
+  equal(out.includes('noted'), true, out)
+  equal(queueOf(dir).items.filter(i => i.id == 'p1')[ 0 ].note,
+        'the task line was slanted; the mark now has its own span')
+}
+
+test('settle', 'derives the queue from the log, twice', withRepo(settleIdempotent))
+test('settle', 'survives a torn line', withRepo(settleTornLine))
+test('note', 'writes one paragraph onto the row', withRepo(noteWrites))
 
 test('merge', 'gates one item, lands one fast-forward and marks the row', withRepo(mergeOneItem))
 test('merge', 'refuses to run from a lane worktree', withRepo(mergeFromLane))

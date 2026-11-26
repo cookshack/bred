@@ -130,6 +130,10 @@ function main
     return roundCmd()
   case 'merge':
     return mergeCmd()
+  case 'note':
+    return noteCmd()
+  case 'settle':
+    return settleCmd()
   case 'land':
     return landCmd()
   case 'measure':
@@ -153,7 +157,7 @@ function main
 
 function usage
 () {
-  console.log('usage: bin/loop.mjs [status|lanes-up|pick|claim|release|reap|check|round|merge|land|measure|mark|apply|report|help]')
+  console.log('usage: bin/loop.mjs [status|lanes-up|pick|claim|release|reap|check|round|merge|land|measure|mark|note|settle|apply|report|help]')
   return 2
 }
 
@@ -196,6 +200,8 @@ function help
   console.log('              (--items p1,p2, --no-suite, --allow-no-proof, --force)')
   console.log('  merge <id>  gate one claimed item onto loop/i<id>, land it, mark it done')
   console.log('              (--no-suite, --allow-no-proof, --no-land)')
+  console.log('  note <id> <text>  one paragraph about what the item did and what it measured')
+  console.log('  settle      apply doc/loop/merges.jsonl to the queue, idempotently')
   console.log('  land <n>    fast-forward main to loop/r<n>, only once its tip carries')
   console.log('              the round record (`Loop-verify:`); never a force')
   console.log('  measure     --area man (default) or --area all, at --tip: each area in a')
@@ -471,6 +477,35 @@ function claimsSummary
   if (claims.length == 0)
     return '0'
   return claims.length + '  ' + claims.map(c => c.id + ' (' + holderOf(c) + ')').join(', ')
+}
+
+// One appended line per landed item. Appends with O_APPEND do not conflict, so
+// workers never contend for it, and it is the record of what actually happened —
+// `settle` derives the queue from it. `already` is carried because a line that
+// claimed a merge that did not happen would be a record that lies.
+function mergesFile
+() {
+  return Path.join(root, 'doc', 'loop', 'merges.jsonl')
+}
+
+function readMerges
+() {
+  let text
+
+  try {
+    text = Fs.readFileSync(mergesFile(), 'utf8')
+  }
+  catch {
+    return []
+  }
+  return lines(text).map(l => {
+                           try {
+                             return JSON.parse(l)
+                           }
+                           catch {
+                             return 0
+                           }
+                         }).filter(r => r)
 }
 
 function queueSummary
@@ -1532,7 +1567,7 @@ function mergeCmd
   }
 
   console.log('merge ' + id + '  loop/i' + id + ' from ' + res.base.slice(0, 8))
-  res.merged.forEach(x => console.log((res.already ? 'already  ' : 'merged   ') + x))
+  res.merged.forEach(x => console.log(((res.already || []).includes(x) ? 'already  ' : 'merged   ') + x))
   res.parked.forEach(x => console.log('parked   ' + x))
   ;(res.notes || []).forEach(note => console.log('note     ' + note))
   res.problems.forEach(p => console.log('problem  ' + p))
@@ -1550,7 +1585,7 @@ function mergeCmd
     // The row is marked on the integration branch, before the fast-forward, so
     // main's commit carries it and nothing is left dirty for `land` to refuse.
     // It is doc-only, which is what `land` allows after the verified tip.
-    markMerged(item, 'loop/i' + id)
+    logMerge(item, 'loop/i' + id, res)
     much = Merge.land(root, { work: 'loop/i' + id, verify: res.tip })
     if (much.ok == 0) {
       console.error('loop: land refused: ' + much.why)
@@ -1564,42 +1599,28 @@ function mergeCmd
   return 0
 }
 
-// Regenerate the queue view inside a scratch worktree. `writeQueueView` writes
-// to the canonical root, so it cannot be used here: the commit has to carry the
-// view, and the checkout has to stay clean.
-function writeViewIn
-(wt, q) {
-  let block, file, text
-
-  file = Path.join(wt, 'doc', 'Loop-queue.md')
-  try {
-    text = Fs.readFileSync(file, 'utf8')
-  }
-  catch {
-    return 0
-  }
-  if ((text.includes('<!-- loop:queue -->') == 0) || (text.includes('<!-- /loop:queue -->') == 0))
-    return 0
-  block = Queue.report(q)
-  Fs.writeFileSync(file, replaceBlock(text, block))
-  return 1
-}
-
-// A done hash must be the commit that did the work, so `check` needs the lane's
-// own tip, not main's. This is the step `settle` will replace with a log.
+// The landed item is recorded in a log, not in the queue. Two reasons: appends
+// do not conflict, so workers never contend for queue.json; and settle can then
+// derive the queue from the log, so a crash or a double run changes nothing.
 //
-// It is committed on the integration branch, not left in the checkout, because
-// `land` refuses a dirty doc tree — and the queue is a doc. `docOnly` then
-// allows it after the verified tip, which is exactly what that rule is for.
-function markMerged
-(item, work) {
-  let hash, q, scratch, target
+// The line is committed on the integration branch rather than left in the
+// checkout, because `land` refuses a dirty doc tree. It is doc-only, which is
+// what `docOnly` allows after the verified tip.
+//
+// `hash` is the lane's own commit, not main's: a done hash must be the commit
+// that did the work, and `check` verifies that its diff touches the row's files.
+function logMerge
+(item, work, res) {
+  let hash, rec, scratch
 
   hash = git(root, 'rev-parse', '--short=8',
              revParse(root, 'agent/bred-' + workspace() + '-' + item.lane))
-  q = loadQueue()
+  rec = { id: item.id,
+          lane: item.lane,
+          hash,
+          tip: res.tip,
+          already: (res.already || []).includes(item.id) ? 1 : undefined }
   scratch = Path.join(laneRoot(), 'bred-loop-mark')
-  target = queueFile()
 
   try {
     if (exists(scratch) == 0)
@@ -1608,27 +1629,86 @@ function markMerged
       git(scratch, 'checkout', '--detach', work)
       git(scratch, 'reset', '--hard', '--quiet', work)
     }
-    // Write the mark into the scratch worktree's copy, not the checkout's: the
-    // canonical tree must stay clean or `land` refuses its own queue.
-    target = Path.join(scratch, 'doc', 'loop', 'queue.json')
-    Queue.finish(q, item.id, hash)
-    Queue.save(target, q)
-    // The generated view is derived from the queue, and `check` fails when the
-    // two drift. Per-item landing would otherwise leave `check` red on every
-    // item just landed, which is how a check stops being read. The view is
-    // optional: a repo without it has nothing to keep in step.
-    if (writeViewIn(scratch, q))
-      git(scratch, 'add', 'doc/loop/queue.json', 'doc/Loop-queue.md')
-    else
-      git(scratch, 'add', 'doc/loop/queue.json')
-    git(scratch, 'commit', '-qm', 'loop: mark ' + item.id + ' done\n\nLoop-item: ' + item.id)
+    Fs.mkdirSync(Path.join(scratch, 'doc', 'loop'), { recursive: true })
+    Fs.appendFileSync(Path.join(scratch, 'doc', 'loop', 'merges.jsonl'),
+                      JSON.stringify(Object.assign({ ts: new Date().toISOString() }, rec)) + '\n')
+    git(scratch, 'add', 'doc/loop/merges.jsonl')
+    git(scratch, 'commit', '-qm', 'loop: record ' + item.id + '\n\nLoop-item: ' + item.id)
     git(root, 'branch', '-f', work, git(scratch, 'rev-parse', 'HEAD'))
   }
   finally {
     if (exists(scratch))
       tryGit(root, 'worktree', 'remove', '--force', scratch)
   }
-  console.log('marked   ' + item.id + ' done at ' + hash)
+  console.log('recorded ' + item.id + ' at ' + hash + (rec.already ? ' (already integrated)' : ''))
+}
+
+// A worker's one paragraph about what it did and what it measured. With per-item
+// merging this is the only narrative a landed item has: the round record is
+// written by `round`, which a worker does not run.
+function noteCmd
+() {
+  let id, item, q, text
+
+  id = args[ 1 ]
+  text = args.slice(2).join(' ')
+  if ((id == undefined) || (text.length == 0))
+    return usage()
+
+  q = loadQueue()
+  item = q.items.filter(x => x.id == id)[ 0 ]
+  if (item == undefined) {
+    console.error('loop: no queue item ' + id)
+    return 1
+  }
+  item.note = text
+  Queue.save(queueFile(), q)
+  writeQueueView(q)
+  console.log('noted    ' + id)
+  return 0
+}
+
+function settleCmd
+() {
+  let applied, i, log, problems, q
+
+  log = readMerges()
+  if (log.length == 0) {
+    console.log('settle   0 merges logged; nothing to do')
+    return 0
+  }
+
+  q = loadQueue()
+  applied = 0
+  i = 0
+
+  while (i < log.length) {
+    let item, rec
+
+    rec = log[ i ]
+    i += 1
+    item = q.items.filter(x => x.id == rec.id)[ 0 ]
+    // Idempotent: a line for an item already marked is skipped, so running
+    // settle twice, or after a crash, changes nothing.
+    if ((item == undefined) || (item.status == 'done'))
+      continue
+    Queue.finish(q, rec.id, rec.hash)
+    if (rec.already)
+      item.note = (item.note ? item.note + ' ' : '') + 'already integrated; nothing merged'
+    applied += 1
+  }
+
+  if (applied == 0) {
+    console.log('settle   ' + log.length + ' logged, 0 to apply')
+    return 0
+  }
+
+  Queue.save(queueFile(), q)
+  writeQueueView(q)
+  problems = Queue.check(q)
+  problems.forEach(p => console.log('problem  ' + p))
+  console.log('settle   applied ' + applied + ' of ' + log.length)
+  return problems.length > 0 ? 1 : 0
 }
 
 function markCmd

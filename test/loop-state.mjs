@@ -1,4 +1,5 @@
 import { deepEqual, equal } from 'node:assert/strict'
+import { spawn, spawnSync } from 'node:child_process'
 import Fs from 'node:fs'
 import Os from 'node:os'
 import Path from 'node:path'
@@ -35,6 +36,26 @@ function item
 // A lease must name its holder: a pid that outlives the call, or an expiry.
 // It must not default to `process.pid`, because that process is the CLI and it
 // exits — see test/loop.mjs's `cliClaimSurvives` for the bug that caused.
+// A worker whose supervisor exits first becomes a zombie: `kill(pid, 0)`
+// succeeds, so the lease looked live for the whole ttl and held its lane and
+// item out of `pick`. This is the state the first supervised run left behind.
+test('claims', 'a zombie pid does not hold a lease',
+     () => {
+       let dead, sleep
+
+       // A child that exits is a zombie for as long as nobody waits on it, which
+       // is exactly the state a worker is in when its supervisor exits first.
+       // `spawnSync` would reap it, so this uses `spawn` and never waits.
+       dead = spawn('sh', [ '-c', 'exit 0' ])
+       sleep = spawnSync('sh', [ '-c', 'sleep 0.3' ])
+       equal(sleep.status, 0)
+       equal(Fs.readFileSync('/proc/' + dead.pid + '/stat', 'utf8').split(') ')[ 1 ][ 0 ], 'Z',
+             'the probe really is a zombie')
+       equal(Claims.live({ id: 'p1', host: Os.hostname(), pid: dead.pid }), 0,
+             'a zombie holds nothing, however kill(pid, 0) answers')
+       dead.kill('SIGKILL')
+     })
+
 test('claims', 'a second claim fails until the first is released',
      () => {
        let root, first, second, third

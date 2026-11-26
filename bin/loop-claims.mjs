@@ -44,18 +44,37 @@ function read
   }
 }
 
+// A zombie is not a live worker. `kill(pid, 0)` succeeds for a process that has
+// exited but whose parent has not reaped it, which is exactly what a worker
+// becomes when its supervisor exits first -- and the lease then looks live for
+// the whole ttl. `/proc/<pid>/stat` field 3 is the state letter, and `Z` (or
+// `X`, dead) means finished.
+function zombie
+(pid) {
+  let text
+
+  try {
+    text = Fs.readFileSync('/proc/' + pid + '/stat', 'utf8')
+  }
+  catch {
+    // No procfs, or no such process: let the kill() answer stand.
+    return 0
+  }
+  return /^\d+ \(.*\) ([ZX]) /.test(text) ? 1 : 0
+}
+
 function alive
 (pid) {
   if (pid == undefined)
     return 0
   try {
     process.kill(pid, 0)
-    return 1
   }
   catch (err) {
     // EPERM means the process exists but belongs to another user
-    return err.code == 'EPERM' ? 1 : 0
+    return err.code == 'EPERM' ? (zombie(pid) == 1 ? 0 : 1) : 0
   }
+  return zombie(pid) == 1 ? 0 : 1
 }
 
 // A lease whose pid cannot be checked (another host) is bounded by its expiry,

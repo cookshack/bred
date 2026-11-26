@@ -474,7 +474,7 @@ function fail
 }
 
 function registerValue
-(c, name, lineNo) {
+(c, name, lineNo, quiet) {
   let val
 
   if (name == '.$')
@@ -483,8 +483,9 @@ function registerValue
   if (val == undefined) {
     // groff reads an undefined register as 0. In a condition that is the
     // whole answer, so do not refuse the page; man-audit's static inventory
-    // still lists the register as unresolved.
-    if (c.condDepth)
+    // still lists the register as unresolved. Copy mode reads it as 0 too,
+    // because the definition time is the point groff interpolates it.
+    if (c.condDepth || quiet)
       return 0
     fail(c, lineNo, 'register ' + name, 'unknown')
     return 0
@@ -493,11 +494,13 @@ function registerValue
 }
 
 function lookupString
-(c, name, lineNo) {
+(c, name, lineNo, quiet) {
   if (name in c.str)
     return c.str[name]
   if (name in predefinedStrings)
     return predefinedStrings[name]
+  if (quiet)
+    return ''
   fail(c, lineNo, 'string ' + name, 'unknown')
   return ''
 }
@@ -1056,6 +1059,42 @@ function copyMode
         // still zero width when the body expands it.
         out += '\t'
         i += 2
+        continue
+      }
+      if (next == '*') {
+        // Copy mode interpolates a string as the definition or `.ds` value is
+        // read, not at every call: `.ds S one` then `.de D` with a body
+        // `MK[\*S]` prints `one` even after `.ds S two` (groff -Tutf8 -man).
+        // The stored text is substituted verbatim and not re-scanned, so a
+        // string whose value is `\nR` still reads the register at use time.
+        // A string that is not set at this point reads as empty, and groff
+        // does not refuse the page for it.
+        let found
+
+        found = stringNameOf(text, i + 1)
+        out += lookupString(c, found.name, c.lineNo, 1)
+        i = found.at
+        continue
+      }
+      if (next == 'n') {
+        // A register is read - and stepped, for `\n+`/`\n-` - at definition
+        // time too. `.nr R 10 5` then a body `MK[\n+R]` stores `15` and prints
+        // it on every call while the register itself has moved on. An
+        // undefined register reads as 0 here, as it does anywhere else.
+        let found, sign, val
+
+        sign = 0
+        if ((text[i + 2] == '+') || (text[i + 2] == '-')) {
+          sign = (text[i + 2] == '+') ? 1 : -1
+          i++
+        }
+        found = nameAfter(text, i + 2)
+        i = found.at
+        if (sign && (found.name in c.reg))
+          c.reg[found.name] = c.reg[found.name] +
+                              (sign * (c.inc[found.name] || 0))
+        val = registerValue(c, found.name, c.lineNo, 1)
+        out += String(val)
         continue
       }
       if (next == '.') {

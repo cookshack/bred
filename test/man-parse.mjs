@@ -1133,7 +1133,12 @@ test('refusal', 'a recursive string is refused instead of crashing',
      () => {
        let r
 
-       r = parsed('.TH T 1\n.ds A \\*A\ntext \\*A\n')
+       // The single-backslash form is read once, as the string is defined, so
+       // it stores the empty value. Only the doubled form survives the copy
+       // round and comes back to itself when used (groff dies with `input
+       // stack limit exceeded`); the guard refuses that one.
+       equal(asText('.TH T 1\n.ds A \\*A\ntext \\*A\n'), 'text\n')
+       r = parsed('.TH T 1\n.ds A \\\\*A\ntext \\*A\n')
        equal(r.ok, 0)
        equal(r.fails.some(f => f.what == 'expansion recursion'), true)
      })
@@ -3339,6 +3344,79 @@ test('escapes', 'copy mode reads \\t as a tab stop, unlike fill',
        // The literal tab b6 pinned is a tab stop of its own and keeps it: a
        // no-fill `a<TAB>b` is one tab, not the escape's empty string.
        equal(asText('.TH T 1\n.nf\na\tb\n.fi\n'), 'a\tb\n')
+     })
+
+test('copy mode', 'a definition body interpolates a register when it is read',
+     () => {
+       // Copy mode reads `\n` and `\*` out of a definition body at the moment
+       // the body is *defined*, not each time it is called. groff -Tutf8 -man,
+       // each probe quoted in full:
+       //   .nr R 1 / .de D / MK[\nR] / .. / .nr R 9 / .D   -> MK[1]
+       //   .ds S one / .de D / MK[\*S] / .. / .ds S two / .D -> MK[one]
+       // A register the body names before it exists reads as 0, and a string
+       // reads as empty, exactly as they would on a text line at that point:
+       //   .de D / MK[\nR] / .. / .nr R 5 / .D             -> MK[0]
+       //   .de D / MK[\*S] / .. / .ds S later / .D         -> MK[]
+       // bred deferred both to call time, so troff(1)'s `.dB` tables and any
+       // macro that caches a register printed the value at the call instead of
+       // the value at the definition.
+       equal(asText('.TH T 1\n.nr R 1\n.de D\nMK[\\nR]\n..\n.nr R 9\n.D\n'),
+             'MK[1]\n')
+       equal(asText('.TH T 1\n.ds S one\n.de D\nMK[\\*S]\n..\n.ds S two\n.D\n'),
+             'MK[one]\n')
+       equal(asText('.TH T 1\n.de D\nMK[\\nR]\n..\n.nr R 5\n.D\n'), 'MK[0]\n')
+       equal(asText('.TH T 1\n.de D\nMK[\\*S]\n..\n.ds S later\n.D\n'), 'MK[]\n')
+       // A doubled backslash survives one round and is read at the call, so
+       // the value there is the call-time one.
+       equal(asText('.TH T 1\n.nr R 1\n.de D\nMK[\\\\nR]\n..\n.nr R 9\n.D\n'),
+             'MK[9]\n')
+     })
+
+test('copy mode', 'a string is interpolated when the string is defined',
+     () => {
+       // `.ds` reads its value in copy mode too, so `\n` and `\*` are expanded
+       // as the string is set, once, and the stored text carries the value.
+       // groff -Tutf8 -man:
+       //   .nr R 1 / .ds S MK[\nR] / .nr R 9 / \*S   -> MK[1]
+       //   .ds A one / .ds S MK[\*A] / .ds A two / \*S -> MK[one]
+       //   .ds S MK[\nR] / .nr R 9 / \*S             -> MK[0]
+       // A string read before it exists is empty and does not refuse the page;
+       // groff prints `MK[]` for `.ds S MK[\*[NOPE]]` and `MK[0]` for `\n`.
+       equal(asText('.TH T 1\n.nr R 1\n.ds S MK[\\nR]\n.nr R 9\n\\*S\n'),
+             'MK[1]\n')
+       equal(asText('.TH T 1\n.ds A one\n.ds S MK[\\*A]\n.ds A two\n\\*S\n'),
+             'MK[one]\n')
+       equal(asText('.TH T 1\n.ds S MK[\\nR]\n.nr R 9\n\\*S\n'), 'MK[0]\n')
+       equal(asText('.TH T 1\n.ds S MK[\\*[NOPE]]\n\\*S\n'), 'MK[]\n')
+     })
+
+test('copy mode', 'an unset string in a definition reads as empty',
+     () => {
+       // The same rule for a body: the definition is read at a point where the
+       // string is not set, so it stores the empty value and must not refuse
+       // the page. The row's audit found bred refused 7 installed pages on
+       // `string AQ`, which is this shape.
+       equal(asText('.TH T 1\n.de D\nMK[\\*[NOPE]]\n..\n.ds NOPE later\n.D\n'),
+             'MK[]\n')
+       equal(asText('.TH T 1\n.de D\nMK[\\n[NOPE]]\n..\n.nr NOPE 3\n.D\n'),
+             'MK[0]\n')
+     })
+
+test('copy mode', 'a self-interpolating string still refuses when it recurses',
+     () => {
+       // `.ds A \*A` reads A while it is being set, but the single-backslash
+       // form stores the empty value groff prints (`text`, not a loop): the
+       // interpolation happens on the value as read, which is still nothing.
+       // The doubled form survives one copy round, so the stored `\*A` is
+       // resolved when the string is used - and that recurses forever. groff
+       // -Tutf8 -man on the doubled form dies with `input stack limit
+       // exceeded`; the recursion guard refuses the page instead of crashing.
+       let r
+
+       equal(asText('.TH T 1\n.ds A \\*A\ntext \\*A\n'), 'text\n')
+       r = parsed('.TH T 1\n.ds A \\\\*A\ntext \\*A\n')
+       equal(r.ok, 0)
+       equal(r.fails.some(f => f.what == 'expansion recursion'), true)
      })
 
 test('conditions', 'arithmetic in conditions supports every operator',

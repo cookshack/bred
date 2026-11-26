@@ -2565,7 +2565,8 @@
         "bin/loop.mjs",
         "test/loop.mjs"
       ],
-      "repro": "two ready rows, one on a1 and one on a2; claim the a1 row; pick --claim --n 1 then exits 2 (nothing available) although the a2 row is free -- observed live with p129 (a1) and c2 (a2)"
+      "repro": "two ready rows, one on a1 and one on a2; claim the a1 row; pick --claim --n 1 then exits 2 (nothing available) although the a2 row is free -- observed live with p129 (a1) and c2 (a2)",
+      "note": "Fixed, not landed: the fix and its red/green tests are on branch agent/bred-5924bb05-pick-n1, rebased onto main (77/77 in test/loop.mjs, npm run check clean). pickClaim no longer bounds the candidate scan by --n, so a lane refused as leased or dirty does not hide the queue behind it; --n still bounds what is taken (always one). Red at base: 'finds work on a free lane behind a taken one' and 'finds work on a free lane behind a dirty one' both exit 2 (2 !== 0); 'still takes only one item' is the guard. It did not land in this session: th1 is on lane a2, leased to p135 while bred-a2 carried another session's uncommitted js/man-roff.mjs and test/man-roff.mjs; a1 was leased to lh1; a3 was clean but carries the unmerged p153 commit 221d3efb (test/em.mjs), which the files gate would reject for any other row. Cherry-pick 1657fcd7 when a lane frees."
     },
     {
       "id": "lh2",

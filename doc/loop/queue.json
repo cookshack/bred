@@ -2448,6 +2448,20 @@
         "js/wode-lang.mjs"
       ],
       "notes": "css-hunt: one class each, no rule, no hook: win-maximize (js/win.mjs), bred-timing-w and test_buffer-picker (js/bred.mjs), assist-patch-files-file (js/wode-lang.mjs). test_buffer-picker and bred-timing-w are in test/dev scaffolding, so deleting the string may be the right answer rather than styling it."
+    },
+    {
+      "id": "ch8",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "hunt",
+      "title": "the ext the step buffer's six classes have no rule",
+      "files": [
+        "ext/step/step.mjs",
+        "ext/step/stepper.mjs"
+      ],
+      "notes": "css-hunt: css-comp-val, css-rules-speci, css-rules-inherited, dom-el-text, step-w-controls (ext/step/step.mjs) and step-h (ext/step/stepper.mjs) have no rule. This is the step/debugger extension's own UI, which has the least attention of any area."
     }
   ],
   "measures": {

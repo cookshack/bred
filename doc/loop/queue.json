@@ -2676,7 +2676,8 @@
         "bin/loop.mjs",
         "test/loop-state.mjs"
       ],
-      "repro": "p59 landed at 0f1668e6 and is logged in doc/loop/merges.jsonl, yet its row is still ready (its worker exited 1 before the supervisor could settle). pick --claim --triage offers p59, and because it owns js/man-parse.mjs every other a1 man row is skipped as overlap."
+      "repro": "p59 landed at 0f1668e6 and is logged in doc/loop/merges.jsonl, yet its row is still ready (its worker exited 1 before the supervisor could settle). pick --claim --triage offers p59, and because it owns js/man-parse.mjs every other a1 man row is skipped as overlap.",
+      "note": "pick now skips an item that doc/loop/merges.jsonl already records. A merge is landed and logged before settle derives the queue from it, so in that window the row still reads ready; pick read only the queue, so it offered that item again -- and because the row still reserved its files, it hid every other row that shared them. Queue.pick takes the logged ids as landed and skips them before the overlap test, and choose() reads them from the log; the skip line says landed so the row does not vanish silently. Measured on the live queue: pick --n 5 --triage offered p59 first without the change and offers p89 in its place with it; test/loop-state.mjs 18 passing and the fix landed as 4d48275c. Two things learned, both recorded because they cost time: the first merge attempt parked on a missing proof and mergeOne's park reset the live lane branch, so the retry found 'already integrated' and logged a false line at the base commit -- corrected by re-pointing the lane at the real commit and dropping the false line (af34f103 swept it into the p147 note commit). And the row's files omitted test/loop.mjs, so the e2e pin was parked by the files gate: this is exactly the intake defect p59 recorded, now demonstrated on a row filed by the rig itself."
     }
   ],
   "measures": {

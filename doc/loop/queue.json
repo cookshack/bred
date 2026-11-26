@@ -2330,7 +2330,7 @@
     {
       "id": "p155",
       "area": "core",
-      "status": "triage",
+      "status": "done",
       "type": "triage",
       "title": "whose `otherwise` applies after descending into a Control/Alt submap: the code uses the outer map's, doc/Em.md does not say, and js/ed.mjs gives emCtl/emAlt their own otherwise that is never read",
       "lane": "a3",
@@ -2343,7 +2343,8 @@
       "proof": "npx mocha --exit test/em-otherwise.mjs",
       "notes": "Found by p143's lane 2026-11-25 at 63f364b4. p143 made an unbound ctrl/alt key reach `otherwise` (doc/Em.md step 4 has no modifier exception, so the code was wrong). What the doc does NOT state is whose `otherwise` applies once lookup has descended into a `Control`/`Alt` submap: the implementation keeps using the outer map's, while js/ed.mjs:769-777 gives `emCtl`/`emAlt` their own `otherwise` that is therefore never read. That is a decision for the human, not a lane: either the innermost map's otherwise wins (and ed.mjs's becomes live, which changes query-replace behaviour and needs a test), or the outer map's wins (and ed.mjs's dead otherwise should be removed so it cannot mislead). No red test is possible until the rule is chosen, hence triage.",
       "source": "lane",
-      "note": "Decided p155: the innermost map descended through that sets an otherwise supplies the fallback, walking back outward, so a Control/Alt submap overrides the map containing it while a submap with none still falls outward (p143 stays green). js/em.mjs now tracks the maps it descends through and asks them innermost-first; doc/Em.md's step 4 says so in as many words, which it did not before. That makes js/ed.mjs's QR submaps live, and exposing the map by building it in makeQrEm() turned up a second bug in the same lines: Em.on('C-o', ..., emQr) built the Control submap and the old code then assigned a fresh map over it, silently dropping C-o/C-g and A-p/A-n; the existing submap is reused and given its otherwise instead. Measured red first in test/em-otherwise.mjs at base (three tests where the outer otherwise won, one where the QR map lost its modifier keys) and green after: proof 8 passing, full suite 2205 passing / 2 pending, npm run check clean. The merge gate saw red at base and green after the rebase; main fast-forwarded to 2db63539."
+      "note": "Decided p155: the innermost map descended through that sets an otherwise supplies the fallback, walking back outward, so a Control/Alt submap overrides the map containing it while a submap with none still falls outward (p143 stays green). js/em.mjs now tracks the maps it descends through and asks them innermost-first; doc/Em.md's step 4 says so in as many words, which it did not before. That makes js/ed.mjs's QR submaps live, and exposing the map by building it in makeQrEm() turned up a second bug in the same lines: Em.on('C-o', ..., emQr) built the Control submap and the old code then assigned a fresh map over it, silently dropping C-o/C-g and A-p/A-n; the existing submap is reused and given its otherwise instead. Measured red first in test/em-otherwise.mjs at base (three tests where the outer otherwise won, one where the QR map lost its modifier keys) and green after: proof 8 passing, full suite 2205 passing / 2 pending, npm run check clean. The merge gate saw red at base and green after the rebase; main fast-forwarded to 2db63539.",
+      "doneHash": "dd15dc06"
     },
     {
       "id": "ch1",

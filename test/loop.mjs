@@ -1113,6 +1113,28 @@ function pickSkipsDirtySearch
   equal(res.out.includes('left-behind.txt'), true, 'the dirty lane is still named: ' + res.out)
 }
 
+// The same starvation one step harder: the busy lane's row and the free lane's
+// row share a file. A row that cannot be dispatched must not reserve its files,
+// or the free lane's ready work is dropped as an "overlap" and `pick --claim`
+// exits 2 with work queued -- which is how this rig actually starved.
+function pickSkipsAHeadOverlap
+(dir) {
+  let res
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\n')
+  writeRowsCommitted(dir, [ queueRow('p1', { lane: 'a1', status: 'ready', files: [ 'shared.js' ] }),
+                            queueRow('p2', { lane: 'a2', status: 'ready', files: [ 'shared.js' ] }) ])
+  loop(dir, [ 'lanes-up' ])
+  loop(dir, [ 'claim', 'p1', '--lane', 'a1', '--ttl', '30' ])
+
+  res = loopRaw(dir, [ 'pick', '--claim', '--n', '1' ])
+  equal(res.status, 0, 'the free lane is offered: ' + res.out)
+  equal(res.out.includes('claimed  p2'), true,
+        'p2 on the free lane, not an overlap with a row that cannot be taken: ' + res.out)
+}
+
+test('pick --claim', 'finds work on a free lane behind a taken row that shares its files',
+     withRepo(pickSkipsAHeadOverlap))
 test('pick --claim', 'finds work on a free lane behind a taken one', withRepo(pickSkipsAHead))
 test('pick --claim', 'still takes only one item', withRepo(pickTakesOne))
 test('pick --claim', 'finds work on a free lane behind a dirty one', withRepo(pickSkipsDirtySearch))

@@ -78,6 +78,17 @@ function touches
 // Ready items whose files are free: disjoint from each other, from the dirty
 // tree and from the files another agent touched recently. `skipped` says why,
 // so the caller can print it instead of wondering.
+//
+// `lanes` is the set of lanes a worker can be handed right now. Without it every
+// lane is assumed dispatchable, which is right for `round` (it takes a whole
+// set) but wrong for `pick --claim`, where one lane is one worktree and one
+// worker. Passing it is what makes the overlap test honest: a row on a lane that
+// is claimed, dirty, or already carrying this pick's item cannot be dispatched,
+// so it must not reserve its files. Letting it do so hides the same file's work
+// on a free lane -- `pick --claim` then exits 2 with a ready row on an idle lane,
+// the starvation this rig exists to remove. `laneWhy` carries the reason each
+// unavailable lane was refused, so the skip line names it.
+//
 // Which statuses a worker may take. `ready` has its red test already; `triage`
 // does not, and taking one means writing the test before the fix -- which is the
 // job that turns a symptom into an item, and without it a queue of triage rows
@@ -86,7 +97,7 @@ function touches
 export
 function pick
 (queue, opts) {
-  let n, dirty, hot, area, open, picked, skipped, taken
+  let n, dirty, hot, area, open, picked, skipped, taken, lanes, laneWhy, lanesTaken
 
   opts = opts || {}
   n = opts.n == undefined ? 3 : opts.n
@@ -94,16 +105,26 @@ function pick
   hot = opts.hot || []
   area = opts.area
   open = opts.triage ? [ 'ready', 'triage' ] : [ 'ready' ]
+  lanes = opts.lanes
+  laneWhy = opts.laneWhy || {}
   picked = []
   skipped = []
   taken = []
+  lanesTaken = []
 
   queue.items.forEach(item => {
+                        let lane
+
                         if ((open.includes(item.status) == 0) || ((area == undefined || item.area == area) == 0))
                           return
+                        lane = laneOf(item)
                         if (item.files.length == 0)
                           skipped.push({ id: item.id, why: 'no files' })
-                        if (touches(item, dirty))
+                        if (lanes && (lanes.includes(lane) == 0))
+                          skipped.push({ id: item.id, why: 'lane ' + lane + ': ' + (laneWhy[ lane ] || 'unavailable') })
+                        else if (lanes && lanesTaken.includes(lane))
+                          skipped.push({ id: item.id, why: 'lane ' + lane + ' already taken by this pick' })
+                        else if (touches(item, dirty))
                           skipped.push({ id: item.id, why: 'dirty' })
                         else if (touches(item, hot))
                           skipped.push({ id: item.id, why: 'hot' })
@@ -112,9 +133,17 @@ function pick
                         else if (picked.length < n) {
                           picked.push(item)
                           taken = taken.concat(item.files, item.exclusive || [])
+                          lanesTaken.push(lane)
                         }
                       })
   return { picked, skipped }
+}
+
+// The lane a row is dispatched on. A row with no lane is on a1, which is the
+// default `file` gives a report, so the queue and the picker agree on it.
+function laneOf
+(item) {
+  return item.lane || 'a1'
 }
 
 export

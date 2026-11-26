@@ -163,6 +163,40 @@ test('queue', 'pick takes at most n',
        equal(out.picked.length, 2)
      })
 
+// Only a row that can really be dispatched may reserve its files. A row on a
+// lane that is already claimed or dirty cannot be taken, so letting it hold its
+// files hides the same file's work on a free lane and the rig starves with work
+// queued -- `pick --claim` then exits 2 while a ready row sits on an idle lane.
+test('queue', 'a row on an unavailable lane does not reserve its files',
+     () => {
+       let queue, out
+
+       queue = Queue.empty()
+       queue.items = [ item('p1', [ 'shared.mjs' ], { lane: 'a1' }),
+                       item('p2', [ 'shared.mjs' ], { lane: 'a2' }) ]
+       out = Queue.pick(queue, { n: 3, lanes: [ 'a2' ], laneWhy: { a1: 'claimed by p9' } })
+       deepEqual(out.picked.map(entry => entry.id), [ 'p2' ],
+                 'the free lane gets the shared file the busy lane cannot take')
+       equal(out.skipped.some(s => (s.id == 'p1') && s.why.includes('a1')), true,
+             'the busy lane is named')
+     })
+
+// The same rule for one lane holding two rows. `pick --claim` takes one item per
+// lane, so the second row on that lane cannot be dispatched either; if it still
+// reserves its files, a later row on a free lane is skipped as an overlap.
+test('queue', 'a lane-aware pick reserves the lane, not just the item',
+     () => {
+       let queue, out
+
+       queue = Queue.empty()
+       queue.items = [ item('p1', [ 'x.mjs' ], { lane: 'a1' }),
+                       item('p2', [ 'shared.mjs' ], { lane: 'a1' }),
+                       item('p3', [ 'shared.mjs' ], { lane: 'a2' }) ]
+       out = Queue.pick(queue, { n: 3, lanes: [ 'a1', 'a2' ] })
+       deepEqual(out.picked.map(entry => entry.id), [ 'p1', 'p3' ],
+                 'one item on a1, and the free lane keeps its shared file')
+     })
+
 test('queue', 'finish marks done and records the hash',
      () => {
        let queue, entry, out

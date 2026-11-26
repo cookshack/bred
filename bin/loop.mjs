@@ -401,6 +401,14 @@ function status
   return 0
 }
 
+// How many lane worktrees the rig provisions. One place, because `lanes-up`
+// creates them and `pick --claim` asks which are free; a drift between the two
+// would either skip a lane or ask about one that never exists.
+function laneCount
+() {
+  return 3
+}
+
 // Never reset a branch with unmerged commits: a `reset --hard main` on a
 // parked or in-flight lane silently discards its commit, which is the exact
 // mistake the park-not-reset rule exists for.
@@ -411,7 +419,7 @@ function lanesUp
   tip = git(root, 'rev-parse', 'main')
   n = 0
 
-  while (n < 3) {
+  while (n < laneCount()) {
     let wt, br, known, registered
 
     n += 1
@@ -670,8 +678,8 @@ function hotInfo
 // One place decides what is dispatchable, so `pick` and `round` cannot
 // disagree about it.
 function choose
-(n, minutes, queue) {
-  let info, hot, area
+(n, minutes, queue, laneOpts) {
+  let info, hot, area, opts
 
   minutes = minutes == undefined ? 120 : minutes
   info = hotInfo(minutes)
@@ -686,12 +694,18 @@ function choose
   }
 
   area = option('--area')
-  return dedupeLanes(Queue.pick(queue || loadQueue(),
-                                { n,
-                                  area,
-                                  triage: flag('--triage'),
-                                  dirty: dirtyPaths(),
-                                  hot }))
+  opts = { n,
+           area,
+           triage: flag('--triage'),
+           dirty: dirtyPaths(),
+           hot }
+  // Only the claim path knows which lanes are free, and only it needs the
+  // queue to know: a row on a lane it cannot hand out must not reserve its files.
+  if (laneOpts) {
+    opts.lanes = laneOpts.lanes
+    opts.laneWhy = laneOpts.laneWhy
+  }
+  return dedupeLanes(Queue.pick(queue || loadQueue(), opts))
 }
 
 // One lane is one worktree and one branch. Two items on one lane would share
@@ -806,9 +820,26 @@ function workerPid
 
 function pickClaim
 (q) {
-  let i, picked, res, ttl
+  let i, picked, res, ttl, lanes, laneWhy, n, free
 
   ttl = Number(option('--ttl') || 60)
+  // Which lanes can be handed a worker right now, and why each other lane
+  // cannot. The picker needs this *before* it decides overlaps: a row on a lane
+  // that is claimed or dirty cannot be dispatched, so it must not reserve its
+  // files and hide the same file's work on a free lane. Without it the scan
+  // drops a ready row as "overlap" because a row on the busy lane got there
+  // first, and `pick --claim` exits 2 with work queued on an idle lane.
+  lanes = []
+  laneWhy = {}
+  n = 1
+  while (n <= laneCount()) {
+    free = laneFree(n)
+    if (free.free)
+      lanes.push('a' + n)
+    else
+      laneWhy[ 'a' + n ] = free.why
+    n += 1
+  }
   // A `pick --claim` takes ONE item, so `--n` does not bound this scan: `n` is
   // how many a worker would take, and a worker takes one. It must not bound the
   // *look* either, because a candidate can be refused for a reason that has
@@ -818,16 +849,25 @@ function pickClaim
   // queue ready on free lanes: an idle rig with work queued, which is the
   // failure this rig exists to remove.
   res = choose(Infinity,
-               option('--hot') == undefined ? 120 : Number(option('--hot')), q)
+               option('--hot') == undefined ? 120 : Number(option('--hot')), q,
+               { lanes, laneWhy })
   picked = res.picked
+  // Name the lanes the queue refused rather than every row on them: a busy lane
+  // can hold a dozen rows, and the reason the reader needs is why the lane is
+  // out, once. The rows themselves are still counted, so "nothing available"
+  // stays honest.
+  Object.keys(laneWhy).forEach(lane => console.log('skip  lane ' + lane + ': ' + laneWhy[ lane ]))
   i = 0
 
   while (i < picked.length) {
-    let claim, free, item, lane
+    let claim, item, lane
 
     item = picked[ i ]
     i += 1
     lane = item.lane || 'a1'
+    // The lane was already checked when the set was built; re-check because a
+    // concurrent claim can take it between the two reads, and the claim below
+    // is what actually decides.
     free = laneFree(Number(String(lane).replace(/^a/, '')))
     if (free.free == 0) {
       console.log('skip  ' + item.id + '  lane ' + lane + ': ' + free.why)

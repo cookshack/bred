@@ -440,7 +440,7 @@
     {
       "id": "p59",
       "lane": "a1",
-      "status": "ready",
+      "status": "done",
       "title": "a man page with no `.TH` loads no macro package in groff: man(1) drops the `.SH` headings and prints U+2010; we render headings (pcre2demo(3)) — refuse or mimic?",
       "files": [
         "js/man-parse.mjs",
@@ -449,7 +449,8 @@
       "proof": "npx mocha --exit test/man-parse.mjs",
       "area": "man",
       "type": "fix",
-      "note": "p59 landed the parked fix, not a new one: the row was blocked by its own file set, not by the code. groff loads man(7) from an-old.tmac via .TH, so a page with no .TH (pcre2demo(3), the corpus's only one) has every man macro undefined -- troff prints nothing for the line and discards its argument, while bred ran the macros and grew a NAME heading groff never draws. js/man-parse.mjs now drops a man macro before .TH, along with its arguments, unless the page defines that name itself (pcre2demo's .de EX/.de EE still run); .TH sets c.manLoaded, and built-in requests and .TS/.TE are untouched. What this worker changed is the row: it owned js/man-parse.mjs only, so the files gate parked the test that pins the defect -- the row now owns test/man-parse.mjs and names the proof it already had, and the parked commit bb725eef went through the gate unchanged. Measured in the lane: the red test 'headings :: a man macro before TH is undefined, as in groff' drew '\\nNAME\\ntext\\n' at base where groff draws 'text\\n', test/man-parse.mjs is 398 passing, the gate reported red at base and green after rebase, and the suite at the integrated tip 0f1668e6 is ok. 14 open rows share this shape (p59, ch1-ch12, mh1): a red-first fix must change the test file, so a row whose files omit test/ can never land."
+      "note": "p59 landed the parked fix, not a new one: the row was blocked by its own file set, not by the code. groff loads man(7) from an-old.tmac via .TH, so a page with no .TH (pcre2demo(3), the corpus's only one) has every man macro undefined -- troff prints nothing for the line and discards its argument, while bred ran the macros and grew a NAME heading groff never draws. js/man-parse.mjs now drops a man macro before .TH, along with its arguments, unless the page defines that name itself (pcre2demo's .de EX/.de EE still run); .TH sets c.manLoaded, and built-in requests and .TS/.TE are untouched. What this worker changed is the row: it owned js/man-parse.mjs only, so the files gate parked the test that pins the defect -- the row now owns test/man-parse.mjs and names the proof it already had, and the parked commit bb725eef went through the gate unchanged. Measured in the lane: the red test 'headings :: a man macro before TH is undefined, as in groff' drew '\\nNAME\\ntext\\n' at base where groff draws 'text\\n', test/man-parse.mjs is 398 passing, the gate reported red at base and green after rebase, and the suite at the integrated tip 0f1668e6 is ok. 14 open rows share this shape (p59, ch1-ch12, mh1): a red-first fix must change the test file, so a row whose files omit test/ can never land.",
+      "doneHash": "0f1668e6"
     },
     {
       "id": "p12",
@@ -2191,7 +2192,7 @@
     {
       "id": "p147",
       "area": "man",
-      "status": "ready",
+      "status": "done",
       "type": "fix",
       "title": "b9 fixed copy-mode \\t but for the wrong reason in one place: audit every escape whose copy-mode and text meanings differ, since b6/b9 proved the pair is not uniform",
       "lane": "a2",
@@ -2202,7 +2203,8 @@
       "proof": "npx mocha --exit test/man-parse.mjs",
       "notes": "Found by the scheduler 2026-11-25 after round 65, from the b6 -> p145 regression. b6 made `\\t` zero-width and p145 had to put the tab stop back in copyMode(), because copy mode and text interpretation are two different passes over the same escape table (escapeChars is shared by expand() and copyMode()). That is a structural hazard: any escape whose meaning differs between the passes can be changed in one and silently break the other, and the round only caught it because man-diff happens to exercise troff(1)'s warning table. Ask for an audit, not a fix: enumerate every escape either pass rewrites (grep both for escapeChars/skipValue/skipArg use), and for each say whether groff's copy and interpretation meanings agree, with a groff probe quoted. Any that differ and are handled uniformly become a red test plus a fix; the rest are a note. No corpus change expected. Needs the audit before a red test exists, so next.",
       "source": "lane",
-      "note": "p147 asked for an audit of every escape whose copy-mode and text meanings differ, because b6/b9 proved escapeChars is shared by expand() and copyMode() and the pair is not uniform. Ran it as a groff probe per escape: for each of 47 escapes in a text line, a .ds value, a .de body, a macro argument and a .BR argument, compared groff -Tutf8 -man against bred. Only \\t differs between groff's own two passes, and b9 already handled it (a tab stop in copy mode, zero width interpreted). The real defect was bred's own: copy mode interpolates \\n and \\* when the body or string is defined, and bred deferred both to call time. So '.nr R 1 / .de D / MK[\\nR] / .. / .nr R 9 / .D' printed MK[9] where groff prints MK[1], and the same for a string; a \\n+ step is taken at definition and not per call. Fixed copyMode to interpolate both, reading an undefined register as 0 and an undefined string as empty, which is what groff does at that point and why it does not refuse the page. That second rule recovered 7 pages by itself: 'string AQ' (7 installed pages) was bred refusing a string groff prints as empty. The stored value is not re-scanned, so a string holding \\nR still reads the register at use; a doubled \\\\*A does recurse, and the guard still refuses it, so the two tests that pinned the single-backslash form as recursive were corrected against groff (it prints 'text', it does not loop). Measured at 52d80e6d and land 31fb3257: man-audit --parse 4123/27 -> 4130/20 of 4150 pages, rendered 4130 with 0 errors; sections 1,3,5,7,8 all 0 lost words; 2212 passing, 2 pending, check clean. No corpus words changed."
+      "note": "p147 asked for an audit of every escape whose copy-mode and text meanings differ, because b6/b9 proved escapeChars is shared by expand() and copyMode() and the pair is not uniform. Ran it as a groff probe per escape: for each of 47 escapes in a text line, a .ds value, a .de body, a macro argument and a .BR argument, compared groff -Tutf8 -man against bred. Only \\t differs between groff's own two passes, and b9 already handled it (a tab stop in copy mode, zero width interpreted). The real defect was bred's own: copy mode interpolates \\n and \\* when the body or string is defined, and bred deferred both to call time. So '.nr R 1 / .de D / MK[\\nR] / .. / .nr R 9 / .D' printed MK[9] where groff prints MK[1], and the same for a string; a \\n+ step is taken at definition and not per call. Fixed copyMode to interpolate both, reading an undefined register as 0 and an undefined string as empty, which is what groff does at that point and why it does not refuse the page. That second rule recovered 7 pages by itself: 'string AQ' (7 installed pages) was bred refusing a string groff prints as empty. The stored value is not re-scanned, so a string holding \\nR still reads the register at use; a doubled \\\\*A does recurse, and the guard still refuses it, so the two tests that pinned the single-backslash form as recursive were corrected against groff (it prints 'text', it does not loop). Measured at 52d80e6d and land 31fb3257: man-audit --parse 4123/27 -> 4130/20 of 4150 pages, rendered 4130 with 0 errors; sections 1,3,5,7,8 all 0 lost words; 2212 passing, 2 pending, check clean. No corpus words changed.",
+      "doneHash": "52d80e6d"
     },
     {
       "id": "l3",
@@ -2650,7 +2652,7 @@
       "area": "tooling",
       "lane": "a2",
       "type": "fix",
-      "status": "ready",
+      "status": "done",
       "source": "lane",
       "title": "pick lets a row on an already-claimed lane reserve its files, hiding ready work on free lanes (the rig starves with work queued)",
       "files": [
@@ -2661,14 +2663,15 @@
       ],
       "repro": "with p59 claimed on a1, Queue.pick over the real queue hides p147/a2 and p151+p152/a3 as 'overlap'; reproduce in isolation with two ready rows sharing one file, p1 on the claimed a1 and p2 on free a2 -- pick returns only p1 and skips p2",
       "proof": "npx mocha --exit test/loop-state.mjs test/loop.mjs",
-      "note": "pick --claim leases one lane and one item, but the queue's overlap pass ran before it knew which lanes could be handed out: a row on a lane already claimed (p59 held a1) still reserved its files, so the same file's work on a free lane was skipped as 'overlap' and pick exited 2 with a ready row on an idle lane. Queue.pick now takes the dispatchable lane set (and why the rest are out), skips a row whose lane is not in it before the overlap test, and reserves a lane once a row is picked so a second row on that lane cannot hide a free lane's files; pick --claim reads each lane's state first and names a refused lane once. Measured on the live queue with p59 holding a1: p147@a2 (ready) is now offered where it was hidden as 'overlap', along with p151/p152@a3. Three pins (two unit in test/loop-state.mjs, one end-to-end in test/loop.mjs) all red at base; full suite 2208 passing, 2 pending; npm run check clean; landed at 9e839e7c."
+      "note": "pick --claim leases one lane and one item, but the queue's overlap pass ran before it knew which lanes could be handed out: a row on a lane already claimed (p59 held a1) still reserved its files, so the same file's work on a free lane was skipped as 'overlap' and pick exited 2 with a ready row on an idle lane. Queue.pick now takes the dispatchable lane set (and why the rest are out), skips a row whose lane is not in it before the overlap test, and reserves a lane once a row is picked so a second row on that lane cannot hide a free lane's files; pick --claim reads each lane's state first and names a refused lane once. Measured on the live queue with p59 holding a1: p147@a2 (ready) is now offered where it was hidden as 'overlap', along with p151/p152@a3. Three pins (two unit in test/loop-state.mjs, one end-to-end in test/loop.mjs) all red at base; full suite 2208 passing, 2 pending; npm run check clean; landed at 9e839e7c.",
+      "doneHash": "927f3bfe"
     },
     {
       "id": "th3",
       "area": "tooling",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "pick hands out an item already recorded in doc/loop/merges.jsonl, so a landed-but-unsettled row shadows its whole file set",
       "files": [
@@ -2677,7 +2680,8 @@
         "test/loop-state.mjs"
       ],
       "repro": "p59 landed at 0f1668e6 and is logged in doc/loop/merges.jsonl, yet its row is still ready (its worker exited 1 before the supervisor could settle). pick --claim --triage offers p59, and because it owns js/man-parse.mjs every other a1 man row is skipped as overlap.",
-      "note": "pick now skips an item that doc/loop/merges.jsonl already records. A merge is landed and logged before settle derives the queue from it, so in that window the row still reads ready; pick read only the queue, so it offered that item again -- and because the row still reserved its files, it hid every other row that shared them. Queue.pick takes the logged ids as landed and skips them before the overlap test, and choose() reads them from the log; the skip line says landed so the row does not vanish silently. Measured on the live queue: pick --n 5 --triage offered p59 first without the change and offers p89 in its place with it; test/loop-state.mjs 18 passing and the fix landed as 4d48275c. Two things learned, both recorded because they cost time: the first merge attempt parked on a missing proof and mergeOne's park reset the live lane branch, so the retry found 'already integrated' and logged a false line at the base commit -- corrected by re-pointing the lane at the real commit and dropping the false line (af34f103 swept it into the p147 note commit). And the row's files omitted test/loop.mjs, so the e2e pin was parked by the files gate: this is exactly the intake defect p59 recorded, now demonstrated on a row filed by the rig itself."
+      "note": "pick now skips an item that doc/loop/merges.jsonl already records. A merge is landed and logged before settle derives the queue from it, so in that window the row still reads ready; pick read only the queue, so it offered that item again -- and because the row still reserved its files, it hid every other row that shared them. Queue.pick takes the logged ids as landed and skips them before the overlap test, and choose() reads them from the log; the skip line says landed so the row does not vanish silently. Measured on the live queue: pick --n 5 --triage offered p59 first without the change and offers p89 in its place with it; test/loop-state.mjs 18 passing and the fix landed as 4d48275c. Two things learned, both recorded because they cost time: the first merge attempt parked on a missing proof and mergeOne's park reset the live lane branch, so the retry found 'already integrated' and logged a false line at the base commit -- corrected by re-pointing the lane at the real commit and dropping the false line (af34f103 swept it into the p147 note commit). And the row's files omitted test/loop.mjs, so the e2e pin was parked by the files gate: this is exactly the intake defect p59 recorded, now demonstrated on a row filed by the rig itself.",
+      "doneHash": "4d48275c"
     }
   ],
   "measures": {

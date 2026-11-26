@@ -155,6 +155,24 @@ test('translate', 'compaction deltas are not drawn',
        equal(leg.length, 0)
      })
 
+// The measure counts every event with no legacy output as dropped, and a drop
+// is what files a triage row -- so a decision not to translate has to be
+// distinguishable from a type nobody handled. The table is that distinction,
+// and the pin keeps a named type translating to nothing: adding a translation
+// means removing the name first.
+test('translate', 'a decided drop is named, not silent',
+     () => {
+       let leg
+
+       equal(typeof Ev.ignoredReason('session.step.streamed'), 'string',
+             'the event has a recorded reason')
+       equal(Ev.ignoredReason('session.text.delta'), undefined,
+             'an ordinary event has no ignore reason')
+       leg = Ev.translate(makeBuf(), Fake.event('session.step.streamed',
+                                                { sessionID: 's1', assistantMessageID: 'm1' }))
+       equal(leg.length, 0, 'a named ignore still translates to nothing')
+     })
+
 test('translate', 'session.model.selected maps ModelRef to modelID',
      () => {
        let buf, leg

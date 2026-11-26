@@ -9,6 +9,21 @@ import * as Util from './util.mjs'
 
 import VopenCode from './lib/opencode/version.json' with { type: 'json' }
 
+let ignored
+
+ignored = { 'session.step.streamed': 'the reference sets assistant.time.streamed, and bred reads no first-token time' }
+
+// Events the reference client acts on but bred deliberately does not translate,
+// with the reason. They are named rather than left to the silent `default`, so a
+// decided drop stays distinguishable from an unhandled one: the conformance
+// measure counts every event with no legacy output as dropped, and only this
+// function says which of those drops were decisions.
+export
+function ignoredReason
+(type) {
+  return ignored[ type ]
+}
+
 function legacy
 (type, properties) {
   return { type, properties: properties || {} }

@@ -32,12 +32,37 @@ on it.
 
     Then:
 
-        bin/loop.mjs pick --claim --n 1 --ttl 60
+        bin/loop.mjs pick --claim --n 1 --ttl 60 --triage
 
-    It prints the worktree, the branch, the files you own and the proof. Exit 2
-    means nothing is available: say so and stop with exit 2. Work ONLY in that
-    worktree and ONLY those files; the merge gate diffs your commit against the
-    row's file set and parks anything outside it.
+    It prints the worktree, the branch, the files you own and the proof. Work ONLY
+    in that worktree and ONLY those files; the merge gate diffs your commit
+    against the row's file set and parks anything outside it.
+
+    `--triage` matters: it lets you take a row whose red test is not written yet.
+    That is a known symptom waiting to become an item, and writing its failing
+    test first is the job. Without `--triage` those rows are invisible to you and
+    the rig starves on a queue that only looks empty.
+
+    **If it exits 2, nothing is ready: find something, do not just stop.** You are
+    the last resort for supply -- a rig that idles because the queue is empty is
+    the failure this design exists to remove:
+
+    1. Run an audit with a rule and a proof. `node bin/css-hunt.mjs` is the worked
+       example: it prints queue-row shapes for dead CSS classes. A rule that is
+       wrong files false rows, so put the rule you used in `--repro`.
+    2. Otherwise read one module end to end and look for what is actually wrong: a
+       guard that cannot fire, an error swallowed, a path that disagrees with its
+       comment, a test that passes whatever the code does.
+    3. File what you find, then take it:
+
+           bin/loop.mjs file --title "the symptom" --files a,b \
+                            --repro "how to see it"
+
+       `file` creates a `triage` row, which `pick --triage` takes on the next try.
+
+    If reading finds nothing worth filing, say what you read and exit 2 -- the
+    supervisor backs off and tries again. Do not invent work to avoid exiting 2: a
+    false row costs the next worker more than an idle minute.
 
     Do the item. Write the failing test first and watch it fail for the stated
     reason; then make it pass. Run the proof the row names. Commit once, with:
@@ -58,16 +83,12 @@ on it.
         bin/loop.mjs note <id> "what changed and what you measured"
 
     Then exit 0. Do not start a second item. Do not run `round`, `land`,
-    `measure`, `mark` or `apply` -- those belong to the supervisor.
+    `measure`, `mark`, `apply` or `loop-run` -- those belong to the supervisor.
 
     Do not run `settle` either, and do not be worried by what you see without it:
     your row stays `ready` after the merge, and `check` reports exactly one
     problem for it (a Loop-item trailer against a row that is not done). That is
     the window the log design creates, and the supervisor's `settle` closes it.
-
-    `file` is the one exception: anyone may report a symptom they noticed:
-
-        bin/loop.mjs file --title "what is wrong" --files a,b --repro "how to see it"
 
     If anything you write touches doc/loop/queue.json, you must commit it in the
     same breath: `land` refuses a dirty doc tree, and an uncommitted queue breaks
@@ -82,11 +103,15 @@ on it.
 
 The old prompt told a fresh agent to be the scheduler: check the clock, record a
 baseline, pick three lanes, dispatch subagents, gate, measure, land, write the
-round record. That is now the supervisor's job and a shell loop can do it:
+round record. That is now the supervisor's job:
 
-    for i in 1 2 3; do
-      opencode run --agent general --prompt-file doc/Loop-prompt.md
-    done
+    bin/loop-run.mjs
+
+It fills every free slot, settles after a worker that did work, and stops on the
+run clock, on `--idle-limit` empty answers, or on `--fail-limit` failures. Run
+`bin/loop.mjs status` to see it -- the heartbeats are in `out/loop/` inside the
+checkout, so that works from a Code buffer in another container, not just the one
+running the rig.
 
 `round` still exists for batched work and for anything that needs a written
 record, but it is no longer the only road to `main`. The clock in

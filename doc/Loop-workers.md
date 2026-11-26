@@ -4,12 +4,14 @@ A design for the next rig, written after round 70. `doc/Loop.md` is not
 rewritten: its 70 rounds are the reason for this file. `doc/Loop.md` stays the
 record of what the loop did; this file is the proposal for what replaces it.
 
-Status: proposed, 2026-11-26. Reviewed by the loop's scheduler in `A102.md`;
+Status: **built, 2026-11-26.** Reviewed by the loop's scheduler in `A102.md`;
 five disagreements raised, all accepted, and the supply section rewritten with
-the measured yield of four candidate hunts (two of them nil). **Steps 1 and 2 of
-"Order of work" are built** — the lease fix (`2bffa985`) and per-item
-`pick --claim`/`merge <id>`. The rest is unbuilt, so the file still calls itself
-a proposal rather than a replacement for `doc/Loop.md`.
+the measured yield of four candidate hunts (two of them nil). Every step in
+"Order of work" is now in `main`: the lease fix, `pick --claim`/`merge <id>`,
+`note`/`merges.jsonl`/`settle`, `file`, the queue-write guards, the run's state in
+`out/loop/`, `pick --triage`, and the supervisor `bin/loop-run.mjs`. It is the
+authoritative description of what a worker is; `doc/Loop.md` remains the history
+of the previous rig and the gate.
 
 Supersedes `doc/Loop-upgrade.md`'s tracks B (lane lifecycle) and E (pipeline
 cadence) — this is a simpler answer to the same problems — and its track D
@@ -117,6 +119,26 @@ shell:
 
 `doc/Loop-prompt.md` becomes the worker prompt and gets shorter, not longer: it
 currently describes a scheduler's job.
+
+That supervisor is `bin/loop-run.mjs`, not a shell loop:
+
+    bin/loop-run.mjs                    # three workers until stopNew
+    bin/loop-run.mjs --once             # one round of the pool
+    bin/loop-run.mjs --workers 2        # fewer lanes in flight
+    bin/loop.mjs status                 # from any container, including Code
+
+It fills every free slot, settles after a worker that did work (a worker cannot:
+`settle` writes the queue, and a worker is in a lane), and stops on the clock, on
+`--idle-limit` consecutive empty answers, or on `--fail-limit` consecutive
+failures. Each worker's output goes to `out/loop/worker-<n>.log`, and the tail of
+a failed one is copied into `out/loop/log.jsonl` with the exit, so "it kept
+stopping" has an answer.
+
+Its liveness is a heartbeat in `out/loop/`, inside the checkout, not in
+`$BRED_WORKTREE_ROOT`: `bin/codesh` mints a fresh workspace per container, so
+state in the worktree root is invisible to a Code buffer elsewhere. That is what
+makes `bin/loop.mjs status` -- and `status --json` -- answer "how is the run
+doing" from any container.
 
 ## Per-item integration
 

@@ -2509,17 +2509,15 @@
       "area": "code",
       "lane": "a1",
       "type": "triage",
-      "status": "ready",
+      "status": "triage",
       "source": "hunt",
       "title": "code-sessions-del is the only unstyled column in a session row",
       "files": [
         "ext/code/sessions.mjs",
-        "ext/code/code.css",
-        "test/code-css.mjs"
+        "ext/code/code.css"
       ],
       "repro": "run npx mocha --exit test/code-css.mjs: it fails on 'the delete button is not'",
-      "notes": "PROMOTED TO READY 2026-11-26: test/code-css.mjs exists and fails now ('the delete button is not'), so a lane can go green. Fix: add a rule for .code-sessions-del near .code-sessions-id in ext/code/code.css. Keep the glyph small and monospace like its siblings; a delete affordance should not be the widest thing in the row.",
-      "proof": "npx mocha --exit test/code-css.mjs"
+      "notes": "css-hunt, narrowed from the four-class row. The session row in ext/code/sessions.mjs writes code-sessions-del for its delete button; its siblings in the same row (code-sessions-id, -agent, -snippet) all have rules in ext/code/code.css and this one has none, so the button drew as an unstyled glyph between two monospace columns.\n\nA LANE MUST WRITE THE RED TEST FIRST, and it must not exist on main before then: the suite gate forbids a red test on main (a first attempt committed one and turned main red). Write test/code-css.mjs asserting the rule exists, the way test/code-prompt-e2e.mjs's agentColourSelector reads a stylesheet, watch it fail, then add the rule to ext/code/code.css."
     }
   ],
   "measures": {

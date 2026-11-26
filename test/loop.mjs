@@ -85,7 +85,11 @@ function repo
                                            state: 'active' },
                                     items: [] }, null, 2) + '\n')
   commit(dir, 'init', 'a.txt')
-  commit(dir, 'queue', 'doc/loop/queue.json')
+  // Commit the queue that was just written, rather than using `commit`, which
+  // writes its own name into the file: that turned queue.json into the word
+  // "queue", which no test noticed until one read the queue before writeRows.
+  git(dir, [ 'add', 'doc/loop/queue.json' ])
+  git(dir, [ 'commit', '-qm', 'queue' ])
 
   return dir
 }
@@ -1176,16 +1180,18 @@ function twoWorkers
     git(lane(dir, n), [ 'commit', '-qm', 'work\n\nLoop-item: p' + n ])
   }
 
-  // Worker 1: the whole loop a worker runs.
+  // Worker 1: the minimal loop, without `note` on purpose. `note` also writes
+  // the queue, so including it would let note's commit hide a settle that does
+  // not commit its own write -- and "settle commits its own write" is the
+  // invariant under test.
   loop(dir, [ 'pick', '--claim', '--n', '1' ])
   out = loop(dir, [ 'merge', 'p1', '--no-suite' ])
   equal(out.includes('landed'), true, 'worker 1 lands: ' + out)
   loop(dir, [ 'settle' ])
-  loop(dir, [ 'note', 'p1', 'a note from worker 1' ])
 
   equal(git(dir, [ 'status', '--porcelain' ]).replace(/\n/g, ''),
         '',
-        'a finished worker leaves the tree clean')
+        'settle leaves the tree clean, so the next worker can land')
 
   // Worker 2: if worker 1 left dirt, this merge dies at the last step.
   loop(dir, [ 'pick', '--claim', '--n', '1' ])
@@ -1199,6 +1205,56 @@ function twoWorkers
 test('settle', 'derives the queue from the log, twice', withRepo(settleIdempotent))
 test('settle', 'a finished worker leaves the tree clean for the next one', withRepo(twoWorkers))
 test('settle', 'survives a torn line', withRepo(settleTornLine))
+// The door the rig never had: a symptom somebody noticed becomes a row, and the
+// defaults come from the files so filing one is cheap enough to do every time.
+function filesSymptom
+(dir) {
+  let out, rows
+
+  out = loop(dir, [ 'file', '--title', 'the Task line mark is slanted',
+                    '--files', 'ext/code/code.css,ext/code/ui.mjs',
+                    '--repro', 'a running subagent shows an oblique hourglass' ])
+  equal(out.includes('filed'), true, out)
+  rows = queueOf(dir).items
+  equal(rows.length, 1)
+  equal(rows[ 0 ].status, 'triage', 'a symptom is triage, not ready')
+  equal(rows[ 0 ].type, 'triage')
+  equal(rows[ 0 ].source, 'human')
+  equal(rows[ 0 ].area, 'code', 'the area follows the files')
+  equal(rows[ 0 ].id, 'ch1', 'a short id in the area, not colliding with generated ids')
+  equal(rows[ 0 ].repro.includes('oblique hourglass'), true)
+  // `bin/` is the tool copied in and untracked in these fixtures, so only it may
+  // read as dirt beside the row the command committed.
+  equal(git(dir, [ 'status', '--porcelain' ]).replace(/^\?\? bin\/$/mg, '').replace(/\n/g, ''), '',
+        'filing a row commits it')
+  equal(loopRaw(dir, [ 'check' ]).out.includes('0 problem(s)'), true, loopRaw(dir, [ 'check' ]).out)
+}
+
+function fileRefusals
+(dir) {
+  let res
+
+  res = loopRaw(dir, [ 'file', '--files', 'a.js' ])
+  equal(res.status, 1, 'a row needs a title')
+  res = loopRaw(dir, [ 'file', '--title', 'x', '--files', 'a.js', '--repro', '  ' ])
+  equal(res.status, 2, 'an empty repro is refused: ' + res.out)
+  res = loopRaw(dir, [ 'file', '--title', 'x' ])
+  equal(res.status, 2, 'a row with no files cannot be gated')
+  equal(queueOf(dir).items.length, 0, 'nothing was written')
+}
+
+// Two reports in one area get different ids.
+function filesTwo
+(dir) {
+  loop(dir, [ 'file', '--title', 'one', '--files', 'a.js' ])
+  loop(dir, [ 'file', '--title', 'two', '--files', 'b.js' ])
+  equal(queueOf(dir).items.map(i => i.id).join(','), 'ch1,ch2')
+}
+
+test('file', 'turns a symptom into a triage row with its area from the files', withRepo(filesSymptom))
+test('file', 'refuses a missing title, an empty repro and no files', withRepo(fileRefusals))
+test('file', 'gives each report a fresh id', withRepo(filesTwo))
+
 test('note', 'writes one paragraph onto the row', withRepo(noteWrites))
 
 test('merge', 'gates one item, lands one fast-forward and marks the row', withRepo(mergeOneItem))

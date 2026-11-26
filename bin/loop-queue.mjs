@@ -14,7 +14,8 @@
 //   rows(queue)                               -> { ready, next, triage, done }
 //
 // An item is { id, lane, status, title, files, exclusive?, proof?, doneHash?,
-// notes? }. `files` is the whole ownership set; `exclusive` names a path that
+// notes?, note?, repro?, area?, type?, source? }. `note` is one paragraph from
+// the worker that did it; `notes` is the row's accumulated record. `files` is the whole ownership set; `exclusive` names a path that
 // only one picked item may touch even when the two file lists differ (the
 // parser file is the reason it exists). Done rows keep `files`, so the merge
 // gate can diff against what the item was allowed to own.
@@ -26,7 +27,7 @@ let schema, statuses, types, sources
 schema = 1
 statuses = [ 'ready', 'in-round', 'next', 'triage', 'done' ]
 types = [ 'fix', 'triage', 'verify', 'measure', 'hunt', 'infra' ]
-sources = [ 'measure', 'lane', 'triage', 'hunt' ]
+sources = [ 'measure', 'lane', 'triage', 'hunt', 'human' ]
 
 export
 function empty

@@ -362,7 +362,14 @@ Each step is independently useful, and each has a proof:
    design.
 4. **The two `check`s** (`data-run`/`Cmd.add`, `Cmd.run`/`Cmd.add`) beside
    `bin/check-layering.mjs`, failing loudly and naming the value and file.
-5. **`file`** with `source: human`, and triage → `ready` promotion.
+5. **`file`** with `source: human`, and triage → `ready` promotion — *`file`
+   built*. `bin/loop.mjs file --title "…" --files a,b [--area x] [--repro "…"]`
+   writes a `triage` row with `source: human`, derives the area from the files,
+   and commits it by the queue-write rule. It refuses a missing title, a row
+   with no files (it cannot be gated) and an empty `--repro` (which reads as
+   "there is no reproduction" when the truth is "nobody wrote it down"). It does
+   not promote the row: a symptom is not an item until a failing test pins it,
+   which is the triage worker's job.
 6. **The first hunt** — the CSS selector rule, since it is the only proposed
    surface left that needs building, and its acceptance is the yield threshold.
 7. **Retire the man supply**, and make measurement periodic.

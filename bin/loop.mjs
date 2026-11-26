@@ -134,6 +134,8 @@ function main
     return noteCmd()
   case 'settle':
     return settleCmd()
+  case 'file':
+    return fileCmd()
   case 'land':
     return landCmd()
   case 'measure':
@@ -157,7 +159,7 @@ function main
 
 function usage
 () {
-  console.log('usage: bin/loop.mjs [status|lanes-up|pick|claim|release|reap|check|round|merge|land|measure|mark|note|settle|apply|report|help]')
+  console.log('usage: bin/loop.mjs [status|lanes-up|pick|claim|release|reap|check|round|merge|land|measure|mark|note|settle|apply|file|report|help]')
   return 2
 }
 
@@ -202,6 +204,8 @@ function help
   console.log('              (--no-suite, --allow-no-proof, --no-land)')
   console.log('  note <id> <text>  one paragraph about what the item did and what it measured')
   console.log('  settle      apply doc/loop/merges.jsonl to the queue, idempotently')
+  console.log('  file --title "..." --files a,b [--area x] [--lane a1] [--repro "..."]')
+  console.log('              a symptom somebody noticed, as a triage row (source: human)')
   console.log('  land <n>    fast-forward main to loop/r<n>, only once its tip carries')
   console.log('              the round record (`Loop-verify:`); never a force')
   console.log('  measure     --area man (default) or --area all, at --tip: each area in a')
@@ -1682,6 +1686,80 @@ function commitQueue
   if (exists(Path.join(root, 'doc', 'Loop-queue.md')))
     git(root, 'add', 'doc/Loop-queue.md')
   git(root, 'commit', '-qm', message)
+}
+
+// The door the rig never had: a symptom somebody noticed becomes a row. It files
+// `triage`, not `ready`, because a symptom is not an item until a failing test
+// pins it -- that is what triage means here, and a triage worker's job is to
+// write that test and promote the row.
+function fileCmd
+() {
+  let area, files, id, lane, q, repro, title
+
+  title = option('--title')
+  if ((title == undefined) || (title.length == 0)) {
+    console.error('loop: file wants --title "what is wrong"')
+    return 1
+  }
+  // An empty reproduces field reads as "there is no reproduction" when the truth
+  // is "nobody wrote it down", and it is what a triage worker starts from.
+  repro = option('--repro')
+  if ((repro == undefined) == 0 && (repro.trim().length == 0)) {
+    console.error('loop: --repro is empty; write the symptom, or leave the flag off')
+    return 2
+  }
+  files = (option('--files') || '').split(',').map(f => f.trim()).filter(f => f.length > 0)
+  if (files.length == 0) {
+    console.error('loop: file wants --files a,b: a row with no file set cannot be gated')
+    return 2
+  }
+  area = option('--area') || suggestArea(files)
+  lane = option('--lane') || 'a1'
+  q = loadQueue()
+  id = freeId(q, area)
+  q.items.push({ id,
+                 area,
+                 lane,
+                 type: 'triage',
+                 status: 'triage',
+                 source: 'human',
+                 title,
+                 files,
+                 repro })
+  // No `Loop-item:` trailer: that means "this commit did this item", which
+  // `check` requires to be a done row. Filing a symptom is not doing it.
+  commitQueue(q, 'loop: file ' + id + '\n\nLoop-file: ' + id)
+  console.log('filed    ' + id + '  ' + area + '  ' + lane + '  triage')
+  console.log('files    ' + files.join(' '))
+  if (repro)
+    console.log('repro    ' + repro)
+  console.log('next: a triage worker writes the failing test, then promotes it to ready with a proof')
+  return 0
+}
+
+// An id unique within the area, so a human report does not collide with a
+// generated one. Kept short because it is typed and read in a queue row.
+function freeId
+(q, area) {
+  let n
+
+  n = 1
+  while (q.items.some(i => i.id == (area[0] + 'h' + n)))
+    n += 1
+
+  return area[0] + 'h' + n
+}
+
+// The area follows the files, since that is what the row's gating depends on.
+function suggestArea
+(files) {
+  if (files.some(f => f.startsWith('js/man') || f.startsWith('test/man')))
+    return 'man'
+  if (files.some(f => f.startsWith('ext/code') || f.startsWith('test/code')))
+    return 'code'
+  if (files.some(f => f.startsWith('bin/') || f.startsWith('test/loop')))
+    return 'tooling'
+  return 'core'
 }
 
 function settleCmd

@@ -1,5 +1,6 @@
 import { equal } from 'node:assert/strict'
 import * as Roff from '../js/man-roff.mjs'
+import * as ManParse from '../js/man-parse.mjs'
 
 let tests
 
@@ -166,9 +167,53 @@ test('scan', 'unknown escape fails',
      () => {
        let scan
 
-       scan = Roff.scan('.TH LS 1\n.SH NAME\na\\qb\n')
+       scan = Roff.scan('.TH LS 1\n.SH NAME\na\\Zb\n')
        equal(scan.ok, 0)
-       equal(failNames(scan).join(','), 'escape q')
+       equal(failNames(scan).join(','), 'escape Z')
+     })
+
+// groff defines no escape for these printable characters: it warns "escape
+// character ignored before 'Q'" and prints the letter as ordinary text, so
+// `a \Q b` is `a Q b` and the page renders (p102). The inventory must tolerate
+// them, or it refuses pages the interpreter accepts.
+test('scan', 'an escape groff ignores is tolerated, not failed',
+     () => {
+       let scan
+
+       scan = Roff.scan('.TH LS 1\n.SH NAME\na \\Q b\n')
+       equal(scan.ok, 1)
+       equal(scan.tolerated[0].name, 'Q')
+       equal(scan.tolerated[0].cls, 'ignore')
+     })
+
+test('inventory', 'escapes groff ignores are classified ignore',
+     () => {
+       let ignored, i
+
+       ignored = '123456789;<=>@GIJKPQTUWijqy'
+       equal(ignored.length, 27)
+       for (i = 0; i < ignored.length; i++)
+         equal(Roff.escapeClass(ignored[i]), 'ignore')
+     })
+
+// The two halves from doc/Man.md's policy line: the static inventory must
+// predict the interpreter for every printable character, not just the ones
+// installed pages use today. Escapes that take an argument are spelled with a
+// well-formed one, so the comparison is about classification rather than a
+// truncated argument.
+test('scan', 'the inventory and the interpreter agree for every printable character',
+     () => {
+       let spelled, c
+
+       spelled = { '(': '\\(aq', '[': '\\[aq]', f: '\\fB', N: "\\N'65'" }
+       for (c = 32; c < 127; c++) {
+         let ch, text, scan
+
+         ch = String.fromCharCode(c)
+         text = '.TH T 1\n.SH A\na ' + (spelled[ch] || ('\\' + ch)) + ' b\n'
+         scan = Roff.scan(text)
+         equal(scan.ok, ManParse.parse(text).ok, 'escape \\' + ch)
+       }
      })
 
 test('scan', 'a dropped backslash keeps the character',

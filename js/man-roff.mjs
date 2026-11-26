@@ -67,10 +67,17 @@ names = Object.assign({},
                             'bd mc mk rt bp it'),
                       table('unsupported', 'EQ EN mso di da tl char rchar'))
 
+// groff defines no escape for 27 printable characters. It warns "escape
+// character ignored before 'Q'" and prints the character as ordinary text, so
+// `a \Q b` is `a Q b` and the page renders rather than failing (p102). The
+// interpreter's `escapeIgnored` holds the same 27; the test compares the two
+// halves character by character. `&` and `T` are ignored for related reasons:
+// `&` draws nothing, and `\T` likewise prints its own letter.
 escapes = Object.assign({},
                         table('render', '- _ f ( [ * n $ c e z o N t p . { } " \' ` + S ' +
                               '\\ | ^ w'),
-                        table('ignore', '& T'),
+                        table('ignore', '& T 1 2 3 4 5 6 7 8 9 ; < = > @ ' +
+                              'G I J K P Q U W i j q y'),
                         table('metric', '0 % k : , / s h v u d m F M'),
                         table('unsupported', '!'))
 escapes[' '] = 'render'
@@ -78,6 +85,9 @@ escapes['\t'] = 'render'
 // groff drops the backslash from an unrecognised escape, so `\]` prints `]`.
 // manconv(1) in the Spanish translation relies on that pass-through.
 escapes[']'] = 'render'
+// `\~` is an unbreakable space: it draws a space and keeps the words apart, so
+// it renders like `\ `.
+escapes['~'] = 'render'
 
 // Strings and registers groff or the man macros provide. Pages that use these
 // without defining them are still renderable; anything else undefined is
@@ -234,6 +244,12 @@ function macroClass
 }
 
 export
+function escapeClass
+(name) {
+  return escapes[name] || (name.charCodeAt(0) > 127 ? 'render' : 0)
+}
+
+export
 function scan
 (text) {
   let lines, defines, result, seenFail, seenTolerate, seenUnresolved, ig, kinds
@@ -283,7 +299,7 @@ function scan
   (kind, name) {
     if (kind == 'macro')
       return names[name] || (defines.macros[name] ? 'render' : 0)
-    return escapes[name] || (name.charCodeAt(0) > 127 ? 'render' : 0)
+    return escapeClass(name)
   }
 
   function use

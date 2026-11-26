@@ -38,9 +38,25 @@ defaultTimeout = 15 * 60 * 1000
 // with SIGTERM and reports ENOBUFS, which reads as a failing suite.
 defaultBuffer = 64 * 1024 * 1024
 
+// The loop runs inside git hooks, which export GIT_DIR/GIT_INDEX_FILE/
+// GIT_WORK_TREE for the hook's own repository. A lane worktree is a different
+// repository, so inheriting them makes every command there look for the outer
+// index ("index file open failed: Not a directory"). Clear them once, here.
+function env
+() {
+  let out
+
+  out = { ...process.env }
+  Object.keys(out).forEach(key => {
+                             if (key.startsWith('GIT_'))
+                               delete out[key]
+                           })
+  return out
+}
+
 function git
 (repo, ...argv) {
-  return execFileSync('git', argv, { cwd: repo, encoding: 'utf8' }).trimEnd()
+  return execFileSync('git', argv, { cwd: repo, encoding: 'utf8', env: env() }).trimEnd()
 }
 
 function ok
@@ -108,6 +124,7 @@ function run
   opts = opts || {}
   spawnOpts = { cwd,
                 encoding: 'utf8',
+                env: env(),
                 timeout: opts.timeoutMs || defaultTimeout,
                 maxBuffer: opts.maxBuffer || defaultBuffer }
   res = spawnSync('bash', [ '-c', command ], spawnOpts)

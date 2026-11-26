@@ -24,11 +24,23 @@ function test
   tests[group].push({ name, cb })
 }
 
+function gitEnv
+(env) {
+  let out
+
+  out = { ...(env || process.env) }
+  Object.keys(out).forEach(key => {
+                             if (key.startsWith('GIT_'))
+                               delete out[key]
+                           })
+  return out
+}
+
 function git
 (dir, args) {
   let res
 
-  res = spawnSync('git', args, { cwd: dir, encoding: 'utf8' })
+  res = spawnSync('git', args, { cwd: dir, encoding: 'utf8', env: gitEnv() })
   equal(res.status, 0, 'git ' + args.join(' ') + ': ' + res.stderr)
   return res.stdout.trim()
 }
@@ -138,6 +150,14 @@ function runsFullAfterCode
 test('land stamp', 'a loop land stamps the tree the round verified', stampsLoopLand)
 test('land stamp', 'a code change after the tip still runs the full verify', runsFullAfterCode)
 
+let timeout
+
+timeout = 30000
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,
-                                                                                                     t.cb))))
+                                                                                                     function
+                                                                                                     () {
+                                                                                                       this.timeout(timeout)
+                                                                                                       return t.cb()
+                                                                                                     }))))

@@ -31,11 +31,27 @@ let loopPath
 
 loopPath = join(dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'loop.mjs')
 
+// A pre-commit hook is handed GIT_DIR/GIT_INDEX_FILE and friends. A test that
+// builds its own repository must not inherit them: `git worktree add` in the
+// temp repo then looks for the outer repo's index and fails with "index file
+// open failed: Not a directory".
+function gitEnv
+(env) {
+  let out
+
+  out = { ...(env || process.env) }
+  Object.keys(out).forEach(key => {
+                             if (key.startsWith('GIT_'))
+                               delete out[key]
+                           })
+  return out
+}
+
 function git
 (dir, args) {
   let res
 
-  res = spawnSync('git', args, { cwd: dir, encoding: 'utf8' })
+  res = spawnSync('git', args, { cwd: dir, encoding: 'utf8', env: gitEnv() })
   equal(res.status, 0, 'git ' + args.join(' ') + ': ' + res.stderr)
   return res.stdout.trim()
 }
@@ -52,7 +68,7 @@ function loop
 (dir, args) {
   let res, env
 
-  env = { ...process.env, BRED_WORKTREE_ROOT: Path.join(dir, 'wt'), BRED_WORKSPACE: 'test1234' }
+  env = { ...gitEnv(), BRED_WORKTREE_ROOT: Path.join(dir, 'wt'), BRED_WORKSPACE: 'test1234' }
   res = spawnSync('node', [ Path.join(dir, 'bin', 'loop.mjs') ].concat(args), { cwd: dir, encoding: 'utf8', env })
   equal(res.status, 0, 'loop ' + args.join(' ') + ': ' + res.stderr)
   return res.stdout
@@ -611,7 +627,7 @@ function loopRaw
 (dir, args) {
   let res, env
 
-  env = { ...process.env, BRED_WORKTREE_ROOT: Path.join(dir, 'wt'), BRED_WORKSPACE: 'test1234' }
+  env = { ...gitEnv(), BRED_WORKTREE_ROOT: Path.join(dir, 'wt'), BRED_WORKSPACE: 'test1234' }
   res = spawnSync('node', [ Path.join(dir, 'bin', 'loop.mjs') ].concat(args),
                   { cwd: dir, encoding: 'utf8', env })
   return { status: res.status, out: (res.stdout || '') + (res.stderr || '') }
@@ -1110,7 +1126,7 @@ function mergeFromLane
   before = git(dir, [ 'rev-parse', 'main' ])
 
   // Run the tool from the lane worktree, the way a worker would.
-  env = { ...process.env, BRED_WORKTREE_ROOT: Path.join(dir, 'wt'), BRED_WORKSPACE: 'test1234' }
+  env = { ...gitEnv(), BRED_WORKTREE_ROOT: Path.join(dir, 'wt'), BRED_WORKSPACE: 'test1234' }
   res = spawnSync('./bin/loop.mjs', [ 'merge', 'p1', '--no-suite' ],
                   { cwd: lane(dir, 1), encoding: 'utf8', env })
   equal(res.status, 1, 'a merge from a lane is refused: ' + res.stdout + res.stderr)
@@ -1309,7 +1325,7 @@ function queueWritesRefuseLane
 
   writeRowsCommitted(dir, [ queueRow('p1', { status: 'ready', files: [ 'a.js' ] }) ])
   loop(dir, [ 'lanes-up' ])
-  env = { ...process.env, BRED_WORKTREE_ROOT: Path.join(dir, 'wt'), BRED_WORKSPACE: 'test1234' }
+  env = { ...gitEnv(), BRED_WORKTREE_ROOT: Path.join(dir, 'wt'), BRED_WORKSPACE: 'test1234' }
   Fs.writeFileSync(Path.join(dir, 'rows.json'), JSON.stringify({ items: [ { id: 'p1', notes: 'x' } ] }))
 
   for (let argv of [ [ 'note', 'p1', 'a note' ],
@@ -1542,7 +1558,7 @@ function supervisorRefusesLane
                   { cwd: lane(dir, 1),
                     encoding: 'utf8',
                     timeout: 60000,
-                    env: Object.assign({}, process.env, { LOOP_ROOT: lane(dir, 1) }) })
+                    env: Object.assign(gitEnv(), { LOOP_ROOT: lane(dir, 1) }) })
   equal(res.status, 1, 'a lane refuses: ' + res.stdout + res.stderr)
   equal(((res.stdout || '') + (res.stderr || '')).includes('main checkout'), true,
         'and says why')
@@ -1612,6 +1628,17 @@ function cssHuntRule
         'only a class with no rule and no hook is dead')
 }
 
+// These tests build real repositories and spawn the tool, which takes seconds
+// and is slower still while the pre-commit hook runs `check` beside the suite.
+// Mocha's 2s default turned that load into a flaky failure.
+let timeout
+
+timeout = 30000
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,
-                                                                                                     t.cb))))
+                                                                                                     function
+                                                                                                     () {
+                                                                                                       this.timeout(timeout)
+                                                                                                       return t.cb()
+                                                                                                     }))))

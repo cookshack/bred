@@ -166,7 +166,7 @@
       "area": "man",
       "lane": "a1",
       "type": "fix",
-      "status": "next",
+      "status": "ready",
       "title": ".sp N loses its count: one space block whatever N is, and man-render draws one gap",
       "files": [
         "js/man-parse.mjs",
@@ -2120,7 +2120,7 @@
     {
       "id": "p135",
       "area": "man",
-      "status": "next",
+      "status": "ready",
       "type": "fix",
       "title": "js/man-roff.mjs still classifies the 27 escapes groff ignores as unknown and fails the static scan, so the inventory disagrees with the interpreter after b6",
       "lane": "a1",

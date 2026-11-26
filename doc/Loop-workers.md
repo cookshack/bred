@@ -4,7 +4,11 @@ A design for the next rig, written after round 70. `doc/Loop.md` is not
 rewritten: its 70 rounds are the reason for this file. `doc/Loop.md` stays the
 record of what the loop did; this file is the proposal for what replaces it.
 
-Status: proposed, 2026-11-26. Not agreed, not implemented.
+Status: proposed, 2026-11-26. Reviewed by the loop's scheduler in `A102.md`;
+five disagreements raised, all accepted, and the supply section rewritten with
+the measured yield of four candidate hunts (two of them nil). **Not agreed, not
+implemented** — the steps below are unbuilt, and step 1 of "Order of work" is a
+bug in `main` that blocks the rest.
 
 Supersedes `doc/Loop-upgrade.md`'s tracks B (lane lifecycle) and E (pipeline
 cadence) — this is a simpler answer to the same problems — and its track D
@@ -12,21 +16,29 @@ cadence) — this is a simpler answer to the same problems — and its track D
 
 ## Why
 
-Round 68 stalled with the scheduler printing "waiting on p133 (a1) and p142
-(a3)". Lane a1 had issued **zero commands in 78 minutes** — its last activity
-was the previous round — and a3 had committed one of its two items and exited.
-The scheduler waited anyway, because a dispatched lane has no lease it can
-check: `bin/loop-claims.mjs` leases *claims*, and a lane subagent never made
-one. There was a `timeout` on the merge proof and none on the lane.
+Round 68's lanes were briefed at 19:18Z and not dispatched until 22:26Z. During
+those three hours the scheduler printed "waiting on p133 (a1) and p142 (a3)", the
+queue said both rows were `in-round`, and `bin/loop.mjs status` reported no
+error. `bred-a1` issued **no command at all** in that window, then 20 commands
+from 22:26:32, and the round's record landed at 22:36.
 
-That is not a bug in a line of code. It is the shape: one agent owns the
-dispatch, so it must also own the liveness of everything it dispatched, and it
-has no way to observe it. Every round since 48 has paid for this in scheduler
-context — reading diffs, hand-editing `queue.json` with an inline Python
-heredoc, regenerating the view, writing the record — and in round 68 it paid
-twice: at 19:24 and 19:26 the scheduler itself committed into lane a3's
+The failure is not that a lane died — it is that **`in-round` with no lease and
+no lane commit is indistinguishable, by inspection, from a lane that is
+working**. The scheduler had nothing to check and so it believed the queue. Then
+it did a lane's work itself: at 19:24 and 19:26 it committed into lane a3's
 worktree, which `doc/Loop.md` forbids in as many words ("If it is reading
 source, it is doing a lane's or helper's job").
+
+That is the shape: one agent owns the dispatch, so it must also own the state of
+everything it dispatched, and the state it can read is the queue's *intention*
+rather than any fact. Every round since 48 paid for this in scheduler context —
+reading diffs, hand-editing `queue.json` with an inline Python heredoc,
+regenerating the view, writing the record.
+
+An earlier draft of this file claimed a liveness problem, on the evidence that
+a1 issued zero commands "for 78 minutes". That was the symptom of the dispatch
+delay described as the cause of a stall, and it is recorded here because the
+error is instructive: the evidence appeared to support the conclusion.
 
 Second reason: **the only dense oracle is exhausted.** The man measure reads
 0 lost words on every whole section, against 4150 pages, and 132 of the 165
@@ -68,7 +80,10 @@ does not schedule, and nothing waits on it:
 
 Short-lived. If a worker dies at step 2 or 3, its lease expires, `reap` returns
 the row to `ready`, and the next worker takes it. Nobody is waiting, so nobody
-can wait forever. That is the whole fix for round 68.
+can wait forever. That is the whole fix for round 68 — with one caveat that has
+to land first: `bin/loop.mjs claim` currently records the *CLI's* pid, which is
+dead the moment it returns, so a lease is destroyed by the next `reap` while a
+worker is still editing. See step 1 of "Order of work".
 
 `pick --claim` is the only new atomic operation: `Queue.pick` already returns
 disjoint items, `Claims.claim` already refuses a live lease, so the command
@@ -81,11 +96,16 @@ item, so two workers could otherwise take different items on lane a1 and share
 its worktree — corrupting it for both. `pick --claim` therefore skips any lane
 that already has a live claim, which it can read straight from `claims/` since
 each claim records its `lane`. **One lane is one worktree, so one worker.** With
-`lanes-up` provisioning a1–a3, that bounds the rig at three workers, which is
-the same bound the load rule asks for.
+`lanes-up` provisioning a1–a3, that bounds the rig at three workers at a time;
+more *attempts* are harmless, because a worker with no free lane exits at once
+(exit code 2) rather than idling.
 
 `merge <id>` checks that the caller holds the item's claim, so a worker cannot
 land somebody else's lane.
+
+The worker's exit code is the supervisor's only signal, so it is part of the
+contract and belongs in the prompt as well as here: **0** did work, **2**
+nothing available, **1** failed.
 
 The supervisor is then either the user opening three chats, or a dozen lines of
 shell:
@@ -169,45 +189,66 @@ and `lane` from the files named.
 
 ## Where new work comes from
 
-Drop man. It is done: 0 lost words, and the tail is one paren class and
-escapes no installed page uses. What is left in man is worth a day and buys
-little.
+Drop man from the default supply, keeping it available. It is done: 0 lost words
+on every section, which is the oracle saying so. What is left in man is one paren
+class, escapes no installed page uses, and a handful of decisions.
 
-The supply that *did* work was mechanical — enumerate a surface, diff it
-against the implementation:
+The supply that *did* work was mechanical — enumerate a surface, diff it against
+the implementation:
 
-- the **event-union hunt** (`doc/loop/hunt-2026-11-25.md`): 94 event types in
-  the vendored client vs 29 `case` labels, found c10/c11/c12.
-- the **core hunt**: `Em`/`Cmd`/`Mode`/`Pane` vs their own documented contracts,
-  found p139–p144.
+- the **event-union hunt** (`doc/loop/hunt-2026-11-25.md`): 94 event types in the
+  vendored client against 29 `case` labels, found c10/c11/c12.
+- the **core hunt**: `Em`/`Cmd`/`Mode`/`Pane` against their own written
+  contracts, found p139–p144.
 
-Those produced nine rows (c10/c11/c12 and p139–p144), every one of them done,
-for very little context. bred has more surfaces of the same shape, and the best
-of them are UI surfaces, which is where the recent defects have been:
+Nine rows, all done, for very little context. What those two share is what the
+next ones must have: a **vendored reference** (the client's type union) or a
+**written contract** to diff against — not merely a surface that looks plausible.
 
-1. **`data-run` values.** bred dispatches every UI action through a `data-run`
-   attribute string, and `Cmd.run` on an unknown name only `Mess.warn`s
-   (`js/cmd.mjs`), so a typo'd or renamed value is a dead click that no test
-   notices. There are 125 distinct values written and 514 registered command
-   names; the comparison is mechanical and the population is bigger than the
-   event union's.
-2. **CSS classes.** 163 multi-class strings are written in `mjs` against 364
-   distinct selectors in `css/` and `ext/code/code.css`. A class with no rule
-   is a style that silently does nothing; a rule with no class is dead weight.
-   Yesterday's work was entirely in this space.
-3. **Command names.** Every `Cmd.run('x')` and `Em.on(seq, 'x')` against every
-   name registered by `Cmd.add`. A renamed command becomes a silent no-op
-   inside a keybinding, which surfaces as a key that does nothing.
-4. **Mode hooks.** Every hook name a mode registers (`viewInit`, `append`,
-   `insert`, …) against the names the core calls. A hook spelled differently is
-   dead code that looks alive.
-5. **Options and globals.** Every `Opt.get('k')` against a declared option; the
-   `doc/Globals.md` singletons against what the modules export.
+Five candidate surfaces were proposed in an earlier draft of this file, with
+estimated populations. Four have now been run against the tree, and the estimates
+were wrong:
 
-Each hunt is a `hunt`-type row whose deliverable is more rows, run on a
-schedule rather than as a round, exactly as the event-union hunt was. They are
-cheap, they need no oracle beyond the code itself, and their failures are
-user-visible.
+| hunt | population | yield |
+|---|---|---|
+| `data-run` values vs `Cmd.add` names | 126 vs 513, after `canon()` | **0 dead** |
+| `Cmd.run`/`Cmd.exec`/`Cmd.get` vs `Cmd.add` | 26 distinct uses | **0 missing** in `js/`/`ext/` |
+| CSS classes written vs selectors | 530 written vs 690 selectors in 33 stylesheets | noisy without a rule |
+| `Mode.add` hooks vs hooks read off a mode | 19 declared, 8 unread | needs judgement |
+| `Opt.get` vs declared options | not run | unknown |
+
+The `data-run` and command-name hunts measure nil *today* — the last real one was
+already fixed — and the CSS one needs a rule module, because `bred-surface` is a
+`querySelector` hook with no rule by design. So **the supply after man is
+unproven, and the next supply must be found by running a hunt, not assumed.**
+The lesson is the one `doc/loop/laws.md` records for laws: a mechanism can be
+sound and still return nothing, and finding that out costs a day.
+
+### `hunt` versus `check`
+
+A nil result does not mean the *guard* is worthless; it means the supply is
+exhausted. Two different things come out of these surfaces, and the queue should
+distinguish them:
+
+- **`check`** — a mechanical invariant whose deliverable is "still zero". It runs
+  in `npm run check`, files nothing when it passes, and catches the *next*
+  regression. The `data-run`/`Cmd.add` and command-name comparisons are checks:
+  `Cmd.run` on an unknown name only `Mess.warn`s (`js/cmd.mjs`), so a renamed
+  command is a silent dead click that no test notices. Two greps guard that
+  forever, and they must fail loudly and name the value and file — a check that
+  only prints a count stops being read.
+- **`hunt`** — a generator whose deliverable is *rows*. Scheduled, and subject to
+  a pre-committed yield threshold: built, run once over the current tree, and if
+  it returns fewer than two rows that survive triage it is retired — the code
+  stays if it is useful as a check, the schedule does not. A hunt that returns
+  false positives is worse than a nil, because it spends a day of triage and
+  teaches the queue to distrust `hunt` rows.
+
+The CSS comparison is a hunt, because "a written class with no rule **and** not
+used as a selector hook" is a rule someone has to write and defend. The options
+comparison is unrun and unclassified.
+
+Run a hunt until one pays, and keep the checks cheap enough to run always.
 
 ## Measurement goes periodic
 
@@ -227,10 +268,25 @@ Dropped:
 
 - the scheduler as the only dispatcher; `round`'s round barrier as the only
   merge road
-- per-round measurement
+- per-round measurement as policy (my changed area, plus a timer)
 - the round table as the primary narrative (`merges.jsonl` is; the table is
   generated from it)
 - man from the queue's default supply
+- the claim that the candidate hunts will supply work (see above: two of the
+  four run so far measure nil)
+
+**`round` survives, and not for the gate's sake.** The gate is per item either
+way. `round` survives because it is the only unit that can say what a *set* of
+changes achieved — the narrative a per-item note cannot hold, and the reason
+`doc/loop/round-*.md` is worth reading a year later. So: `round` stays for
+batched work (two items on one file, a parser change that must be gated as a
+set) and for any change that needs a written record; single items merge on their
+own.
+
+**`main` gets about 3× the commits.** One fast-forward per item instead of one
+per round, plus a settle commit. `doc/Loop.md`'s "one fast-forward per round"
+stops being true, and that is the price of liveness — stated here so a later
+reader does not read it as a regression.
 
 Parked, not deleted: `doc/loop/laws.md`'s harness (proven, found nothing on two
 toy suites — worth revisiting only with a real model, not toy invariants), and
@@ -242,48 +298,88 @@ only worth it if workers must survive the chat).
 - **Load.** Three workers plus a suite is how the container was OOM-killed in
   the p50 flake hunt. Bound: one worker per lane, three lanes, every command
   under `timeout`, no unbounded generators, and the suite runs under the
-  integration lock so two never run at once.
+  integration lock so two never run at once. More *attempts* than lanes are
+  fine, because a worker with no free lane exits immediately.
 - **Queue conflicts.** Removed by design: workers never write `queue.json`,
   only `claims/` and `merges.jsonl`.
 - **A worker that hangs.** It holds a lease with an expiry. The row returns to
-  `ready` when the lease lapses, and `status` says which items are leased and
-  by what. Its lane stays blocked until the lease goes, which is the same
-  expiry — a hung worker therefore costs one round, not the run.
+  `ready` when the lease lapses, and `status` says which items are leased, by
+  what, and **why it considers the lease live** (a pid, a heartbeat, or an
+  expiry) — a count without a reason is what made a broken lease invisible.
 - **Two workers on one file.** `pick` returns disjoint sets, `pick --claim`
-  refuses a lane already claimed, and the files gate re-checks against the row
-  at merge time; a lane outside its set parks with a patch, as it does today.
+  refuses a lane already claimed *and* a lane whose worktree has uncommitted
+  work (excluding `node_modules`, `lib/` and `ext/*/lib`, which are
+  provisioned), and the files gate re-checks against the row at merge time; a
+  lane outside its set parks with a patch, as it does today. The two checks
+  answer different questions: the gate asks "did this lane stay inside its
+  row"; `pick --claim` asks "is this worktree safe to hand to another worker".
 - **A weaker narrative.** The round record was good prose. `merges.jsonl` is
   structured but terse; the replacement for prose is the note field, one
   paragraph per item, which is the part that was actually worth reading.
+- **A stale queue.** The queue is derived by `settle`, so between a merge and
+  the next settle it is behind `merges.jsonl` and `git log`. Those are the
+  truth; `settle` is idempotent, tolerates lines for items already `done`, and
+  takes the integration lock so two settles cannot interleave with a `round`.
 
 ## Order of work
 
 Each step is independently useful, and each has a proof:
 
-1. **`pick --claim`** and **`merge <id>`**: a test that two picks in one process
-   take different items and different lanes, that a live lane claim makes its
-   items unpickable, and that a merge of a one-item branch lands one
-   fast-forward with the suite green. Reuses `test/loop.mjs`'s existing
-   scaffolding, which already covers `claim`/`reap`.
-2. **`note` + `merges.jsonl` + `settle`**: a test that settle is idempotent,
-   that a killed worker's line survives, and that `check` still passes after
+1. **The lease fix** (`bin/loop-claims.mjs`, `test/loop.mjs`) — *before
+   anything else*. `bin/loop.mjs claim` records `pid: process.pid`, the CLI's own
+   pid, and `live()` treats a dead pid as dead whatever `expires` says, so every
+   CLI-made lease is dead on arrival and one `reap` frees an item whose worker is
+   still editing. `live()` already handles a record with no pid by falling back
+   to `expires`, so the fix is to stop writing the default pid and require
+   either `--pid` (the supervisor shape, where the caller has a real pid) or
+   `--ttl`. A flipped test uses a short-lived child that claims and exits, then
+   asserts the lease is live and survives a `reap`.
+2. **`pick --claim`** and **`merge <id>`**: a test that two picks take different
+   items and different lanes, that a live claim or a dirty lane worktree makes an
+   item unpickable, and that a merge of a one-item branch lands one fast-forward
+   with the suite green. Worker exit codes: 0 did work, 2 nothing available, 1
+   failed.
+3. **`note` + `merges.jsonl` + `settle`**: a test that settle is idempotent, that
+   a killed worker's line survives, and that `check` still passes after
    settlement.
-3. **`file`** with `source: human`, and triage → `ready` promotion.
-4. **The first hunt** — `data-run` values, because it is the biggest surface and
-   the closest to the defects that have actually bitten.
-5. **Retire the man supply**, and make measurement periodic.
+4. **The two `check`s** (`data-run`/`Cmd.add`, `Cmd.run`/`Cmd.add`) beside
+   `bin/check-layering.mjs`, failing loudly and naming the value and file.
+5. **`file`** with `source: human`, and triage → `ready` promotion.
+6. **The first hunt** — the CSS selector rule, since it is the only proposed
+   surface left that needs building, and its acceptance is the yield threshold.
+7. **Retire the man supply**, and make measurement periodic.
 
-Steps 1 and 2 are the ones that make round 68's failure impossible. They are
-also the smallest, and they need no new oracle.
+Steps 1–3 are the ones that make round 68's failure impossible. They are also
+the smallest, and they need no new oracle.
 
 ## Open questions
 
-- Does `settle` belong to a worker, a timer, or the person pushing? A timer is
-  simplest but needs somewhere to run; a worker that notices is free but makes
-  the log's age unpredictable.
+- ~~Does `settle` belong to a worker, a timer, or the person pushing?~~ Settled:
+  it runs at the start of `merge`, for the merges already logged, and commits
+  `queue.json` and the generated view itself. Whoever merges next pays for it,
+  and there is no separate schedule.
 - Should a worker run the full suite at all, or only its proof plus `check`,
   with the full suite gated once at settle? Per-item suites are the honest
   answer and the expensive one.
 - Is `triage` the right home for a human report, or does it need a `reported`
   status so "someone noticed this" is distinguishable from "a hunt filed this"?
   `source` already distinguishes them; a status does not seem worth it.
+
+## Relation to `doc/Loop.md`
+
+This file sits **beside** the loop's protocol, not in place of it, until the
+first three steps are built and a worker has landed a real item. It does not
+supersede it, for one reason: `doc/Loop.md`'s round table is the only narrative
+of rounds 1–70, and it is what makes `doc/loop/round-*.md` findable.
+
+Sections of `doc/Loop.md` that remain authoritative as written:
+
+- the gate (step 3 of "How a round works"), because it does not change;
+- "Rules that earned their place", which are about lanes, load and evidence
+  rather than about who dispatches;
+- the round table and `doc/Man.md`'s scoreboard, as history;
+- the queue's field semantics and `doc/loop/plan-agreed.md`'s kernel.
+
+Everything in `doc/Loop.md` about the scheduler — the dispatch step, the clock,
+`round` as the only road to `main`, the helper/groom cadence — is what this file
+proposes to replace, and until the steps above land, the old path still works.

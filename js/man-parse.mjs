@@ -13,7 +13,7 @@ import * as Roff from './man-roff.mjs'
 
 let fonts, predefinedStrings, predefinedRegisters, escapeChars, escapeIgnored, mdocAtNames, mdocLbNames, mdocInlineNames, mdocNoArg, mdocEncloseNames
 let tableRequests, tableKeyChars, tableRuleChars, tableSpecifiers, expandDepth
-let manFontStyles, manFontCopies, tableCellMacros
+let manFontStyles, manFontCopies, tableCellMacros, spaceUnits
 
 fonts = { B: 'bold',
           BI: 'bold',
@@ -1556,6 +1556,36 @@ function setIncrement
   c.inc[name] = Number.isFinite(n) ? n : 0
 }
 
+// How many blank output lines `.sp N` draws, which is what a `space` block
+// counts. groff draws no fractional line: the cursor sits half a line into the
+// current one, so the first blank needs more than half a line of movement.
+// Measured with `groff -Tutf8 -man`, that is round to nearest with the half
+// going down, never fewer than none: 0.5 draws nothing, 0.53 one, 1.5 one,
+// 1.55 two, 2.6 three.
+//
+// An amount may name a unit, scaled here to the line. A negative amount moves
+// the text back up the page, which a line model cannot draw, so it draws
+// nothing; an unknown unit keeps the old one-line reading rather than reading
+// its digits as a count.
+function spaceLines
+(amount) {
+  let m, n, scale, unit
+
+  m = /^([+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+))\s*([a-zA-Z])?$/.exec(amount || '')
+  if (m == null)
+    return 1
+  n = parseFloat(m[1])
+  unit = m[2] || ''
+  scale = spaceUnits[unit]
+  if ((Number.isFinite(n) == 0) || (scale == undefined))
+    return 1
+  n = n * scale
+  if (n <= 0)
+    return 0
+  // groff's own page is finite: it draws at most a page's worth of blanks.
+  return Math.min(Math.ceil(n - 0.5), 61)
+}
+
 // A font macro's arguments as styled runs: `.BR a b` alternates bold and
 // roman, `.B a b` prints every argument bold. The caller decides where the
 // runs go, so a table cell can hold them without a paragraph.
@@ -2003,6 +2033,8 @@ manFontStyles = { B: [ 'bold' ],
                   IR: [ 'italic', 'roman' ],
                   RB: [ 'roman', 'bold' ],
                   RI: [ 'roman', 'italic' ] }
+
+spaceUnits = { '': 1, v: 1, P: 1, i: 6, c: 2.36, m: 0.6, n: 0.6, p: 1 / 12 }
 
 // How many copy rounds each man font macro adds before its line is
 // interpreted. `.B` prints `\&\\$*` directly, while `.BR` assembles a string
@@ -3828,7 +3860,7 @@ function handleLine
     breakLine(c)
     break
   case 'sp':
-    addBlock(c, { kind: 'space' })
+    addBlock(c, { kind: 'space', count: spaceLines(args[0]) })
     break
   case 'B':
   case 'I':
@@ -4376,7 +4408,7 @@ function parse
       if (c.joinNext)
         c.joinNext = 0
       else
-        addBlock(c, { kind: 'space' })
+        addBlock(c, { kind: 'space', count: 1 })
       continue
     }
     {
@@ -4418,10 +4450,10 @@ function toText
     else if (b.kind == 'para')
       out += textOf(b.spans) + '\n'
     else if (b.kind == 'space') {
-      // A space block is one blank output line. The parser leaves a final one
-      // for the input's last newline, which only ends the last line.
+      // A space block is `count` blank output lines. The parser leaves a final
+      // one for the input's last newline, which only ends the last line.
       if (idx < (all.length - 1))
-        out += '\n'
+        out += '\n'.repeat(b.count == undefined ? 1 : b.count)
     }
     else if (b.kind == 'tag') {
       out += textOf(b.tag) + '\n'

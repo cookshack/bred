@@ -282,8 +282,19 @@ function blockNode
     return listNode(block, toc)
   case 'table':
     return tableNode(block)
-  case 'space':
-    return divCl('man-space')
+  case 'space': {
+    let count, gaps
+
+    // p129. A space block is one blank output line per count, and the
+    // stylesheet draws one as 0.5em: drawing the lines as lines keeps the
+    // height in the stylesheet instead of repeating it here. `.sp 0` draws
+    // nothing at all, so it must not leave an empty div taking the margin.
+    count = block.count == undefined ? 1 : block.count
+    gaps = []
+    for (let i = 0; i < count; i++)
+      gaps.push(divCl('man-space'))
+    return gaps
+  }
   default:
     return divCl('man-unknown')
   }

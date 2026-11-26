@@ -98,6 +98,40 @@ test('literal', 'pre blocks keep line breaks',
        equal(out.el.querySelector('pre').textContent, 'one\ntwo')
      })
 
+test('spacing', 'a space block draws one gap per count',
+     () => {
+       let out, gaps, css
+
+       // p129. The stylesheet gives one `man-space` 0.5em, so drawing the
+       // blank lines as elements keeps the height in the stylesheet and makes
+       // `.sp 3` three of them, the same count toText repeats.
+       css = Fs.readFileSync(new URL('../css/manpage.css', import.meta.url), 'utf8')
+       equal(css.includes('.manpage-w .man-space'), true)
+       out = draw('.TH T 1\na\n.sp\nb')
+       equal(out.el.querySelectorAll('.man-space').length, 1)
+       out = draw('.TH T 1\na\n.sp 3\nb')
+       equal(out.el.querySelectorAll('.man-space').length, 3)
+       // Two requests are two blocks, and their counts add on the page.
+       out = draw('.TH T 1\na\n.sp 2\n.sp 3\nb')
+       gaps = out.el.querySelectorAll('.man-space')
+       equal(gaps.length, 5)
+     })
+
+test('spacing', 'sp 0 draws no element',
+     () => {
+       let out, gaps
+
+       // groff prints no gap at all, so the renderer must not leave an empty
+       // div taking up the paragraph margin. The source has no final newline,
+       // which would add a trailing space block of its own.
+       out = draw('.TH T 1\na\n.sp 0\nb')
+       equal(out.el.querySelectorAll('.man-space').length, 0)
+       gaps = out.el.querySelectorAll('p')
+       equal(gaps.length, 2)
+       equal(gaps[0].textContent, 'a')
+       equal(gaps[1].textContent, 'b')
+     })
+
 test('lists', 'mdoc lists become dl and ul elements',
      () => {
        let out

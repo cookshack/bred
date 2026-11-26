@@ -65,10 +65,62 @@ test('paragraphs', 'toText draws a blank line for a space block',
        // p73: `groff -Tutf8 -man` on `one`, `.sp`, `two` prints a blank line
        // between the two, and the parser already emits a `space` block.
        equal(asText('.TH T 1\none\n.sp\ntwo\n'), 'one\n\ntwo\n')
-       // `.sp 2` is still one block, not two: a count is not tracked.
-       r = parsed('.TH T 1\none\n.sp 2\ntwo\n')
+       r = parsed('.TH T 1\none\n.sp\ntwo\n')
        equal(r.doc.blocks[1].kind, 'space')
+       equal(r.doc.blocks[1].count, 1)
        equal(r.doc.blocks[2].kind, 'para')
+     })
+
+test('paragraphs', 'sp keeps its count, and toText draws that many blank lines',
+     () => {
+       let r
+
+       // p129. `.sp N` is N blank lines, not one: groff -Tutf8 -man on `a`,
+       // `.sp 2`, `b` prints two blank lines between them, and on `.sp 3` three.
+       equal(asText('.TH T 1\na\n.sp 2\nb\n'), 'a\n\n\nb\n')
+       equal(asText('.TH T 1\na\n.sp 3\nb\n'), 'a\n\n\n\nb\n')
+       // Two requests add: groff draws five blanks for `.sp 2` then `.sp 3`.
+       equal(asText('.TH T 1\na\n.sp 2\n.sp 3\nb\n'), 'a\n\n\n\n\n\nb\n')
+       r = parsed('.TH T 1\na\n.sp 3\nb\n')
+       equal(r.doc.blocks[1].count, 3)
+     })
+
+test('paragraphs', 'sp 0 breaks the paragraph and draws no line',
+     () => {
+       // groff prints `a` then `b` on the next line with nothing between, so
+       // the request still ends the paragraph: the two lines do not join.
+       equal(asText('.TH T 1\na\n.sp 0\nb\n'), 'a\nb\n')
+       equal(parsed('.TH T 1\na\n.sp 0\nb\n').doc.blocks[1].count, 0)
+     })
+
+test('paragraphs', 'a fractional or negative sp rounds the way groff does',
+     () => {
+       // Measured: `groff -Tutf8 -man` draws a blank line when the amount is
+       // above the half-line, so 0.5 and 0.52 draw none and 0.53 draws one;
+       // 1.5 draws one and 1.55 two. That is round-to-nearest with the half
+       // going down, and never fewer than none.
+       equal(asText('.TH T 1\na\n.sp 0.5\nb\n'), 'a\nb\n')
+       equal(asText('.TH T 1\na\n.sp 1.5\nb\n'), 'a\n\nb\n')
+       equal(asText('.TH T 1\na\n.sp 2.6\nb\n'), 'a\n\n\n\nb\n')
+       // A negative amount moves the text back up the page, which a line
+       // model cannot draw; it draws no gap and never eats the line.
+       equal(asText('.TH T 1\na\n.sp -1\nb\n'), 'a\nb\n')
+       equal(asText('.TH T 1\na\n.sp -0.25v\nb\n'), 'a\nb\n')
+     })
+
+test('paragraphs', 'an sp unit is converted to lines',
+     () => {
+       // The units installed pages use, against groff: the vertical line is
+       // the unit, an inch is six of them, a centimetre 2.36, an em or an en
+       // 0.6, and a point a twelfth of one. `.sp 6p` therefore draws nothing.
+       equal(asText('.TH T 1\na\n.sp 1i\nb\n'), 'a\n\n\n\n\n\n\nb\n')
+       equal(asText('.TH T 1\na\n.sp 1c\nb\n'), 'a\n\n\nb\n')
+       equal(asText('.TH T 1\na\n.sp 1n\nb\n'), 'a\n\nb\n')
+       equal(asText('.TH T 1\na\n.sp 6p\nb\n'), 'a\nb\n')
+       equal(asText('.TH T 1\na\n.sp 2v\nb\n'), 'a\n\n\nb\n')
+       // An unknown unit keeps the old behaviour of one line rather than
+       // reading its digits as a count.
+       equal(asText('.TH T 1\na\n.sp 9q\nb\n'), 'a\n\nb\n')
      })
 
 test('paragraphs', 'CRLF line continuation joins before parsing',

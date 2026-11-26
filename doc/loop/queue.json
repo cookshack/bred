@@ -2641,6 +2641,21 @@
       ],
       "repro": "bred draws one gap for .sp .52; groff draws none",
       "notes": "Found by the p129 verifier at fa903264. Bisected against groff -Tutf8 -man: 0.5249 -> 0 lines, 0.525 -> 1. The landed code uses ceil(n-0.5), so it rounds at 0.5; .sp .5 appears on bash(1) (8 places). Fix the threshold to 0.525 and pin .52 and .525."
+    },
+    {
+      "id": "th2",
+      "area": "tooling",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "lane",
+      "title": "pick lets a row on an already-claimed lane reserve its files, hiding ready work on free lanes (the rig starves with work queued)",
+      "files": [
+        "bin/loop-queue.mjs",
+        "bin/loop.mjs",
+        "test/loop.mjs"
+      ],
+      "repro": "with p59 claimed on a1, Queue.pick over the real queue hides p147/a2 and p151+p152/a3 as 'overlap'; reproduce in isolation with two ready rows sharing one file, p1 on the claimed a1 and p2 on free a2 -- pick returns only p1 and skips p2"
     }
   ],
   "measures": {

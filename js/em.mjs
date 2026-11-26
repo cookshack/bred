@@ -23,10 +23,30 @@ function make
     return otherwise = 0
   }
 
+  // doc/Em.md step 4: "If no match, try otherwise." The map that missed is the
+  // innermost one lookup descended into, so its own otherwise is asked first and
+  // a map above it only when it has none. That lets a submap that sets its own
+  // override the map containing it, while a submap with no fallback still falls
+  // outward (p143). `chain` holds the maps descended through, outermost first;
+  // `to` is the innermost one.
+  function missed
+  (to, chain) {
+    let i, nodes
+
+    nodes = [ ...chain, to ]
+    i = nodes.length - 1
+    while (i >= 0) {
+      if (nodes[ i ].otherwise)
+        return { to: nodes[ i ].otherwise }
+      i -= 1
+    }
+    return 0
+  }
+
   function look
   (wes, // wrapped events
    cb) { // (to)
-    let to
+    let chain, to
 
     function look1
     (w) {
@@ -60,6 +80,7 @@ function make
           kb = to.ons['Control']
           if (kb && kb.to && kb.to.ons) {
             d('look1  Control is a map')
+            chain.push(to)
             to = kb.to
             // For control+space Chrome now sends: key=Unidentified, code=Space
             if (w.e.code == 'Space')
@@ -77,6 +98,7 @@ function make
           kb = to.ons['Alt']
           if (kb && kb.to && kb.to.ons) {
             d('look1  Alt is a map')
+            chain.push(to)
             to = kb.to
           }
           else {
@@ -91,15 +113,18 @@ function make
       }
 
       // doc/Em.md step 4: a modified key with no Control/Alt submap is a miss,
-      // so it reaches otherwise like any other unbound key.
+      // so it reaches otherwise like any other unbound key. The fallback comes
+      // from the innermost map that has one.
       if (descend)
-        kb = kb || otherwise
+        kb = kb || missed(to, chain)
       else
-        kb = otherwise
+        kb = missed(to, chain)
 
       if (kb) {
         if (kb.to) {
           d('look1  kb is a ' + (kb.to.ons ? 'map' : 'cmd'))
+          if (kb.to.ons)
+            chain.push(to)
           to = kb.to
           return 1
         }
@@ -109,7 +134,12 @@ function make
       return 0
     }
 
-    to = { ons }
+    chain = []
+    to = { ons,
+           get otherwise
+           () {
+             return otherwise ? otherwise.to : undefined
+           } }
     d('look in ' + name)
     if (wes.every(look1))
       return cb(to)

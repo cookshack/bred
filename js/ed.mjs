@@ -352,9 +352,64 @@ function initGotoLine
   Cmd.add('goto line', () => gotoLine(), mo)
 }
 
+// The query-replace key map, built apart from `initQR` so a test can check its
+// Control/Alt submaps without a view: `js/em.mjs` gives the innermost map that
+// has an `otherwise` the fallback, so these submaps must exist under the outer
+// map and must also carry the keys Em.on already bound into them (C-o, C-g,
+// A-p, A-n). Building fresh maps and assigning them over the submaps used to
+// drop those bindings.
+export
+function makeQrEm
+() {
+  let emAlt, emCtl, emQr
+
+  emQr = Em.make('QR')
+
+  for (let i = 32; i <= 127; i++)
+    emQr.on(String.fromCharCode(i), 'self insert')
+
+  emQr.on('y', 'qr key y')
+  emQr.on('n', 'qr key n')
+  emQr.on('a', 'qr key a')
+  emQr.on('!', 'qr key a')
+  emQr.on('c', 'qr key c')
+
+  emQr.on('Enter', 'qr enter')
+  Em.on('C-o', 'qr toggle field', emQr)
+  Em.on('C-g', 'close qr', emQr)
+  Em.on('Escape', 'close qr', emQr)
+  Em.on('ArrowUp', 'qr previous history item', emQr)
+  Em.on('ArrowDown', 'qr next history item', emQr)
+  Em.on('A-p', 'qr previous history item', emQr)
+  Em.on('A-n', 'qr next history item', emQr)
+
+  // The Em.on calls above built the Control submap (C-o, C-g) and the Alt
+  // submap (A-p, A-n). Take the map that exists and give it its own fallback:
+  // lookup asks the innermost map that has one first (js/em.mjs), which is what
+  // makes an unbound control/alt key reach this rather than the outer one.
+  // Assigning a fresh map here would replace the submap and lose those keys.
+  emCtl = emQr.ons['Control']?.to
+  if (emCtl?.ons == undefined) {
+    emCtl = Em.make('')
+    emQr.on('Control', emCtl)
+  }
+  emCtl.otherwise = 'close qr and pass through'
+
+  emAlt = emQr.ons['Alt']?.to
+  if (emAlt?.ons == undefined) {
+    emAlt = Em.make('')
+    emQr.on('Alt', emAlt)
+  }
+  emAlt.otherwise = 'close qr and pass through'
+
+  emQr.otherwise = 'close qr and pass through'
+
+  return emQr
+}
+
 function initQR
 (mo) {
-  let moQr, moQrFrom, moQrTo, moQrPrompt, st, hist, emQr, emCtl, emAlt
+  let moQr, moQrFrom, moQrTo, moQrPrompt, st, hist, emQr
 
   function qrLayoutW
   (fromBufId, toBufId) {
@@ -746,35 +801,7 @@ function initQR
   Em.on('C-g', 'close qr', moQrPrompt.em)
   Em.on('Escape', 'close qr', moQrPrompt.em)
 
-  emQr = Em.make('QR')
-
-  for (let i = 32; i <= 127; i++)
-    emQr.on(String.fromCharCode(i), 'self insert')
-
-  emQr.on('y', 'qr key y')
-  emQr.on('n', 'qr key n')
-  emQr.on('a', 'qr key a')
-  emQr.on('!', 'qr key a')
-  emQr.on('c', 'qr key c')
-
-  emQr.on('Enter', 'qr enter')
-  emQr.on('C-o', 'qr toggle field')
-  Em.on('C-g', 'close qr', emQr)
-  Em.on('Escape', 'close qr', emQr)
-  Em.on('ArrowUp', 'qr previous history item', emQr)
-  Em.on('ArrowDown', 'qr next history item', emQr)
-  Em.on('A-p', 'qr previous history item', emQr)
-  Em.on('A-n', 'qr next history item', emQr)
-
-  emCtl = Em.make('')
-  emCtl.otherwise = 'close qr and pass through'
-  emQr.on('Control', emCtl)
-
-  emAlt = Em.make('')
-  emAlt.otherwise = 'close qr and pass through'
-  emQr.on('Alt', emAlt)
-
-  emQr.otherwise = 'close qr and pass through'
+  emQr = makeQrEm()
 
   Cmd.add('query replace', () => qr(), mo)
   Cmd.add('find and replace', () => qr(), mo)

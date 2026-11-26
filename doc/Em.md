@@ -106,9 +106,17 @@ The `look()` function implements the core lookup:
       ii. If Alt pressed: lookup 'Alt', descend into map
       iii. Lookup the key directly
 3. Return the final binding (command or map)
-4. If no match, try `otherwise`
+4. If no match, try `otherwise`: the innermost map descended through that sets
+   one, walking back outward. A submap's own `otherwise` therefore overrides the
+   map containing it, and a submap with none falls back to its parent's.
 5. If still no match, return failure
 ```
+
+The step 4 order is what lets a `Control`/`Alt` submap own its fallback. The
+lookup keeps the outer map's `otherwise` for a key it handles directly and only
+asks the submap's when the descent happened, so `js/ed.mjs`'s query-replace
+submaps can pass an unbound modified key through while still binding `C-o` and
+`A-p` inside them.
 
 ## Active Map Stack
 

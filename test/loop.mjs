@@ -466,9 +466,47 @@ function leaseTtl
 
 test('claim', 'an explicit expiry outranks a pid that has already exited', leaseTtl)
 
+// The bug this test exists for, in its real shape: `bin/loop.mjs claim` writes
+// a lease and exits. It used to record its own pid, so `live()` read that dead
+// pid and `reap` destroyed a lease whose worker was still working.
+//
+// A claim made by a process that has exited must stay live for its ttl. The
+// holder is the expiry, not a pid, so `claim` must not invent one.
+function cliClaimSurvives
+() {
+  let dir
+
+  dir = Fs.mkdtempSync(Path.join(Os.tmpdir(), 'bred-lease-'))
+  try {
+    let child, future, record
+
+    // A child that claims and exits: exactly what the CLI is.
+    future = new Date(Date.now() + 3600000).toISOString()
+    child = spawnSync(process.execPath, [ '--input-type=module', '-e',
+                                          'const C = await import(' +
+                                          JSON.stringify(Path.join(dirname(loopPath), 'loop-claims.mjs')) +
+                                          '); C.claim(' + JSON.stringify(dir) +
+                                          ', "p1", { lane: "a1", expires: ' +
+                                          JSON.stringify(future) + ' })' ]).pid
+    record = Claims.list(dir)[ 0 ]
+    equal(record.pid, undefined, 'a lease with no pid names its expiry')
+    equal(Claims.live(record), 1, 'a lease whose claimer exited is still live')
+    equal(Claims.reap(dir, {}).removed.length, 0, 'reap keeps it')
+    equal(Claims.list(dir).length, 1)
+    // A pid the caller really supplies still decides liveness.
+    equal(Claims.live({ ...record, pid: child }), 0, 'an explicit dead pid is still dead')
+  }
+  finally {
+    Fs.rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+test('claim', 'a lease whose claimer exited is live until its expiry', cliClaimSurvives)
+
 // A dead lane's lease used to survive reap whenever its expiry was still in the
-// future, so the item stayed blocked until the lane released it by hand. The pid
-// is the authority on this host; only another host's pid cannot be checked.
+// future, so the item stayed blocked until the lane released it by hand. A pid
+// that is really supplied is still the authority on this host; only another
+// host's pid cannot be checked.
 function deadPidReaped
 () {
   let dir

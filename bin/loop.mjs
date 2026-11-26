@@ -357,7 +357,7 @@ function status
   console.log('queue      ' + queueSummary())
   if (areaSummary())
     console.log('areas      ' + areaSummary())
-  console.log('claims     ' + Claims.list(loopDir).length)
+  console.log('claims     ' + claimsSummary())
   console.log('parked     ' + (parked.length > 0 ? '' : 'none'))
   parked.forEach(b => console.log('           ' + b))
   if (t.items.length > 0)
@@ -455,6 +455,18 @@ function queueFile
 function loadQueue
 () {
   return Queue.load(queueFile())
+}
+
+// Why a claim is live is the thing a bare count hid: a count cannot tell a
+// worker holding an item from a lease nobody will ever release.
+function claimsSummary
+() {
+  let claims
+
+  claims = Claims.list(loopDir)
+  if (claims.length == 0)
+    return '0'
+  return claims.length + '  ' + claims.map(c => c.id + ' (' + holderOf(c) + ')').join(', ')
 }
 
 function queueSummary
@@ -640,7 +652,7 @@ function overlapNote
 
 function claimCmd
 () {
-  let id, lane, branch, res, ttl, expires
+  let id, lane, branch, res, ttl, expires, pid
 
   id = args[ 1 ]
   if (id == undefined)
@@ -648,16 +660,59 @@ function claimCmd
   lane = option('--lane') || 'a1'
   branch = option('--branch') || ('agent/bred-' + workspace() + '-' + lane)
   ttl = option('--ttl')
-  ttl = ttl == undefined ? 120 : Number(ttl)
+  pid = option('--pid')
+
+  // A lease must name a holder that can be checked. This CLI cannot be one:
+  // the process exits when the command returns, so recording its pid makes the
+  // lease dead on arrival. An agent sets a ttl instead; a supervisor that
+  // started the worker passes its pid.
+  if ((ttl == undefined) && (pid == undefined)) {
+    console.error('loop: claim wants --pid <pid> (a supervisor\'s worker) or --ttl <minutes>')
+    console.error('      this process exits immediately, so its own pid cannot hold a lease')
+    if (flag('--force') == 0)
+      return 1
+  }
+  if (ttl == undefined)
+    ttl = 120
+  ttl = Number(ttl)
+  if (Number.isFinite(ttl) == 0)
+    return complain('--ttl must be a number of minutes, got ' + option('--ttl'))
   expires = ttl > 0 ? new Date(Date.now() + (ttl * 60000)).toISOString() : undefined
-  res = Claims.claim(loopDir, id, { lane, branch, pid: process.pid, host: Os.hostname(), expires })
+  if ((expires == undefined) && (pid == undefined))
+    return complain('--ttl 0 leaves the lease with nothing that can expire it')
+  if ((typeof pid == 'string') && (Number.isInteger(Number(pid)) == 0))
+    return complain('--pid must be a process id, got ' + pid)
+  res = Claims.claim(loopDir, id, { lane,
+                                    branch,
+                                    pid: pid == undefined ? undefined : Number(pid),
+                                    host: Os.hostname(),
+                                    expires })
 
   if (res.ok == 0) {
     console.error('loop: cannot claim ' + id + ': ' + res.err)
     return 1
   }
-  console.log('claimed  ' + id + '  ' + branch)
+  console.log('claimed  ' + id + '  ' + branch + '  (' + holderOf(res.claim) + ')')
   return 0
+}
+
+function complain
+(msg) {
+  console.error('loop: ' + msg)
+  return 1
+}
+
+// Why a lease is considered live is the thing `status` used to hide: a count
+// cannot distinguish a worker holding an item from a lease nobody will release.
+function holderOf
+(claim) {
+  if (claim == undefined)
+    return 'no record'
+  if (Number.isInteger(claim.pid))
+    return 'pid ' + claim.pid
+  if (claim.expires)
+    return 'expires ' + claim.expires
+  return 'no holder'
 }
 
 function releaseCmd

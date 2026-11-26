@@ -98,10 +98,19 @@ function claim
 
   spec = spec || {}
   Fs.mkdirSync(claimsDir(root), { recursive: true })
+  // A lease names its holder with a pid when the caller has one that outlives
+  // the call (a supervisor's `opencode run ... &`), and otherwise with an
+  // expiry alone. It must not default to `process.pid`: this process is the
+  // CLI, it exits when the command returns, and `live()` reads a dead pid as a
+  // dead lease, so the lease would be reaped the moment it was written.
+  //
+  // An agent served by one long-lived server has no pid of its own to offer
+  // (every tool call is a fresh child of it), so `--ttl` is the only honest
+  // holder for anything an agent claims.
   record = { id,
              lane: spec.lane,
              branch: spec.branch,
-             pid: spec.pid == undefined ? process.pid : spec.pid,
+             pid: spec.pid,
              host: spec.host || Os.hostname(),
              started: new Date().toISOString(),
              expires: spec.expires }

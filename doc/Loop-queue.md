@@ -36,7 +36,6 @@ before.
 |----|------|------|--------|-------|-------|
 | p129 | man | a1 | ready | .sp N loses its count: one space block whatever N is, and man-render draws one gap | js/man-parse.mjs, js/man-render.mjs, test/man-parse.mjs, test/man-render.mjs |
 | p135 | man | a1 | ready | js/man-roff.mjs still classifies the 27 escapes groff ignores as unknown and fails the static scan, so the inventory disagrees with the interpreter after b6 | js/man-roff.mjs, test/man-roff.mjs |
-| p153 | core | a3 | ready | test/em.mjs assumes a pristine Em.root, so it fails after em-seq-*.mjs in one mocha process (base: 11 failing, each file alone green) | test/em.mjs |
 
 ## Backlog
 
@@ -51,6 +50,7 @@ before.
 | p150 | man | a1 | next | \Z(2b prints its text in groff and is refused here; \b(2b and \D(2b print or stop the line and are refused too | js/man-parse.mjs, test/man-parse.mjs |
 | p151 | man | a2 | next | a `\^`-only table row is a continuation of the row above but the model marks both its cells `cont` with the bar folded on, so a renderer that honours cont would draw a spare empty row | js/man-parse.mjs, js/man-render.mjs, test/man-parse.mjs, test/man-render.mjs |
 | p152 | man | a2 | next | tableFit builds a cell even when a row has fewer data cells than ncols, so rows can be short and tableCellAt can return undefined; a renderer that assumes a full grid throws | js/man-parse.mjs, js/man-render.mjs, test/man-parse.mjs, test/man-render.mjs |
+| p153 | core | a3 | next | test/em.mjs assumes a pristine Em.root, so it fails after em-seq-*.mjs in one mocha process (base: 11 failing, each file alone green) | test/em.mjs |
 | p154 | core | a3 | next | Cmd.getMo's parentsForEm walk is commented out, so runMo never inherits a parent mode's commands | js/cmd.mjs, test/cmd-minors.mjs |
 
 ## Triage
@@ -80,6 +80,7 @@ before.
 | ch12 | code | a1 | triage | code-sessions-del is the only unstyled column in a session row | ext/code/sessions.mjs, ext/code/code.css |
 | ch13 | core | a1 | triage | importing js/mode.mjs alone throws a TDZ ReferenceError: wode-mode calls Mode.setOnSeize at module top level while the mode.mjs cycle is still evaluating its let | js/mode.mjs, js/wode-mode.mjs, test/pane-dir-ops.mjs |
 | lh1 | loop | a1 | triage | a second park of one lane cannot rename its branch: the -r<n>-aborted name is taken | bin/loop-merge.mjs, test/loop.mjs |
+| th1 | tooling | a2 | triage | pick --claim --n 1 truncates candidates before checking lanes, so a claimed lane hides a free one and the worker exits 2 with work queued | bin/loop.mjs, test/loop.mjs |
 
 ## Done
 

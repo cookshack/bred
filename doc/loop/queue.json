@@ -2647,8 +2647,8 @@
       "id": "th2",
       "area": "tooling",
       "lane": "a2",
-      "type": "triage",
-      "status": "triage",
+      "type": "fix",
+      "status": "ready",
       "source": "lane",
       "title": "pick lets a row on an already-claimed lane reserve its files, hiding ready work on free lanes (the rig starves with work queued)",
       "files": [
@@ -2657,7 +2657,8 @@
         "test/loop.mjs",
         "test/loop-state.mjs"
       ],
-      "repro": "with p59 claimed on a1, Queue.pick over the real queue hides p147/a2 and p151+p152/a3 as 'overlap'; reproduce in isolation with two ready rows sharing one file, p1 on the claimed a1 and p2 on free a2 -- pick returns only p1 and skips p2"
+      "repro": "with p59 claimed on a1, Queue.pick over the real queue hides p147/a2 and p151+p152/a3 as 'overlap'; reproduce in isolation with two ready rows sharing one file, p1 on the claimed a1 and p2 on free a2 -- pick returns only p1 and skips p2",
+      "proof": "npx mocha --exit test/loop-state.mjs test/loop.mjs"
     }
   ],
   "measures": {

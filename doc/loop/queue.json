@@ -2390,6 +2390,21 @@
         "js/dir-ops.mjs"
       ],
       "notes": "css-hunt: float-f-path has three call sites across js/bred.mjs, js/dir-common.mjs and js/dir-ops.mjs, and no stylesheet rule. Three sites suggests it was meant to be styled."
+    },
+    {
+      "id": "ch5",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "hunt",
+      "title": "browse-reload, dir-size-mil, dir-counts, bred-exts-buttons have no rule",
+      "files": [
+        "js/browse.mjs",
+        "js/dir.mjs",
+        "js/ext.mjs"
+      ],
+      "notes": "css-hunt: one dead class each in three modules: browse-reload (js/browse.mjs), dir-size-mil and dir-counts (js/dir.mjs), bred-exts-buttons (js/ext.mjs). Sibling classes in each module are styled."
     }
   ],
   "measures": {

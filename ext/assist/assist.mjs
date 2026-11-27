@@ -41,8 +41,6 @@ function divW
 export
 function init
 () {
-  let mo
-
   function refresh
   (v, // assist
    view) { // target
@@ -351,21 +349,38 @@ function init
     p.setBuf(found)
   }
 
-  // A sidebar sits in a support frame beside the buffer it describes, so Enter
-  // there means "go back to the work and start typing": focus that buffer and
-  // open its prompt. Only a mode with a prompt answers respond (code), so a
-  // sidebar beside anything else is left alone.
-  function enter
-  () {
-    let buf, mainPane, tab
+  // A sidebar sits in a support frame beside the buffer it describes, and it
+  // has no keys of its own. So instead of binding a list of keys here, any key
+  // the sidebar does not use is offered to the buffer next door: focus follows
+  // it back and the key is looked up again there. That is what makes Enter
+  // open the prompt and y/n answer a pending permission, without the sidebar
+  // knowing about either.
+  function forward
+  (view, wes, updateMini) {
+    let buf, main, tab, to, we
 
+    we = wes[0]
     tab = Pane.current()?.frame?.tab
-    mainPane = tab?.frame1?.pane
-    buf = mainPane?.buf
-    if (buf && Cmd.get('respond', buf)) {
-      mainPane.focus()
-      Cmd.run('respond', buf)
+    main = tab?.frame1?.pane
+    if (we?.mouse || main == null || main == Pane.current()) {
+      updateMini(U.shrug)
+      return
     }
+    buf = main.buf
+    if (buf == null) {
+      updateMini(U.shrug)
+      return
+    }
+    Em.look(wes, 0, buf, (map, t) => to = t)
+    // Keys the buffer leaves empty stay a shrug: forwarding a stray letter would
+    // steal focus and swallow it. An unfinished sequence (a prefix map) is not
+    // a command either, so leave those alone too.
+    if (to == null || typeof to == 'object') {
+      updateMini(U.shrug)
+      return
+    }
+    main.focus()
+    Cmd.run(to, buf, Cmd.universal(to), we)
   }
 
   refreshNow = refresh
@@ -374,11 +389,9 @@ function init
   onSetBuf = Pane.onSetBuf(view => update(view))
   onFocus = View.onFocus(view => update(view))
 
-  mo = Mode.add('Assist', { viewInit,
-                            icon: { name: 'assist' } })
-
-  Cmd.add('assist enter', enter, mo)
-  Em.on('Enter', 'assist enter', mo)
+  Mode.add('Assist', { viewInit,
+                       onEmEmpty: forward,
+                       icon: { name: 'assist' } })
 
   Cmd.add('assist', () => assist())
 
@@ -414,7 +427,6 @@ function free
   let buf
 
   Mode.remove('Assist')
-  Cmd.remove('assist enter')
   Cmd.remove('update')
   if (tout) {
     clearTimeout(tout)

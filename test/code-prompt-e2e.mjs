@@ -10,6 +10,7 @@ import * as CodePrompt from '../ext/code/prompt.mjs'
 import * as Bred from '../js/bred.mjs'
 import * as Css from '../js/css.mjs'
 import * as Cut from '../js/cut.mjs'
+import * as Em from '../js/Em.mjs'
 import * as Mess from '../js/mess.mjs'
 import * as Mode from '../js/mode.mjs'
 import * as Pane from '../js/Pane.mjs'
@@ -2210,9 +2211,22 @@ test('agent', 'the agent name is always nb3',
        equal(agent.matches(sel), true, 'the agent stays coloured with the prompt closed')
      })
 
-// The sidebar is a support frame beside the buffer it describes. Enter there
-// should return to the work rather than do nothing (its mode has no bindings
-// of its own for the key).
+// The sidebar is a support frame beside the buffer it describes and has no
+// keys of its own, so a key it does not use is offered to that buffer. These
+// drive the real dispatch (Em.handle) rather than calling the fallback, so the
+// wiring is what is under test.
+function pressKey
+(view, key, code) {
+  Em.handle({ mouse: 0,
+              buf: view.buf,
+              e: { key,
+                   code,
+                   ctrlKey: 0,
+                   altKey: 0,
+                   preventDefault: () => {} } },
+            view)
+}
+
 test('assist', 'Enter in the sidebar focuses the code buffer and opens the prompt',
      async () => {
        let buf, main, sidebar, tab
@@ -2228,16 +2242,66 @@ test('assist', 'Enter in the sidebar focuses the code buffer and opens the promp
        await waitFor(() => sidebar.view?.ele)
        sidebar.focus()
        equal(Pane.current() == sidebar, true, 'the sidebar is focused to start')
+       equal(Mode.get('Assist').em.ons.Enter == undefined, true,
+             'the sidebar has no Enter binding of its own')
 
-       equal(Mode.get('Assist').em.ons.Enter.to, 'assist enter',
-             'the sidebar binds Enter, so the key is not left empty')
-       Cmd.runMo('assist enter', 'Assist')
+       pressKey(sidebar.view, 'Enter', 'Enter')
        await wait(20)
 
        equal(Pane.current(tab.frame1) == main, true, 'focus went back to the main frame')
        equal(Css.has(main.view.ele.querySelector('.code-prompt-w'), 'retracted'),
              false,
              'the prompt is open')
+     })
+
+test('assist', 'y and n in the sidebar answer the pending permission',
+     async () => {
+       let buf, main, sidebar, tab
+
+       ({ buf } = await setupPrompt())
+       assistInit()
+       buf.vars('code').client = Fake.make({ responses: { 'permission.reply': {} } })
+       buf.vars('code').permissions = [ { id: 'p1', sessionID: 'ses-highlight', req: { permission: 'edit' } } ]
+       tab = sidebarTab()
+       main = Pane.current(tab.frame1)
+       await setBuf(main, buf)
+       await waitFor(() => main.view?.ele)
+       sidebar = Pane.current(tab.frameRight)
+       sidebar.setBuf(Buf.add('Assist', 'assist', Assist.divW(), '/tmp'))
+       await waitFor(() => sidebar.view?.ele)
+       sidebar.focus()
+
+       pressKey(sidebar.view, 'y', 'KeyY')
+       await waitFor(() => buf.vars('code').client._calls.some(c => c.name == 'permission.reply'))
+
+       equal(buf.vars('code').client._calls.find(c => c.name == 'permission.reply').input.decision,
+             'once',
+             'y answered the permission')
+       equal(Pane.current(tab.frame1) == main, true, 'focus went back to the main frame')
+     })
+
+test('assist', 'a key the buffer does not bind leaves focus in the sidebar',
+     async () => {
+       let buf, main, sidebar, tab
+
+       ({ buf } = await setupPrompt())
+       assistInit()
+       tab = sidebarTab()
+       main = Pane.current(tab.frame1)
+       await setBuf(main, buf)
+       await waitFor(() => main.view?.ele)
+       sidebar = Pane.current(tab.frameRight)
+       sidebar.setBuf(Buf.add('Assist', 'assist', Assist.divW(), '/tmp'))
+       await waitFor(() => sidebar.view?.ele)
+       sidebar.focus()
+
+       pressKey(sidebar.view, 'z', 'KeyZ')
+       await wait(20)
+
+       equal(Pane.current() == sidebar, true, 'focus stays in the sidebar')
+       equal(Css.has(main.view.ele.querySelector('.code-prompt-w'), 'retracted'),
+             true,
+             'the prompt was not opened')
      })
 
 test('assist', 'Enter in the sidebar beside a buffer with no prompt does nothing',
@@ -2255,7 +2319,7 @@ test('assist', 'Enter in the sidebar beside a buffer with no prompt does nothing
        sidebar.focus()
 
        equal(Cmd.get('respond', main.buf) == null, true, 'the main buffer has no prompt')
-       Cmd.runMo('assist enter', 'Assist')
+       pressKey(sidebar.view, 'Enter', 'Enter')
        await wait(20)
 
        equal(Pane.current() == sidebar, true, 'focus stays in the sidebar')

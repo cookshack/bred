@@ -97,19 +97,34 @@ function parentID
   return (id == undefined || id.length == 0) ? 0 : id
 }
 
-// The worker's model, named rather than inherited, for the reason the process
-// rig names it: the ambient default in a fresh container was a provider whose key
-// had expired, and every worker died in seconds with an auth error. `provider/id`
-// split on the first slash that is not part of the id.
-function model
-() {
-  let ref, at
+// The worker's agent and model, resolved the way the `subagent` tool resolves
+// them, because a script-created session must be configured like a called one:
+//
+//     const agent = yield* agents.resolve(input.agent)
+//     const model = override ?? agent.model ?? parent.model
+//     sessions.create({ parentID, title, agent: Agent.ID.make(input.agent), model })
+//
+// Both halves were missing here and the second caused a real failure. A session
+// created with no model inherits nothing (verified: `model undefined`), so it fell
+// back to the ambient provider default -- whose key had expired -- and died in
+// seconds while the chat that spawned it was fine on `goat` with variant `high`.
+// Reading the parent's own model is what makes a child turn work when the parent
+// does.
+//
+// `provider/model` or `provider/model#variant`.
+function modelRef
+(ref) {
+  let at, hash
 
-  ref = option('--model', process.env.LOOP_MODEL || 'goat/deepseek/deepseek-v4.1-flash')
+  if (ref == undefined || ref.length == 0)
+    return 0
   at = ref.indexOf('/')
   if ((at < 0) || (at == ref.length - 1))
     return 0
-  return { providerID: ref.slice(0, at), id: ref.slice(at + 1) }
+  hash = ref.indexOf('#', at)
+  if (hash < 0)
+    return { providerID: ref.slice(0, at), id: ref.slice(at + 1) }
+  return { providerID: ref.slice(0, at), id: ref.slice(at + 1, hash), variant: ref.slice(hash + 1) }
 }
 
 function queueFile
@@ -219,20 +234,38 @@ function holdLanes
 // Prompt one worker and wait for its turn to end. The event stream is the
 // server's, so it also carries other chats' events; only this child's idle or
 // error ends the turn, and the timeout is the backstop.
+// What the `subagent` tool would give this child: the named agent, or the
+// parent's own, which is the fallback that keeps the provider and variant right.
+async function spawnSpec
+(client, id) {
+  let agent, parent
+
+  parent = await client.session.get({ sessionID: id, location: { directory: root } })
+  agent = option('--agent', 'build')
+  return { agent,
+           model: modelRef(option('--model')) || parent.model || undefined }
+}
+
 async function runOne
 (client, n, parent) {
-  let child, seen, end
+  let child, seen, end, spec
 
+  spec = await spawnSpec(client, parent)
   child = await client.session.create({ location: { directory: root },
                                         title: 'Loop worker ' + n,
                                         parentID: parent,
-                                        model: model() || undefined })
+                                        agent: spec.agent,
+                                        model: spec.model })
   append(n, '== session ' + child.id)
   RunState.beat(root, 'worker-' + n, { step: 'working', sessionID: child.id })
   say('worker ' + n + '  session ' + child.id)
 
   seen = watch(client, child.id, n)
-  await client.session.prompt({ sessionID: child.id, text: message })
+  // The tool prefixes a new child's prompt so it knows what it is; without it the
+  // worker only knows because the text says so, and any script-written prompt
+  // would have to repeat it.
+  await client.session.prompt({ sessionID: child.id,
+                                text: 'You are a subagent spawned by another session.\n' + message })
   end = await seen
   append(n, '== ' + end)
   RunState.beat(root, 'worker-' + n, { step: end, sessionID: child.id })
@@ -350,7 +383,7 @@ async function main
   args = argv || process.argv.slice(2)
   if (flag('--help')) {
     console.log('usage: bin/loop-prompt.mjs [--workers N] [--once] [--parent ID] [--model ID] ' +
-                '[--timeout SEC] [--ttl MIN] [--url URL] [--dry]')
+                '[--agent NAME] [--model ID] [--timeout SEC] [--ttl MIN] [--url URL] [--dry]')
     return 0
   }
 

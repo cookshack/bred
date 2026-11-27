@@ -1604,20 +1604,20 @@ function setIncrement
 //
 // An amount may name a unit, scaled here to the line. A negative amount moves
 // the text back up the page, which a line model cannot draw, so it draws
-// nothing; an unknown unit keeps the old one-line reading rather than reading
-// its digits as a count.
+// nothing. An unrecognised scale indicator is not a unit: groff falls back to
+// the basic unit, so `.sp 9q` is nine lines and the fraction rounds as if it
+// had no unit at all (measured: 0.5q none, 1.5q one, 3q three).
 function spaceLines
 (amount) {
-  let m, n, scale, unit
+  let m, n, scale
 
   m = /^([+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+))\s*([a-zA-Z])?$/.exec(amount || '')
   if (m == null)
     return 1
   n = parseFloat(m[1])
-  unit = m[2] || ''
-  scale = spaceUnits[unit]
-  if ((Number.isFinite(n) == 0) || (scale == undefined))
+  if (Number.isFinite(n) == 0)
     return 1
+  scale = spaceUnits[m[2] || ''] || 1
   n = n * scale
   if (n <= 0)
     return 0

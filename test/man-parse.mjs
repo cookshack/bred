@@ -154,9 +154,14 @@ test('paragraphs', 'an sp unit is converted to lines',
        equal(asText('.TH T 1\na\n.sp 1n\nb\n'), 'a\n\nb\n')
        equal(asText('.TH T 1\na\n.sp 6p\nb\n'), 'a\nb\n')
        equal(asText('.TH T 1\na\n.sp 2v\nb\n'), 'a\n\n\nb\n')
-       // An unknown unit keeps the old behaviour of one line rather than
-       // reading its digits as a count.
-       equal(asText('.TH T 1\na\n.sp 9q\nb\n'), 'a\n\nb\n')
+       // An unknown scale indicator is lines, not a unit: groff reads `.sp 9q`
+       // as nine lines because it has no `q` scale, and the fraction rounds the
+       // same way it does without a unit (0.5q none, 1.5q one).
+       equal(asText('.TH T 1\na\n.sp 9q\nb\n'), 'a' + '\n'.repeat(10) + 'b\n')
+       equal(asText('.TH T 1\na\n.sp 2q\nb\n'), 'a\n\n\nb\n')
+       equal(asText('.TH T 1\na\n.sp 5x\nb\n'), 'a\n\n\n\n\n\nb\n')
+       equal(asText('.TH T 1\na\n.sp 1.5q\nb\n'), 'a\n\nb\n')
+       equal(asText('.TH T 1\na\n.sp 0.5q\nb\n'), 'a\nb\n')
      })
 
 test('paragraphs', 'CRLF line continuation joins before parsing',

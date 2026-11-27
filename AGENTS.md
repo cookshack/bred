@@ -165,6 +165,36 @@ Uses opencode v2 via `@opencode/client` (copied into `ext/code/lib/opencode/` by
   and model/agent are set with `session.switchModel` / `session.switchAgent`.
 - Test the extension offline with `test/fake-oc.mjs` + `test/code-events.mjs`.
 
+### Subsessions ("run a subsession")
+
+When the user says **"run a subsession"**, **"try a subsession"**, **"spawn a
+subagent"** or similar, run:
+
+```
+bin/loop-child.mjs "<the task>"
+```
+
+Do not research the opencode client or write a script to do it: this is the
+launcher, and the how is in `bin/loop-subagent.mjs`. Options: `--agent NAME`
+(default `build`), `--model ID`, `--title TEXT`, `--timeout SEC`.
+
+It creates a **child session of this chat** and prompts it, so the child appears
+as a tab and in the Assist sidebar while it works -- which is the point, since a
+`bin/loop-run.mjs` worker is an invisible process. It needs `OPENCODE_SESSION_ID`,
+which every agent has; from a plain shell pass `--parent`.
+
+Three facts that each cost a round, so do not rediscover them:
+
+- A script **cannot call the `subagent` tool**. `tools.subagent` is unreachable
+  from Code Mode and the server has no tool-invocation route. It creates a
+  session with `parentID`, and bred adopts that as a lane
+  (`Subagent.adopt` in `ext/code/subagent.mjs`).
+- A child **inherits no agent and no model**. Pass both, the way the tool does;
+  `bin/loop-subagent.mjs` already resolves them, including the parent-model
+  fallback. A child with neither lands on the ambient provider and dies there.
+- **`session.idle` never arrives** for a created session. Its turn ends at
+  `session.execution.succeeded`; waiting for an idle hangs for the whole timeout.
+
 ### Key SDK Methods
 - `OpenCode.make({ baseUrl, headers })` — create client
 - `client.session.create({ location: { directory }, title, agent, model })`

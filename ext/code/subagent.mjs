@@ -142,6 +142,16 @@ function ensure
   before = sub.head
   beforePrompt = sub.prompt
   if (part) {
+    // A tool call owns this lane now, so it is no longer a subsession: drop the
+    // line `adopt` drew and the flag that said otherwise, or the reader sees a
+    // subsession line and a Task line for one child.
+    if (sub.adopted) {
+      Ui.removeToolMsg(buf, sessionID)
+      // The line's own record goes too, or `labelText` would keep answering for
+      // a line that no longer exists.
+      delete buf.vars('code').callLabels?.[ sessionID ]
+      delete sub.adopted
+    }
     sub.agent = Util.subagentAgent(part)
     sub.desc = part.state?.input?.description || ''
     sub.prompt = Util.subagentPrompt(part) || sub.prompt

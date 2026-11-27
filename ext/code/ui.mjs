@@ -314,6 +314,18 @@ function subagentRow
                  'data-sessionid': spec.sessionID || '' })
 }
 
+// Whether a sidebar section should be hidden.
+//
+// Hide when there are no lanes of this kind **at all**, not when none is running:
+// the filter already decides what is listed, so hiding on "nothing running" made
+// both sections vanish the moment the last worker exited -- which is exactly
+// when a reader wants to see what ran.
+export
+function subagentsHidden
+(view, kind) {
+  return Util.subagentsShown(view?.buf?.vars('code')?.subagents, 0, kind).length ? 0 : 1
+}
+
 // The Assist sidebar's tab controls: Main, then one row per lane. The heading's
 // icon decides whether finished lanes are listed.
 //
@@ -971,6 +983,19 @@ function appendToolMsg
                             }
                           }
                         })
+}
+
+// Drop a line a lane drew, when the lane turns out to be something else. An
+// adopted subsession draws its line from `session.created`, but a real subagent
+// call also creates its child session, so that line appears first and then the
+// tool part arrives. Without this the reader sees both the subsession line and
+// the call's Task line for one lane.
+export
+function removeToolMsg
+(buf, callID) {
+  Util.eachCodeW(buf, (view, w) => {
+                        w.querySelectorAll('.code-msg-tool[data-callid="' + callID + '"]').forEach(el => el.remove())
+                      })
 }
 
 // Update just the label of an existing tool message, leaving its details (and

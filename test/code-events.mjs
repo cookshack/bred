@@ -200,6 +200,50 @@ testDom('lane label', 'an adopted lane does not claim to be a task',
           equal(called[ 2 ].textContent, adopted[ 2 ].textContent, 'and so is the mark')
         })
 
+// The sidebar sections must survive the workers exiting. Hiding on "nothing
+// running" emptied both lists the moment the last lane finished, which is the
+// failure this pins.
+test('lane kind', 'a section hides only when it has no lanes at all',
+     () => {
+       let done, view
+
+       done = new Map([ [ 'a', { sessionID: 'a', callID: 'c1', status: 'done', idle: 1 } ] ])
+       view = { buf: { vars: () => ({ subagents: done }) } }
+       equal(Ui.subagentsHidden(view, 'call'), 0, 'a finished call is still listed')
+       equal(Ui.subagentsHidden(view, 'adopt'), 1, 'no subsessions, so that section hides')
+
+       view = { buf: { vars: () => ({ subagents: new Map() }) } }
+       equal(Ui.subagentsHidden(view, 'call'), 1)
+     })
+
+// A real subagent call also creates its child session, so `session.created`
+// adopts it before the tool part arrives. Adopting it must not survive as a
+// second identity: the reader would see a Subsession line and a Task line for
+// one child, and the sidebar would list it under both headings.
+testDom('subagent', 'a tool call takes over a lane that was adopted first',
+        () => {
+          let buf, lane, part, subs
+
+          buf = makeBuf()
+          buf.vars('code').sessionID = 'main'
+          lane = Subagent.adopt(buf, 'c1', 'main', { title: 'Explore minimap' })
+          equal(lane.adopted, 1)
+          equal(Util.laneKind(lane), 'adopt')
+
+          part = { id: 'call-1',
+                   callID: 'call-1',
+                   state: { input: { description: 'Explore minimap', agent: 'explore' },
+                            status: 'running' } }
+          Subagent.ensure(buf, 'c1', part)
+
+          subs = Subagent.all(buf)
+          equal(subs.size, 1, 'still one lane, not two')
+          equal(subs.get('c1').adopted, undefined, 'it is no longer a subsession')
+          equal(Util.laneKind(subs.get('c1')), 'call', 'the tool owns it now')
+          equal((buf.vars('code').callLabels?.[ 'c1' ] == undefined) == 0, false,
+                'and the record of the subsession line is gone')
+        })
+
 // Adoption is not a second-class lane: a child's idle must end it, which is the
 // lifecycle a called lane has.
 testDom('subagent', 'an adopted lane ends on the child\'s idle',

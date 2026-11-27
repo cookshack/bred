@@ -3373,9 +3373,7 @@ function init
                                       { key: 'subagents',
                                         skip
                                         (view) {
-                                          return Util.subagentsShown(view.buf.vars('code').subagents,
-                                                                     1,
-                                                                     'call').length ? 0 : 1
+                                          return Ui.subagentsHidden(view, 'call')
                                         },
                                         head
                                         (view) {
@@ -3404,9 +3402,7 @@ function init
                                       { key: 'subsessions',
                                         skip
                                         (view) {
-                                          return Util.subagentsShown(view.buf.vars('code').subagents,
-                                                                     1,
-                                                                     'adopt').length ? 0 : 1
+                                          return Ui.subagentsHidden(view, 'adopt')
                                         },
                                         head
                                         () {

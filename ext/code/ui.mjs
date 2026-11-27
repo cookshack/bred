@@ -314,21 +314,28 @@ function subagentRow
                  'data-sessionid': spec.sessionID || '' })
 }
 
-// The Assist sidebar's tab controls: Main, then one row per subagent. The
-// heading's icon decides whether finished lanes are listed.
+// The Assist sidebar's tab controls: Main, then one row per lane. The heading's
+// icon decides whether finished lanes are listed.
+//
+// `kind` separates the two sections in the sidebar without duplicating the
+// renderer: 'call' is a lane a `subagent` tool call started, 'adopt' is a
+// subsession -- a session parented to this one with no tool part. They share the
+// tab, the click handler and the mark; only their origin differs.
 export
 function subagentsList
-(view) {
+(view, kind) {
   let frag, state
 
   state = view.buf.vars('code')
   frag = new globalThis.DocumentFragment()
-  append(frag, subagentRow(view, { name: 'Main' }, (state.tab || 0) == 0))
+  if (kind == undefined)
+    append(frag, subagentRow(view, { name: 'Main' }, (state.tab || 0) == 0))
   Util.subagentsShown(state.subagents,
-                      state.subagentsActive == undefined ? 1 : state.subagentsActive).forEach(sub => append(frag,
-                                                                                                            subagentRow(view,
-                                                                                                                        sub,
-                                                                                                                        state.tab == sub.sessionID)))
+                      state.subagentsActive == undefined ? 1 : state.subagentsActive,
+                      kind).forEach(sub => append(frag,
+                                                  subagentRow(view,
+                                                              sub,
+                                                              state.tab == sub.sessionID)))
   return frag
 }
 function makePatchEd
@@ -770,13 +777,20 @@ function subagentLabel
 
 // The same label for a lane that is no longer a live part, so a lane that ends
 // later can rewrite the line it left in the main transcript.
+//
+// The word in front is the kind of lane, and it is the only place the two are
+// visibly different: a `subagent` call is a tool call in this turn, so it reads
+// `Task: <desc> (agent agent)`; an adopted subsession is a session that merely
+// has this one as its parent, so it reads `Subsession:`. Without that word the
+// two look identical in the transcript, which is exactly how a script-created
+// lane was mistaken for a called one.
 export
 function subagentLaneLabel
 (lane) {
   let title
 
   title = Util.subagentTitle(lane.desc, lane.agent)
-  return [ span('Task', 'code-msg-subagent-task'),
+  return [ span(Util.laneWord(lane), 'code-msg-subagent-task'),
            title.slice(4) + ' ',
            span(Util.subagentMark(lane.status), 'code-msg-mark') ]
 }

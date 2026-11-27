@@ -3373,7 +3373,9 @@ function init
                                       { key: 'subagents',
                                         skip
                                         (view) {
-                                          return view.buf.vars('code').subagents?.size ? 0 : 1
+                                          return Util.subagentsShown(view.buf.vars('code').subagents,
+                                                                     1,
+                                                                     'call').length ? 0 : 1
                                         },
                                         head
                                         (view) {
@@ -3393,7 +3395,26 @@ function init
                                         },
                                         co
                                         (view) {
-                                          return Ui.subagentsList(view)
+                                          return Ui.subagentsList(view, 'call')
+                                        } },
+                                      // A subsession is a lane too -- same tab, same mark,
+                                      // same click -- but it did not come from a tool call,
+                                      // so it gets its own heading rather than being listed
+                                      // as if this turn had spawned it.
+                                      { key: 'subsessions',
+                                        skip
+                                        (view) {
+                                          return Util.subagentsShown(view.buf.vars('code').subagents,
+                                                                     1,
+                                                                     'adopt').length ? 0 : 1
+                                        },
+                                        head
+                                        () {
+                                          return [ 'Subsessions ' ]
+                                        },
+                                        co
+                                        (view) {
+                                          return Ui.subagentsList(view, 'adopt')
                                         } } ] },
                   onRemove
                   (buf) {

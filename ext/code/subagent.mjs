@@ -29,10 +29,14 @@ function endStatus
 // Rewrite the call's Task line in the main transcript, so its mark follows the
 // lane instead of staying at whatever it said when the call returned. It is
 // updated in place: redrawing the call would move it to the end of the log.
+//
+// An adopted lane has no call id, so its line is keyed by the child's session id
+// (`adopt` writes it that way). Same rewrite, different key.
 function redrawCall
 (buf, sub) {
-  if (sub.callID)
-    Ui.updateToolLabel(buf, sub.callID, Ui.subagentLaneLabel(sub))
+  if ((sub.callID || sub.adopted) == 0)
+    return
+  Ui.updateToolLabel(buf, sub.callID || sub.sessionID, Ui.subagentLaneLabel(sub))
 }
 
 // Set a lane's state, and redraw the two places it is shown: its tab head and
@@ -99,6 +103,15 @@ function adopt
           desc: meta.title || '' }
   subs.set(sessionID, sub)
   sub.head = head(sub)
+  // Draw the line the lane leaves in the main transcript. A called lane gets one
+  // from its tool part, so an adopted lane with none was invisible in the
+  // conversation while its tab streamed -- which is what made a script-created
+  // worker look like it had never run. The key is the session id: there is no
+  // call id, and something stable is needed for `updateToolLabel` to rewrite the
+  // mark when the lane ends.
+  Ui.appendToolMsg(buf, sessionID, Ui.subagentLaneLabel(sub), 0)
+  buf.vars('code').callSessions = buf.vars('code').callSessions || {}
+  buf.vars('code').callSessions[ sessionID ] = buf.vars('code').sessionID
   // Nothing to draw when there is no view yet, and `repaint` needs the command
   // system, which a buffer without views does not have. A lane registered
   // before its view exists is picked up by `Ui.syncOuts` on the next open.

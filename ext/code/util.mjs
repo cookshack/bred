@@ -253,15 +253,48 @@ function isSubagentActive
   return (sub?.status == 'running') && ((sub.idle || 0) == 0) ? 1 : 0
 }
 
-// The subagents the Assist sidebar lists: all of them, or only the active ones.
+// Which kind of lane this is: 'call' for one a `subagent` tool call started,
+// 'adopt' for a subsession (a session parented to this one, no tool part).
+//
+// `callID` is the whole test, because it can only come from a tool part -- so it
+// cannot be forgotten in one place and remembered in another. It is also the real
+// difference rather than a name: a call is part of this turn, an adopted session
+// is a separate one that happens to have this session as its parent, so it can
+// outlive the turn that made it.
+//
+// No `adopted` check: that flag records how a lane was registered, and a lane
+// that a call has since taken over (the tool's `sessionID` input continues an
+// existing child) is a call, which is what the reader needs to see.
+export
+function laneKind
+(lane) {
+  if (lane == undefined)
+    return 'call'
+  return lane.callID ? 'call' : 'adopt'
+}
+
+// The word a lane's line starts with in the main transcript. A subagent call
+// leaves `Task:` because that is the tool's own word; an adopted session did not
+// come from a call, so calling it a task would be the lie that hid the
+// difference.
+export
+function laneWord
+(lane) {
+  return laneKind(lane) == 'adopt' ? 'Subsession' : 'Task'
+}
+
+// The lanes the Assist sidebar lists: all of them, or only the active ones, and
+// only the requested kind when one is named.
 export
 function subagentsShown
-(subs, active) {
+(subs, active, kind) {
   let out
 
   out = []
   if (subs)
     subs.forEach(sub => {
+                   if ((kind == undefined) == 0 && (laneKind(sub) == kind) == 0)
+                     return
                    if (active ? isSubagentActive(sub) : 1)
                      out.push(sub)
                  })

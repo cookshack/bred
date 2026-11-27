@@ -3,7 +3,10 @@ import * as Code from '../ext/code/code.mjs'
 import * as Ev from '../ext/code/event.mjs'
 import * as Sessions from '../ext/code/sessions.mjs'
 import * as Subagent from '../ext/code/subagent.mjs'
+import * as Ui from '../ext/code/ui.mjs'
+import * as Util from '../ext/code/util.mjs'
 import * as Fake from './fake-oc.mjs'
+import { setupDom } from './dom-help.mjs'
 
 let tests
 
@@ -11,6 +14,25 @@ function test
 (group, name, cb) {
   tests[group] = tests[group] || []
   tests[group].push({ name, cb })
+}
+
+// Some assertions read the label a reader would see, which is elements, so those
+// tests build a DOM; the rest translate events and need none.
+function testDom
+(group, name, cb) {
+  test(group, name, () => {
+                      let dom, prev
+
+                      prev = globalThis.document
+                      dom = setupDom()
+                      try {
+                        cb()
+                      }
+                      finally {
+                        globalThis.document = prev
+                        dom?.happyDOM?.cancelAsync()
+                      }
+                    })
 }
 
 function makeBuf
@@ -101,37 +123,90 @@ test('translate', 'session.created becomes a lane only when it has a parent',
 // The other half: adoption puts it in the map, which is the gate every event
 // and every tab goes through. Without it the tab would exist and the output
 // would still land in the main transcript.
-test('subagent', 'adopt registers a child and refuses anything else',
+testDom('subagent', 'adopt registers a child and refuses anything else',
+        () => {
+          let buf, lane
+
+          buf = makeBuf()
+          buf.vars('code').sessionID = 'main'
+
+          lane = Subagent.adopt(buf, 'c1', 'main', { title: 'worker', agent: 'build' })
+          equal(lane.sessionID, 'c1')
+          equal(lane.adopted, 1)
+          equal(lane.status, 'running')
+          equal(Subagent.all(buf).has('c1'), true, 'the lane is in the map')
+          equal(lane.head.includes('worker'), true, 'the tab names its title: ' + lane.head)
+
+          equal(Subagent.adopt(buf, 'x', 'someone-else'), 0, 'not a child of this session')
+          equal(Subagent.adopt(buf, 'main', 'main'), 0, 'a session is not its own child')
+          equal(Subagent.adopt(buf, 'c1', 'main'), lane, 'adopting twice returns the same lane')
+
+          // The line it leaves in the main transcript, keyed by session because
+          // there is no call id. A called lane is keyed by its call id, which is
+          // how `updateToolLabel` can rewrite this one's mark when it ends.
+          equal((buf.vars('code').callLabels?.[ 'c1' ] == undefined) == 0, true,
+                'adopting draws a line')
+          equal(buf.vars('code').callLabels[ 'c1' ][ 0 ].textContent, 'Subsession',
+                'and the line says it was not called')
+        })
+
+// The two kinds of lane, which the sidebar and the transcript both key on. A
+// `callID` can only come from a tool part, so it is the tell -- and it is the
+// real difference: a call belongs to this turn, an adopted session does not.
+test('lane kind', 'a tool part makes a call, a parent alone makes a subsession',
      () => {
-       let buf, lane
-
-       buf = makeBuf()
-       buf.vars('code').sessionID = 'main'
-
-       lane = Subagent.adopt(buf, 'c1', 'main', { title: 'worker', agent: 'build' })
-       equal(lane.sessionID, 'c1')
-       equal(lane.adopted, 1)
-       equal(lane.status, 'running')
-       equal(Subagent.all(buf).has('c1'), true, 'the lane is in the map')
-       equal(lane.head.includes('worker'), true, 'the tab names its title: ' + lane.head)
-
-       equal(Subagent.adopt(buf, 'x', 'someone-else'), 0, 'not a child of this session')
-       equal(Subagent.adopt(buf, 'main', 'main'), 0, 'a session is not its own child')
-       equal(Subagent.adopt(buf, 'c1', 'main'), lane, 'adopting twice returns the same lane')
+       equal(Util.laneKind({ sessionID: 's1', callID: 'c1' }), 'call')
+       equal(Util.laneKind({ sessionID: 's2', adopted: 1 }), 'adopt')
+       equal(Util.laneKind({ sessionID: 's3' }), 'adopt', 'no call id means no call')
+       equal(Util.laneKind(undefined), 'call', 'the Main row is not a subagent')
      })
+
+test('lane kind', 'the transcript word distinguishes them',
+     () => {
+       equal(Util.laneWord({ callID: 'c1' }), 'Task')
+       equal(Util.laneWord({ adopted: 1 }), 'Subsession',
+             'a session that was not called is not a task')
+     })
+
+test('lane kind', 'the sidebar splits on the same fact',
+     () => {
+       let subs
+
+       subs = new Map([ [ 'a', { sessionID: 'a', callID: 'c1', status: 'running' } ],
+                        [ 'b', { sessionID: 'b', adopted: 1, status: 'running' } ] ])
+       equal(Util.subagentsShown(subs, 1, 'call').map(s => s.sessionID).join(), 'a')
+       equal(Util.subagentsShown(subs, 1, 'adopt').map(s => s.sessionID).join(), 'b')
+       equal(Util.subagentsShown(subs, 1).map(s => s.sessionID).join(), 'a,b',
+             'no kind lists both')
+     })
+
+// The two labels are what a reader actually sees, so they are pinned rather than
+// inferred from the kind: a called lane says Task, an adopted one says
+// Subsession, and both carry the same title and mark.
+testDom('lane label', 'an adopted lane does not claim to be a task',
+        () => {
+          let called, adopted
+
+          called = Ui.subagentLaneLabel({ desc: 'a thing', agent: 'build', status: 'done', callID: 'c1' })
+          adopted = Ui.subagentLaneLabel({ desc: 'a thing', agent: 'build', status: 'done', adopted: 1 })
+          equal(called[ 0 ].textContent, 'Task')
+          equal(adopted[ 0 ].textContent, 'Subsession')
+          equal(called[ 1 ], adopted[ 1 ], 'the rest of the line is the same')
+          equal(called[ 2 ].textContent, adopted[ 2 ].textContent, 'and so is the mark')
+        })
 
 // Adoption is not a second-class lane: a child's idle must end it, which is the
 // lifecycle a called lane has.
-test('subagent', 'an adopted lane ends on the child\'s idle',
-     () => {
-       let buf
+testDom('subagent', 'an adopted lane ends on the child\'s idle',
+        () => {
+          let buf
 
-       buf = makeBuf()
-       buf.vars('code').sessionID = 'main'
-       Subagent.adopt(buf, 'c1', 'main', {})
-       equal(Subagent.childStatus(buf, 'c1', 'idle'), 1, 'idle ends the lane')
-       equal(Subagent.all(buf).get('c1').status, 'done')
-     })
+          buf = makeBuf()
+          buf.vars('code').sessionID = 'main'
+          Subagent.adopt(buf, 'c1', 'main', {})
+          equal(Subagent.childStatus(buf, 'c1', 'idle'), 1, 'idle ends the lane')
+          equal(Subagent.all(buf).get('c1').status, 'done')
+        })
 
 test('translate', 'a scheduled retry is a retry status',
      () => {

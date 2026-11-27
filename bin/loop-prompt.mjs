@@ -176,6 +176,34 @@ async function runOne
   return { n, sessionID: child.id, ended: end }
 }
 
+// Read our worker's events until it ends the turn. Split out of `watch` so the
+// loop is a function call and not an IIFE, which the assignment above cannot
+// have (see the note there).
+async function readStream
+(iter, sessionID, n, end) {
+  while (true) {
+    let d, ev, r
+
+    r = await iter.next()
+    if (r.done)
+      return end('stream ended')
+    ev = r.value
+    d = ev.data || {}
+    if ((d.sessionID == sessionID) == 0)
+      continue
+    if (ev.type == 'session.text.delta')
+      append(n, d.delta || '')
+    else if (ev.type == 'session.idle')
+      return end('idle')
+    else if (ev.type == 'session.error')
+      return end('error: ' + (d.error?.message || d.error?.type || 'unknown'))
+    else if (ev.type == 'session.execution.failed')
+      return end('failed: ' + (d.error?.message || 'unknown'))
+    else if (ev.type == 'session.execution.succeeded' || ev.type == 'session.execution.interrupted')
+      return end('done')
+  }
+}
+
 // Wait for this session's turn to finish, appending its text as it streams so
 // the log is useful when the tab is not the thing you are looking at.
 function watch
@@ -185,6 +213,9 @@ function watch
   controller = new AbortController()
   iter = client.event.subscribe({ signal: controller.signal })[Symbol.asyncIterator]()
 
+  // The stream is read by a separate async function, not an IIFE after an
+  // assignment: `timer = setTimeout(...)` followed by a line starting with `(`
+  // parses as a call on setTimeout's return value, which is a number.
   done = new Promise(resolve => {
                        let end
 
@@ -194,30 +225,7 @@ function watch
                                resolve(why)
                              }
                        timer = setTimeout(() => end('timeout'), num('--timeout', 3600) * 1000)
-
-                       (async () => {
-                          while (true) {
-                            let d, ev, r
-
-                            r = await iter.next()
-                            if (r.done)
-                              return end('stream ended')
-                            ev = r.value
-                            d = ev.data || {}
-                            if ((d.sessionID == sessionID) == 0)
-                              continue
-                            if (ev.type == 'session.text.delta')
-                              append(n, d.delta || '')
-                            else if (ev.type == 'session.idle')
-                              return end('idle')
-                            else if (ev.type == 'session.error')
-                              return end('error: ' + (d.error?.message || d.error?.type || 'unknown'))
-                            else if (ev.type == 'session.execution.failed')
-                              return end('failed: ' + (d.error?.message || 'unknown'))
-                            else if (ev.type == 'session.execution.succeeded' || ev.type == 'session.execution.interrupted')
-                              return end('done')
-                          }
-                        })().catch(err => end('stream error: ' + err.message))
+                       readStream(iter, sessionID, n, end).catch(err => end('stream error: ' + err.message))
                      })
 
   return done

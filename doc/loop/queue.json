@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "run": {
-    "start": "2026-11-26T14:10:16Z",
-    "deadline": "2026-11-26T22:10:16Z",
-    "stopNew": "2026-11-26T21:25:16Z",
+    "start": "2026-11-27T08:52:19Z",
+    "deadline": "2026-11-27T17:52:19Z",
+    "stopNew": "2026-11-27T16:52:19Z",
     "state": "active",
     "round": 0,
     "main": "4c58d7d7"
@@ -2616,7 +2616,7 @@
         "test/man-parse.mjs"
       ],
       "repro": "node -e \"import('./js/man-parse.mjs').then(P=>console.log(JSON.stringify(P.toText(P.parse('.TH T 1\\na\\n.sp .52\\nb\\n').doc.blocks))))\" draws one gap; groff draws none",
-      "notes": "Found by the p129 verifier at fa903264. Bisected against groff -Tutf8 -man: 0.5249 -> 0 lines, 0.525 -> 1. Landed code uses ceil(n-0.5), so it rounds at 0.5; .sp .5 on bash(1) (8 places) gains a blank line. Fix threshold to ceil(n-0.525) and pin .52 and .525."
+      "notes": "Found by the p129 verifier at fa903264. Bisected against groff -Tutf8 -man: 0.5249 -> 0 lines, 0.525 -> 1. Landed code uses ceil(n-0.5), so it rounds at 0.5; .sp .5 on bash(1) (8 places) gains a blank line. Fix threshold to ceil(n-0.525) and pin .52 and .525. Duplicate of mh4 (filed twice by the same verifier at fa903264, same bisect and same fix); mh4 is closed and its evidence is this note."
     },
     {
       "id": "mh3",
@@ -2638,7 +2638,7 @@
       "area": "man",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "a fractional .sp rounds at 0.5 but groff cuts at 0.525: .sp .52 draws a line where groff draws none",
       "files": [
@@ -2646,7 +2646,8 @@
         "test/man-parse.mjs"
       ],
       "repro": "bred draws one gap for .sp .52; groff draws none",
-      "notes": "Found by the p129 verifier at fa903264. Bisected against groff -Tutf8 -man: 0.5249 -> 0 lines, 0.525 -> 1. The landed code uses ceil(n-0.5), so it rounds at 0.5; .sp .5 appears on bash(1) (8 places). Fix the threshold to 0.525 and pin .52 and .525."
+      "notes": "Found by the p129 verifier at fa903264. Bisected against groff -Tutf8 -man: 0.5249 -> 0 lines, 0.525 -> 1. The landed code uses ceil(n-0.5), so it rounds at 0.5; .sp .5 appears on bash(1) (8 places). Fix the threshold to 0.525 and pin .52 and .525. CLOSED as a duplicate of mh2, which carries the fix and the pins: two rows for one bug would have cost two lanes the same work.",
+      "doneHash": ""
     },
     {
       "id": "th2",

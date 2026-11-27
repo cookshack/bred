@@ -159,6 +159,11 @@ test('lane kind', 'a tool part makes a call, a parent alone makes a subsession',
        equal(Util.laneKind({ sessionID: 's2', adopted: 1 }), 'adopt')
        equal(Util.laneKind({ sessionID: 's3' }), 'adopt', 'no call id means no call')
        equal(Util.laneKind(undefined), 'call', 'the Main row is not a subagent')
+
+       // A lane built from a tool part must carry its call id, or a real
+       // subagent call is misread as an adopted subsession. This is the bug the
+       // e2e caught.
+       equal(Util.laneKind(Util.subagentLane({ id: 'call-x', state: { input: {} } })), 'call')
      })
 
 test('lane kind', 'the transcript word distinguishes them',

@@ -347,8 +347,13 @@ function subagentLane
   input = part.state?.input || {}
   status = part.state?.status
   desc = input.description
+  // `callID` is what `laneKind` reads, and this lane came from a tool part, so it
+  // has to carry one: without it a real subagent call reads as an adopted
+  // subsession in the transcript and the sidebar. `id` is the fallback because a
+  // stored part may not repeat the callID.
   return { desc: desc || '',
            agent: subagentAgent(part),
+           callID: part.callID || part.id,
            status: status == 'completed' ? 'done' : (status == 'error' ? 'error' : 'running') }
 }
 

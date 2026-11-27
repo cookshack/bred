@@ -1126,7 +1126,8 @@
       "proof": "npx mocha --exit test/man-parse.mjs",
       "area": "man",
       "type": "triage",
-      "notes": "Verdict 2026-11-25: premise not reproducible. Installed GNU groff 1.22.4 renders `\\-` as ASCII in both -man and -mdoc (od shows no U+2212); bred already matches (`x - - y`). Close, no change; re-open only with a newer groff's od evidence."
+      "notes": "Verdict 2026-11-25: premise not reproducible. Installed GNU groff 1.22.4 renders `\\-` as ASCII in both -man and -mdoc (od shows no U+2212); bred already matches (`x - - y`). Close, no change; re-open only with a newer groff's od evidence.",
+      "note": "p90's titled premise is refuted, so the row's decision is no-change on that point: on GNU groff 1.22.4 a literal form feeds, `\\-` prints ASCII (byte 2d) under -man, -mdoc, in bold, in a table cell, inside a .de body and in the document header, and no page in sections 1/3/5/7/8 renders U+2212 at all; test/man-parse.mjs already pinned that in \"hy is a typographic hyphen\". Sweeping the same table against groff_char(7) and groff itself found the adjacent real defect the row was reaching for: the docs give the minus sign as `\\-` or `\\[-]` alike, and groff prints ASCII for both, but the table carried only the escape, so the one-character name resolved to 0 (\"unknown\") and js/man-parse.mjs refused the entire page for a character groff draws as a plain `-`. Added `'-': '-'` beside `hy`, which stays U+2010. Proof: npx mocha --exit test/man-parse.mjs --grep \"named minus sign\" is 0 passing / 1 failing at base (ok 0) and 1 passing after; whole file 404 passing, suite 2219 passing 2 pending, check clean. Also repaired a false \"already integrated\" merges.jsonl line written when the work sat on a task branch instead of the row's lane branch, which is what merge gates."
     },
     {
       "id": "p91",

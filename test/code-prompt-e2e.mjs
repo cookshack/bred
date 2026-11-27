@@ -1,7 +1,10 @@
 import { equal } from 'node:assert/strict'
 import Fs from 'node:fs'
+import * as Assist from '../ext/assist/assist.mjs'
 import * as Buf from '../js/Buf.mjs'
+import * as Area from '../js/Area.mjs'
 import * as Cmd from '../js/cmd.mjs'
+import * as Tab from '../js/tab.mjs'
 import * as Code from '../ext/code/code.mjs'
 import * as CodePrompt from '../ext/code/prompt.mjs'
 import * as Bred from '../js/bred.mjs'
@@ -17,7 +20,17 @@ import * as View from '../js/view.mjs'
 import * as Fake from './fake-oc.mjs'
 import { fileBuf, setBuf, setupPanes, wait, waitFor } from './pane-helpers.mjs'
 
-let inited, saved, tests
+let inited, saved, tests, assistInited
+
+// The assist extension is only loaded in the real app, so the tests that need
+// it bring it up themselves. View.init has to run first: it creates the focus
+// listener set that Assist.init subscribes to.
+function assistInit
+() {
+  View.init()
+  Assist.init()
+  assistInited = 1
+}
 
 function test
 (group, name, cb) {
@@ -56,6 +69,14 @@ function rmCodeOpt
 function restoreGlobals
 () {
   let opt
+
+  // the assist extension is only brought up by the tests that need it, and its
+  // listeners and timers read the shared state these tests replace, so take it
+  // down before the globals go back
+  if (assistInited) {
+    Assist.free()
+    assistInited = 0
+  }
 
   globalKeys.forEach(restoreGlobal)
 
@@ -123,6 +144,25 @@ async function setupPrompt
   await setBuf(panes.pB, buf)
   CodePrompt.nestBuf(buf)
   return { panes, buf }
+}
+
+// A fresh tab with support frames beside frame1, where a sidebar lives. The
+// boot pane setupPanes built is a single frame tab, so this one has to be made
+// here, with the same main area.
+function sidebarTab
+() {
+  let area, boot, tab
+
+  boot = Buf.add('sideboot', 'div', globalThis.document.createElement('div'), '/tmp')
+  area = Area.getByName(globalThis.bredWin, 'bred-main')
+  tab = Tab.add(area, { buf: boot })
+  tab.frameRight.expand()
+  // the harness win stub has no frame1; the app's is the main area's current
+  // tab, which is what a sidebar's viewInit reads
+  Object.defineProperty(globalThis.bredWin, 'frame1',
+                        { configurable: 1,
+                          get: () => Tab.current(area)?.frame1 })
+  return tab
 }
 
 function nestIds
@@ -2168,6 +2208,57 @@ test('agent', 'the agent name is always nb3',
        await wait(20)
        equal(Css.has(ww.querySelector('.code-prompt-w'), 'retracted'), true, 'the prompt closes')
        equal(agent.matches(sel), true, 'the agent stays coloured with the prompt closed')
+     })
+
+// The sidebar is a support frame beside the buffer it describes. Enter there
+// should return to the work rather than do nothing (its mode has no bindings
+// of its own for the key).
+test('assist', 'Enter in the sidebar focuses the code buffer and opens the prompt',
+     async () => {
+       let buf, main, sidebar, tab
+
+       ({ buf } = await setupPrompt())
+       assistInit()
+       tab = sidebarTab()
+       main = Pane.current(tab.frame1)
+       await setBuf(main, buf)
+       await waitFor(() => main.view?.ele)
+       sidebar = Pane.current(tab.frameRight)
+       sidebar.setBuf(Buf.add('Assist', 'assist', Assist.divW(), '/tmp'))
+       await waitFor(() => sidebar.view?.ele)
+       sidebar.focus()
+       equal(Pane.current() == sidebar, true, 'the sidebar is focused to start')
+
+       equal(Mode.get('Assist').em.ons.Enter.to, 'assist enter',
+             'the sidebar binds Enter, so the key is not left empty')
+       Cmd.runMo('assist enter', 'Assist')
+       await wait(20)
+
+       equal(Pane.current(tab.frame1) == main, true, 'focus went back to the main frame')
+       equal(Css.has(main.view.ele.querySelector('.code-prompt-w'), 'retracted'),
+             false,
+             'the prompt is open')
+     })
+
+test('assist', 'Enter in the sidebar beside a buffer with no prompt does nothing',
+     async () => {
+       let main, sidebar, tab
+
+       await setup()
+       assistInit()
+       tab = sidebarTab()
+       main = Pane.current(tab.frame1)
+       await waitFor(() => main.view?.ele)
+       sidebar = Pane.current(tab.frameRight)
+       sidebar.setBuf(Buf.add('Assist', 'assist', Assist.divW(), '/tmp'))
+       await waitFor(() => sidebar.view?.ele)
+       sidebar.focus()
+
+       equal(Cmd.get('respond', main.buf) == null, true, 'the main buffer has no prompt')
+       Cmd.runMo('assist enter', 'Assist')
+       await wait(20)
+
+       equal(Pane.current() == sidebar, true, 'focus stays in the sidebar')
      })
 
 test('status', 'shows the wave as soon as a prompt is sent',

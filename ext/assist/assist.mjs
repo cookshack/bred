@@ -4,6 +4,7 @@ import * as Buf from '../../js/Buf.mjs'
 import * as Cmd from '../../js/cmd.mjs'
 import * as Css from '../../js/css.mjs'
 import * as Ed from '../../js/ed.mjs'
+import * as Em from '../../js/Em.mjs'
 import * as Icon from '../../js/icon.mjs'
 import * as Loc from '../../js/loc.mjs'
 import * as Mess from '../../js/mess.mjs'
@@ -16,7 +17,7 @@ import * as View from '../../js/view.mjs'
 import * as Win from '../../js/win.mjs'
 import { d } from '../../js/mess.mjs'
 
-let onCursor, onFocus, onSetBuf, icon, refreshNow
+let onCursor, onFocus, onSetBuf, icon, refreshNow, tout
 
 export
 function make
@@ -40,7 +41,7 @@ function divW
 export
 function init
 () {
-  let tout
+  let mo
 
   function refresh
   (v, // assist
@@ -350,23 +351,44 @@ function init
     p.setBuf(found)
   }
 
+  // A sidebar sits in a support frame beside the buffer it describes, so Enter
+  // there means "go back to the work and start typing": focus that buffer and
+  // open its prompt. Only a mode with a prompt answers respond (code), so a
+  // sidebar beside anything else is left alone.
+  function enter
+  () {
+    let buf, mainPane, tab
+
+    tab = Pane.current()?.frame?.tab
+    mainPane = tab?.frame1?.pane
+    buf = mainPane?.buf
+    if (buf && Cmd.get('respond', buf)) {
+      mainPane.focus()
+      Cmd.run('respond', buf)
+    }
+  }
+
   refreshNow = refresh
 
   onCursor = Ed.onCursor((backend, view) => update(view))
   onSetBuf = Pane.onSetBuf(view => update(view))
   onFocus = View.onFocus(view => update(view))
 
-  Mode.add('Assist', { viewInit,
-                       icon: { name: 'assist' } })
+  mo = Mode.add('Assist', { viewInit,
+                            icon: { name: 'assist' } })
+
+  Cmd.add('assist enter', enter, mo)
+  Em.on('Enter', 'assist enter', mo)
 
   Cmd.add('assist', () => assist())
 
   Cmd.add('update', () => {
-                      let p
+                      let main, p
 
-                      p = Pane.current().view.win.frame1.pane
-
-                      update(p.view)
+                      p = Pane.current()
+                      main = p?.view?.win?.frame1?.pane
+                      if (main)
+                        update(main.view)
                     })
 
   icon = div(img(Icon.path('assist'), 'Assistant', 'filter-clr-text'),
@@ -389,9 +411,19 @@ function refreshFor
 export
 function free
 () {
+  let buf
+
   Mode.remove('Assist')
+  Cmd.remove('assist enter')
+  Cmd.remove('update')
+  if (tout) {
+    clearTimeout(tout)
+    tout = 0
+  }
   onCursor.free()
   onFocus.free()
   onSetBuf.free()
   icon.remove()
+  buf = Buf.find(b => (b.mode.key == 'assist'))
+  buf?.views.forEach(v => v.close())
 }

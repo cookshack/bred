@@ -129,6 +129,22 @@ function translate
   case 'session.renamed':
     out.push(legacy('session.updated', { info: { id: data.sessionID, title: data.title } }))
     break
+  case 'session.created':
+    // Only a child matters here: a top-level session is somebody else's chat,
+    // and adopting it would draw their transcript in this buffer. A child is a
+    // lane even when no tool call started it -- `parentID` is the whole fact,
+    // because a script can create a session parented to this one, and that is
+    // how the loop's workers can appear as subagents instead of as processes
+    // whose output nobody can watch.
+    //
+    // The parent is not in `data`'s `location`, so the handler compares this
+    // against its own session id.
+    if (data.parentID)
+      out.push(legacy('session.spawned', { sessionID: data.sessionID,
+                                           parentID: data.parentID,
+                                           title: data.title,
+                                           agent: data.agent }))
+    break
   case 'session.usage.updated':
     // Tokens here are cumulative for the whole session, so they would read as a
     // huge context percentage. The context percentage uses the step usage below.

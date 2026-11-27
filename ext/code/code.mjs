@@ -3281,6 +3281,18 @@ function init
                                     reconcileQuestions(buf)
                                   }
                                 } },
+             'session.spawned': { onArrive
+                                  (buf, event) {
+                                    let p
+
+                                    p = event.properties
+                                    // A lane created outside a tool call gets a
+                                    // tab like any other, so a script's workers
+                                    // are visible instead of being sessions whose
+                                    // output nothing routes (see Subagent.adopt).
+                                    if (Subagent.adopt(buf, p.sessionID, p.parentID, p))
+                                      buf.vars('code').subagentIds?.set(p.sessionID, 1)
+                                  } },
              'session.updated': { onArrive
                                   (buf, event) {
                                     if (Util.isSessionMatch(buf, event.properties.info.id)

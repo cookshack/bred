@@ -2,6 +2,7 @@ import { equal } from 'node:assert/strict'
 import * as Code from '../ext/code/code.mjs'
 import * as Ev from '../ext/code/event.mjs'
 import * as Sessions from '../ext/code/sessions.mjs'
+import * as Subagent from '../ext/code/subagent.mjs'
 import * as Fake from './fake-oc.mjs'
 
 let tests
@@ -75,6 +76,61 @@ test('translate', 'session.idle and status map through',
        leg = Ev.translate(buf, Fake.event('session.status', { sessionID: 's1', status: { type: 'busy' } }))
        equal(leg[0].type, 'session.status')
        equal(leg[0].properties.status.type, 'busy')
+     })
+
+// A session created outside a tool call, parented to this one, is a lane: that
+// is how a script's workers can get a tab and a sidebar entry instead of being
+// invisible. A top-level session is somebody else's chat and must not be drawn
+// in this buffer.
+test('translate', 'session.created becomes a lane only when it has a parent',
+     () => {
+       let buf, child, top
+
+       buf = makeBuf()
+       child = Ev.translate(buf, Fake.event('session.created',
+                                            { sessionID: 'c1', parentID: 'p1', title: 'worker' }))
+       equal(child.length, 1)
+       equal(child[ 0 ].type, 'session.spawned')
+       equal(child[ 0 ].properties.sessionID, 'c1')
+       equal(child[ 0 ].properties.parentID, 'p1')
+
+       top = Ev.translate(buf, Fake.event('session.created', { sessionID: 'c2' }))
+       equal(top.length, 0, 'a top-level session is not a lane')
+     })
+
+// The other half: adoption puts it in the map, which is the gate every event
+// and every tab goes through. Without it the tab would exist and the output
+// would still land in the main transcript.
+test('subagent', 'adopt registers a child and refuses anything else',
+     () => {
+       let buf, lane
+
+       buf = makeBuf()
+       buf.vars('code').sessionID = 'main'
+
+       lane = Subagent.adopt(buf, 'c1', 'main', { title: 'worker', agent: 'build' })
+       equal(lane.sessionID, 'c1')
+       equal(lane.adopted, 1)
+       equal(lane.status, 'running')
+       equal(Subagent.all(buf).has('c1'), true, 'the lane is in the map')
+       equal(lane.head.includes('worker'), true, 'the tab names its title: ' + lane.head)
+
+       equal(Subagent.adopt(buf, 'x', 'someone-else'), 0, 'not a child of this session')
+       equal(Subagent.adopt(buf, 'main', 'main'), 0, 'a session is not its own child')
+       equal(Subagent.adopt(buf, 'c1', 'main'), lane, 'adopting twice returns the same lane')
+     })
+
+// Adoption is not a second-class lane: a child's idle must end it, which is the
+// lifecycle a called lane has.
+test('subagent', 'an adopted lane ends on the child\'s idle',
+     () => {
+       let buf
+
+       buf = makeBuf()
+       buf.vars('code').sessionID = 'main'
+       Subagent.adopt(buf, 'c1', 'main', {})
+       equal(Subagent.childStatus(buf, 'c1', 'idle'), 1, 'idle ends the lane')
+       equal(Subagent.all(buf).get('c1').status, 'done')
      })
 
 test('translate', 'a scheduled retry is a retry status',

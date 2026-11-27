@@ -53,8 +53,61 @@ function setStatus
 export
 function repaint
 () {
-  if (Cmd.get('update'))
-    Cmd.run('update')
+  try {
+    if (Cmd.get('update'))
+      Cmd.run('update')
+  }
+  catch {
+    // Not in the app yet (a test, or before init): there is nothing to repaint.
+    // A lane's lifecycle must not depend on the UI being up, or the same code
+    // path that runs in the app cannot be tested without it.
+  }
+}
+
+// Adopt a child session that no tool call started.
+//
+// A `subagent` call registers its lane through `ensure`, because the tool part
+// is the thing that knows the call happened. A session created directly on the
+// server with `parentID` set has no such part -- that is the whole point of it:
+// a script can create workers this way, and they get a tab and a sidebar entry
+// instead of being invisible processes whose output nobody can read.
+//
+// So `parentID` is the fact that makes a child, and it is the *only* fact: there
+// must be no other difference between an adopted lane and a called one, or the
+// tab would be second-class. Everything downstream (`outBox`, `childStatus`,
+// `handleSubagentIdle`) treats it as an ordinary lane once it is in the map.
+//
+// Returns the lane, or 0 when there is nothing to adopt: a session parented to
+// itself, or one already registered by its tool part (which knows the call id
+// and the description, so it is the better record).
+export
+function adopt
+(buf, sessionID, parentID, meta) {
+  let main, sub, subs
+
+  main = buf.vars('code')?.sessionID
+  if ((main == null) || (sessionID == main) || ((parentID == main) == 0))
+    return 0
+  subs = all(buf)
+  if (subs.has(sessionID))
+    return subs.get(sessionID)
+  meta = meta || {}
+  sub = { sessionID,
+          status: 'running',
+          adopted: 1,
+          agent: meta.agent || 'general',
+          desc: meta.title || '' }
+  subs.set(sessionID, sub)
+  sub.head = head(sub)
+  // Nothing to draw when there is no view yet, and `repaint` needs the command
+  // system, which a buffer without views does not have. A lane registered
+  // before its view exists is picked up by `Ui.syncOuts` on the next open.
+  if (buf.views.length > 0) {
+    buf.views.forEach(view => Ui.addOut(view, sub))
+    Ui.updateOut(buf, sessionID)
+    repaint()
+  }
+  return sub
 }
 
 // Register the session a subagent call started. `part` is the tool part that

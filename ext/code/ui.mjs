@@ -600,15 +600,14 @@ function clearMsgs
   }
 }
 
-// Per-part time and menu, overlaid on the message (see .code-msg-foot in
-// code.css).
+// Per-part time, overlaid on the message (see .code-msg-foot in code.css). The
+// message menu is the context menu now, so there is no button here.
 function msgFoot
 (at) {
   return divCl('code-msg-foot',
-               [ at ? span(ts(at),
-                           'code-msg-timestamp',
-                           { 'data-hover': fullDate(at) }) : 0,
-                 span('⋯', 'code-msg-menu', { 'data-run': 'message menu' }) ])
+               at ? span(ts(at),
+                         'code-msg-timestamp',
+                         { 'data-hover': fullDate(at) }) : 0)
 }
 
 export
@@ -703,8 +702,7 @@ function appendMsg
                                                          [ agentEl,
                                                            span(tsText || ts(),
                                                                 'code-msg-timestamp',
-                                                                { 'data-hover': fullDate(at) }),
-                                                           span('⋯', 'code-msg-menu', { 'data-run': 'message menu' }) ],
+                                                                { 'data-hover': fullDate(at) }) ],
                                                          { 'data-messageid': messageID || '' }))
                                        }
                                        else
@@ -1235,8 +1233,7 @@ function appendModel
                         messageID = messageID ?? buf.vars('code').curMessageID
                         appendX(w,
                                 divCl('code-msg code-msg-role',
-                                      [ span('⋯', 'code-msg-menu', { 'data-run': 'message menu' }),
-                                        span(ts(at),
+                                      [ span(ts(at),
                                              'code-msg-timestamp',
                                              { 'data-hover': fullDate(at) }),
                                         span(model,

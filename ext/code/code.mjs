@@ -16,6 +16,7 @@ import * as Opt from '../../js/opt.mjs'
 import * as Pane from '../../js/Pane.mjs'
 import * as Tron from '../../js/tron.mjs'
 import * as View from '../../js/view.mjs'
+import * as Win from '../../js/win.mjs'
 import { v4 as uuidv4 } from '../../lib/uuid/index.js'
 import { d } from '../../js/mess.mjs'
 
@@ -1677,10 +1678,8 @@ function send
 }
 
 function viewMessageJSON
-(buf, messageID) {
-  let pane
-
-  pane = Pane.current()
+(buf, messageID, pane) {
+  pane = pane || Pane.current()
   Comm.ensureClient(buf).then(async c => {
                                 let res
 
@@ -1745,21 +1744,37 @@ async function reloadTranscript
   await new Promise(resolve => Sessions.renderHistory(buf, messages, children, resolve))
 }
 
-// The message element a menu belongs to. Assistant and thinking messages hold
-// their own menu (so the foot is a child); user messages put the menu in the
-// row after the bubble.
+// The message element under a click. Assistant and thinking messages hold their
+// own row; user messages put the timestamp row after the bubble.
 function messageEl
-(we) {
+(target) {
   let el, prev
 
-  el = we?.e?.target?.closest?.('.code-msg')
+  el = target?.closest?.('.code-msg')
   if (el)
     return el
-  el = we?.e?.target?.closest?.('.code-msg-ts')
+  el = target?.closest?.('.code-msg-ts')
   prev = el?.previousElementSibling
   if (prev?.classList.contains('code-msg'))
     return prev
   return 0
+}
+
+// The message the context menu was opened on. Items are dispatched from the
+// menu itself, so the click that matters is the one that opened it, not the
+// item click. The pane is the one the menu was opened in, which need not be
+// current by the time an item runs.
+function menuMessage
+() {
+  let p, win, target
+
+  win = Win.current()
+  p = win?.context?.pane || Pane.current()
+  target = win?.context?.target
+  return { pane: p,
+           buf: p?.buf,
+           el: messageEl(target),
+           messageID: target?.closest?.('[data-messageid]')?.dataset.messageid }
 }
 
 // The raw markdown behind a rendered message. The markdown view hides the
@@ -1778,10 +1793,10 @@ function messageMarkdown
 }
 
 function copyMessage
-(buf, we) {
-  let el, text
+() {
+  let buf, el, text
 
-  el = messageEl(we)
+  ({ buf, el } = menuMessage())
   if (el == null)
     return
   text = messageMarkdown(buf, el).trim()
@@ -1793,45 +1808,61 @@ function copyMessage
   Mess.say('Copied as markdown')
 }
 
-function messageMenu
-(u, we) {
-  let buf, el, messageID, msgEl, choices
+function viewMessage
+() {
+  let buf, messageID, pane
 
-  buf = Pane.current().buf
-  el = we.e.target.closest('[data-messageid]')
-  messageID = el?.dataset.messageid
+  ({ buf, messageID, pane } = menuMessage())
   if (messageID == null || messageID.length == 0)
     return
-  msgEl = messageEl(we)
-  choices = []
-  if (msgEl)
-    choices.push('Copy as Markdown')
-  choices.push('View JSON')
-  // reverting deletes the message and everything after it, so only offer it
-  // where that means "drop this prompt and the turn it started"
-  if (msgEl && Css.has(msgEl, 'code-msg-user'))
-    choices.push({ name: 'Remove From Here', enable: buf.vars('code').busy ? 0 : 1 })
-  Prompt.choose('Message',
-                choices,
-                {},
-                choice => {
-                  if (choice == 'Copy as Markdown')
-                    copyMessage(buf, we)
-                  else if (choice == 'View JSON')
-                    viewMessageJSON(buf, messageID)
-                  else if (choice == 'Remove From Here') {
-                    if (buf.vars('code').busy) {
-                      Mess.yell('Agent is busy')
-                      return
-                    }
-                    Prompt.yn('Remove this prompt and everything after it? File changes are kept.',
-                              { icon: 'arrow-left' },
-                              yes => {
-                                if (yes)
-                                  removeFromMessage(buf, messageID)
-                              })
-                  }
-                })
+  viewMessageJSON(buf, messageID, pane)
+}
+
+// reverting deletes the message and everything after it, so only offer it
+// where that means "drop this prompt and the turn it started"
+function removeFromHere
+() {
+  let buf, el, messageID, pane
+
+  ({ buf, el, messageID, pane } = menuMessage())
+  if (el == null || messageID == null || messageID.length == 0)
+    return
+  if (buf.vars('code').busy) {
+    Mess.yell('Agent is busy')
+    return
+  }
+  // the confirm is a row in the pane, so it has to be the pane the menu was
+  // opened in, not whatever pane happens to be current
+  pane?.focus()
+  Prompt.yn('Remove this prompt and everything after it? File changes are kept.',
+            { icon: 'arrow-left',
+              nest: 1 },
+            yes => {
+              if (yes)
+                removeFromMessage(buf, messageID)
+            })
+}
+
+// The message items on the context menu, which is where they belong now that
+// the ⋯ button on each message is gone. A click that is not on a message gets
+// none of them.
+function contextItems
+(buf, target) {
+  let el, items, messageID
+
+  messageID = target?.closest?.('[data-messageid]')?.dataset.messageid
+  if (messageID == null || messageID.length == 0)
+    return []
+  el = messageEl(target)
+  items = []
+  if (el)
+    items.push({ name: 'Copy As Markdown', cmd: 'copy message' })
+  items.push({ name: 'View JSON', cmd: 'view message json' })
+  if (el && Css.has(el, 'code-msg-user'))
+    items.push({ name: 'Remove From Here',
+                 cmd: 'remove from here',
+                 enable: buf.vars('code').busy ? 0 : 1 })
+  return items
 }
 
 // Before the prompt goes out there is no turn to interrupt: the thing to stop
@@ -3313,6 +3344,7 @@ function init
                 { viewInit,
                   viewCopy,
                   viewReopen,
+                  context: contextItems,
                   assist: { extras: [ { key: 'session-title',
                                         co
                                         (view) {
@@ -3426,7 +3458,9 @@ function init
 
   Cmd.add('set code model', () => listModels(), mo)
 
-  Cmd.add('message menu', messageMenu, mo)
+  Cmd.add('copy message', copyMessage, mo)
+  Cmd.add('view message json', viewMessage, mo)
+  Cmd.add('remove from here', removeFromHere, mo)
   Cmd.add('message prev', (u, we) => Ui.navMsg(we, -1), mo)
   Cmd.add('message next', (u, we) => Ui.navMsg(we, 1), mo)
 

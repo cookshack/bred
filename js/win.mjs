@@ -17,18 +17,19 @@ import { d } from './mess.mjs'
 
 function context0
 (buf, name, cmd, spec) {
-  let key
+  let enable, key
 
   cmd = cmd || name.toLowerCase()
   spec = spec || {}
-  spec.enable = Object.hasOwn(spec, 'enable') ? spec.enable : 1
+  // a mode's item list is shared, so do not write the default back onto it
+  enable = Object.hasOwn(spec, 'enable') ? spec.enable : 1
 
   if (Cmd.get(cmd, buf))
     key = Em.seq(cmd, buf) || ''
   else
-    spec.enable = 0
+    enable = 0
 
-  return divCl('bred-context-item onfill' + (spec.enable ? '' : ' disabled'),
+  return divCl('bred-context-item onfill' + (enable ? '' : ' disabled'),
                [ name, divCl('bred-context-kb', key) ],
                { 'data-run': cmd })
 }
@@ -39,15 +40,15 @@ function contextLine
 }
 
 function appendContextMode
-(context, p) {
+(context, p, target, we) {
   let items
 
   // context is a list, or a function of the buffer returning a list, so a mode
-  // can decide per buffer which items apply
-  items = typeof p.buf.mode.context == 'function' ? p.buf.mode.context(p.buf) : p.buf.mode.context
+  // can decide per buffer (and per click, from target) which items apply
+  items = typeof p.buf.mode.context == 'function' ? p.buf.mode.context(p.buf, target, we) : p.buf.mode.context
   items?.forEach(item =>
     append(context.el,
-           context0(p.buf, item.name || item.cmd, item.cmd)))
+           context0(p.buf, item.name || item.cmd, item.cmd, item)))
   if (items?.length)
     append(context.el,
            contextLine())
@@ -122,6 +123,8 @@ function makeContext
   context = { el: divCl('bred-context'),
               // pane the menu was opened on, which need not be the current one
               pane: 0,
+              // the element under the click, eg the message a menu item acts on
+              target: 0,
               close
               () {
                 Css.remove(context.el, 'bred-open')
@@ -137,13 +140,14 @@ function makeContext
                 // commands run from the menu act on this pane's buffer, not on
                 // whatever pane happens to be current when the item is clicked
                 context.pane = p
+                context.target = target
                 if (p && (p.buf?.fileType == 'file'))
                   Shell.runToString(p.dir, 'git', [ 'ls-files', '--error-unmatch', p.buf.path ], false, (str, code) => {
                     if (code == 0)
                       append(context.el,
                              context0(p.buf, 'Annotate', 'Vc Annotate'),
                              contextLine())
-                    p && appendContextMode(context, p)
+                    p && appendContextMode(context, p, target, we)
                     p && append(context.el,
                                 contextLineIcons(),
                                 contextLine())
@@ -159,7 +163,7 @@ function makeContext
                     cb && cb()
                   })
                 else {
-                  p && appendContextMode(context, p)
+                  p && appendContextMode(context, p, target, we)
                   p && append(context.el,
                               contextLineIcons(),
                               contextLine())

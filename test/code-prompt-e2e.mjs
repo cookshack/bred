@@ -6,6 +6,7 @@ import * as Code from '../ext/code/code.mjs'
 import * as CodePrompt from '../ext/code/prompt.mjs'
 import * as Bred from '../js/bred.mjs'
 import * as Css from '../js/css.mjs'
+import * as Cut from '../js/cut.mjs'
 import * as Mess from '../js/mess.mjs'
 import * as Mode from '../js/mode.mjs'
 import * as Pane from '../js/Pane.mjs'
@@ -530,42 +531,94 @@ test('message menu', 'remove from here reverts to the message and reloads the tr
        equal(buf.vars('code').busy, 0, 'the buffer is usable again')
      })
 
-test('message menu', 'remove from here is offered on a user message',
+test('message menu', 'the context menu offers remove from here on a user message',
      async () => {
-       let buf, float
+       let buf, items
 
        ({ buf } = await setup())
        Ui.appendMsg(buf, 'user', 'hi', 'u1', 1, { messageID: 'u1' })
 
-       Cmd.run('message menu',
-               buf,
-               0,
-               { e: { target: buf.views[0].ele.querySelector('.code-msg-user .code-msg-text') } })
-
-       float = globalThis.bredWin.areas.find(a => a.name == 'bred-float').el
-       equal([ ...float.querySelectorAll('.float-choice') ].map(el => el.innerText).includes('Remove From Here'),
-             true)
-       // put the em stack back for the files that run after this one
-       Cmd.run('close demand')
+       items = buf.mode.context(buf, buf.views[0].ele.querySelector('.code-msg-user .code-msg-text'))
+       equal(items.map(i => i.name).includes('Remove From Here'), true)
+       equal(items.map(i => i.name).includes('Copy As Markdown'), true)
+       equal(items.map(i => i.name).includes('View JSON'), true)
+       equal(items.find(i => i.name == 'Remove From Here').enable, 1, 'enabled while idle')
      })
 
 test('message menu', 'remove from here is not offered on an assistant message',
      async () => {
-       let buf, float
+       let buf, items
 
        ({ buf } = await setup())
        Ui.appendMsg(buf, 0, 'reply', 'm2:text:0', 1, { messageID: 'm2' })
 
-       Cmd.run('message menu',
-               buf,
-               0,
-               { e: { target: buf.views[0].ele.querySelector('.code-msg-assistant .code-msg-menu') } })
+       items = buf.mode.context(buf, buf.views[0].ele.querySelector('.code-msg-assistant .code-markdown-ed'))
+       equal(items.map(i => i.name).includes('Remove From Here'), false)
+       equal(items.map(i => i.name).includes('Copy As Markdown'), true)
+       equal(items.map(i => i.name).includes('View JSON'), true)
+     })
 
-       float = globalThis.bredWin.areas.find(a => a.name == 'bred-float').el
-       equal([ ...float.querySelectorAll('.float-choice') ].map(el => el.innerText).includes('Remove From Here'),
-             false)
-       // put the em stack back for the files that run after this one
-       Cmd.run('close demand')
+test('message menu', 'remove from here is disabled while the agent is busy',
+     async () => {
+       let buf, items
+
+       ({ buf } = await setup())
+       Ui.appendMsg(buf, 'user', 'hi', 'u1', 1, { messageID: 'u1' })
+       buf.vars('code').busy = 1
+
+       items = buf.mode.context(buf, buf.views[0].ele.querySelector('.code-msg-user .code-msg-text'))
+       equal(items.find(i => i.name == 'Remove From Here').enable, 0, 'disabled while busy')
+     })
+
+test('message menu', 'a click that is not on a message gets no message items',
+     async () => {
+       let buf, items
+
+       ({ buf } = await setup())
+       Ui.appendMsg(buf, 'user', 'hi', 'u1', 1, { messageID: 'u1' })
+
+       items = buf.mode.context(buf, buf.views[0].ele.querySelector('.code-w'))
+       equal(items.length, 0, 'nothing offered off a message')
+     })
+
+test('message menu', 'remove from here uses the message the menu was opened on',
+     async () => {
+       let buf, fake, target, stage
+
+       ({ buf } = await setup())
+
+       fake = Fake.make({ responses: { 'session.revert.stage': { messageID: 'u1' },
+                                       'session.revert.commit': {},
+                                       'message.list': { data: [], cursor: {} } } })
+       buf.vars('code').client = fake
+       buf.vars('code').sessionID = 'ses-ctx'
+
+       Ui.appendMsg(buf, 'user', 'hi', 'u1', 1, { messageID: 'u1' })
+
+       target = buf.views[0].ele.querySelector('.code-msg-user .code-msg-text')
+       // what context.open leaves behind for an item to read
+       globalThis.bredWin.context = { pane: Pane.holding(target), target }
+
+       Cmd.run('remove from here', buf)
+       Cmd.run('nested yes', buf)
+       await waitFor(() => fake._calls.some(c => c.name == 'session.revert.stage'))
+
+       stage = fake._calls.find(c => c.name == 'session.revert.stage')
+       equal(stage.input.messageID, 'u1', 'reverts to the clicked message')
+     })
+
+test('message menu', 'copy message puts the raw markdown on the cut ring',
+     async () => {
+       let buf, target
+
+       ({ buf } = await setup())
+       Ui.appendMsg(buf, 'user', 'a **b**', 'u1', 1, { messageID: 'u1' })
+
+       target = buf.views[0].ele.querySelector('.code-msg-user .code-msg-text')
+       globalThis.bredWin.context = { pane: Pane.holding(target), target }
+
+       Cmd.run('copy message', buf)
+       equal(Cut.nth(0), 'a **b**')
      })
 
 test('timestamps', 'labels hover with the full local date',

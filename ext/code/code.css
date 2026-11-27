@@ -210,20 +210,8 @@ div.code-thought:hover {
   display: none;
 }
 
-.code-msg-menu[data-run] {
-  cursor: pointer;
-  padding: var(--cm-pad);
-  font-size: 0.9rem;
-  color: var(--clr-syntax3);
-  user-select: none;
-}
-
-.code-msg-menu[data-run]:hover {
-  color: var(--clr-emph);
-}
-
-/* Time the part was sent plus the message menu. Overlaid on the message so
-   showing it never reflows the log; it may cover a line while hovered. */
+/* Time the part was sent. Overlaid on the message so showing it never reflows
+   the log; it may cover a line while hovered. */
 .code-msg-foot {
   position: absolute;
   bottom: 0;

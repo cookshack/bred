@@ -85,6 +85,7 @@ symbols = { 'aq': "'",
             'em': '—',
             'en': '–',
             'hy': '\u2010', // typographic hyphen; a bare - and \- stay ASCII
+            '-': '-', // groff_char(7) spells the minus sign \- and \[-] alike
             'ha': '^',
             'ti': '~',
             'sl': '/',

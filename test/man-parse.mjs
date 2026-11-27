@@ -815,6 +815,21 @@ test('escapes', 'hy is a typographic hyphen',
        equal(asText('.TH T 1\nx \\- y\n'), 'x - y\n')
      })
 
+test('escapes', 'the named minus sign is ASCII, like the escape',
+     () => {
+       let r
+
+       // groff_char(7) gives `\[rs][\-]` as a spelling of `\[rs]\-`, "minus
+       // sign/Unix dash", and groff -Tutf8 -man prints ASCII for both:
+       // `K1 x \[-] y K2` is `K1 x - y K2`. Only `\[hy]` is typographic.
+       // The table has to carry the one-character name, or the whole page is
+       // refused for a character groff prints.
+       r = parsed('.TH T 1\nx \\[-] y\n')
+       equal(r.ok, 1)
+       equal(flat(r.doc.blocks[0].spans), 'x - y')
+       equal(asText('.TH T 1\nx \\[-] y\n'), 'x - y\n')
+     })
+
 test('escapes', 'a nested bracket argument does not leak a bracket',
      () => {
        // libsasl(5) defines `T>` as a font-family change built on a register.

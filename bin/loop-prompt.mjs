@@ -171,6 +171,51 @@ function beat
                               extra))
 }
 
+// Keep a lane free-able while a worker runs on it, without a pid.
+//
+// A worker here has no pid to name: the server runs every agent in one process,
+// so the only pid a claim could record is one this script does not own, and
+// `LOOP_WORKER` names a file written by the *process* rig's supervisor. An
+// expiry is the honest holder, and this script knows the worker's real lifetime
+// in a way the worker cannot. So the expiry is pushed forward on a timer, and
+// the moment this script dies the pushes stop and the lane frees itself --
+// instead of a killed worker holding a lane for the whole hour, which is what
+// the first real run left behind.
+//
+// It does not claim the item: the worker's own `pick --claim` is the authority
+// and the lock. This only stops that lease going stale early.
+function holdLanes
+(lanes) {
+  let stop
+
+  if (flag('--no-lease'))
+    return () => {}
+  stop = 0
+  setInterval(() => {
+                if (stop)
+                  return
+                lanes.forEach(lane => {
+                                let file
+
+                                file = Path.join(state.loopDir, 'claims', lane + '.json')
+                                try {
+                                  let rec
+
+                                  rec = JSON.parse(Fs.readFileSync(file, 'utf8'))
+                                  rec.expires = new Date(Date.now() + (state.ttl * 60000)).toISOString()
+                                  Fs.writeFileSync(file, JSON.stringify(rec, null, 2) + '\n')
+                                }
+                                catch {
+                                  // No lease yet (the worker has not picked), or one it
+                                  // already released: nothing to renew.
+                                }
+                              })
+              }, 5000).unref()
+  return () => {
+           stop = 1
+         }
+}
+
 // Prompt one worker and wait for its turn to end. The event stream is the
 // server's, so it also carries other chats' events; only this child's idle or
 // error ends the turn, and the timeout is the backstop.
@@ -270,14 +315,20 @@ async function runLoop
     }
 
     if ((once == 0) || (started < state.workers)) {
-      let n, res
+      let n, release, res
 
       n = started + 1
       started += 1
       state.running = n
       beat({ step: 'running' })
       RunState.log(root, { event: 'spawn', worker: n, mode: 'subagent' })
-      res = await runOne(client, n, parent)
+      release = holdLanes([ 'a1', 'a2', 'a3' ])
+      try {
+        res = await runOne(client, n, parent)
+      }
+      finally {
+        release()
+      }
       state.running = 0
       RunState.log(root, { event: 'exit', worker: n, mode: 'subagent', ended: res.ended })
       say('worker ' + n + '  ' + res.ended)
@@ -299,7 +350,7 @@ async function main
   args = argv || process.argv.slice(2)
   if (flag('--help')) {
     console.log('usage: bin/loop-prompt.mjs [--workers N] [--once] [--parent ID] [--model ID] ' +
-                '[--timeout SEC] [--url URL] [--dry]')
+                '[--timeout SEC] [--ttl MIN] [--url URL] [--dry]')
     return 0
   }
 
@@ -317,7 +368,11 @@ async function main
     return 1
   }
 
-  state = { workers: num('--workers', 3), running: 0, stopping: 0 }
+  state = { workers: num('--workers', 3),
+            running: 0,
+            stopping: 0,
+            ttl: num('--ttl', 30),
+            loopDir: Path.join(process.env.BRED_WORKTREE_ROOT || Path.join(root, '..'), 'bred-loop') }
 
   if (flag('--dry')) {
     say('parent     ' + parent)

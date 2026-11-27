@@ -1093,4 +1093,16 @@ Contains executable scripts and utilities:
   corpus and reports reference words missing from our output. `--page FILE`
   shows one page in detail; also `--root`, `--section`, `--max`, `--min`,
   `--all` and `--list`
+- `loop-child.mjs` - Launches one subsession subagent: a child session of the
+  chat it runs in, prompted once. `bin/loop-child.mjs "Say hi"`. It appears as a
+  tab and in the Assist sidebar. Needs `OPENCODE_SESSION_ID` (every agent has
+  it), so it refuses from a plain shell. The shared implementation is
+  `loop-subagent.mjs`, which `loop-prompt.mjs` also uses.
+- `loop-run.mjs` - The supervisor: N short-lived workers, respawned, until the
+  run clock says stop. Each worker is an `opencode run` process, so it is not
+  visible in any chat.
+- `loop-prompt.mjs` - The same loop, but each worker is a subsession subagent of
+  the chat it runs in, so it is visible. `--workers N`, `--once`, `--dry`.
+- `loop.mjs` - The loop tool: `status`, `pick --claim`, `merge`, `note`,
+  `settle`, `file`, `reap`. See doc/Loop-workers.md.
 

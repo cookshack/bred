@@ -134,6 +134,29 @@ failures. Each worker's output goes to `out/loop/worker-<n>.log`, and the tail o
 a failed one is copied into `out/loop/log.jsonl` with the exit, so "it kept
 stopping" has an answer.
 
+### Subsessions, for watching one work
+
+A worker started by `bin/loop-prompt.mjs` is a child session of the chat that
+ran it, so it has a tab and a sidebar row instead of a file nobody reads. To try
+one on its own, without the queue or the clock:
+
+    bin/loop-child.mjs "Reply with exactly: OK"
+
+That is the whole launcher, and it works because `OPENCODE_SESSION_ID` names the
+chat. Three facts worth having, because each cost a debugging round:
+
+- **A script cannot call the `subagent` tool.** `tools.subagent` is unreachable
+  from Code Mode and the server has no tool-invocation route. It creates a
+  *session* with `parentID` set, and bred adopts that as a lane
+  (`Subagent.adopt`, ext/code/subagent.mjs). That is why it needed a change on
+  the bred side to be visible at all.
+- **A child inherits no agent and no model.** Create it with both, the way the
+  tool does: `agent` named, `model` falling back to the parent's. A child created
+  with neither lands on the ambient provider default, and in this container that
+  key had expired, so the child died in seconds while its parent was fine.
+- **`session.idle` never arrives** for a created session. Its turn ends at
+  `session.execution.succeeded`; waiting for an idle hangs for the whole timeout.
+
 Its liveness is a heartbeat in `out/loop/`, inside the checkout, not in
 `$BRED_WORKTREE_ROOT`: `bin/codesh` mints a fresh workspace per container, so
 state in the worktree root is invisible to a Code buffer elsewhere. That is what

@@ -1,0 +1,188 @@
+// Spawn a child session of this chat and wait for it, the way bred's `subagent`
+// tool does -- from code, so a script or an agent can launch one.
+//
+// Why this file exists: `bin/loop-prompt.mjs` had the whole procedure inline, and
+// nothing else could use it. The first agent asked to try a script-created
+// subagent spent its time reading opencode's source to work out how to build a
+// client, a parent id and a session -- all of which are four lines and were
+// already written, just not somewhere anyone could find.
+//
+// What it cannot do: call the tool. `tools.subagent` is unreachable from Code
+// Mode and the server has no tool-invocation route (both checked), so this
+// creates a *session* with `parentID` set and prompts it. bred adopts that as a
+// lane -- see `Subagent.adopt` in ext/code/subagent.mjs -- which is what gives
+// it a tab and a sidebar row.
+//
+// The creation parameters are the tool's, because a script-made child must be
+// configured like a called one. From packages/core/src/tool/plugin/subagent.ts:
+//
+//     const agent = yield* agents.resolve(input.agent)
+//     const model = override ?? agent.model ?? parent.model
+//     sessions.create({ parentID, title, agent: Agent.ID.make(input.agent), model })
+//
+// Getting that wrong is not cosmetic. A child created with no model inherits
+// nothing and falls back to the ambient provider default, which failed in this
+// container with an expired key while the parent chat was fine.
+//
+// Interface:
+//   spawn(opts)   -> { sessionID, ended, text, agent, model }
+//   client(opts)  -> an opencode client for the running server
+//   parent(opts)  -> this chat's session id, or 0
+//   childPrefix   -> the line a new child's prompt starts with
+//
+// `opts`: { title, prompt, agent, model, timeoutMs, url, parent, dir, onText }
+
+import { OpenCode } from '../ext/code/lib/opencode/promise/index.js'
+
+// The loop's workers are prompted with this, so they know what they are. The
+// `subagent` tool prefixes a new child's prompt the same way.
+export
+let childPrefix
+
+childPrefix = 'You are a subagent spawned by another session.\n'
+
+export
+function authHeaders
+() {
+  let password
+
+  password = process.env.OPENCODE_PASSWORD || ''
+  if (password.length == 0)
+    return undefined
+  return { authorization: 'Basic ' + Buffer.from('opencode:' + password).toString('base64') }
+}
+
+export
+function client
+(opts) {
+  opts = opts || {}
+  return OpenCode.make({ baseUrl: opts.url || process.env.OPENCODE_URL || 'http://127.0.0.1:4096',
+                         headers: authHeaders() })
+}
+
+// This chat's session id. Zero when the caller is not an agent in a Code buffer,
+// which matters: a child needs a parent, and a childless session is a top-level
+// chat nobody is watching.
+export
+function parent
+(opts) {
+  let id
+
+  opts = opts || {}
+  id = opts.parent || process.env.OPENCODE_SESSION_ID
+  return (id == undefined || id.length == 0) ? 0 : id
+}
+
+// `provider/model` or `provider/model#variant`.
+export
+function modelRef
+(ref) {
+  let at, hash
+
+  if (ref == undefined || ref.length == 0)
+    return 0
+  at = ref.indexOf('/')
+  if ((at < 0) || (at == ref.length - 1))
+    return 0
+  hash = ref.indexOf('#', at)
+  if (hash < 0)
+    return { providerID: ref.slice(0, at), id: ref.slice(at + 1) }
+  return { providerID: ref.slice(0, at), id: ref.slice(at + 1, hash), variant: ref.slice(hash + 1) }
+}
+
+// The agent and model for a new child: the agent is named (it is not inherited),
+// and the model falls back to the parent's, which is what keeps the provider and
+// variant right.
+async function spec
+(c, opts) {
+  let p
+
+  p = await c.session.get({ sessionID: opts.parent, location: { directory: opts.dir } })
+  return { agent: opts.agent || 'build', model: modelRef(opts.model) || p.model || undefined }
+}
+
+// Read a child's events until its turn ends, calling `onText` with its streamed
+// text. Ends on `session.execution.succeeded`, NOT on `session.idle`: verified
+// against the running server, a created session never sends an idle, and waiting
+// for one hangs for the whole timeout while the child works fine.
+export
+function watch
+(c, sessionID, opts) {
+  let controller, iter, done, timer
+
+  opts = opts || {}
+  controller = new AbortController()
+  iter = c.event.subscribe({ signal: controller.signal })[Symbol.asyncIterator]()
+
+  done = new Promise(resolve => {
+                       let end
+
+                       end = why => {
+                               clearTimeout(timer)
+                               controller.abort()
+                               resolve(why)
+                             }
+                       timer = setTimeout(() => end('timeout'), opts.timeoutMs == undefined ? 600000 : opts.timeoutMs)
+                       read(iter, sessionID, end, opts.onText).catch(err => end('stream error: ' + err.message))
+                     })
+
+  return done
+}
+
+async function read
+(iter, sessionID, end, onText) {
+  while (true) {
+    let d, ev, r
+
+    r = await iter.next()
+    if (r.done)
+      return end('stream ended')
+    ev = r.value
+    d = ev.data || {}
+    if ((d.sessionID == sessionID) == 0)
+      continue
+    if (ev.type == 'session.text.delta') {
+      if (onText)
+        onText(d.delta || '')
+    }
+    else if (ev.type == 'session.execution.succeeded' || ev.type == 'session.execution.interrupted')
+      return end('done')
+    else if (ev.type == 'session.error')
+      return end('error: ' + (d.error?.message || d.error?.type || 'unknown'))
+    else if (ev.type == 'session.execution.failed')
+      return end('failed: ' + (d.error?.message || 'unknown'))
+  }
+}
+
+// Create a child of this chat, prompt it, and wait. Returns what happened rather
+// than printing, so a caller can log it, count it, or retry.
+export
+async function spawn
+(opts) {
+  let c, s, text, ended, ready
+
+  opts = opts || {}
+  opts.dir = opts.dir || process.cwd()
+  opts.parent = parent(opts)
+  if (opts.parent == 0)
+    return { sessionID: 0, ended: 'no parent' }
+  c = opts.client || client(opts)
+  ready = await spec(c, opts)
+  s = await c.session.create({ location: { directory: opts.dir },
+                               title: opts.title || 'subsession',
+                               parentID: opts.parent,
+                               agent: ready.agent,
+                               model: ready.model })
+  text = ''
+  // Subscribe before prompting: a subscription started afterwards misses the
+  // events a fast child has already sent.
+  ended = watch(c, s.id, { timeoutMs: opts.timeoutMs,
+                           onText: chunk => {
+                                    text += chunk
+                                    if (opts.onText)
+                                      opts.onText(chunk)
+                                  } })
+  await c.session.prompt({ sessionID: s.id, text: childPrefix + (opts.prompt || '') })
+  ended = await ended
+  return { sessionID: s.id, ended, text, agent: ready.agent, model: ready.model }
+}

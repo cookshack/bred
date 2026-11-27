@@ -29,9 +29,18 @@ Dir = await import('../js/dir.mjs')
 tests = {}
 
 function fakeSurf
-(scrollTop) {
+(scrollTop, clientHeight) {
   return { scrollTop,
-           getBoundingClientRect: () => ({ top: 0, bottom: 200 }) }
+           clientHeight,
+           getBoundingClientRect: () => ({ top: 0, bottom: 200 }),
+           // a browser clamps a relative scroll to the scrollable range
+           scrollBy
+           (x, y) {
+             let max
+
+             max = Math.max(0, (this.scrollHeight || 0) - (this.clientHeight || 0))
+             this.scrollTop = Math.min(Math.max(0, this.scrollTop + y), max)
+           } }
 }
 
 function visibleEl
@@ -232,6 +241,70 @@ test('buffer end', 'does not put the point on a row left from an older scroll',
 
        equal(fake.puts.length, 1)
        equal(fake.puts[0].el, fake.rows.last, 'puts the row drawn for the end')
+     })
+
+// A dir view whose surface really scrolls: the rows are not virtualized here,
+// only the scroll range and the first/last visible row matter.
+function fakePageView
+(opts) {
+  let dom, puts, rows, scroll, surf, view
+
+  puts = []
+  surf = fakeSurf(opts.scrollTop, opts.clientHeight)
+  surf.scrollHeight = 4800
+  rows = { first: visibleEl(surf, { top: 0, bottom: 24 }),
+           last: visibleEl(surf, { top: 176, bottom: 200 }) }
+  dom = [ rows.first, rows.last ]
+  scroll = { renders: 0,
+             render
+             () {
+               this.renders++
+             } }
+  view = { ele: { querySelector: sel => sel == '.bred-surface' ? surf : 0,
+                  querySelectorAll: () => dom },
+           buf: { vars: () => ({}) },
+           vars: () => ({ scroll }),
+           point: { put: (el, skipScroll) => puts.push({ el, skipScroll }) } }
+  return { pane: { view }, puts, rows, scroll, surf }
+}
+
+test('scroll up', 'scrolls half a page while the listing can move',
+     () => {
+       let fake
+
+       fake = fakePageView({ scrollTop: 1000, clientHeight: 400 })
+       Dir.scrollPage(fake.pane, 1)
+
+       equal(fake.surf.scrollTop, 800, 'moves up half a client height')
+       equal(fake.puts.length, 0, 'leaves the point alone')
+       equal(fake.scroll.renders, 0, 'no need to redraw')
+     })
+
+test('scroll up', 'at the top puts the point on the first line',
+     () => {
+       let fake
+
+       fake = fakePageView({ scrollTop: 0, clientHeight: 400 })
+       Dir.scrollPage(fake.pane, 1)
+
+       equal(fake.surf.scrollTop, 0, 'stays at the top')
+       equal(fake.scroll.renders, 1, 'draws the rows for the position')
+       equal(fake.puts.length, 1, 'points at a row')
+       equal(fake.puts[0].el, fake.rows.first, 'puts the first row')
+     })
+
+test('scroll down', 'at the end puts the point on the last visible line',
+     () => {
+       let fake
+
+       // 4800 of content in a 400 box, already scrolled all the way down
+       fake = fakePageView({ scrollTop: 4400, clientHeight: 400 })
+       Dir.scrollPage(fake.pane)
+
+       equal(fake.surf.scrollTop, 4400, 'stays at the end')
+       equal(fake.scroll.renders, 1, 'draws the rows for the position')
+       equal(fake.puts.length, 1, 'points at a row')
+       equal(fake.puts[0].el, fake.rows.last, 'puts the last visible row')
      })
 
 test('selectFile', 'moves point to the matching file',

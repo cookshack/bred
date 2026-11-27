@@ -836,20 +836,36 @@ function scrollEnd
   }
 }
 
+// Half a page per press, as before. When the listing cannot move any further
+// that way, the press puts the point on the row at that end instead of doing
+// nothing: scrolling up at the top reaches the first line.
+export
+function scrollPage
+(p, upward) {
+  let el
+
+  el = p.view.ele.querySelector('.bred-surface')
+  if (el) {
+    let top
+
+    top = el.scrollTop
+    el.scrollBy(0, (el.clientHeight / 2) * (upward ? -1 : 1))
+    if (el.scrollTop == top) {
+      // Already at the end. Draw the rows for where we are, so the point lands
+      // on a row that is really shown (see scrollEnd).
+      p.view.vars('dir').scroll?.render()
+      if (upward)
+        topLine(p.view)
+      else
+        lastVisibleLine(p.view)
+    }
+  }
+}
+
 export
 function init
 () {
   let m
-
-  function scrollDown
-  (upward) {
-    let p, el
-
-    p = Pane.current()
-    el = p.view.ele.querySelector('.bred-surface')
-    if (el)
-      el.scrollBy(0, (el.clientHeight / 2) * (upward ? -1 : 1))
-  }
 
   function mark
   (u, we, remove) {
@@ -1062,8 +1078,8 @@ function init
                        p = Pane.current()
                        refreshKeep(p, { file: currentFile(p) })
                      }, m)
-  Cmd.add('scroll down', () => scrollDown(), m)
-  Cmd.add('scroll up', () => scrollDown(1), m)
+  Cmd.add('scroll down', () => scrollPage(Pane.current()), m)
+  Cmd.add('scroll up', () => scrollPage(Pane.current(), 1), m)
   Cmd.add('sort by name', () => sortBy('name'), m)
   Cmd.add('sort by size', () => sortBy('size'), m)
   Cmd.add('sort by time', () => sortBy('time'), m)

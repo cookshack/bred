@@ -55,7 +55,7 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| p117 | man | a1 | triage | a zero-width escape (\b) is refused here and printed by groff (drops the backslash, prints the char); no corpus occurrence, latent | js/man-parse.mjs, test/man-parse.mjs |
+| p117 | man | a1 | triage | a b box one character wide is that character: `\b'Q'` prints `Q`, a two-character box does not; no corpus occurrence, latent | js/man-parse.mjs, test/man-parse.mjs |
 | p124 | man | a1 | triage | copy mode still reduces \. to "."; a body line starting with \. becomes an unknown request and refuses the page where groff prints nothing | js/man-parse.mjs, test/man-parse.mjs |
 | ch1 | core | a1 | triage | the buffer list's column classes have no rule | js/Buf.mjs |
 | ch2 | core | a1 | triage | options-name and options-type are grid children with no rule | js/about.mjs, js/opt-ui.mjs |

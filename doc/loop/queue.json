@@ -1495,7 +1495,7 @@
       "id": "p117",
       "lane": "a1",
       "status": "triage",
-      "title": "a zero-width escape (\\b) is refused here and printed by groff (drops the backslash, prints the char); no corpus occurrence, latent",
+      "title": "a b box one character wide is that character: `\\b'Q'` prints `Q`, a two-character box does not; no corpus occurrence, latent",
       "files": [
         "js/man-parse.mjs",
         "test/man-parse.mjs"
@@ -1503,7 +1503,7 @@
       "proof": "npx mocha --exit test/man-parse.mjs",
       "area": "man",
       "type": "triage",
-      "notes": "Verdict 2026-11-25: not the described defect. `\\b` draws a box around the preceding text (`X\\b'abc'` draws a box; `one \\b'x' two` prints `one x two`), and the text model has no box. Refusing is consistent with \"report what cannot be represented\". Re-scope or drop; do not print the first box character."
+      "notes": "Verdict 2026-11-25: not the described defect. `\\b` draws a box around the preceding text (`X\\b'abc'` draws a box; `one \\b'x' two` prints `one x two`), and the text model has no box. Refusing is consistent with \"report what cannot be represented\". Re-scope or drop; do not print the first box character. Re-scoped and fixed 2026-11-27: the verdict over-generalised from a three-character argument. A box one character wide IS the character (groff -Tutf8 -man prints `X\\b'Q'Y` as `XQY` and `X\\b''Y` as `XY`), so the parser now prints it instead of refusing the page; a taller box (`X\\b'QR'Y` draws `Q` above `XRY`) is still refused, as are the bracket and paren forms, which are not delimiters for `\\b`."
     },
     {
       "id": "p118",

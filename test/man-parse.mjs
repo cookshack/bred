@@ -3339,6 +3339,21 @@ test('escapes', 'an escape outside the table fails the page',
        equal(r.fails[0].what, 'escape \\Z')
      })
 
+test('escapes', 'a b box one character wide is that character',
+     () => {
+       // p117, re-scoped. `\b` draws a box over the preceding character and its
+       // argument is the box's column. A box one character wide IS that
+       // character: groff -Tutf8 -man prints `X\b'Q'Y` as `XQY`, and the empty
+       // argument prints nothing (`X\b''Y` is `XY`). Only a taller box has no
+       // shape in the text model -- `X\b'QR'Y` draws `Q` above `XRY` -- and
+       // that stays refused, which is p117's original verdict.
+       equal(flat(parsed(".TH T 1\nX\\b'Q'Y\n").doc.blocks[0].spans), 'XQY')
+       equal(flat(parsed('.TH T 1\nX\\b""Y\n').doc.blocks[0].spans), 'XY')
+       equal(asText(".TH T 1\none \\b'Q' two\n"), 'one Q two\n')
+       equal(parsed(".TH T 1\nX\\b'QR'Y\n").ok, 0)
+       equal(parsed(".TH T 1\nX\\b'QR'Y\n").fails[0].what, 'escape \\b')
+     })
+
 test('escapes', 'an unknown escape prints its own letter',
      () => {
        let r

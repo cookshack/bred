@@ -745,6 +745,32 @@ function expand
       }
       if ((ch == 'u') || (ch == 'd'))
         continue
+      if (ch == 'b') {
+        // `\b` draws a box over the preceding character, and its argument is
+        // the box's column. A box one character wide IS that character --
+        // groff -Tutf8 -man prints `X\b'Q'Y` as `XQY` and `X\b''Y` as `XY` --
+        // so the text model can carry it. A taller box cannot: `X\b'QR'Y`
+        // draws `Q` above `XRY`, so anything longer than one character stays
+        // refused (p117) rather than printing the box's first column, which
+        // would silently drop the rest.
+        // The documented syntax is `\b'string'`, and a double quote is the
+        // other delimiter groff honours; a bracket or paren is not a delimiter
+        // here (groff draws a box from what follows), so those stay refused.
+        if ((at < text.length) && ("'\"".includes(text[at]))) {
+          let end, inner
+
+          end = skipArg(text, at)
+          inner = unquote(text.slice(at, end))
+          at = end
+          if (inner.length < 2) {
+            if (inner.length)
+              pushSpan(spans, { text: trans(c, inner), style: cur })
+            continue
+          }
+        }
+        fail(c, lineNo, 'escape \\b')
+        continue
+      }
       if (ch in escapeChars) {
         pushSpan(spans, { text: trans(c, escapeChars[ch]), style: cur })
         continue

@@ -2635,7 +2635,8 @@
       ],
       "repro": "groff -Tutf8 -man on 'a', '.sp 9q', 'b' prints nine blank lines; bred prints one",
       "notes": "PROMOTED TO READY 2026-11-27: the red test is in test/man-parse.mjs (the `an sp unit is converted to lines` group now asserts .sp 9q is nine gaps, plus 2q, 5x, 1.5q and 0.5q), and it is red at base: the base test draws one gap for .sp 9q where groff draws nine. Fix: an unrecognised scale indicator falls back to the basic unit instead of one line. Measured against groff -Tutf8 -man: 9q -> 9, 2q -> 2, 5x -> 5, 3Q -> 3, 1.5q -> 1, 0.5q -> 0, 61q/100q -> 61 (the page clamp). The census still says no installed page uses an unknown scale (33885 .sp, 29624 bare, 3414 negative), so this is latent.",
-      "proof": "npx mocha --exit test/man-parse.mjs"
+      "proof": "npx mocha --exit test/man-parse.mjs",
+      "note": ".sp with an unrecognised scale indicator is now lines, not one line: groff has no q, x, y or z scale, so it falls back to the basic unit and .sp 9q draws nine blank gaps. Measured against groff -Tutf8 -man before the fix: 9q -> 9, 2q -> 2, 5x -> 5, 3Q -> 3, 1.5q -> 1, 0.5q -> 0, 61q and 100q -> 61 (the existing page clamp); bred drew one line for all of them. spaceLines now applies `spaceUnits[m[2] || ''] || 1` instead of returning 1 for an undefined unit, so the digits are read as a count with the same fractional rounding as a bare amount. The red test replaced the wrong assert in test/man-parse.mjs ('an sp unit is converted to lines' asserted .sp 9q -> one line) and pins 9q, 2q, 5x, 1.5q and 0.5q; it failed at base with 'a\\n\\nb\\n' where groff draws ten, and merged as 5a716507. test/man-parse.mjs 403 passing, npm run check clean, suite ok. The census still says no installed page uses an unknown scale, so this stays latent."
     },
     {
       "id": "mh4",

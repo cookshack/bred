@@ -38,6 +38,7 @@ before.
 | p148 | man | a1 | ready | \L( reads a 2-char name like \l( did; the same paren class as p133, found while grooming it | js/man-parse.mjs, test/man-parse.mjs |
 | p151 | man | a3 | ready | a `\^`-only table row is a continuation of the row above but the model marks both its cells `cont` with the bar folded on, so a renderer that honours cont would draw a spare empty row | js/man-parse.mjs, js/man-render.mjs, test/man-parse.mjs, test/man-render.mjs |
 | p152 | man | a3 | ready | tableFit builds a cell even when a row has fewer data cells than ncols, so rows can be short and tableCellAt can return undefined; a renderer that assumes a full grid throws | js/man-parse.mjs, js/man-render.mjs, test/man-parse.mjs, test/man-render.mjs |
+| mh3 | man | a2 | ready | an unknown .sp scale is lines, not one line: .sp 9q is nine gaps, the code draws one | js/man-parse.mjs, test/man-parse.mjs |
 
 ## Backlog
 
@@ -72,7 +73,6 @@ before.
 | ch13 | core | a1 | triage | importing js/mode.mjs alone throws a TDZ ReferenceError: wode-mode calls Mode.setOnSeize at module top level while the mode.mjs cycle is still evaluating its let | js/mode.mjs, js/wode-mode.mjs, test/pane-dir-ops.mjs |
 | lh2 | loop | a1 | triage | the red gate cannot accept a test-only fix: it copies the lane's test file onto base, so base is green too | bin/loop-merge.mjs, test/loop.mjs |
 | mh2 | man | a1 | triage | a fractional .sp rounds at 0.5, but groff cuts at 0.525: .sp .52 draws a line where groff draws none | js/man-parse.mjs, test/man-parse.mjs |
-| mh3 | man | a2 | triage | an unknown .sp scale is lines, not one line: .sp 9q is nine gaps, the code draws one | js/man-parse.mjs, test/man-parse.mjs |
 
 ## Done
 

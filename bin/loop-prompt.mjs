@@ -97,6 +97,21 @@ function parentID
   return (id == undefined || id.length == 0) ? 0 : id
 }
 
+// The worker's model, named rather than inherited, for the reason the process
+// rig names it: the ambient default in a fresh container was a provider whose key
+// had expired, and every worker died in seconds with an auth error. `provider/id`
+// split on the first slash that is not part of the id.
+function model
+() {
+  let ref, at
+
+  ref = option('--model', process.env.LOOP_MODEL || 'goat/deepseek/deepseek-v4.1-flash')
+  at = ref.indexOf('/')
+  if ((at < 0) || (at == ref.length - 1))
+    return 0
+  return { providerID: ref.slice(0, at), id: ref.slice(at + 1) }
+}
+
 function queueFile
 () {
   return Path.join(root, 'doc', 'loop', 'queue.json')
@@ -163,7 +178,8 @@ async function runOne
 
   child = await client.session.create({ location: { directory: root },
                                         title: 'Loop worker ' + n,
-                                        parentID: parent })
+                                        parentID: parent,
+                                        model: model() || undefined })
   append(n, '== session ' + child.id)
   RunState.beat(root, 'worker-' + n, { step: 'working', sessionID: child.id })
   say('worker ' + n + '  session ' + child.id)
@@ -278,8 +294,8 @@ async function main
 
   args = argv || process.argv.slice(2)
   if (flag('--help')) {
-    console.log('usage: bin/loop-prompt.mjs [--workers N] [--once] [--parent ID] [--timeout SEC] ' +
-                '[--url URL] [--dry]')
+    console.log('usage: bin/loop-prompt.mjs [--workers N] [--once] [--parent ID] [--model ID] ' +
+                '[--timeout SEC] [--url URL] [--dry]')
     return 0
   }
 

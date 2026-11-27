@@ -147,9 +147,11 @@ function stopWhy
 
 // One worker's transcript, in the same place the process rig puts one, so
 // `status` and the log formats do not depend on which rig ran.
+// Its own file: the process rig writes `worker-<n>.log` and the two would
+// interleave into one unreadable transcript if both ever ran on this checkout.
 function workerLog
 (n) {
-  return Path.join(RunState.dir(root), 'worker-' + n + '.log')
+  return Path.join(RunState.dir(root), 'prompt-' + n + '.log')
 }
 
 function append
@@ -209,14 +211,16 @@ async function readStream
       continue
     if (ev.type == 'session.text.delta')
       append(n, d.delta || '')
-    else if (ev.type == 'session.idle')
-      return end('idle')
+    else if (ev.type == 'session.execution.succeeded' || ev.type == 'session.execution.interrupted')
+      // A child's turn ends here, not on `session.idle`: verified against the
+      // running server, whose stream ends after execution.succeeded and never
+      // sends an idle for a session it created. Waiting for one hung for the
+      // whole timeout on the first real run, with the worker working fine.
+      return end('done')
     else if (ev.type == 'session.error')
       return end('error: ' + (d.error?.message || d.error?.type || 'unknown'))
     else if (ev.type == 'session.execution.failed')
       return end('failed: ' + (d.error?.message || 'unknown'))
-    else if (ev.type == 'session.execution.succeeded' || ev.type == 'session.execution.interrupted')
-      return end('done')
   }
 }
 

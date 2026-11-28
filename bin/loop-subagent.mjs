@@ -126,7 +126,18 @@ function watch
                                controller.abort()
                                resolve(why)
                              }
-                       timer = setTimeout(() => end('timeout'), opts.timeoutMs == undefined ? 600000 : opts.timeoutMs)
+                       timer = setTimeout(() => {
+                                            // A timeout has to stop the child, not just stop
+                                            // watching it. Aborting the subscription leaves the
+                                            // turn running: the agent keeps editing its lane while
+                                            // its lease expires, so the next worker is handed the
+                                            // same worktree and two agents write one tree. The
+                                            // turn is the thing to cancel.
+                                            c.session.interrupt({ sessionID })
+                                              .catch(() => {})
+                                              .finally(() => end('timeout'))
+                                          },
+                                           opts.timeoutMs == undefined ? 600000 : opts.timeoutMs)
                        read(iter, sessionID, end, opts.onText).catch(err => end('stream error: ' + err.message))
                      })
 

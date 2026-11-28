@@ -81,6 +81,32 @@ test('loop-subagent', 'an explicit --dir still wins over the parent\'s project',
              '--dir is not overridden by the parent')
      })
 
+// A timeout used to abort only the event subscription, leaving the turn running:
+// the agent kept editing its lane while its lease expired, so the next worker was
+// handed the same worktree and two agents wrote one tree.
+test('loop-subagent', 'a timeout stops the child instead of leaving it running',
+     async () => {
+       let fake, interrupts, res
+
+       fake = Fake.make({ responses: { 'session.get': { id: 'ses-parent',
+                                                        model: { id: 'test-model', providerID: 'goat' },
+                                                        location: { directory: '/home/matt/src/bred' } },
+                                       'session.create': { id: 'ses-child' },
+                                       'session.prompt': {},
+                                       'session.interrupt': {} } })
+       res = await Child.spawn({ client: fake,
+                                 parent: 'ses-parent',
+                                 prompt: 'work forever',
+                                 dir: '/home/matt/src/bred',
+                                 timeoutMs: 60,
+                                 onText: () => {} })
+       interrupts = fake._calls.filter(c => c.name == 'session.interrupt')
+
+       equal(res.ended, 'timeout', 'it reports the timeout')
+       equal(interrupts.length, 1, 'and asks the server to stop the turn')
+       equal(interrupts[ 0 ].input.sessionID, 'ses-child', 'naming the child it watched')
+     })
+
 test('loop-subagent', 'a child with no parent is refused rather than created',
      async () => {
        let fake, res

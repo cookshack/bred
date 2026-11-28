@@ -95,10 +95,13 @@ function makeSurf
            innerHTML: '',
            append: frag => surf._frag = frag,
            querySelector: sel => {
-             let m
+             let m, n
 
              m = sel.match(/data-index="(\d+)"/)
-             return m ? { dataIndex: Number(m[1]) } : null
+             if (m)
+               return { dataIndex: Number(m[1]), dataset: { index: m[1] } }
+             n = surf._drawnFirst
+             return (n == null) ? null : { dataset: { index: String(n) } }
            } }
   return surf
 }
@@ -200,6 +203,34 @@ test('scrollBy', 'moves by delta',
        surf.scrollTop = 16
        sc.scrollBy(-1)
        equal(surf.scrollTop, 0)
+     })
+
+// A wrap in the DOM does not record the index of the row it drew, so the check
+// has to be tolerant: only a first row far from the current position means the
+// rows on screen belong to an older scroll.
+test('drawn', 'is false when the rows belong to an older scroll',
+     () => {
+       let sc, surf
+
+       surf = makeSurf(50)
+       sc = Scroll.make(surf, { itemCount: 10 })
+       surf.scrollTop = 0
+       surf._drawnFirst = 0
+       equal(sc.drawn, true, 'the first page is on screen')
+
+       surf.scrollTop = 400
+       equal(sc.drawn, false, 'the rows are from the top, the position is not')
+     })
+
+test('drawn', 'allows a scroll that stopped part way into a row',
+     () => {
+       let sc, surf
+
+       surf = makeSurf(50)
+       sc = Scroll.make(surf, { itemCount: 10 })
+       surf._drawnFirst = 10
+       surf.scrollTop = (10 * 16) + 15
+       equal(sc.drawn, true, 'still the same page')
      })
 
 test('updateItemCount', 'changes visible count',

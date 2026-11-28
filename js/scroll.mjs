@@ -54,6 +54,29 @@ export function make
     return Math.min(avail, spec.itemCount)
   }
 
+  // The index of the first row the DOM was last drawn for. A scroll that no
+  // render has followed leaves it behind the position the listing is at now.
+  function renderedFirst
+  () {
+    let first
+
+    first = surf.querySelector('[data-index]')
+    return first ? Number(first.dataset.index) : -1
+  }
+
+  // True when the rows on screen are the ones for the current scroll position,
+  // so drawing them again would just rebuild the same page. Off by one when a
+  // scroll stops part way into a row, so allow a row of slack.
+  function drawn
+  () {
+    let px
+
+    px = getLineHeightPx(surf)
+    if (px <= 0)
+      return 0
+    return Math.abs(renderedFirst() - Math.floor(surf.scrollTop / px)) <= 1
+  }
+
   function render
   () {
     let first, needed, last, frag, padTop, padBottom, i, px
@@ -150,6 +173,11 @@ export function make
            get visibleCount
            () {
              return visibleCount()
+           },
+
+           get drawn
+           () {
+             return drawn()
            },
 
            toIndex

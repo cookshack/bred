@@ -249,8 +249,9 @@ test('buffer end', 'does not put the point on a row left from an older scroll',
 // listing the walk indexes and `over` is what the point is currently over.
 function fakePageView
 (opts) {
-  let dom, lines, puts, rows, scroll, surf, view
+  let dom, frame, lines, puts, rows, scroll, surf, view
 
+  frame = { kept: 0, scrolls: 0 }
   puts = []
   surf = fakeSurf(opts.scrollTop, opts.clientHeight)
   surf.scrollHeight = 4800
@@ -270,6 +271,7 @@ function fakePageView
   lines = rows.map(el => [ { firstElementChild: { dataset: el.dataset } } ])
   dom = rows
   scroll = { renders: 0,
+             drawn: opts.drawn ?? 1,
              render
              () {
                this.renders++
@@ -304,8 +306,14 @@ function fakePageView
                       at = rows.findIndex(r => r.dataset.path == el?.dataset?.path)
                       if (at >= 0)
                         opts.over = at
+                      // point.sync recentres unless told not to, which scrolls
+                      // the listing; at an end that would scroll it off the end
+                      if (skipScroll)
+                        frame.kept++
+                      else
+                        frame.scrolls++
                     } } }
-  return { pane: { view }, dom, lines, opts, puts, rows, scroll, surf }
+  return { frame, pane: { view }, dom, lines, opts, puts, rows, scroll, surf }
 }
 
 test('scroll up', 'scrolls half a page while the listing can move',
@@ -324,7 +332,7 @@ test('scroll up', 'at the top puts the point on the first line',
      () => {
        let fake
 
-       fake = fakePageView({ scrollTop: 0, clientHeight: 400 })
+       fake = fakePageView({ scrollTop: 0, clientHeight: 400, drawn: 0 })
        Dir.scrollPage(fake.pane, 1)
 
        equal(fake.surf.scrollTop, 0, 'stays at the top')
@@ -338,7 +346,7 @@ test('scroll down', 'at the end puts the point on the last visible line',
        let fake
 
        // 4800 of content in a 400 box, already scrolled all the way down
-       fake = fakePageView({ scrollTop: 4400, clientHeight: 400 })
+       fake = fakePageView({ scrollTop: 4400, clientHeight: 400, drawn: 0 })
        Dir.scrollPage(fake.pane)
 
        equal(fake.surf.scrollTop, 4400, 'stays at the end')
@@ -360,10 +368,12 @@ test('putAtEnd', 'a wheel past the top walks the point up a row at a time',
        Dir.putAtEnd(fake.pane.view, 1)
        equal(fake.puts.length, 1, 'moves the point')
        equal(fake.puts[0].el.dataset.path, '/p/0', 'one row up')
+       equal(fake.frame.scrolls, 0, 'must not scroll the listing off the top')
 
        // and once it is on the first row there is nowhere left to go
        Dir.putAtEnd(fake.pane.view, 1)
        equal(fake.puts.length, 1, 'stays on the first line')
+       equal(fake.frame.scrolls, 0, 'still must not scroll')
      })
 
 test('putAtEnd', 'a wheel past the end walks the point down a row at a time',
@@ -375,6 +385,7 @@ test('putAtEnd', 'a wheel past the end walks the point down a row at a time',
        Dir.putAtEnd(fake.pane.view, 0)
        equal(fake.puts.length, 1, 'moves the point')
        equal(fake.puts[0].el.dataset.path, '/p/2', 'one row down')
+       equal(fake.frame.scrolls, 0, 'must not scroll the listing off the end')
 
        Dir.putAtEnd(fake.pane.view, 0)
        equal(fake.puts.length, 1, 'stays on the last line')
@@ -391,16 +402,24 @@ test('putAtEnd', 'a point off the rows starts from the first or last line',
        Dir.putAtEnd(fake.pane.view, 1)
        equal(fake.puts.length, 1, 'moves the point')
        equal(fake.puts[0].el.dataset.path, '/p/0', 'up reaches the first line')
+       equal(fake.frame.scrolls, 0, 'must not scroll the listing off the top')
      })
 
-test('putAtEnd', 'draws the rows before walking',
+// A scroll that no render followed leaves the rows behind the position, so they
+// must be drawn before the walk looks for the next one. When they are already
+// the rows for this position, drawing them again would rebuild the page on every
+// gesture.
+test('putAtEnd', 'draws the rows only when a scroll left them behind',
      () => {
        let fake
 
-       fake = fakePageView({ scrollTop: 0, clientHeight: 400 })
+       fake = fakePageView({ scrollTop: 0, clientHeight: 400, drawn: 0 })
        Dir.putAtEnd(fake.pane.view, 1)
+       equal(fake.scroll.renders, 1, 'draws the rows for the position when stale')
 
-       equal(fake.scroll.renders, 1, 'draws the rows for the position')
+       fake = fakePageView({ scrollTop: 0, clientHeight: 400, drawn: 1 })
+       Dir.putAtEnd(fake.pane.view, 1)
+       equal(fake.scroll.renders, 0, 'must not rebuild the page the wheel is already showing')
      })
 
 // The wheel handler is Scroll's, so drive it for real: a gesture at the top of

@@ -846,12 +846,23 @@ function scrollEnd
 export
 function putAtEnd
 (v, upward) {
-  v.vars('dir').scroll?.render()
+  let scroll
+
+  scroll = v.vars('dir').scroll
+  // Only draw when a scroll has left the rows behind. Rebuilding the page on
+  // every gesture redraws the whole listing under the wheel, which looks like
+  // the top page being shown over and over.
+  if (scroll && scroll.drawn == 0)
+    scroll.render()
   walkOne(v, upward)
 }
 
 // One row per gesture: a wheel that is already at an end keeps scrolling the
-// way the user is turning it.
+// way the user is turning it. Never scroll with the step: the walk always moves
+// towards the end we are pinned at, so the next row is already on screen, and
+// letting the point recentre scrolls the listing off that end -- the next
+// gesture then draws it back, which reads as the top page being shown over and
+// over.
 function walkOne
 (v, upward) {
   let over, idx
@@ -859,11 +870,11 @@ function walkOne
   over = v.point.over()
   idx = over ? lineIndex(v, over) : -1
   if (idx >= 0)
-    putByIndex(v, idx + (upward ? -1 : 1))
+    putByIndex(v, idx + (upward ? -1 : 1), 1)
   else if (upward)
-    topLine(v)
+    topLine(v, 1)
   else
-    lastVisibleLine(v)
+    lastVisibleLine(v, 1)
 }
 
 // The dataset of the `.dir-name` for a row element: the point can be over the

@@ -275,8 +275,6 @@ function setTab
   }
   state.tab = sessionID || 0
   sub = state.tab && buf.vars('code').subagents?.get(state.tab)
-  if (sub)
-    sub.unread = 0
   applyTab(view)
   if (w) {
     let saved
@@ -324,8 +322,6 @@ function subagentRow
     if (spec.desc)
       parts.push(span(spec.desc, 'assist-subagent-desc'))
     parts.push(span(Util.subagentMark(spec.status), 'assist-subagent-state'))
-    if (spec.unread)
-      parts.push(span('•', 'assist-subagent-unread'))
   }
   if (spec.name)
     parts.push(subagentFilter(view))
@@ -337,32 +333,13 @@ function subagentRow
                  'data-sessionid': spec.sessionID || '' })
 }
 
-// Whether a sidebar section should be hidden.
-//
-// Hide when there are no lanes of this kind **at all**, not when none is running:
-// the filter already decides what is listed, so hiding on "nothing running" made
-// both sections vanish the moment the last worker exited -- which is exactly
-// when a reader wants to see what ran.
-//
-// Hiding is therefore about whether the kind exists, never about the filter. A
-// section the filter has emptied still shows its heading, because the filter
-// itself is the way back -- with no subagent calls, its control used to vanish
-// with the heading and a buffer's finished subsessions became unreachable.
-export
-function subagentsHidden
-(view, kind) {
-  return Util.subagentsShown(view?.buf?.vars('code')?.subagents, 0, kind).length ? 0 : 1
-}
-
 // The Assist sidebar's tab controls: one row per tab.
 //
-// `kind` chooses which rows without duplicating the renderer. 'main' is the code
-// buffer's own transcript, which every buffer has and which is not a subagent --
-// it used to be drawn inside the subagents section, so it disappeared whenever
-// that section had no calls to show. 'call' is a lane a `subagent` tool call
-// started, 'adopt' a subsession -- a session parented to this one with no tool
-// part -- and `undefined` is all of them. They share the click handler and the
-// mark; only their origin differs.
+// `kind` chooses which rows without duplicating the renderer: 'main' is this
+// buffer's own transcript, 'call' a lane a `subagent` tool call started, 'adopt'
+// a subsession (a session parented to this one, no tool part), and `undefined`
+// is all of them. They share the click handler and the mark; only their origin
+// differs, so the sections are one list with headings between the kinds.
 export
 function subagentsList
 (view, kind) {

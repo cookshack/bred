@@ -130,7 +130,9 @@ div.assist-uri {
   background-color: var(--clr-fill);
 }
 
-/* The code buffer's tabs: one row per transcript, the current one in emphasis. */
+/* The code buffer's tabs: one row per transcript. Main, the subagents and the
+   subsessions are one list with headings rather than three sections, so a row
+   has no border or margin of its own. */
 .assist-subagent {
   display: flex;
   align-items: baseline;
@@ -141,10 +143,7 @@ div.assist-uri {
   overflow: hidden;
 }
 
-.assist-subagent:hover {
-  background-color: var(--clr-bg);
-}
-
+/* Only the row whose transcript is showing is emphasized, whatever its kind. */
 .assist-subagent-current {
   color: var(--clr-emph);
 }
@@ -154,13 +153,19 @@ div.assist-uri {
   align-items: baseline;
 }
 
+/* The hover is the control's, not the row's: the row is a click target for
+   switching tabs, and lighting all of it up for a glyph at the end suggests the
+   whole thing is the filter. */
 .assist-mode-subagents-filter {
   margin-left: auto;
   cursor: pointer;
   opacity: 0.5;
+  padding: 0 0.15rem;
+  border-radius: 0.15rem;
 }
 
 .assist-mode-subagents-filter:hover {
+  background-color: var(--clr-bg);
   opacity: 1;
 }
 
@@ -175,13 +180,8 @@ div.assist-uri {
   color: var(--clr-text);
 }
 
-.assist-subagent-state,
-.assist-subagent-unread {
+.assist-subagent-state {
   margin-left: auto;
-}
-
-.assist-subagent-unread {
-  color: var(--clr-syntax0);
 }
 
 .assist-branch {
@@ -207,4 +207,19 @@ div.assist-uri {
 .assist-main-body.retracted
 .assist-mode.retracted {
   display: none;
+}
+
+/* The code buffer's tab group: Main, Subagents and Subsessions are one list with
+   labels between the kinds, so none of them carries a section's fill, separator
+   or top margin. */
+.assist-extra-h.assist-mode-subagents-h,
+.assist-extra-h.assist-mode-subsessions-h {
+  background-color: transparent;
+  margin-top: 0;
+  padding-top: 0.35rem;
+}
+
+.assist-extra.assist-mode-subagents,
+.assist-extra.assist-mode-subsessions {
+  border-bottom: 0;
 }

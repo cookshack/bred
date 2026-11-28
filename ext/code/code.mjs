@@ -2009,9 +2009,10 @@ function selectSubagent
     return
   }
   Ui.setTab(buf, view, row.dataset.sessionid)
+  // The list is not always redrawn by the click, so move the emphasis here
+  // rather than relying on the next rebuild to do it.
   row.parentNode?.querySelectorAll('.assist-subagent').forEach(r => Css.remove(r, 'assist-subagent-current'))
   Css.add(row, 'assist-subagent-current')
-  row.querySelector('.assist-subagent-unread')?.remove()
 }
 
 function toggleThinking
@@ -3373,9 +3374,11 @@ function init
                                           ts = view.buf.vars('code')?.sessionStart
                                           return 'Started: ' + (ts ? Util.fmtSessionStart(ts) : '?')
                                         } },
-                                      // The buffer's own transcript. Its own
-                                      // section because it is not a subagent and
-                                      // must not vanish with them.
+                                      // One list of tabs, with a heading per
+                                      // kind. Every heading is always drawn: a
+                                      // section that hid when empty took its
+                                      // heading with it, and an empty section is
+                                      // exactly when you want to know it exists.
                                       { key: 'tabs',
                                         skip
                                         () {
@@ -3387,8 +3390,8 @@ function init
                                         } },
                                       { key: 'subagents',
                                         skip
-                                        (view) {
-                                          return Ui.subagentsHidden(view, 'call')
+                                        () {
+                                          return 0
                                         },
                                         head
                                         () {
@@ -3398,14 +3401,15 @@ function init
                                         (view) {
                                           return Ui.subagentsList(view, 'call')
                                         } },
-                                      // A subsession is a lane too -- same tab, same mark,
-                                      // same click -- but it did not come from a tool call,
-                                      // so it gets its own heading rather than being listed
-                                      // as if this turn had spawned it.
+                                      // A subsession is a lane too -- same tab, same
+                                      // mark, same click -- but it did not come from
+                                      // a tool call, so it gets its own heading
+                                      // rather than being listed as if this turn
+                                      // had spawned it.
                                       { key: 'subsessions',
                                         skip
-                                        (view) {
-                                          return Ui.subagentsHidden(view, 'adopt')
+                                        () {
+                                          return 0
                                         },
                                         head
                                         () {

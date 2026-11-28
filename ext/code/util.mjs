@@ -137,17 +137,6 @@ function outBox
     box = w.querySelector('.code-out[data-sessionid="' + sessionID + '"]')
   if (box == null)
     box = w.querySelector('.code-out-main') || w
-  if (box.dataset.sessionid && (box.classList.contains('code-out-shown') == 0))
-    // Live output on a tab the user is not looking at is unread, so the
-    // sidebar can say so on its next repaint. A replayed transcript is not
-    // unread: the session was loaded, not streamed.
-    if (buf.vars('code').subagentIds?.has(sessionID)) {
-      let sub
-
-      sub = buf.vars('code').subagents?.get(sessionID)
-      if (sub)
-        sub.unread = 1
-    }
   return { w, box }
 }
 

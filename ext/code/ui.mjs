@@ -180,27 +180,24 @@ function applyTab
                                            })
 }
 
-// Move the emphasis to the row whose transcript is showing.
+// Move the emphasis to the row whose transcript is showing, in a list that is
+// already drawn.
 //
-// Derived from `state.tab` rather than remembered by the click handler: the list
-// is redrawn for reasons a click does not control (a repaint, a status change,
-// re-opening the buffer), and every redraw has to agree with what is on screen.
-// The rows are found by the buffer they belong to, because Main and the lanes sit
-// in different sections.
+// Rare, and only for the case the row cannot cover by being drawn again: a click
+// on the row that is already current changes nothing on screen, and `setTab`
+// returns before anything is rebuilt. Every other path rebuilds the list, and a
+// row that is built knows which tab is showing.
 export
 function applyCurrent
 (view) {
-  let rows, state
+  let rows, tab
 
-  state = view.vars('code')
+  tab = view.vars('code').tab || 0
   rows = globalThis.document?.querySelectorAll('.assist-subagent[data-bufid="' + view.buf.id + '"]')
   if (rows == null)
     return
   rows.forEach(row => {
-                 let on
-
-                 on = (state.tab || 0) == (row.dataset.sessionid || 0)
-                 if (on)
+                 if ((tab == (row.dataset.sessionid || 0)))
                    Css.add(row, 'assist-subagent-current')
                  else
                    Css.remove(row, 'assist-subagent-current')
@@ -342,10 +339,15 @@ function subagentFilter
                               : 'Showing all lanes (click for running only)' })
 }
 
+// `spec.sessionID` is 0 for Main, so a row knows what it is by the same test the
+// tab does. Derived here rather than passed in: `subagentsList` is called once
+// per section while the sidebar is assembled, and a caller that has to remember
+// which row is current is a second source of truth for what is on screen.
 function subagentRow
-(view, spec, current) {
-  let parts
+(view, spec) {
+  let current, parts
 
+  current = ((view.vars('code').tab || 0) == (spec.sessionID || 0))
   parts = []
   if (spec.name)
     parts.push(span(spec.name, 'assist-subagent-name'))
@@ -377,20 +379,21 @@ function subagentsList
 (view, kind) {
   let frag, state
 
+  // The filter state is the buffer's (one answer per buffer); which tab is
+  // showing is the view's, because two views of one buffer can show different
+  // ones. Reading `tab` from the buffer here meant the list never saw a
+  // selection, so Main was always the current row.
   state = view.buf.vars('code')
   frag = new globalThis.DocumentFragment()
   if ((kind == 'main') || (kind == undefined))
-    append(frag, subagentRow(view, { name: 'Main' }, (state.tab || 0) == 0))
+    append(frag, subagentRow(view, { name: 'Main' }))
   if (kind == 'main') {
     // Main is the whole section.
   }
   else
     Util.subagentsShown(state.subagents,
                         state.subagentsActive == undefined ? 1 : state.subagentsActive,
-                        kind).forEach(sub => append(frag,
-                                                    subagentRow(view,
-                                                                sub,
-                                                                state.tab == sub.sessionID)))
+                        kind).forEach(sub => append(frag, subagentRow(view, sub)))
   return frag
 }
 function makePatchEd

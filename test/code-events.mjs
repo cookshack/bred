@@ -207,7 +207,9 @@ testDom('lane label', 'a kind with no rows still has its heading',
         () => {
           let view
 
-          view = { buf: { vars: () => ({ subagents: new Map(), tab: 0 }), id: 1 }, vid: 1 }
+          view = { buf: { vars: () => ({ subagents: new Map() }), id: 1 },
+                   vars: () => ({ tab: 0 }),
+                   vid: 1 }
           equal(Ui.subagentsList(view, 'call').childNodes.length, 0, 'no rows of this kind')
           equal(Ui.subagentsList(view, 'main').childNodes.length, 1, 'Main is still listed')
         })
@@ -220,7 +222,9 @@ testDom('lane label', 'the filter is on Main, which never hides',
         () => {
           let el, view
 
-          view = { buf: { vars: () => ({ subagents: new Map(), tab: 0 }), id: 1 }, vid: 1 }
+          view = { buf: { vars: () => ({ subagents: new Map() }), id: 1 },
+                   vars: () => ({ tab: 0 }),
+                   vid: 1 }
           el = Ui.subagentsList(view, 'main')
           equal(el.querySelectorAll('.assist-mode-subagents-filter').length, 1,
                 'Main carries the filter even with no lanes at all')
@@ -241,7 +245,8 @@ testDom('lane label', 'Main is listed on its own, not with the lanes',
         () => {
           let frag, ids, view
 
-          view = { buf: { vars: () => ({ subagents: new Map(), tab: 0 }), id: 1 },
+          view = { buf: { vars: () => ({ subagents: new Map() }), id: 1 },
+                   vars: () => ({ tab: 0 }),
                    vid: 1 }
           frag = Ui.subagentsList(view, 'main')
           ids = [ ...frag.childNodes ].map(el => el.textContent)

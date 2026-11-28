@@ -3416,14 +3416,18 @@ function init
                                         co
                                         (view) {
                                           return Ui.subagentsList(view, 'adopt')
-                                        } } ] },
-                  // The tab list is rebuilt from scratch, so the emphasis has to be
-                  // reapplied once the rows are in the document.
-                  afterRefresh
-                  (view) {
-                    if (view?.buf?.mode?.key == 'code')
-                      Ui.applyCurrent(view)
-                  },
+                                        } } ],
+                      // A row knows which tab is showing when it is built, so this
+                      // is only for a list that was already drawn: clicking the row
+                      // that is already current changes nothing and rebuilds
+                      // nothing. It belongs inside `assist` -- as a sibling of it,
+                      // `mode.assist.afterRefresh` found nothing and this silently
+                      // never ran.
+                            afterRefresh
+                            (view) {
+                        if (view?.buf?.mode?.key == 'code')
+                          Ui.applyCurrent(view)
+                      } },
                   onRemove
                   (buf) {
                     let i

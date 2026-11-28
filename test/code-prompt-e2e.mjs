@@ -2096,6 +2096,23 @@ test('subagent', 'the sidebar switches which transcript is shown',
          Cmd.run('code subagent', created, 0, { e: { target: mainRow } })
          equal(Css.has(mainRow, 'assist-subagent-current'), true, 'Main takes the emphasis back')
          equal(Css.has(laneRow, 'assist-subagent-current'), false, 'and the lane gives it up')
+         // The filter rebuilds the list from scratch, and every rebuilt row has
+         // to know which tab is showing -- that is where the emphasis came from
+         // before, so a rebuild is the case that showed it. The click handler
+         // writes the tab to the *view's* state, so a list that reads the
+         // buffer's copy never sees a selection.
+         created.views[0].vars('code').tab = 'ses-child'
+         created.vars('code').subagentsActive = 0
+         equal(Ui.subagentsList(created.views[0], 'main')
+           .querySelector('.assist-subagent').classList.contains('assist-subagent-current'),
+               false, 'a rebuilt Main row is not current while a lane is showing')
+         equal(Ui.subagentsList(created.views[0], 'call')
+           .querySelectorAll('.assist-subagent').length, 1,
+               'the rebuilt section has one row')
+         equal(Ui.subagentsList(created.views[0], 'call')
+           .querySelector('.assist-subagent').classList.contains('assist-subagent-current'),
+               true, 'a rebuilt lane row is current, because its tab is showing')
+
          Cmd.run('code subagent', created, 0, { e: { target: mainRow } })
          equal(globalThis.document.querySelectorAll('.assist-subagent-current').length, 1,
                'clicking the current row again leaves exactly one emphasized')

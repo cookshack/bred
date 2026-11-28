@@ -30,7 +30,14 @@ global `render-web-page` skill, so agents can screenshot or measure local pages.
 usage. It also bakes TeX Live (`pdflatex`, latex-base + latex-recommended) so agents can compile
 LaTeX documents, and `man-db` with `groff-base` so agents can read and test manual pages
 (`man -w`, `man -Tutf8`, `./bin/man-audit --parse`). Rebuild the image after changing the Dockerfile,
-`tools/`, or `skills/`. The container user is `matt` with home `/home/matt`, matching the host so that
+`tools/`, or `skills/`.
+
+**Skills live in `docker/opencode/skills/`** -- that directory is the docker build *context*, so
+its `COPY skills ...` refers to itself and a skill anywhere else (a repo-root `skills/`, say) is
+never baked and never seen. A Code buffer now runs `bin/oc-ensure` before spawning, so a skill
+edit needs no manual `make oc`, but it does need to be in that directory.
+
+The container user is `matt` with home `/home/matt`, matching the host so that
 `~/src/...` means the same thing inside and outside; `/home/node` is a symlink to it for
 older scripts.
 

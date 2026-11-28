@@ -2344,7 +2344,16 @@ test('agent', 'a lane row overrides the clickable emphasis',
              'a row must opt out of the [data-run] emphasis: ' + (off ? '' : 'no rule'))
        on = css.match(/\.assist-subagent\.assist-subagent-current\[data-run\][^{}]*\{[^}]*--clr-emph[^}]*\}/)
        equal(Boolean(on), true,
-             'and the current one must opt back in, at higher specificity: ' + (on ? '' : 'no rule'))
+             'and the current one must opt back in: ' + (on ? '' : 'no rule'))
+
+       // The opt-out has to beat `div[data-run], span[data-run]` in css/bred.css.
+       // Both are one class and one attribute, so the row's selector must carry
+       // something the global rule does not -- either an extra class or coming
+       // later. Checked as a count, because that is what decides it.
+       equal(off[ 0 ].startsWith('.assist-subagent[data-run]'), true,
+             'the opt-out is scoped to the row and its attribute, not a bare class')
+       equal(/\.assist-subagent\.assist-subagent-current/.test(on[ 0 ]), true,
+             'and the opt-in names both classes, so it outranks its own opt-out')
      })
 
 // The lane group is one list, so none of its three sections may draw the

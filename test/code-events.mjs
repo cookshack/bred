@@ -220,6 +220,45 @@ test('lane kind', 'a section hides only when it has no lanes at all',
 // adopts it before the tool part arrives. Adopting it must not survive as a
 // second identity: the reader would see a Subsession line and a Task line for
 // one child, and the sidebar would list it under both headings.
+// Main is the buffer's own transcript, so it must be listed even when there is
+// no subagent and no subsession -- it used to be drawn inside the subagents
+// section and vanished with it.
+testDom('lane label', 'Main is listed on its own, not with the lanes',
+        () => {
+          let frag, ids, view
+
+          view = { buf: { vars: () => ({ subagents: new Map(), tab: 0 }), id: 1 },
+                   vid: 1 }
+          frag = Ui.subagentsList(view, 'main')
+          ids = [ ...frag.childNodes ].map(el => el.textContent)
+          equal(ids.length, 1, 'exactly the Main row: ' + JSON.stringify(ids))
+          equal(ids[ 0 ], 'Main')
+          equal([ ...frag.childNodes ][ 0 ].dataset.sessionid, '')
+        })
+
+// A lane's row is redrawn by `repaint` alone, so it has to be asked for where the
+// lane ends -- and it has to be asked for *there*: the caller drops the lane's id
+// from `subagentIds` as soon as `childStatus` says it ended, and every later
+// event for the lane is dropped at `isSessionMatch`. A refresh from anywhere else
+// therefore never happens for the lane that ended.
+testDom('subagent', 'an ended lane is no longer routed to, so ending must redraw',
+        () => {
+          let buf, lane
+
+          buf = makeBuf()
+          buf.vars('code').sessionID = 'main'
+          buf.vars('code').subagentIds = new Map([ [ 'c1', 1 ] ])
+          lane = Subagent.adopt(buf, 'c1', 'main', { title: 'x' })
+          equal(Util.isSessionMatch(buf, 'c1'), true, 'routed while it runs')
+
+          equal(Subagent.childStatus(buf, 'c1', 'idle'), 1, 'this call is the end')
+          buf.vars('code').subagentIds.delete('c1')
+          equal(Util.subagentMark(lane.status), '✔', 'the mark is the finished one')
+          equal(Util.isSessionMatch(buf, 'c1'), false,
+                'and nothing will route to it again, which is why the redraw cannot be left to a later event')
+          equal(Subagent.all(buf).size, 1, 'the row itself stays in the list')
+        })
+
 testDom('subagent', 'a tool call takes over a lane that was adopted first',
         () => {
           let buf, lane, part, subs

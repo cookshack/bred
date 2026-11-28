@@ -40,7 +40,7 @@ function redrawCall
 }
 
 // Set a lane's state, and redraw the two places it is shown: its tab head and
-// the Task line it left in the main transcript.
+// the line it left in the main transcript.
 function setStatus
 (buf, sub, status) {
   if (sub.status == status)
@@ -273,6 +273,13 @@ function childStatus
   }
   if (ended(sub) && ((sub.status == endStatus(sub)) == 0)) {
     setStatus(buf, sub, endStatus(sub))
+    // The caller drops this lane's id from `subagentIds` as soon as this returns
+    // 1, which is what routes events; every later event for the lane is then
+    // dropped at the filter, including the one that would have repainted the
+    // sidebar. `setStatus` repaints the tab head and the transcript line, but a
+    // sidebar row is redrawn by `repaint` alone -- so an ended lane kept its
+    // running mark until something else happened to refresh the list.
+    repaint()
     return 1
   }
   return 0

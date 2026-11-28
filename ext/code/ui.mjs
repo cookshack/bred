@@ -326,13 +326,15 @@ function subagentsHidden
   return Util.subagentsShown(view?.buf?.vars('code')?.subagents, 0, kind).length ? 0 : 1
 }
 
-// The Assist sidebar's tab controls: Main, then one row per lane. The heading's
-// icon decides whether finished lanes are listed.
+// The Assist sidebar's tab controls: one row per tab.
 //
-// `kind` separates the two sections in the sidebar without duplicating the
-// renderer: 'call' is a lane a `subagent` tool call started, 'adopt' is a
-// subsession -- a session parented to this one with no tool part. They share the
-// tab, the click handler and the mark; only their origin differs.
+// `kind` chooses which rows without duplicating the renderer. 'main' is the code
+// buffer's own transcript, which every buffer has and which is not a subagent --
+// it used to be drawn inside the subagents section, so it disappeared whenever
+// that section had no calls to show. 'call' is a lane a `subagent` tool call
+// started, 'adopt' a subsession -- a session parented to this one with no tool
+// part -- and `undefined` is all of them. They share the click handler and the
+// mark; only their origin differs.
 export
 function subagentsList
 (view, kind) {
@@ -340,14 +342,18 @@ function subagentsList
 
   state = view.buf.vars('code')
   frag = new globalThis.DocumentFragment()
-  if (kind == undefined)
+  if ((kind == 'main') || (kind == undefined))
     append(frag, subagentRow(view, { name: 'Main' }, (state.tab || 0) == 0))
-  Util.subagentsShown(state.subagents,
-                      state.subagentsActive == undefined ? 1 : state.subagentsActive,
-                      kind).forEach(sub => append(frag,
-                                                  subagentRow(view,
-                                                              sub,
-                                                              state.tab == sub.sessionID)))
+  if (kind == 'main') {
+    // Main is the whole section.
+  }
+  else
+    Util.subagentsShown(state.subagents,
+                        state.subagentsActive == undefined ? 1 : state.subagentsActive,
+                        kind).forEach(sub => append(frag,
+                                                    subagentRow(view,
+                                                                sub,
+                                                                state.tab == sub.sessionID)))
   return frag
 }
 function makePatchEd

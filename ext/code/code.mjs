@@ -3370,6 +3370,18 @@ function init
                                           ts = view.buf.vars('code')?.sessionStart
                                           return 'Started: ' + (ts ? Util.fmtSessionStart(ts) : '?')
                                         } },
+                                      // The buffer's own transcript. Its own
+                                      // section because it is not a subagent and
+                                      // must not vanish with them.
+                                      { key: 'tabs',
+                                        skip
+                                        () {
+                                          return 0
+                                        },
+                                        co
+                                        (view) {
+                                          return Ui.subagentsList(view, 'main')
+                                        } },
                                       { key: 'subagents',
                                         skip
                                         (view) {

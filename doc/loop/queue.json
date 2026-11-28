@@ -1,12 +1,12 @@
 {
   "schema": 1,
   "run": {
-    "start": "2026-11-27T08:52:19Z",
-    "deadline": "2026-11-27T17:52:19Z",
-    "stopNew": "2026-11-27T16:52:19Z",
+    "start": "2026-11-28T22:30:07Z",
+    "deadline": "2026-11-29T01:00:07Z",
+    "stopNew": "2026-11-29T00:30:07Z",
     "state": "active",
     "round": 0,
-    "main": "4c58d7d7"
+    "main": "0f8d26f6"
   },
   "items": [
     {

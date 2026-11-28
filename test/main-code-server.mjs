@@ -60,6 +60,11 @@ test('containerRunning', 'a container that never answers says no output',
 // The image bakes `skills/`, so a skill edit does not reach a Code buffer until
 // the image is rebuilt. `create` runs `bin/oc-ensure` first, and these pin the
 // properties that make that safe rather than the build itself.
+//
+// There is deliberately no timeout: waiting for an up-to-date image is the point,
+// and both outcomes are still reported. The case that made a bound attractive --
+// a wedged build hanging the chat -- is a wedged docker daemon, which hangs every
+// other docker call in the module too.
 test('ensureImage', 'a build that finishes is a success',
      async () => {
        let res, spawnFn
@@ -67,13 +72,14 @@ test('ensureImage', 'a build that finishes is a success',
        spawnFn = fakeDocker((args, proc) => {
                               proc.emit('close', 0)
                             })
-       res = await Server.ensureImage({}, 50, spawnFn)
+       res = await Server.ensureImage({}, spawnFn)
        equal(res.ok, 1)
        equal(spawnFn.calls.length, 1, 'it runs the ensure script exactly once')
      })
 
-// A build failure must not block a chat: the spawn goes ahead with whatever
-// image exists, and says so rather than swallowing it.
+// A failed build is reported, not swallowed, and the spawn still happens: a chat
+// on the previous image is better than no chat, and the log says which image it
+// is. (A *successful* build is never skipped -- see the wiring test.)
 test('ensureImage', 'a failed build reports itself and does not throw',
      async () => {
        let logs, res, spawnFn
@@ -83,37 +89,12 @@ test('ensureImage', 'a failed build reports itself and does not throw',
                               proc.stderr.emit('data', 'docker build failed\n')
                               proc.emit('close', 1)
                             })
-       res = await Server.ensureImage({ send: e => logs.push(e.log) }, 50, spawnFn)
+       res = await Server.ensureImage({ send: e => logs.push(e.log) }, spawnFn)
        equal(res.ok, 0)
        equal(res.why, 'exit 1')
        equal(logs.join('').includes('docker build failed'), true, 'the output reaches the user')
      })
 
-// The real risk: a wedged docker daemon must not wedge the button that opens a
-// chat, so the build is killed and the spawn continues.
-test('ensureImage', 'a hung build is killed rather than waited on',
-     async () => {
-       let killed, res, spawnFn
-
-       killed = 0
-       spawnFn = () => {
-                   let proc
-
-                   proc = new EventEmitter()
-                   proc.stdout = new EventEmitter()
-                   proc.stderr = new EventEmitter()
-                   proc.kill = () => killed = 1
-                   return proc
-                 }
-       res = await Server.ensureImage({}, 20, spawnFn)
-       equal(res.ok, 0)
-       equal(res.why, 'timed out')
-       equal(killed, 1, 'the build is killed, not abandoned')
-     })
-
-// The wiring, not the unit: `create` is what the Code buffer calls, so the build
-// has to happen there. Without this the ensureImage tests would all pass with
-// nothing calling it.
 test('ensureImage', 'create rebuilds before it spawns a container',
      async () => {
        let calls
@@ -158,7 +139,7 @@ test('ensureImage', 'a script that cannot start is reported',
                    setImmediate(() => proc.emit('error', new Error('spawn ENOENT')))
                    return proc
                  }
-       res = await Server.ensureImage({}, 50, spawnFn)
+       res = await Server.ensureImage({}, spawnFn)
        equal(res.ok, 0)
        equal(res.why, 'spawn ENOENT')
      })

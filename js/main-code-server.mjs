@@ -502,14 +502,16 @@ async function spawnDocker
 // until someone remembered `make oc`. `oc-ensure`'s own comment says the Code
 // server calls it; now it does.
 //
-// Bounded, because a build must never wedge the ability to open a chat: a
-// timeout kills the build and the spawn goes ahead with whatever image exists.
-// The failure is reported rather than swallowed, so a stale skill is visible.
+// Not bounded: waiting for an up-to-date image is the point, and a chat opened on
+// a stale one is worse than a chat that opened later. A build that fails or exits
+// still resolves -- only a wedged process hangs, and a wedged docker daemon hangs
+// every other docker call in this file too. The outcome is reported rather than
+// swallowed, so a failure is visible instead of looking like a slow start.
 export
 function ensureImage
-(spec, timeout, spawnFn) {
+(spec, spawnFn) {
   return new Promise(resolve => {
-                       let dir, proc, timer, settled
+                       let dir, proc, settled
 
                        // From this file, not from `app.getAppPath()`: a test imports
                        // this module without electron, and the checkout is the same
@@ -521,23 +523,10 @@ function ensureImage
                                       { cwd: dir, env: { ...process.env, BRED_ROOT: dir } })
                        proc.stdout?.on('data', chunk => spec?.send?.({ log: 'oc-ensure: ' + chunk.toString() }))
                        proc.stderr?.on('data', chunk => spec?.send?.({ log: 'oc-ensure: ' + chunk.toString() }))
-                       timer = setTimeout(() => {
-                                            if (settled)
-                                              return
-                                            settled = 1
-                                            try {
-                                              proc.kill('SIGTERM')
-                                            }
-                                            catch {
-                                            }
-                                            spec?.send?.({ log: 'oc-ensure: timed out after ' + timeout + 'ms' })
-                                            resolve({ ok: 0, why: 'timed out' })
-                                          }, timeout)
                        proc.on('error', err => {
                                           if (settled)
                                             return
                                           settled = 1
-                                          clearTimeout(timer)
                                           spec?.send?.({ log: 'oc-ensure: ' + err.message })
                                           resolve({ ok: 0, why: err.message })
                                         })
@@ -545,7 +534,6 @@ function ensureImage
                                           if (settled)
                                             return
                                           settled = 1
-                                          clearTimeout(timer)
                                           resolve({ ok: code ? 0 : 1, why: code ? 'exit ' + code : '' })
                                         })
                      })
@@ -574,7 +562,7 @@ async function create
              worktreeRoot: process.env.BRED_WORKTREE_ROOT || '',
              close: () => {} }
   }
-  built = await ensureImage(spec, spec?.buildTimeout || 600000, spec?.spawnFn)
+  built = await ensureImage(spec, spec?.spawnFn)
   if (built.ok == 0)
     d('CO image not rebuilt: ' + built.why)
 

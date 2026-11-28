@@ -87,6 +87,16 @@ function hhmm
   return new Date(ms).toISOString().slice(11, 16) + 'Z'
 }
 
+// "in 1h35m" while there is time, "29h33m ago" once there is not. `duration`
+// takes an absolute value, so the sign has to be said in words: printing
+// "stopNew in 29h33m" for a stop that passed 29h33m ago is the same sentence a
+// live run prints, and it reads as the opposite of what `can-start` says on the
+// next line.
+function until
+(ms) {
+  return (ms < 0) ? duration(ms) + ' ago' : 'in ' + duration(ms)
+}
+
 export
 function format
 (b) {
@@ -95,7 +105,7 @@ function format
   tail = (b.canStart == 0) ? '   (' + why(b) + ')' : ''
   return [ 'now        ' + hhmm(b.now) + '   start ' + hhmm(b.clock.start),
            'deadline   ' + hhmm(b.clock.deadline) + '   stopNew ' + hhmm(b.clock.stopnew),
-           'elapsed    ' + duration(b.elapsedMs) + '   stopNew in ' + duration(b.stopNewInMs),
+           'elapsed    ' + duration(b.elapsedMs) + '   stopNew ' + until(b.stopNewInMs),
            'last round ' + duration(b.roundMs) + '   rounds that fit before stopNew: ' + b.roundsLeft,
            'can-start  ' + b.canStart + tail ].join('\n')
 }
@@ -107,5 +117,5 @@ function summary
 
   tail = (b.canStart == 0) ? ', cannot start: ' + why(b) : ''
   return 'elapsed ' + duration(b.elapsedMs) + ' of ' + duration(b.clock.deadline - b.clock.start) +
-         ', stopNew in ' + duration(b.stopNewInMs) + ', ~' + b.roundsLeft + ' rounds' + tail
+         ', stopNew ' + until(b.stopNewInMs) + ', ~' + b.roundsLeft + ' rounds' + tail
 }

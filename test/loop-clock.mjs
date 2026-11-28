@@ -109,6 +109,30 @@ test('format', 'the refusal is visible in the same block',
        equal(Clock.summary(b).includes('cannot start'), true)
      })
 
+// `duration` takes an absolute value, so a passed clock and a live one print the
+// same digits. The words have to carry the sign: "stopNew in 29h ago" sat two
+// lines above "can-start 0 (stopNew passed 29h ago)" and read as the reverse.
+test('format', 'a passed stopNew reads as ago, not as time remaining',
+     () => {
+       let b, text
+
+       b = Clock.budget(Clock.read(queue), Date.parse('2026-11-26T10:00:00Z'), 0)
+       text = Clock.format(b)
+       equal(text.includes('stopNew in'), false, 'no "in" for a stop that passed: ' + text)
+       equal(text.includes('stopNew 17h20m ago'), true, text)
+       equal(Clock.summary(b).includes('stopNew 17h20m ago'), true, Clock.summary(b))
+       equal(Clock.summary(b).includes('stopNew in'), false, Clock.summary(b))
+     })
+
+test('format', 'a live clock still says how long there is',
+     () => {
+       let b
+
+       b = Clock.budget(Clock.read(queue), Date.parse('2026-11-25T15:05:00Z'), 0)
+       equal(Clock.format(b).includes('stopNew in 1h35m'), true, Clock.format(b))
+       equal(Clock.summary(b).includes('stopNew in 1h35m'), true, Clock.summary(b))
+     })
+
 test('duration', 'seconds, minutes and hours are distinct',
      () => {
        equal(Clock.duration(38000), '38s')

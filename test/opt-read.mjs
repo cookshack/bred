@@ -1,0 +1,218 @@
+import { equal } from 'node:assert/strict'
+import Fs from 'node:fs'
+import Path from 'node:path'
+
+// Every option a getter reads must be an option something declares.
+//
+// The failure is silent, which is why it needs a test at all. `Opt.get` on a
+// name nothing declared returns `undefined`, and every read site guards it the
+// way a declared str or bool would be guarded -- `if (key.length == 0)`,
+// `if (Opt.get('x.enabled'))` -- so the guard is the thing that breaks. The case
+// this was written for: `query.key` was read by ext/code/code.mjs and
+// ext/query/query.mjs and declared nowhere, so getOpenrouterKey() returned
+// undefined and updateCredits threw a TypeError on `key.length` instead of
+// meaning "no key configured", and the query chat sent
+// `Authorization: Bearer undefined`.
+//
+// The test reads the tree's own source rather than importing it: the surface is
+// every file, and importing 64 extensions to ask what they declare would need
+// the app. Reading the literals is the same comparison the code makes at run
+// time, because both spellings it accepts are literal strings.
+//
+// It lives in test/ and owns no bin/ helper on purpose: the merge gate's red
+// check copies only the lane's test/ files onto base, so a test that imported a
+// new bin/ helper would fail at base on the missing import rather than on the
+// defect, and could not gate. That is lh2's shape.
+
+let root, tests
+
+tests = {}
+
+root = Path.resolve(Path.dirname(new URL(import.meta.url).pathname), '..')
+
+function test
+(group, name, cb) {
+  tests[group] = tests[group] || []
+  tests[group].push({ name, cb })
+}
+
+// A literal name is quoted and is not the start of a concatenation: the
+// trailing group keeps a dynamic `'query.model.' + type` out, because that
+// builds one of several declared names at run time and reading its prefix as a
+// name would file it forever.
+function literalRe
+(pre) {
+  return new RegExp(pre + '\\(\\s*\'([\\w.]+)\'(?!\\s*\\+)', 'g')
+}
+
+let declaresRe, readsRe
+
+// Opt.declare in an extension, and js/opt.mjs's own local `declare` alias. A
+// check that knew only the qualified spelling would report every core opt dead.
+declaresRe = [ literalRe('Opt\\.declare'), literalRe('(?:^|[^\\w.$])declare') ]
+// Every Opt entry point that looks a name up, not just get: onSet never fires,
+// type answers undefined, and set writes a value nothing declared.
+readsRe = [ 'get', 'set', 'type', 'toggle', 'onSet', 'onSet1', 'onSetBuf', 'onSetBuf1' ]
+  .map(fn => literalRe('Opt\\.' + fn))
+// Buf.opt is a lookup too: js/buf.mjs tries the buf's opts, then its mode's,
+// then Opt.get, so a dead buffer option is the same defect one layer in.
+readsRe.push(literalRe('[\\w$]+\\.opt'))
+
+function walk
+(dir, out) {
+  if (Fs.existsSync(dir) == 0)
+    return
+  Fs.readdirSync(dir).forEach(name => visit(dir, out, name))
+}
+
+function visit
+(dir, out, name) {
+  let path
+
+  path = Path.join(dir, name)
+  if (Fs.statSync(path).isDirectory()) {
+    // lib/ is vendored and node_modules is provisioned, so neither is this
+    // repository's surface; anything hidden is not code either.
+    if ((name == 'lib') || (name == 'node_modules') || name.startsWith('.'))
+      return
+    walk(path, out)
+    return
+  }
+  if (name.endsWith('.mjs'))
+    out.push(path)
+}
+
+// The surface a reader would type: js/ and ext/, relative to the repository.
+function files
+() {
+  let out
+
+  out = []
+  walk(Path.join(root, 'js'), out)
+  walk(Path.join(root, 'ext'), out)
+  return out.map(f => Path.relative(root, f))
+}
+
+function addName
+(map, name, file) {
+  if (name.length == 0)
+    return
+  if (map.has(name) == 0)
+    map.set(name, [])
+  if (map.get(name).includes(file) == 0)
+    map.get(name).push(file)
+}
+
+function collect
+(map, text, res, file) {
+  res.forEach(re => {
+                let m
+
+                re.lastIndex = 0
+                while ((m = re.exec(text)))
+                  addName(map, m[ 1 ], file)
+              })
+}
+
+function scan
+() {
+  let res
+
+  res = { declared: new Map(), read: new Map() }
+  files().forEach(file => {
+                    let text
+
+                    text = Fs.readFileSync(Path.join(root, file), 'utf8')
+                    collect(res.declared, text, declaresRe, file)
+                    collect(res.read, text, readsRe, file)
+                  })
+  return res
+}
+
+// A name is dead when the code looks it up and nothing declares it.
+function undeclared
+() {
+  let res
+
+  res = scan()
+  return [ ...res.read.keys() ].filter(n => res.declared.has(n) == 0).sort()
+}
+
+// The scan has to see the files the test is about, or "clean" means nothing.
+function scanSeesTheTree
+() {
+  let res
+
+  res = scan()
+  equal(files().includes('js/opt.mjs'), true, 'the core declares are read')
+  equal(files().includes('ext/query/query.mjs'), true, 'the query reads are read')
+  equal(res.declared.has('core.welcome.enabled'), true,
+        'the local declare alias in js/opt.mjs declares a core opt')
+  equal(res.declared.has('query.model.chat'), true, 'an extension declare is read')
+  equal(res.read.has('query.model.chat'), true, 'an extension read is found')
+}
+
+test('options', 'the scan reads js/ and ext/, and knows both declare spellings',
+     scanSeesTheTree)
+
+// The half of the gate that names the real defect.
+function realTreeIsClean
+() {
+  let names
+
+  names = undeclared()
+  equal(names.length, 0,
+        'every opt a getter reads is declared; these are not: ' + names.join(', '))
+}
+
+test('options', 'every opt the tree reads is declared somewhere', realTreeIsClean)
+
+// A planted break is caught and named, so the check is shown to be able to fail
+// rather than only ever passing. A buf opt goes through the same lookup.
+function plantedBreakIsCaught
+() {
+  let res, names
+
+  res = { declared: new Map(), read: new Map() }
+  collect(res.declared, "Opt.declare('query.model.chat', 'str', '')\n",
+          declaresRe, 'ext/query/query.mjs')
+  collect(res.read, "buf.opt('core.missing.enabled')\n" +
+                    "fetch(url, { headers: { Authorization: 'Bearer ' + Opt.get('query.key') } })\n",
+          readsRe, 'ext/query/query.mjs')
+  names = [ ...res.read.keys() ].filter(n => res.declared.has(n) == 0).sort()
+  equal(names.length, 2, 'both reads are undeclared')
+  equal(names[ 0 ], 'core.missing.enabled', 'a buf opt is a read')
+  equal(names[ 1 ], 'query.key', 'the defect this test was written for')
+}
+
+test('options', 'a planted undeclared read is caught, including a buf opt',
+     plantedBreakIsCaught)
+
+// A name built by concatenation is not a literal name, and must not be read as
+// one: `'query.model.' + type` is several declared names, not a name.
+function dynamicNameIsNotRead
+() {
+  let res
+
+  res = { declared: new Map(), read: new Map() }
+  collect(res.read, "Opt.set('query.model.' + type, choice)\n", readsRe, 'ext/query/query.mjs')
+  equal(res.read.size, 0, 'a built name is not a literal')
+}
+
+test('options', 'a name built by concatenation is not read as a literal',
+     dynamicNameIsNotRead)
+
+Object.entries(tests).forEach(oneGroup)
+
+function oneGroup
+(group) {
+  let body
+
+  body = () => group[ 1 ].forEach(oneTest)
+  globalThis.describe(group[ 0 ], body)
+}
+
+function oneTest
+(t) {
+  globalThis.it(t.name, t.cb)
+}

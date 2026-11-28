@@ -2436,6 +2436,11 @@ User →
   Opt.declare('query.model.chat', 'str', 'deepseek/deepseek-v3.2')
   Opt.declare('query.model.local', 'str', 'mistral')
 
+  // The OpenRouter key, in one place. ext/code reads it as its own fallback
+  // (code.key wins), and both sides guard it with `key.length == 0`, so it has
+  // to be a declared str: an undeclared name is undefined, and the guard then
+  // throws instead of meaning "no key configured".
+  Opt.declare('query.key', 'str', '')
   Opt.declare('query.search.url.prefix', 'str', 'https://google.com/search?q=')
   Opt.declare('query.google.cx', 'str', '')
   Opt.declare('query.google.key', 'str', '')

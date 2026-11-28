@@ -19,6 +19,18 @@ import { d } from '../../js/mess.mjs'
 
 let onCursor, onFocus, onSetBuf, icon, refreshNow, tout
 
+// Which view a sidebar describes: the buffered view of its own tab. Read from
+// the sidebar view, never from focus -- a click inside a sidebar focuses the
+// sidebar's pane, so `Pane.current()` is then the sidebar itself and the code
+// view is not `View.current()`. Asking focus instead made every repaint a no-op
+// exactly when the sidebar had been clicked, which is when its rows change: the
+// lane filter flipped its icon (it refreshes directly) while the list it
+// filters stayed as it was.
+function target
+(v) {
+  return v.win?.frame1?.pane?.view
+}
+
 export
 function make
 (p, dir, name, cb) { // (view)
@@ -295,20 +307,18 @@ function init
     view.buf?.mode?.assist?.afterRefresh?.(view)
   }
 
+  // Repaint every sidebar with the view its own tab describes, after the cursor
+  // settles. No view is passed in: the caller would have to guess one from
+  // focus, and it was that guess that went wrong.
   function update
-  (view) {
-    if (View.current() == view) {
-      if (tout)
-        clearTimeout(tout)
-      tout = setTimeout(() => {
-                          Buf.forEach(b => {
-                                        if (b.mode.key == 'assist')
-                                          b.views.forEach(v => refresh(v, view))
-                                      })
-                          tout = 0
-                        },
-                        360)
-    }
+  () {
+    if (tout)
+      clearTimeout(tout)
+    tout = setTimeout(() => {
+                        refreshFor()
+                        tout = 0
+                      },
+                      360)
   }
 
   function viewInit
@@ -389,9 +399,9 @@ function init
 
   refreshNow = refresh
 
-  onCursor = Ed.onCursor((backend, view) => update(view))
-  onSetBuf = Pane.onSetBuf(view => update(view))
-  onFocus = View.onFocus(view => update(view))
+  onCursor = Ed.onCursor(() => update())
+  onSetBuf = Pane.onSetBuf(() => update())
+  onFocus = View.onFocus(() => update())
 
   Mode.add('Assist', { viewInit,
                        onEmEmpty: forward,
@@ -399,14 +409,7 @@ function init
 
   Cmd.add('assist', () => assist())
 
-  Cmd.add('update', () => {
-                      let main, p
-
-                      p = Pane.current()
-                      main = p?.view?.win?.frame1?.pane
-                      if (main)
-                        update(main.view)
-                    })
+  Cmd.add('update', update)
 
   icon = div(img(Icon.path('assist'), 'Assistant', 'filter-clr-text'),
              'mini-icon onfill mini-em',
@@ -417,11 +420,17 @@ function init
 // Refresh the assist sidebars for a target view now, without the debounce.
 export
 function refreshFor
-(view) {
+() {
   if (refreshNow)
     Buf.forEach(b => {
                   if (b.mode.key == 'assist')
-                    b.views.forEach(v => refreshNow(v, view))
+                    b.views.forEach(v => {
+                                      let view
+
+                                      view = target(v)
+                                      if (view)
+                                        refreshNow(v, view)
+                                    })
                 })
 }
 

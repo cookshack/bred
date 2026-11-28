@@ -2461,6 +2461,53 @@ test('assist', 'Enter in the sidebar focuses the code buffer and opens the promp
              'the prompt is open')
      })
 
+// A click inside the sidebar focuses the sidebar's pane, so from that moment the
+// code view the sidebar describes is not `View.current()`. The debounced repaint
+// used to be refused on exactly that test, so the sidebar kept showing what it
+// had before the click. That is how the lane filter could flip its icon -- it
+// refreshes directly -- while the list it filtered stayed as it was, and why a
+// second click appeared to fix it.
+//
+// The assertion is a value only `refresh` writes, not the presence of a section:
+// the sections survive a refused repaint, so counting them passes either way.
+test('assist', 'a sidebar repaints what it describes while the click is inside it',
+     async () => {
+       let buf, main, sidebar, tab, title
+
+       ({ buf } = await setupPrompt())
+       assistInit()
+       tab = sidebarTab()
+       main = Pane.current(tab.frame1)
+       await setBuf(main, buf)
+       await waitFor(() => main.view?.ele)
+       sidebar = Pane.current(tab.frameRight)
+       sidebar.setBuf(Buf.add('Assist', 'assist', Assist.divW(), '/tmp'))
+       await waitFor(() => sidebar.view?.ele)
+
+       // Draw it once with focus still in the code pane, so what follows is a
+       // second draw rather than the first.
+       buf.vars('code').sessionTitle = 'before the click'
+       await wait(500)
+       equal(sidebar.view.ele.querySelector('.assist-mode-session-title').textContent,
+             'before the click',
+             'the sidebar drew the title while the code pane had focus')
+
+       sidebar.focus()
+       equal(Pane.current() == sidebar, true,
+             'the sidebar is focused, so the code view is not current')
+       equal(View.current() == main.view, false,
+             'View.current() cannot see the code view from in here')
+
+       // What a lane appearing does to the buffer, followed by the repaint the
+       // lane asks for. The sidebar has to draw it while its own pane has focus.
+       buf.vars('code').sessionTitle = 'after the click'
+       Cmd.run('update')
+       await wait(500)
+       title = sidebar.view.ele.querySelector('.assist-mode-session-title')
+       equal(title.textContent, 'after the click',
+             'the sidebar repainted while the click was inside it')
+     })
+
 test('assist', 'y and n in the sidebar answer the pending permission',
      async () => {
        let buf, main, sidebar, tab

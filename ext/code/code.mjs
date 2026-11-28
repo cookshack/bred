@@ -1967,7 +1967,11 @@ function toggleSubagentFilter
   state.subagentsActive = (state.subagentsActive == undefined ? 1 : state.subagentsActive) ? 0 : 1
   if (state.subagentsActive)
     reconcileIdleLanes(buf)
-  Assist.refreshFor(buf.views.find(v => View.current() == v) || buf.views[0])
+  // `refreshFor` resolves the view from each sidebar's own tab. Passing a view
+  // picked by focus meant the click that got us here (in the sidebar) made the
+  // match fail, and the fallback could redraw against a different view of this
+  // buffer altogether.
+  Assist.refreshFor()
   Subagent.repaint()
 }
 

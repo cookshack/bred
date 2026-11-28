@@ -39,7 +39,7 @@ function getLineHeightPx
 
 export function make
 (surf, spec) {
-  let onScrollCb, rafId
+  let onEndCb, onScrollCb, rafId
 
   function getFirstVisible
   () {
@@ -101,6 +101,27 @@ export function make
                                              })
   }
 
+  // A wheel or trackpad gesture at either end of the listing cannot scroll any
+  // further, so hand it to spec.onEnd, which gets 1 for upwards and 0 for
+  // downwards: the dir listing moves the point to the first or last row there,
+  // like a scroll up at the top does.
+  function onWheel
+  (e) {
+    let atEnd, dir, max
+
+    if (onEndCb == null)
+      return
+    dir = e.deltaY
+    if (dir == 0)
+      return
+    max = Math.max(0, (surf.scrollHeight || 0) - (surf.clientHeight || 0))
+    atEnd = dir < 0
+            ? (surf.scrollTop <= 0)
+            : (surf.scrollTop >= max)
+    if (atEnd)
+      onEndCb(dir < 0 ? 1 : 0)
+  }
+
   spec = spec || {}
   spec.itemCount = spec.itemCount || 0
   spec.renderItem = spec.renderItem || (() => {})
@@ -109,10 +130,16 @@ export function make
   rafId = 0
 
   surf.addEventListener('scroll', onScroll)
+  surf.addEventListener('wheel', onWheel)
 
   return { set onScroll
            (fn) {
              onScrollCb = fn
+           },
+
+           set onEnd
+           (fn) {
+             onEndCb = fn
            },
 
            set renderItem
@@ -165,6 +192,7 @@ export function make
                globalThis.cancelAnimationFrame(rafId)
              rafId = 0
              surf.removeEventListener('scroll', onScroll)
+             surf.removeEventListener('wheel', onWheel)
              surf.dispatchEvent(new globalThis.CustomEvent(destroyEvent))
            } }
 }

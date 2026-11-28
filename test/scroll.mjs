@@ -83,6 +83,8 @@ function makeSurf
   let surf
 
   surf = { scrollTop: 0,
+           scrollHeight: 0,
+           clientHeight: 0,
            getBoundingClientRect: () => ({ height }),
            addEventListener: (name, cb) => {
                                          surfAdds[name] = (surfAdds[name] || 0) + 1
@@ -237,6 +239,88 @@ test('onScroll', 'throttled by rAF',
        equal(got, 1)
        surfListeners.scroll()
        equal(rafCbs.length, 2)
+     })
+
+test('onEnd', 'fires on a wheel that cannot scroll up',
+     () => {
+       let got, sc, surf
+
+       surf = makeSurf(50)
+       surf.scrollHeight = 400
+       surf.clientHeight = 50
+       surf.scrollTop = 0
+       sc = Scroll.make(surf, { itemCount: 20 })
+       got = []
+       sc.onEnd = upward => got.push(upward)
+       surfListeners.wheel({ deltaY: -100 })
+       surfListeners.wheel({ deltaY: -10 })
+       equal(got.length, 2, 'each stalled wheel up is reported')
+       equal(got[0], 1, 'up is 1, like scroll up')
+     })
+
+test('onEnd', 'fires on a wheel that cannot scroll down',
+     () => {
+       let got, sc, surf
+
+       surf = makeSurf(50)
+       surf.scrollHeight = 400
+       surf.clientHeight = 50
+       surf.scrollTop = 350
+       sc = Scroll.make(surf, { itemCount: 20 })
+       got = []
+       sc.onEnd = upward => got.push(upward)
+       surfListeners.wheel({ deltaY: 100 })
+       equal(got.length, 1)
+       equal(got[0], 0, 'down is 0, like scroll down')
+     })
+
+test('onEnd', 'stays quiet while the wheel can still scroll',
+     () => {
+       let got, sc, surf
+
+       surf = makeSurf(50)
+       surf.scrollHeight = 400
+       surf.clientHeight = 50
+       surf.scrollTop = 100
+       sc = Scroll.make(surf, { itemCount: 20 })
+       got = []
+       sc.onEnd = upward => got.push(upward)
+       surfListeners.wheel({ deltaY: -100 })
+       surfListeners.wheel({ deltaY: 100 })
+       equal(got.length, 0, 'no end yet')
+     })
+
+test('onEnd', 'ignores a horizontal wheel and a missing handler',
+     () => {
+       let got, sc, surf
+
+       surf = makeSurf(50)
+       surf.scrollHeight = 400
+       surf.clientHeight = 50
+       surf.scrollTop = 0
+       sc = Scroll.make(surf, { itemCount: 20 })
+       got = []
+       // no onEnd set: must not throw
+       surfListeners.wheel({ deltaY: -100 })
+       sc.onEnd = upward => got.push(upward)
+       surfListeners.wheel({ deltaY: 0 })
+       surfListeners.wheel({ deltaX: -100, deltaY: 0 })
+       equal(got.length, 0, 'no vertical movement, no end')
+     })
+
+test('destroy', 'stops reporting wheel ends',
+     () => {
+       let got, sc, surf
+
+       surf = makeSurf(50)
+       surf.scrollHeight = 400
+       surf.clientHeight = 50
+       surf.scrollTop = 0
+       sc = Scroll.make(surf, { itemCount: 20 })
+       got = 0
+       sc.onEnd = () => got += 1
+       sc.destroy()
+       equal(surfListeners.wheel, undefined, 'the wheel listener is removed')
      })
 
 test('destroy', 'cancels a pending scroll frame',

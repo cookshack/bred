@@ -436,6 +436,9 @@ function fill
                           }
       view.vars('dir').scroll = scroll
       scroll.onScroll = () => redraw(view)
+      // A wheel or trackpad that reaches an end moves the point to the first or
+      // last line, the same as a scroll up/down that cannot move the listing.
+      scroll.onEnd = upward => putAtEnd(view, upward)
       scroll.render()
     }
   }
@@ -836,9 +839,22 @@ function scrollEnd
   }
 }
 
+// The listing cannot move any further this way, so put the point on the row at
+// that end instead of doing nothing: scrolling up at the top reaches the first
+// line. Draw the rows for where we are first, as scrollEnd does, so the point
+// lands on a row that is really shown.
+export
+function putAtEnd
+(v, upward) {
+  v.vars('dir').scroll?.render()
+  if (upward)
+    topLine(v)
+  else
+    lastVisibleLine(v)
+}
+
 // Half a page per press, as before. When the listing cannot move any further
-// that way, the press puts the point on the row at that end instead of doing
-// nothing: scrolling up at the top reaches the first line.
+// that way, the press puts the point on the row at that end.
 export
 function scrollPage
 (p, upward) {
@@ -850,15 +866,8 @@ function scrollPage
 
     top = el.scrollTop
     el.scrollBy(0, (el.clientHeight / 2) * (upward ? -1 : 1))
-    if (el.scrollTop == top) {
-      // Already at the end. Draw the rows for where we are, so the point lands
-      // on a row that is really shown (see scrollEnd).
-      p.view.vars('dir').scroll?.render()
-      if (upward)
-        topLine(p.view)
-      else
-        lastVisibleLine(p.view)
-    }
+    if (el.scrollTop == top)
+      putAtEnd(p.view, upward)
   }
 }
 

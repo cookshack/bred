@@ -22,8 +22,9 @@ _shared.opt = _shared.opt || { values: {},
                                onSetBufAlls: [] }
 globalThis.bred = { _shared: () => _shared }
 
-let Dir
+let Dir, Scroll
 
+Scroll = await import('../js/scroll.mjs')
 Dir = await import('../js/dir.mjs')
 
 tests = {}
@@ -304,6 +305,87 @@ test('scroll down', 'at the end puts the point on the last visible line',
        equal(fake.surf.scrollTop, 4400, 'stays at the end')
        equal(fake.scroll.renders, 1, 'draws the rows for the position')
        equal(fake.puts.length, 1, 'points at a row')
+       equal(fake.puts[0].el, fake.rows.last, 'puts the last visible row')
+     })
+
+// The wheel and trackpad go through Scroll's onEnd, which the dir view wires to
+// putAtEnd: a wheel at an end moves the point, so a trackpad beyond the top
+// reaches the first line just like a scroll up there.
+test('putAtEnd', 'a wheel at the top puts the point on the first line',
+     () => {
+       let fake
+
+       fake = fakePageView({ scrollTop: 0, clientHeight: 400 })
+       Dir.putAtEnd(fake.pane.view, 1)
+
+       equal(fake.scroll.renders, 1, 'draws the rows for the position')
+       equal(fake.puts.length, 1, 'points at a row')
+       equal(fake.puts[0].el, fake.rows.first, 'puts the first row')
+     })
+
+test('putAtEnd', 'a wheel at the end puts the point on the last visible line',
+     () => {
+       let fake
+
+       fake = fakePageView({ scrollTop: 4400, clientHeight: 400 })
+       Dir.putAtEnd(fake.pane.view, 0)
+
+       equal(fake.puts.length, 1, 'points at a row')
+       equal(fake.puts[0].el, fake.rows.last, 'puts the last visible row')
+     })
+
+// The wheel handler is Scroll's, so drive it for real: a gesture at the top of
+// the dir surface must reach putAtEnd, and one that can still scroll must not.
+function fakeWheelView
+(scrollTop) {
+  let fake, listeners, scroll
+
+  function add
+  (name, cb) {
+    listeners[name] = cb
+  }
+
+  function remove
+  (name) {
+    delete listeners[name]
+  }
+
+  fake = fakePageView({ scrollTop, clientHeight: 400 })
+  fake.surf.scrollHeight = 4800
+  fake.surf.innerHTML = ''
+  fake.surf.append = () => {}
+  fake.surf.addEventListener = add
+  fake.surf.removeEventListener = remove
+  listeners = {}
+  scroll = Scroll.make(fake.surf, { itemCount: 3 })
+  scroll.onEnd = upward => Dir.putAtEnd(fake.pane.view, upward)
+  return { fake, listeners }
+}
+
+test('scroll onEnd', 'a wheel at the top of the dir surface reaches putAtEnd',
+     () => {
+       let listeners, fake
+
+       ({ fake, listeners } = fakeWheelView(0))
+       listeners.wheel({ deltaY: -100 })
+
+       equal(fake.puts.length, 1, 'the point moved')
+       equal(fake.puts[0].el, fake.rows.first, 'puts the first row')
+
+       fake.puts.length = 0
+       fake.surf.scrollTop = 1000
+       listeners.wheel({ deltaY: -100 })
+       equal(fake.puts.length, 0, 'a wheel that can still scroll leaves the point alone')
+     })
+
+test('scroll onEnd', 'a wheel at the end puts the point on the last line',
+     () => {
+       let listeners, fake
+
+       ({ fake, listeners } = fakeWheelView(4400))
+       listeners.wheel({ deltaY: 100 })
+
+       equal(fake.puts.length, 1, 'the point moved')
        equal(fake.puts[0].el, fake.rows.last, 'puts the last visible row')
      })
 

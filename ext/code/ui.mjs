@@ -807,9 +807,11 @@ function subagentLaneLabel
 (lane) {
   let title
 
-  title = Util.subagentTitle(lane.desc, lane.agent)
+  title = Util.subagentTitle(lane.desc, lane.agent, Util.laneWord(lane))
   return [ span(Util.laneWord(lane), 'code-msg-subagent-task'),
-           title.slice(4) + ' ',
+           // `subagentTitle` is `<word>: <desc> (<agent> agent)`; drop the word,
+           // keeping the colon, which the span above does not draw.
+           title.slice(Util.laneWord(lane).length) + ' ',
            span(Util.subagentMark(lane.status), 'code-msg-mark') ]
 }
 

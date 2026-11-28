@@ -1674,6 +1674,74 @@ test('subagent', 'task prompt stays in main, child output goes to its tab',
        }
      })
 
+// A subsession is created by a script, so nothing in this turn's transcript
+// announces it: the only fact the app gets is `session.created` with a parentID.
+// It has to become a tab with the child's own output in it, and it has to stop
+// saying it is running when the child's turn ends.
+//
+// The first version of this test passed with everything broken except the tab:
+// a tab without routing looks the same until you send the child a part. `?.set`
+// on a map that did not exist yet was a no-op, so the lane had a tab and no
+// events -- the child's text went to main, and it never ended.
+test('subagent', 'a session created with a parent becomes a lane that ends',
+     async () => {
+       let created, fake, orig, panes
+
+       ({ panes } = await setupStart())
+       fake = Fake.make({ responses: { 'session.create': { id: 'ses-main', time: { created: 1 } },
+                                       'session.switchAgent': {},
+                                       'session.switchModel': {},
+                                       'session.prompt': {} } })
+       orig = panes.pB.setBuf.bind(panes.pB)
+       panes.pB.setBuf = (b, spec, cb) => {
+                           if (b?.mode?.key == 'code') {
+                             b.vars('code').client = fake
+                             created = b
+                           }
+                           return orig(b, spec, cb)
+                         }
+
+       try {
+         let box, w
+
+         Cmd.run('code', panes.pB.buf, 0, 0, 'hi')
+         await waitFor(() => created?.views[0]?.ele)
+         await waitFor(() => created.vars('code').sessionID)
+
+         fake.push(Fake.event('session.created', { sessionID: 'ses-sub',
+                                                   parentID: created.vars('code').sessionID,
+                                                   title: 'list 10 animals',
+                                                   agent: 'build' }))
+         w = created.views[0].ele.querySelector('.code-w')
+         await waitFor(() => w.querySelector('.code-out[data-sessionid="ses-sub"]'))
+         // A tab is not enough: without routing the child's parts are dropped at
+         // `isSessionMatch`, so its text lands in main and it never ends.
+         equal(created.vars('code').subagentIds.get('ses-sub'), 1, 'the lane is routed to')
+         box = w.querySelector('.code-out[data-sessionid="ses-sub"]')
+         equal(box.querySelector('.code-out-head').textContent.startsWith('Subsession'), true,
+               'the tab does not claim to be a Task: ' + box.querySelector('.code-out-head').textContent)
+         equal(box.querySelector('.code-out-head').textContent.includes('◌'), true,
+               'the tab starts running')
+
+         // the child's output belongs to the tab, not the main transcript
+         fake.push(Fake.event('session.step.started', { sessionID: 'ses-sub', assistantMessageID: 'c1', agent: 'build', model: { id: 'test-model', providerID: 'goat' } }))
+         fake.push(Fake.event('session.text.started', { sessionID: 'ses-sub', assistantMessageID: 'c1', ordinal: 0 }))
+         fake.push(Fake.event('session.text.delta', { sessionID: 'ses-sub', assistantMessageID: 'c1', ordinal: 0, delta: '1. Dog' }))
+         await waitFor(() => box.querySelectorAll('.code-msg-assistant').length > 0)
+         equal(w.querySelector('.code-out-main').textContent.includes('1. Dog'), false,
+               'the child text does not reach main')
+
+         // the child's turn ends
+         fake.push(Fake.event('session.execution.succeeded', { sessionID: 'ses-sub' }))
+         await waitFor(() => box.querySelector('.code-out-head').textContent.includes('✔'))
+         equal(box.querySelector('.code-out-head').textContent.includes('◌'), false,
+               'the tab head stops saying running')
+       }
+       finally {
+         panes.pB.setBuf = orig
+       }
+     })
+
 test('subagent', 'a background call launches the lane; its own status ends it',
      async () => {
        let created, fake, orig, panes
@@ -2016,7 +2084,8 @@ test('subagent', 'reopened session replays child output into its tab',
        equal(el.closest('.code-out') == main, true, 'the stored task call stays in main')
        equal(el.querySelector('.code-msg-text').textContent.includes('Task: Explore map (explore agent) ✔'),
              true,
-             'label uses the task description and agent')
+             'label uses the task description and agent: ' +
+             JSON.stringify(el.querySelector('.code-msg-text').textContent))
        equal(box.querySelector('.code-out-prompt').textContent, prompt,
              'the prompt is restored in the tab')
        equal(el.querySelector('.code-msg-under'), null,

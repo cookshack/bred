@@ -3290,8 +3290,11 @@ function init
                                     // tab like any other, so a script's workers
                                     // are visible instead of being sessions whose
                                     // output nothing routes (see Subagent.adopt).
+                                    // `getSubagentIds`, not `?.set`: the map may not
+                                    // exist yet, and `?.set` on undefined is a no-op
+                                    // that leaves the lane with a tab and no routing.
                                     if (Subagent.adopt(buf, p.sessionID, p.parentID, p))
-                                      buf.vars('code').subagentIds?.set(p.sessionID, 1)
+                                      getSubagentIds(buf).set(p.sessionID, 1)
                                   } },
              'session.updated': { onArrive
                                   (buf, event) {

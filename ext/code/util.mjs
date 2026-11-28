@@ -313,9 +313,15 @@ function subagentAgent
 }
 
 export
+// The lane's own title, tab head included. A called lane is a task in this turn;
+// an adopted one is a subsession, and calling it a Task in the tab head was the
+// last place the two were indistinguishable by eye.
 function subagentTitle
-(desc, agent) {
-  return (desc ? 'Task: ' + desc : 'Task') + ' (' + agent + ' agent)'
+(desc, agent, word) {
+  let label
+
+  label = word || 'Task'
+  return (desc ? label + ': ' + desc : label) + ' (' + agent + ' agent)'
 }
 
 // What a lane is doing, as one glyph: a lane still going, one that ended, and

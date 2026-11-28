@@ -17,7 +17,8 @@ function all
 // when its call returns, so "running" is the truth until the child session ends.
 function head
 (sub) {
-  return Util.subagentTitle(sub.desc || '', sub.agent || 'subagent') + ' ' + Util.subagentMark(sub.status)
+  return Util.subagentTitle(sub.desc || '', sub.agent || 'subagent', Util.laneWord(sub)) +
+         ' ' + Util.subagentMark(sub.status)
 }
 
 // A lane that reported an error ends as one, not as a tick, and stays that way.

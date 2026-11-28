@@ -2769,6 +2769,20 @@
         "test/man-parse.mjs"
       ],
       "repro": "groff -Tutf8 -man on '.if 1 \\.B bold' prints a bold 'bold' (the branch is an input line, and \\. names the control character); bred prints the literal text '.B bold'. The same source also refuses a page whose branch is the empty request ('.if 1 .'), where groff prints nothing. p124 taught controlOf and endsBlock about the escaped dot but not the .if branch, which reads a control line of its own."
+    },
+    {
+      "id": "mh6",
+      "area": "man",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a string or argument in column one forms the control line; bred prints it as prose",
+      "files": [
+        "js/man-parse.mjs",
+        "test/man-parse.mjs"
+      ],
+      "repro": "with .de e printing E and .ds S .e, the line \\*S runs e in groff and bred prints '.e'; the same for \\*A\\*B (A='.', B='e') and for a body line \\$1 with the argument '.e'"
     }
   ],
   "measures": {

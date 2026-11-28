@@ -1,5 +1,5 @@
 import { equal } from 'node:assert/strict'
-import { matches, order, rank } from '../js/exec.mjs'
+import { matches, order, overlay, rank } from '../js/exec.mjs'
 
 let tests
 
@@ -137,6 +137,43 @@ test('order', 'a recent later match stays below the leading match',
        equal(all[0], 'List Matching Lines', 'the leading match is still first')
        equal(all.slice(1).join('|'), 'Clone Mode|Common Lisp Mode',
              'the recent one leads the later group')
+     })
+
+// The overlay has to sit over the words that actually matched, not over the
+// first N words: `add to` matching `Add Char To Search` is words 1 and 3.
+test('overlay', 'puts each needle word over the word it matched',
+     () => {
+       let out, name
+
+       name = 'Add Char To Search'
+       out = overlay(name, 'add to')
+       equal(out.indexOf('Add'), 0, 'add is over the first word')
+       equal(out.indexOf('To'), name.indexOf('To'), 'to is over the third word, not the second')
+       equal(out.length, name.length + 1, 'as wide as the name plus the final gap')
+     })
+
+test('overlay', 'a mid-name match is drawn where it matched',
+     () => {
+       let out
+
+       out = overlay('Common Lisp Mode', 'lisp')
+       equal(out.indexOf('Lisp'), 'Common Lisp Mode'.indexOf('Lisp'), 'over its own word')
+       equal(out.slice(0, 7).trim(), '', 'nothing is drawn over common')
+     })
+
+test('overlay', 'keeps the columns of the words it draws',
+     () => {
+       let out
+
+       out = overlay('List Matching Lines', 'l m')
+       equal(out.indexOf('L'), 0)
+       equal(out.indexOf('M'), 'List Matching Lines'.indexOf('Matching'))
+     })
+
+test('overlay', 'no needle draws nothing',
+     () => {
+       equal(overlay('Add Char To Search', ''), '')
+       equal(overlay('Add Char To Search', '   '), '')
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

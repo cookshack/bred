@@ -26,6 +26,43 @@ function needleWords
   return needle.trim().toLowerCase().split(' ').filter(w => w.length)
 }
 
+// Which command word each needle word lands on, or 0 when they cannot all be
+// placed. Words are consumed in order, each against the next word it prefixes,
+// so `lisp` lands on the `lisp` of `Common Lisp Mode` rather than on `common`.
+// Both the filter and the overlay ask this, so they cannot disagree about which
+// word a needle word is matching.
+function alignWords
+(name, needle) {
+  let s, sn, at, hits
+
+  sn = needleWords(needle)
+  s = words(name)
+  if (sn.length == 0)
+    return []
+  at = 0
+  hits = []
+  for (let i = 0; i < sn.length; i++) {
+    let found
+
+    found = -1
+    while (at < s.length) {
+      let word
+
+      word = s[at]
+      if (word.startsWith(sn[i])) {
+        found = at
+        at++
+        break
+      }
+      at++
+    }
+    if (found < 0)
+      return 0
+    hits.push(found)
+  }
+  return hits
+}
+
 // A needle matches when its words are found, in order, as the start of the
 // command's words. Doing it in order against the next word (rather than each
 // needle word against the same position) is what lets `lisp` find
@@ -33,32 +70,34 @@ function needleWords
 export
 function matches
 (name, needle) {
-  let s, sn, at
+  return alignWords(name, needle) ? 1 : 0
+}
 
-  sn = needleWords(needle)
-  if (sn.length == 0)
-    return 1
-  s = words(name)
-  at = 0
-  for (let i = 0; i < sn.length; i++) {
-    let found
+// The needle text laid over the current result's name, so the typed words sit
+// above the command words they matched. Each needle word goes over the word it
+// actually matched, which for `add to` and `Add Char To Search` is the first and
+// third word -- not the first and second, or `to` would be drawn over `char`.
+// Returns '' when there is nothing to draw.
+export
+function overlay
+(name, needle) {
+  let hits, ns
 
-    found = 0
-    while (at < s.length) {
-      let word
+  ns = needle.trim().split(' ').filter(w => w.length)
+  hits = alignWords(name, needle)
+  if ((hits == 0) || (ns.length == 0))
+    return ''
+  return name.split(' ').map((word, i) => {
+                               let at, want
 
-      word = s[at]
-      at++
-      // prefix only: the needle word has to start the command word
-      if (word.startsWith(sn[i])) {
-        found = 1
-        break
-      }
-    }
-    if (found == 0)
-      return 0
-  }
-  return 1
+                               at = hits.indexOf(i)
+                               if (at < 0)
+                                 return ' '.repeat(word.length + 1)
+                               want = U.capitalize(ns[at])
+                               // a word that is exactly the needle word still
+                               // needs the gap to the next word
+                               return want + ' '.repeat(Math.max(1, word.length - want.length + 1))
+                             }).join('')
 }
 
 // The list as shown: leading matches before later ones, alphabetical inside
@@ -148,25 +187,9 @@ function init
     w.innerHTML = ''
 
     needles = needle
-    // The overlay lines the typed words up with the words of the first result,
-    // so it only makes sense when that result starts with them. A match found
-    // further into the name would paint over the wrong word.
-    if (needle.length && all.length && all[0].length && (rank(all[0], needle) == 0)) {
-      let ns
-
-      // eg if first is "list matching lines"
-      // "l m l" =>     "l    m        l    "
-      ns = needle.trim().split(' ')
-      //d(all[0])
-      needles = all[0].split(' ').map((word, i) => {
-                                        //d({word})
-                                        if (ns[i])
-                                          return U.capitalize(ns[i]) + ' '.repeat(word.length - ns[i].length + 1 /* for space between */)
-                                        return ''
-                                      })
-      //d(needles)
-      needles = needles.join('')
-    }
+    // Draw the typed words over the words of the first result that they matched.
+    if (needle.length && all.length && all[0].length)
+      needles = overlay(all[0], needle) || needle
 
     append(w,
            [ divCl('execute-needle', needles),

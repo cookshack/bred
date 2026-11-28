@@ -3641,6 +3641,33 @@ test('copy mode', 'a string is interpolated when the string is defined',
        equal(asText('.TH T 1\n.ds S MK[\\*[NOPE]]\n\\*S\n'), 'MK[]\n')
      })
 
+test('copy mode', 'a string interpolated at column one is a control line',
+     () => {
+       // Troff reads a line's leading characters before deciding whether it is
+       // a request, and a string or an argument reference at column one is
+       // interpolated first. So when the value starts with `.` the line becomes
+       // a request even though the source line does not. groff -Tutf8 -man,
+       // with `.de e` printing `<E>`:
+       //   .ds S .e / \*S                          -> <E>
+       //   .ds T .e / .ds S \*T / \*S              -> <E>
+       //   .ds A . / .ds B e / \*A\*B              -> <E>
+       //   .de X / \\$1 / .. / .X .e               -> <E>
+       // bred scanned the raw line, found no `.` at column one, and printed the
+       // expanded text as prose (`\*S` gave `.e`). It is the defect p124
+       // reported for a definition body, one layer out: the escalation has to
+       // happen on the interpolated line, whichever escape put the dot there.
+       // A register is not interpolated into the input line, so it stays text
+       // (`\n[N]e` with N=46 prints `46e`), and a dot that is not in column one
+       // is text too (`q\*S` prints `q.e`).
+       equal(asText('.TH T 1\n.de e\n<E>\n..\n.ds S .e\n\\*S\n'), '<E>\n')
+       equal(asText('.TH T 1\n.de e\n<E>\n..\n.ds T .e\n.ds S \\*T\n\\*S\n'), '<E>\n')
+       equal(asText('.TH T 1\n.de e\n<E>\n..\n.ds A .\n.ds B e\n\\*A\\*B\n'), '<E>\n')
+       equal(asText('.TH T 1\n.de e\n<E>\n..\n.de X\n\\\\$1\n..\n.X .e\n'), '<E>\n')
+       equal(asText('.TH T 1\n.de e\n<E>\n..\n.ds S .e\nq\\*S\n'), 'q.e\n')
+       equal(asText('.TH T 1\n.de e\n<E>\n..\n.ds S plain\n\\*S\n'), 'plain\n')
+       equal(asText('.TH T 1\n.de e\n<E>\n..\n.nr N 46\n\\n[N]e\n'), '46e\n')
+     })
+
 test('copy mode', 'an unset string in a definition reads as empty',
      () => {
        // The same rule for a body: the definition is read at a point where the

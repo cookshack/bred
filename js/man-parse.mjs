@@ -1959,6 +1959,67 @@ function controlOf
   return 0
 }
 
+// Troff interpolates a string or an argument reference before it decides
+// whether a line is a request, so a value that starts with `.` makes the line
+// a control line even when column one of the source holds no dot at all
+// (mh6): with `.ds S .e`, the line `\*S` runs the `e` request. The run is
+// textual, so `.ds A .` plus `.ds B e` makes `\*A\*B` the request `.e`, and a
+// value that is itself an interpolation is resolved too. A register and a
+// glyph escape are output rather than input, so they never do this -- `\n[N]e`
+// with N=46 prints `46e` -- and a dot that is not in column one is text
+// (`q\*S` prints `q.e`). Returns the line with its leading interpolations
+// resolved when the result is a control line, else 0.
+function interpolatedControl
+(c, text) {
+  let at, guard, work
+
+  work = text
+  at = 0
+  guard = 0
+  while ((at < work.length) && (guard < 64)) {
+    guard++
+    if ((work[at] == ' ') || (work[at] == '\t'))
+      break
+    if ((work[at] == '\\') && ((work[at + 1] == '*') || (work[at + 1] == '$'))) {
+      let ref
+
+      ref = (work[at + 1] == '*') ? interpolateString(c, work, at)
+                                  : argReference(c, work, at)
+      work = work.slice(0, at) + ref.text + work.slice(ref.at)
+      continue
+    }
+    at++
+  }
+  if (controlAt(work))
+    return work
+  return 0
+}
+
+// The value of a `\*` reference at `at` (the index of its backslash), and
+// where it ends. An unset string interpolates as empty here, exactly as it does
+// on a text line, so it neither refuses the page nor forms a control line.
+function interpolateString
+(c, text, at) {
+  let found
+
+  found = stringNameOf(text, at + 1)
+  return { text: lookupString(c, found.name, c.lineNo, 1), at: found.at }
+}
+
+// The value of a `\$` reference at `at` (the index of its backslash), and
+// where it ends.
+function argReference
+(c, text, at) {
+  at += 2
+  if (text[at] == '@')
+    return { text: argsQuoted(frame(c)?.args || []), at: at + 1 }
+  if (text[at] == '*')
+    return { text: frame(c)?.args?.join(' ') || '', at: at + 1 }
+  if (text[at] == '(')
+    return { text: argOf(c, Number(text.slice(at + 1, at + 3))), at: at + 3 }
+  return { text: argOf(c, Number(text[at] || '')), at: at + 1 }
+}
+
 function splitCond
 (rest) {
   let text, i
@@ -4619,6 +4680,18 @@ function parse
     }
 
     control = controlOf(input.text)
+    // A line whose column one is an interpolation is decided by what the
+    // interpolation yields, not by the source (mh6). Only an escape that
+    // produces input is consulted; see interpolatedControl.
+    if ((control == 0) && (input.text[0] == '\\')) {
+      let escalated
+
+      escalated = interpolatedControl(c, input.text)
+      if (escalated) {
+        input.text = escalated
+        control = controlOf(input.text)
+      }
+    }
     if (control && (control.comment || control.blank)) {
       // A comment line is not an input line for a `\c`; a `.`-only line is.
       // The line a `.TP` only just trapped for survives either.

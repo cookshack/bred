@@ -57,6 +57,112 @@ test('containerRunning', 'a container that never answers says no output',
        equal(Server.containerFailure(info, 20), 'docker inspect did not answer within 20ms (last: no output)')
      })
 
+// The image bakes `skills/`, so a skill edit does not reach a Code buffer until
+// the image is rebuilt. `create` runs `bin/oc-ensure` first, and these pin the
+// properties that make that safe rather than the build itself.
+test('ensureImage', 'a build that finishes is a success',
+     async () => {
+       let res, spawnFn
+
+       spawnFn = fakeDocker((args, proc) => {
+                              proc.emit('close', 0)
+                            })
+       res = await Server.ensureImage({}, 50, spawnFn)
+       equal(res.ok, 1)
+       equal(spawnFn.calls.length, 1, 'it runs the ensure script exactly once')
+     })
+
+// A build failure must not block a chat: the spawn goes ahead with whatever
+// image exists, and says so rather than swallowing it.
+test('ensureImage', 'a failed build reports itself and does not throw',
+     async () => {
+       let logs, res, spawnFn
+
+       logs = []
+       spawnFn = fakeDocker((args, proc) => {
+                              proc.stderr.emit('data', 'docker build failed\n')
+                              proc.emit('close', 1)
+                            })
+       res = await Server.ensureImage({ send: e => logs.push(e.log) }, 50, spawnFn)
+       equal(res.ok, 0)
+       equal(res.why, 'exit 1')
+       equal(logs.join('').includes('docker build failed'), true, 'the output reaches the user')
+     })
+
+// The real risk: a wedged docker daemon must not wedge the button that opens a
+// chat, so the build is killed and the spawn continues.
+test('ensureImage', 'a hung build is killed rather than waited on',
+     async () => {
+       let killed, res, spawnFn
+
+       killed = 0
+       spawnFn = () => {
+                   let proc
+
+                   proc = new EventEmitter()
+                   proc.stdout = new EventEmitter()
+                   proc.stderr = new EventEmitter()
+                   proc.kill = () => killed = 1
+                   return proc
+                 }
+       res = await Server.ensureImage({}, 20, spawnFn)
+       equal(res.ok, 0)
+       equal(res.why, 'timed out')
+       equal(killed, 1, 'the build is killed, not abandoned')
+     })
+
+// The wiring, not the unit: `create` is what the Code buffer calls, so the build
+// has to happen there. Without this the ensureImage tests would all pass with
+// nothing calling it.
+test('ensureImage', 'create rebuilds before it spawns a container',
+     async () => {
+       let calls
+
+       calls = []
+       try {
+         await Server.create({ bufferID: 'test-wiring',
+                               workingDir: '/tmp',
+                               workspaceID: 'test-wiring',
+                               timeout: 50,
+                               buildTimeout: 50,
+                               spawnFn: (cmd, args) => {
+                                          let proc
+
+                                          calls.push(cmd + ' ' + (args || []).join(' '))
+                                          proc = new EventEmitter()
+                                          proc.stdout = new EventEmitter()
+                                          proc.stderr = new EventEmitter()
+                                          proc.kill = () => {}
+                                          setImmediate(() => proc.emit('close', 1))
+                                          return proc
+                                        } })
+       }
+       catch {
+         // The container spawn itself fails on the fake; only the order matters.
+       }
+       equal((calls[ 0 ] || '').trim().endsWith('/bin/oc-ensure'), true,
+             'the build is the first thing it does: ' + JSON.stringify(calls))
+     })
+
+test('ensureImage', 'a script that cannot start is reported',
+     async () => {
+       let res, spawnFn
+
+       spawnFn = () => {
+                   let proc
+
+                   proc = new EventEmitter()
+                   proc.stdout = new EventEmitter()
+                   proc.stderr = new EventEmitter()
+                   proc.kill = () => {}
+                   setImmediate(() => proc.emit('error', new Error('spawn ENOENT')))
+                   return proc
+                 }
+       res = await Server.ensureImage({}, 50, spawnFn)
+       equal(res.ok, 0)
+       equal(res.why, 'spawn ENOENT')
+     })
+
 test('containerFailure', 'a timeout names the wait and the last state',
      () => {
        let msg

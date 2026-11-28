@@ -1,6 +1,8 @@
 import http from 'node:http'
 import fs from 'node:fs'
+import Path from 'node:path'
 import { spawn } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import { randomBytes } from 'node:crypto'
 import * as U from './common-util.mjs'
 import * as Mounts from './main-code-mounts.mjs'
@@ -492,10 +494,67 @@ async function spawnDocker
                      })
 }
 
+// The image bakes `skills/` (see docker/opencode/Dockerfile), so a skill edit on
+// disk does not reach a Code buffer until the image is rebuilt. `bin/oc-ensure`
+// is exactly that check -- it builds only when `docker/opencode/` is newer than
+// `.oc-stamp`, and is a no-op otherwise -- and `bin/code`/`bin/codesh` already
+// call it. The Code buffer did not, which meant a stale skill ran in every chat
+// until someone remembered `make oc`. `oc-ensure`'s own comment says the Code
+// server calls it; now it does.
+//
+// Bounded, because a build must never wedge the ability to open a chat: a
+// timeout kills the build and the spawn goes ahead with whatever image exists.
+// The failure is reported rather than swallowed, so a stale skill is visible.
+export
+function ensureImage
+(spec, timeout, spawnFn) {
+  return new Promise(resolve => {
+                       let dir, proc, timer, settled
+
+                       // From this file, not from `app.getAppPath()`: a test imports
+                       // this module without electron, and the checkout is the same
+                       // either way.
+                       dir = Path.join(Path.dirname(fileURLToPath(import.meta.url)), '..')
+                       settled = 0
+                       spawnFn = spawnFn || spawn
+                       proc = spawnFn(dir + '/bin/oc-ensure', [],
+                                      { cwd: dir, env: { ...process.env, BRED_ROOT: dir } })
+                       proc.stdout?.on('data', chunk => spec?.send?.({ log: 'oc-ensure: ' + chunk.toString() }))
+                       proc.stderr?.on('data', chunk => spec?.send?.({ log: 'oc-ensure: ' + chunk.toString() }))
+                       timer = setTimeout(() => {
+                                            if (settled)
+                                              return
+                                            settled = 1
+                                            try {
+                                              proc.kill('SIGTERM')
+                                            }
+                                            catch {
+                                            }
+                                            spec?.send?.({ log: 'oc-ensure: timed out after ' + timeout + 'ms' })
+                                            resolve({ ok: 0, why: 'timed out' })
+                                          }, timeout)
+                       proc.on('error', err => {
+                                          if (settled)
+                                            return
+                                          settled = 1
+                                          clearTimeout(timer)
+                                          spec?.send?.({ log: 'oc-ensure: ' + err.message })
+                                          resolve({ ok: 0, why: err.message })
+                                        })
+                       proc.on('close', code => {
+                                          if (settled)
+                                            return
+                                          settled = 1
+                                          clearTimeout(timer)
+                                          resolve({ ok: code ? 0 : 1, why: code ? 'exit ' + code : '' })
+                                        })
+                     })
+}
+
 export
 async function create
 (spec) {
-  let url
+  let url, built
 
   // Dev-only seam: attach to an already-running server instead of spawning a
   // container. Used to iterate against a scoped container we start by hand.
@@ -515,5 +574,9 @@ async function create
              worktreeRoot: process.env.BRED_WORKTREE_ROOT || '',
              close: () => {} }
   }
+  built = await ensureImage(spec, spec?.buildTimeout || 600000, spec?.spawnFn)
+  if (built.ok == 0)
+    d('CO image not rebuilt: ' + built.why)
+
   return spawnDocker(spec)
 }

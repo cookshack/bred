@@ -69,8 +69,10 @@ function parent
   let id
 
   opts = opts || {}
-  id = opts.parent || process.env.OPENCODE_SESSION_ID
-  return (id == undefined || id.length == 0) ? 0 : id
+  // `opts.parent` wins even when it is 0, which means "there is none" and used to
+  // fall through to the environment because of `||`.
+  id = (opts.parent == undefined) ? process.env.OPENCODE_SESSION_ID : opts.parent
+  return (id == undefined || id == 0 || id.length == 0) ? 0 : id
 }
 
 // `provider/model` or `provider/model#variant`.
@@ -98,7 +100,9 @@ async function spec
   let p
 
   p = await c.session.get({ sessionID: opts.parent, location: { directory: opts.dir } })
-  return { agent: opts.agent || 'build', model: modelRef(opts.model) || p.model || undefined }
+  return { agent: opts.agent || 'build',
+           model: modelRef(opts.model) || p.model || undefined,
+           dir: p.location?.directory }
 }
 
 // Read a child's events until its turn ends, calling `onText` with its streamed
@@ -162,12 +166,16 @@ async function spawn
   let c, s, text, ended, ready
 
   opts = opts || {}
-  opts.dir = opts.dir || process.cwd()
   opts.parent = parent(opts)
   if (opts.parent == 0)
     return { sessionID: 0, ended: 'no parent' }
   c = opts.client || client(opts)
   ready = await spec(c, opts)
+  // The child lands where the caller said, else in the parent chat's own
+  // project. `opts.dir` alone would be the shell's cwd, which is a different
+  // thing: launched from /tmp, a child was created in /tmp and searched there
+  // for a repo, a file, or anything else it had been told about.
+  opts.dir = opts.dir || ready.dir || process.cwd()
   s = await c.session.create({ location: { directory: opts.dir },
                                title: opts.title || 'subsession',
                                parentID: opts.parent,

@@ -140,10 +140,13 @@ A worker started by `bin/loop-prompt.mjs` is a child session of the chat that
 ran it, so it has a tab and a sidebar row instead of a file nobody reads. To try
 one on its own, without the queue or the clock:
 
-    bin/loop-child.mjs "Reply with exactly: OK"
+    subsession "Reply with exactly: OK"
 
-That is the whole launcher, and it works because `OPENCODE_SESSION_ID` names the
-chat. Three facts worth having, because each cost a debugging round:
+That is the whole launcher -- a command on `PATH`, not a path into the checkout,
+because an agent told to run `bin/loop-child.mjs` reads it as relative to wherever
+it is standing and goes looking. It works because `OPENCODE_SESSION_ID` names the
+chat, and the child is created in that chat's project directory rather than the
+shell's cwd. Three facts worth having, because each cost a debugging round:
 
 - **A script cannot call the `subagent` tool.** `tools.subagent` is unreachable
   from Code Mode and the server has no tool-invocation route. It creates a

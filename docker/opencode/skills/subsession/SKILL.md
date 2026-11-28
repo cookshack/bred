@@ -1,6 +1,6 @@
 ---
 name: subsession
-description: Use when the user says "run a subsession" or "try a subsession" - NOT for "subagent"/"task", which means the subagent tool. Launches a child session of this chat with bin/loop-child.mjs, so do not research the opencode client or write your own.
+description: Use when the user says "run a subsession", "try a subsession", or wants an agent started from a script - NOT for "subagent"/"task", which means the subagent tool. Run the `subsession` command; do not research the opencode client, look for the script, or write your own.
 ---
 
 # Run a subsession
@@ -20,20 +20,31 @@ whose output goes to a file nobody reads until something breaks.
 ## The command
 
 ```
-bin/loop-child.mjs "<the task>"
+subsession "<the task>"
 ```
 
-Options: `--agent NAME` (default `build`), `--model ID` (`provider/model` or
-`provider/model#variant`), `--title TEXT`, `--timeout SEC`, `--dir DIR`.
+That is the whole command. It is on `PATH` in the container and it is the only
+thing you have to know: **do not** `glob`, `ls` or `find` for a script first, and
+do not read opencode's source. If `subsession` is not found the image is stale —
+say so and stop; do not go looking for `bin/loop-child.mjs` yourself.
 
-It prints `session`, `agent`/`model` and `ended` (`done`, `timeout`, or an error).
-Run it from a Code chat — `OPENCODE_SESSION_ID` names the parent. From a plain
-shell there is no parent, so pass `--parent <sessionID>` or it refuses.
+Options: `--agent NAME` (default `build`), `--model ID` (`provider/model` or
+`provider/model#variant`), `--title TEXT`, `--timeout SEC` (default 600),
+`--dir DIR`.
+
+It prints `session`, `agent`/`model` and `ended` (`done`, `timeout`, or an error),
+and streams the child's text as it arrives. It needs `OPENCODE_SESSION_ID`, which
+every agent in a Code chat has; from a plain shell pass `--parent <sessionID>`.
+
+The child works in **this chat's project directory**, not in whatever directory
+the shell was in, so a task like "list the files in `js/`" means what it would
+mean to you. `--dir` overrides that.
 
 ## Do not write your own
 
 This was researched from opencode's source once already, at the cost of a round.
-`bin/loop-subagent.mjs` is the implementation: it creates the client, resolves the
+`bin/loop-subagent.mjs` in the bred checkout is the implementation: it creates the
+client, resolves the
 parent, creates the child with the agent and model the `subagent` tool would use,
 prompts it, and waits for the turn to end. Use it.
 
@@ -62,4 +73,4 @@ bin/loop-prompt.mjs --workers 1 --once      # one worker, then stop
 bin/loop-prompt.mjs --dry                   # what it would create
 ```
 
-For a single agent doing one thing, use `bin/loop-child.mjs` directly.
+For a single agent doing one thing, use `subsession` directly.

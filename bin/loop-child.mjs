@@ -4,9 +4,12 @@
 // that is all it is, and because the point is that nobody has to read opencode's
 // source to do this.
 //
-//   bin/loop-child.mjs "Reply with exactly: OK"
-//   bin/loop-child.mjs --agent explore "Summarise doc/Loop-prompt.md in one line"
-//   bin/loop-child.mjs --title 'probe' --timeout 30 'Say hi'
+//   subsession "Reply with exactly: OK"
+//   subsession --agent explore "Summarise doc/Loop-prompt.md in one line"
+//   subsession --title 'probe' --timeout 30 'Say hi'
+//
+// `subsession` is the name on PATH in the opencode container
+// (docker/opencode/bin/subsession); this file is what it runs.
 //
 // It runs in this chat: `OPENCODE_SESSION_ID` is the parent, so a Code buffer
 // shows the child in a tab and in the Assist sidebar while it works. Run it from
@@ -64,7 +67,7 @@ async function main
 
   args = argv || process.argv.slice(2)
   if (flag('--help') || args.length == 0) {
-    console.log('usage: bin/loop-child.mjs [--agent NAME] [--model ID] [--title TEXT] ' +
+    console.log('usage: subsession [--agent NAME] [--model ID] [--title TEXT] ' +
                 '[--timeout SEC] [--dir DIR] [--parent ID] "<prompt>"')
     return (args.length == 0) ? 2 : 0
   }

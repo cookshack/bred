@@ -179,7 +179,7 @@ Two different things spawn an agent, and the words decide which:
 | the user says | mechanism | what it is |
 | --- | --- | --- |
 | **"subagent"**, **"task"**, "spawn an agent" | the `subagent` tool | an agent you spawn inside your turn |
-| **"subsession"** | `bin/loop-child.mjs "<the task>"` | a session you create from code |
+| **"subsession"** | `subsession "<the task>"` | a session you create from code |
 
 **"Subagent" means the tool**, if you have it. A primary agent does; a subagent
 does not (its toolset is `execute, edit, glob, grep, read, shell, skill,
@@ -191,13 +191,16 @@ some contexts (a script, a nested agent) have no tool to call.
 **"Subsession" means the script.** Then run:
 
 ```
-bin/loop-child.mjs "<the task>"
+subsession "<the task>"
 ```
 
-Do not research the opencode client or write a script of your own: that is the
-launcher, and the how is in `bin/loop-subagent.mjs`. Options: `--agent NAME`
-(default `build`), `--model ID`, `--title TEXT`, `--timeout SEC`. It needs
-`OPENCODE_SESSION_ID`, which every agent has; from a plain shell pass `--parent`.
+It is on `PATH` in the container, so do not go looking for a file first. Do not
+research the opencode client or write a script of your own: that is the launcher,
+and the how is in the bred checkout's `bin/loop-subagent.mjs`. Options: `--agent
+NAME` (default `build`), `--model ID`, `--title TEXT`, `--timeout SEC`, `--dir
+DIR`. It needs `OPENCODE_SESSION_ID`, which every agent has; from a plain shell
+pass `--parent`. The child works in this chat's project directory, not in the
+shell's cwd.
 
 A subsession is a child session of this chat, so it appears as a tab and in the
 Assist sidebar while it works. What it gives up in exchange for being scriptable

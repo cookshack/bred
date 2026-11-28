@@ -1,0 +1,10 @@
+#!/bin/sh
+# Launch a subsession: a child session of the chat that runs this, visible as a
+# tab and an Assist row. A named command on PATH, because the implementation
+# lives at bin/loop-child.mjs in the bred checkout and "bin/..." reads as
+# relative to whatever directory the agent is standing in -- the first agent
+# asked to run one spent three tool calls looking for the file.
+#
+# The checkout path is fixed: this image is built from that repo, and the mount
+# is the same absolute path inside and out (see js/main-code-mounts.mjs).
+exec node /home/matt/src/bred/bin/loop-child.mjs "$@"

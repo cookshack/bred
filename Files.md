@@ -1094,7 +1094,7 @@ Contains executable scripts and utilities:
   shows one page in detail; also `--root`, `--section`, `--max`, `--min`,
   `--all` and `--list`
 - `loop-child.mjs` - Launches one subsession subagent: a child session of the
-  chat it runs in, prompted once. `bin/loop-child.mjs "Say hi"`. It appears as a
+  chat it runs in, prompted once. `subsession "Say hi"`. It appears as a
   tab and in the Assist sidebar. Needs `OPENCODE_SESSION_ID` (every agent has
   it), so it refuses from a plain shell. The shared implementation is
   `loop-subagent.mjs`, which `loop-prompt.mjs` also uses.

@@ -21,6 +21,10 @@ RUN groupmod -n matt node \
 COPY tools /home/matt/tools
 RUN npm install --prefix /home/matt/tools --omit=dev
 
+# Named commands for the scripts an agent is expected to run, so it never has to
+# find a path first (a repo's bin/ is not on PATH)
+COPY bin /usr/local/bin
+
 # Global skill so agents discover the render helper in every session
 COPY skills /home/matt/.config/opencode/skills
 

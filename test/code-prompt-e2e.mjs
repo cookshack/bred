@@ -2330,6 +2330,23 @@ test('split', 'a split keeps the prompt current when it was current',
              'the new pane keeps the prompt current')
      })
 
+// Every clickable thing is `--clr-emph` by `div[data-run]` in css/bred.css, and
+// these rows are clickable -- so a row that only sets the class is emphasized
+// whether or not it is current, and the class is invisible in both directions.
+// No style engine in the tests, so this asserts the rule that must exist.
+test('agent', 'a lane row overrides the clickable emphasis',
+     async () => {
+       let css, off, on
+
+       css = Fs.readFileSync(new URL('../ext/assist/assist.css', import.meta.url), 'utf8')
+       off = css.match(/\.assist-subagent\[data-run\][^{}]*\{[^}]*color:\s*var\(--clr-text\)[^}]*\}/)
+       equal(Boolean(off), true,
+             'a row must opt out of the [data-run] emphasis: ' + (off ? '' : 'no rule'))
+       on = css.match(/\.assist-subagent\.assist-subagent-current\[data-run\][^{}]*\{[^}]*--clr-emph[^}]*\}/)
+       equal(Boolean(on), true,
+             'and the current one must opt back in, at higher specificity: ' + (on ? '' : 'no rule'))
+     })
+
 // The lane group is one list, so none of its three sections may draw the
 // separator that `.assist-extra` gives every other kind of extra. This reads the
 // rule rather than a rendered box: these tests have no style engine.

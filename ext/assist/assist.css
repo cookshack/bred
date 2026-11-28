@@ -132,8 +132,14 @@ div.assist-uri {
 
 /* The code buffer's tabs: one row per transcript. Main, the subagents and the
    subsessions are one list with headings rather than three sections, so a row
-   has no border or margin of its own. */
-.assist-subagent {
+   has no border or margin of its own.
+   
+   `[data-run]` sets `--clr-emph` on everything clickable, and these rows are
+   clickable -- so without this the whole list is in emphasis and the current row
+   is indistinguishable. Colour is re-asserted here, the way `.assist-page > div`
+   does it for the pages list. The selector carries `[data-run]` so it wins on
+   specificity rather than on source order. */
+.assist-subagent[data-run] {
   display: flex;
   align-items: baseline;
   gap: 0.25rem;
@@ -141,10 +147,11 @@ div.assist-uri {
   padding: 0.1rem 0.25rem;
   white-space: nowrap;
   overflow: hidden;
+  color: var(--clr-text);
 }
 
 /* Only the row whose transcript is showing is emphasized, whatever its kind. */
-.assist-subagent-current {
+.assist-subagent.assist-subagent-current[data-run] {
   color: var(--clr-emph);
 }
 
@@ -156,12 +163,16 @@ div.assist-uri {
 /* The hover is the control's, not the row's: the row is a click target for
    switching tabs, and lighting all of it up for a glyph at the end suggests the
    whole thing is the filter. */
-.assist-mode-subagents-filter {
+/* `[data-run]` colours it like any other clickable thing, which would make the
+   control look permanently active; it reads as a control instead -- dim when
+   off, emphasized when on. */
+.assist-mode-subagents-filter[data-run] {
   margin-left: auto;
   cursor: pointer;
   opacity: 0.5;
   padding: 0 0.15rem;
   border-radius: 0.15rem;
+  color: var(--clr-text);
 }
 
 .assist-mode-subagents-filter:hover {
@@ -169,7 +180,7 @@ div.assist-uri {
   opacity: 1;
 }
 
-.assist-mode-subagents-filter-on {
+.assist-mode-subagents-filter[data-run].assist-mode-subagents-filter-on {
   color: var(--clr-emph);
   opacity: 1;
 }

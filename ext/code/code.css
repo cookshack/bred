@@ -418,6 +418,14 @@ div.code-thought:hover {
 }
 
 
+/* The transcript keeps only its newest messages; this marks where it starts. */
+.code-skipped {
+  align-self: center;
+  color: var(--clr-text-light);
+  font-size: 0.85em;
+  padding: 0.25rem;
+}
+
 .code-msg-permission {
   align-self: flex-start;
   border-left: 0.25rem solid var(--clr-nb3);

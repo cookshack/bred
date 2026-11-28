@@ -718,7 +718,9 @@ test('forms', 'multiselect answers are always string arrays',
        equal(a.q1.length, 0)
      })
 
-test('messages', 'fetchMessages pages oldest-first until exhausted',
+// The walk asks for the newest pages and stops once it has the cap, then hands
+// them back oldest-first, which is the order the transcript renders in.
+test('messages', 'fetchMessages walks newest-first and returns oldest-first',
      async () => {
        let calls, c, res
 
@@ -726,18 +728,19 @@ test('messages', 'fetchMessages pages oldest-first until exhausted',
        c = { message: { list: async input => {
          calls.push(input)
          if (input.cursor == undefined)
-           return { data: [ { id: 'm1' }, { id: 'm2' } ], cursor: { next: 'c1' } }
+           return { data: [ { id: 'm3' }, { id: 'm2' } ], cursor: { next: 'c1' } }
          if (input.cursor == 'c1')
-           return { data: [ { id: 'm3' } ], cursor: { next: 'c2' } }
-         return { data: [], cursor: {} }
+           return { data: [ { id: 'm1' } ], cursor: null }
+         return { data: [], cursor: null }
        } } }
        res = await Sessions.fetchMessages(c, 's1')
        equal(res.data.length, 3)
-       equal(res.data[0].id, 'm1')
-       equal(calls[0].order, 'asc')
+       equal(res.data[0].id, 'm1', 'oldest first')
+       equal(res.data.at(-1).id, 'm3', 'newest last')
+       equal(calls[0].order, 'desc', 'asks for the newest page first')
        equal(calls[0].cursor, undefined)
        equal(calls[1].cursor, 'c1')
-       equal(calls[1].order, undefined)
+       equal(res.dropped, 0, 'the whole session fitted')
      })
 
 test('subagents', 'child sessions are collected from stored task parts',

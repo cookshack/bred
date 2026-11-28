@@ -8,13 +8,15 @@ function test
 (group, name, cb) {
   tests[group] = tests[group] || []
   tests[group].push({ name,
-                      cb: () => {
+                      // Await the case: these are async, and a harness that did
+                      // not would call the test passing before its assertions ran.
+                      cb: async () => {
                         let dom, prev
 
                         prev = globalThis.document
                         dom = setupDom()
                         try {
-                          cb()
+                          await cb()
                         }
                         finally {
                           globalThis.document = prev
@@ -119,6 +121,87 @@ test('groupByParent', 'does not repeat a session in a cycle',
        rows = Sessions.groupByParent([ session('a', 'b'), session('b', 'a') ])
        equal(rows.length, 2)
        equal(new Set(ids(rows)).size, 2)
+     })
+
+// A stub client that hands out `total` messages, `limit` at a time, honouring
+// the order the real one does: newest first for `desc`, walkable by cursor.
+function fakeClient
+(total) {
+  let calls
+
+  calls = 0
+  return { calls: () => calls,
+           c: { message: { list: async params => {
+                                             let data, end, start
+
+                                             calls++
+                                             // `desc`: index 0 is the newest, so the
+                                             // cursor is how many are already taken.
+                                             start = params.cursor ? Number(params.cursor) : 0
+                                             end = Math.min(start + (params.limit || 50), total)
+                                             data = []
+                                             for (let i = start; i < end; i++)
+                                               data.push({ id: 'm' + (total - 1 - i),
+                                                           type: 'user',
+                                                           text: 't' + (total - 1 - i) })
+                                             return { data,
+                                                      cursor: end < total ? { next: String(end) } : null }
+                                           } } } }
+}
+
+// A long session was slow to open because every message became markup. The
+// newest are kept, oldest first, and only the pages that are shown are read.
+test('fetchMessages', 'keeps only the newest messages, oldest first',
+     async () => {
+       let fake, out
+
+       fake = fakeClient(5000)
+       out = await Sessions.fetchMessages(fake.c, 's1')
+       equal(out.data.length, Sessions.maxMessages(), 'capped')
+       equal(out.data.at(-1).id, 'm4999', 'the newest is last')
+       equal(out.data[0].id, 'm' + (5000 - Sessions.maxMessages()), 'it is the tail of the transcript')
+     })
+
+test('fetchMessages', 'reads only the pages it will show',
+     async () => {
+       let fake, out
+
+       fake = fakeClient(5000)
+       out = await Sessions.fetchMessages(fake.c, 's1')
+       // 800 messages at 200 a page is 4 calls, not the 25 a full walk costs.
+       equal(fake.calls(), 4, 'stopped once it had enough')
+       equal(out.dropped, 1, 'and knows that more history exists')
+     })
+
+test('fetchMessages', 'a short session is all read and nothing dropped',
+     async () => {
+       let fake, out
+
+       fake = fakeClient(12)
+       out = await Sessions.fetchMessages(fake.c, 's1')
+       equal(out.data.length, 12, 'nothing is dropped')
+       equal(out.dropped, 0)
+       equal(out.data[0].id, 'm0', 'still oldest first')
+     })
+
+test('fetchMessages', 'an exact fit drops nothing',
+     async () => {
+       let fake, out
+
+       fake = fakeClient(800)
+       out = await Sessions.fetchMessages(fake.c, 's1')
+       equal(out.data.length, 800)
+       equal(out.dropped, 0, 'the cursor ran out exactly at the cap')
+     })
+
+test('fetchMessages', 'an empty session is fine',
+     async () => {
+       let fake, out
+
+       fake = fakeClient(0)
+       out = await Sessions.fetchMessages(fake.c, 's1')
+       equal(out.data.length, 0)
+       equal(out.dropped, 0)
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

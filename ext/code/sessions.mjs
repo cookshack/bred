@@ -54,33 +54,54 @@ function toolText
   return out.join('\n')
 }
 
-// v2 paginates messages (default 50, newest first), so walk the cursor to load
-// the whole transcript oldest-first.
+// A long session is slow to open because every message becomes markup, and the
+// oldest are the least useful, so a transcript is capped at this many messages:
+// the newest ones are kept and the rest are dropped.
+export
+function maxMessages
+() {
+  return 800
+}
+
+// Walk the transcript newest-first and stop once `limit` messages are in hand,
+// so opening a long session reads only the pages it will show rather than the
+// whole history. The transcript renders oldest-first, so the result is
+// reversed. `dropped` says whether older messages were left out, which is all
+// the walk can know: the cursor does not carry a count, so the exact number is
+// not available without reading to the end.
 export
 async function fetchMessages
-(c, sessionID) {
-  let cursor, data, guard
+(c, sessionID, limit) {
+  let cursor, data, guard, more
 
+  limit = limit || maxMessages()
   data = []
+  more = 0
   guard = 0
   while (1) {
     let params, res
 
-    params = { sessionID, limit: 200 }
+    params = { sessionID,
+               limit: Math.min(200, limit - data.length),
+               order: 'desc' }
     if (cursor)
       params.cursor = cursor
-    else
-      params.order = 'asc'
     res = await c.message.list(params)
     if ((res.data || []).length == 0)
       break
     data = data.concat(res.data)
     cursor = res.cursor?.next
     guard++
-    if (cursor == null || guard >= 1000)
+    if ((cursor == null) || (guard >= 1000))
       break
+    if (data.length >= limit) {
+      // Another page exists, so there is more history than is being shown.
+      more = 1
+      break
+    }
   }
-  return { data }
+  data = data.slice(0, limit).reverse()
+  return { data, dropped: more }
 }
 
 // Sessions reopened from history store subagent calls as `task` (live events
@@ -559,6 +580,7 @@ function init
       (c, res) {
         function afterHistory
         () {
+          Ui.appendSkipped(buf, res.dropped)
           Ev.startSub(buf, events)
           buf.vars('code').busy = 0
           if (ctx?.contextLimit)

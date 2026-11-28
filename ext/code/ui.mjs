@@ -144,6 +144,21 @@ function appendAlways
                 })
 }
 
+// A transcript keeps only its newest messages, so say where it starts rather
+// than letting an old session look as though it began mid-conversation. Only
+// whether something was dropped is known, not how much.
+export
+function appendSkipped
+(buf, dropped) {
+  if (dropped == 0)
+    return
+  Util.eachOut(buf, 0, (view, w, box) => {
+                         appendOut({ w, box },
+                                   divCl('code-skipped',
+                                         '⋯ earlier messages not shown'))
+                       })
+}
+
 // A question block blocks the turn, so it has to be visible whichever tab is
 // showing. It goes at the end of the shown transcript rather than before the
 // status strip: inside the box, messages that arrive later append below it, so

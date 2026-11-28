@@ -2750,9 +2750,25 @@
       "title": "updateMarks drifts every mark by one per edit: it subtracts 'end - start - 1' instead of the removed length, so an insert moves marks by length+1 and a mark inside a deleted range survives at a wrong offset",
       "files": [
         "js/wode-view.mjs",
-        "test/wode-view.mjs"
+        "test/wode-view-e2e.mjs"
       ],
-      "repro": "in a view with a mark at bep 5, one char typed at 0 leaves the mark at 5 (it should be 6); delete [2,5) with a mark at 3 and the mark stays at 3 instead of being dropped; the same off-by-one makes a mark after a replaced range land one short"
+      "repro": "in a view with a mark at bep 5, one char typed at 0 leaves the mark at 5 (it should be 6); delete [2,5) with a mark at 3 and the mark stays at 3 instead of being dropped; the same off-by-one makes a mark after a replaced range land one short",
+      "proof": "npx mocha --exit test/wode-view-e2e.mjs --grep marks",
+      "notes": "Found by a core-module read on 2026-11-29: `updateMarks` (js/wode-view.mjs:141) had two independent defects in one function. (1) The removal branch could never fire: `contains(from, to, bep)` requires `from > to`, but `change()` sets `end = end ?? start` and then swaps when `start > end`, so `start <= end` on every path -- a mark whose own character was deleted survived at a wrong offset instead of being dropped. (2) `delta = end - start - 1` is one short of the removed length, so every edit that moved a mark drifted it by one: an insert of length L moved the mark by L+1, a delete of length L moved it by L-1. Both are now one rule: a mark is covered when `start <= mark < end` (dropped, because its text is gone), stays when `mark < start`, and otherwise moves by `end - start` then by the insert's length -- which is CodeMirror's own `changes.mapPos` semantics. The row was widened when the merge gate parked the first commit: the row named test/wode-view.mjs, but `updateMarks` is not exported and is only reachable through a real view's onChange, so the proof has to live in test/wode-view-e2e.mjs. The parked commit ae6b3649 is the same change unc... (see note)"
+    },
+    {
+      "id": "mh5",
+      "area": "man",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a .if/.el branch spelled with a leading \\. prints as text instead of running the request; .if 1 . refuses the page",
+      "files": [
+        "js/man-parse.mjs",
+        "test/man-parse.mjs"
+      ],
+      "repro": "groff -Tutf8 -man on '.if 1 \\.B bold' prints a bold 'bold' (the branch is an input line, and \\. names the control character); bred prints the literal text '.B bold'. The same source also refuses a page whose branch is the empty request ('.if 1 .'), where groff prints nothing. p124 taught controlOf and endsBlock about the escaped dot but not the .if branch, which reads a control line of its own."
     }
   ],
   "measures": {

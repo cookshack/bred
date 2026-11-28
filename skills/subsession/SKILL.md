@@ -1,9 +1,16 @@
 ---
 name: subsession
-description: Use when the user says "run a subsession", "try a subsession", "spawn a subagent", or wants to watch an agent work in a visible tab. Launches a child session of this chat with bin/loop-child.mjs - and do NOT research the opencode client to do it.
+description: Use when the user says "run a subsession" or "try a subsession" - NOT for "subagent"/"task", which means the subagent tool. Launches a child session of this chat with bin/loop-child.mjs, so do not research the opencode client or write your own.
 ---
 
 # Run a subsession
+
+**"Subagent" is not this.** If the user asks for a *subagent* or a *task* and you
+have the `subagent` tool, call it: that is the normal mechanism and it belongs to
+your turn. A subsession is the same idea done from code instead, for contexts
+with no tool to call -- a script, or a nested agent (a subagent's toolset has no
+`subagent` in it). Different word, different mechanism: do not substitute one for
+the other.
 
 A **subsession** is a child session of the chat it is launched from. bred adopts
 it as a subagent lane, so it appears as a tab **and** in the Assist sidebar while

@@ -167,28 +167,43 @@ Uses opencode v2 via `@opencode/client` (copied into `ext/code/lib/opencode/` by
 
 ### Subsessions ("run a subsession")
 
-When the user says **"run a subsession"**, **"try a subsession"**, **"spawn a
-subagent"** or similar, run:
+Two different things spawn an agent, and the words decide which:
+
+| the user says | mechanism | what it is |
+| --- | --- | --- |
+| **"subagent"**, **"task"**, "spawn an agent" | the `subagent` tool | an agent you spawn inside your turn |
+| **"subsession"** | `bin/loop-child.mjs "<the task>"` | a session you create from code |
+
+**"Subagent" means the tool**, if you have it. A primary agent does; a subagent
+does not (its toolset is `execute, edit, glob, grep, read, shell, skill,
+webfetch, websearch, write` -- checked). So: call `subagent` when you have it. If
+you do not, say you cannot nest rather than silently substituting -- a subsession
+is not a fallback for a subagent, it is a different thing that exists because
+some contexts (a script, a nested agent) have no tool to call.
+
+**"Subsession" means the script.** Then run:
 
 ```
 bin/loop-child.mjs "<the task>"
 ```
 
-Do not research the opencode client or write a script to do it: this is the
+Do not research the opencode client or write a script of your own: that is the
 launcher, and the how is in `bin/loop-subagent.mjs`. Options: `--agent NAME`
-(default `build`), `--model ID`, `--title TEXT`, `--timeout SEC`.
+(default `build`), `--model ID`, `--title TEXT`, `--timeout SEC`. It needs
+`OPENCODE_SESSION_ID`, which every agent has; from a plain shell pass `--parent`.
 
-It creates a **child session of this chat** and prompts it, so the child appears
-as a tab and in the Assist sidebar while it works -- which is the point, since a
-`bin/loop-run.mjs` worker is an invisible process. It needs `OPENCODE_SESSION_ID`,
-which every agent has; from a plain shell pass `--parent`.
+A subsession is a child session of this chat, so it appears as a tab and in the
+Assist sidebar while it works. What it gives up in exchange for being scriptable
+is that nothing in the transcript ties it to the turn that made it -- `Task:` is
+a tool call, `Subsession:` did not come from one.
 
 Three facts that each cost a round, so do not rediscover them:
 
 - A script **cannot call the `subagent` tool**. `tools.subagent` is unreachable
-  from Code Mode and the server has no tool-invocation route. It creates a
-  session with `parentID`, and bred adopts that as a lane
-  (`Subagent.adopt` in `ext/code/subagent.mjs`).
+  from Code Mode and the server has no tool-invocation route (both checked). It
+  creates a session with `parentID` instead, and bred adopts that as a lane
+  (`Subagent.adopt` in `ext/code/subagent.mjs`). That is why observable things
+  need a change on the bred side.
 - A child **inherits no agent and no model**. Pass both, the way the tool does;
   `bin/loop-subagent.mjs` already resolves them, including the parent-model
   fallback. A child with neither lands on the ambient provider and dies there.

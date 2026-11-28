@@ -219,6 +219,7 @@ div.assist-uri {
   padding-top: 0.35rem;
 }
 
+.assist-extra.assist-mode-tabs,
 .assist-extra.assist-mode-subagents,
 .assist-extra.assist-mode-subsessions {
   border-bottom: 0;

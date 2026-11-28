@@ -2010,8 +2010,11 @@ function selectSubagent
   }
   Ui.setTab(buf, view, row.dataset.sessionid)
   // The list is not always redrawn by the click, so move the emphasis here
-  // rather than relying on the next rebuild to do it.
-  row.parentNode?.querySelectorAll('.assist-subagent').forEach(r => Css.remove(r, 'assist-subagent-current'))
+  // rather than relying on the next rebuild to do it. Both sections, not
+  // `row.parentNode`: Main and the lanes live in different sections, so clearing
+  // only the clicked row's parent left the other one emphasized too.
+  row.closest('.assist-main-body')?.querySelectorAll('.assist-subagent')
+    .forEach(r => Css.remove(r, 'assist-subagent-current'))
   Css.add(row, 'assist-subagent-current')
 }
 

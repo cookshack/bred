@@ -1944,18 +1944,39 @@ test('subagent', 'a foreground lane shows it is running, then ticks',
 test('subagent', 'the sidebar switches which transcript is shown',
      async () => {
        let created, fake, orig, panes
+       let sidebar
 
+       function section
+       (key) {
+         let el
+
+         el = globalThis.document.createElement('div')
+         el.className = 'assist-extra assist-mode-' + key
+         sidebar.appendChild(el)
+         return el
+       }
+
+       // Main and the lanes are separate sections of one sidebar body -- that is
+       // the shape the bug needed, so the fixture has it too.
        function rowFor
        (sessionID) {
          let el
 
+         sidebar = sidebar || globalThis.document.createElement('div')
+         if (sidebar.parentNode == null) {
+           sidebar.className = 'assist-main-body'
+           globalThis.document.body.appendChild(sidebar)
+         }
          el = globalThis.document.createElement('div')
          el.className = 'assist-subagent'
          el.dataset.run = 'code subagent'
          el.dataset.bufid = created.id
          el.dataset.viewid = created.views[0].vid
          el.dataset.sessionid = sessionID
-         globalThis.document.body.appendChild(el)
+         if (sessionID == '')
+           section('tabs').appendChild(el)
+         else
+           section('subagents').appendChild(el)
          return el
        }
 
@@ -2044,6 +2065,12 @@ test('subagent', 'the sidebar switches which transcript is shown',
          Cmd.run('code subagent', created, 0, { e: { target: row } })
          equal(Css.has(main, 'code-out-shown'), true, 'main can be selected again')
          equal(Css.has(box, 'code-out-shown'), false, 'the subagent tab is hidden again')
+
+         // Main and a lane are in different sections of one sidebar, so the
+         // emphasis has to be cleared across the whole body: clearing only the
+         // clicked row's parent left both emphasized.
+         equal(globalThis.document.querySelectorAll('.assist-subagent-current').length, 1,
+               'exactly one row is emphasized')
        }
        finally {
          panes.pB.setBuf = orig
@@ -2245,6 +2272,23 @@ test('split', 'a split keeps the prompt current when it was current',
        equal(np.currentNestedView?.buf == buf.vars('code').promptBuf,
              true,
              'the new pane keeps the prompt current')
+     })
+
+// The lane group is one list, so none of its three sections may draw the
+// separator that `.assist-extra` gives every other kind of extra. This reads the
+// rule rather than a rendered box: these tests have no style engine.
+test('agent', 'no section separator between Main and the lane lists',
+     async () => {
+       let css, kinds, rule
+
+       css = Fs.readFileSync(new URL('../ext/assist/assist.css', import.meta.url), 'utf8')
+       rule = css.match(/\.assist-extra\.assist-mode-[a-z-]+[^{}]*\{[^}]*border-bottom:\s*0[^}]*\}/)
+       equal(Boolean(rule), true, 'a rule must clear the border')
+       kinds = [ 'tabs', 'subagents', 'subsessions' ]
+       kinds.forEach(kind => {
+                       equal(rule[ 0 ].includes('.assist-mode-' + kind), true,
+                             'the rule covers ' + kind + ': ' + rule[ 0 ].replace(/\s+/g, ' '))
+                     })
      })
 
 test('agent', 'the agent name is always nb3',

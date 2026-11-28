@@ -39,6 +39,7 @@ before.
 | p151 | man | a3 | ready | a `\^`-only table row is a continuation of the row above but the model marks both its cells `cont` with the bar folded on, so a renderer that honours cont would draw a spare empty row | js/man-parse.mjs, js/man-render.mjs, test/man-parse.mjs, test/man-render.mjs |
 | p152 | man | a3 | ready | tableFit builds a cell even when a row has fewer data cells than ncols, so rows can be short and tableCellAt can return undefined; a renderer that assumes a full grid throws | js/man-parse.mjs, js/man-render.mjs, test/man-parse.mjs, test/man-render.mjs |
 | mh3 | man | a2 | ready | an unknown .sp scale is lines, not one line: .sp 9q is nine gaps, the code draws one | js/man-parse.mjs, test/man-parse.mjs |
+| ch14 | code | a2 | ready | nothing declares Opt 'query.key' although two files read it, so it is undefined: getOpenrouterKey() returns undefined and updateCredits throws on key.length | ext/query/query.mjs, bin/check-options.mjs, test/check-options.mjs, package.json |
 
 ## Backlog
 
@@ -73,7 +74,7 @@ before.
 | ch13 | core | a1 | triage | importing js/mode.mjs alone throws a TDZ ReferenceError: wode-mode calls Mode.setOnSeize at module top level while the mode.mjs cycle is still evaluating its let | js/mode.mjs, js/wode-mode.mjs, test/pane-dir-ops.mjs |
 | lh2 | loop | a1 | triage | the red gate cannot accept a test-only fix: it copies the lane's test file onto base, so base is green too | bin/loop-merge.mjs, test/loop.mjs |
 | mh2 | man | a1 | triage | a fractional .sp rounds at 0.5, but groff cuts at 0.525: .sp .52 draws a line where groff draws none | js/man-parse.mjs, test/man-parse.mjs |
-| ch14 | code | a1 | triage | Ext.query reads Opt.get('query.key'), which nothing declares: the key is undefined, so a chat send throws on key.length and the OpenRouter fetch sends Bearer undefined | ext/query/query.mjs, ext/code/code.mjs, test/opt-dispatched.mjs |
+| ch15 | code | a2 | triage | makeRelative treats a sibling dir as under the buffer dir: a path under /home/matt/src/bred2 or bred-backup becomes '2/...' or '-backup/...' in the transcript | ext/code/util.mjs, test/code-util.mjs |
 
 ## Done
 

@@ -245,28 +245,67 @@ test('buffer end', 'does not put the point on a row left from an older scroll',
      })
 
 // A dir view whose surface really scrolls: the rows are not virtualized here,
-// only the scroll range and the first/last visible row matter.
+// only the scroll range and the first/last visible row matter. `lines` is the
+// listing the walk indexes and `over` is what the point is currently over.
 function fakePageView
 (opts) {
-  let dom, puts, rows, scroll, surf, view
+  let dom, lines, puts, rows, scroll, surf, view
 
   puts = []
   surf = fakeSurf(opts.scrollTop, opts.clientHeight)
   surf.scrollHeight = 4800
-  rows = { first: visibleEl(surf, { top: 0, bottom: 24 }),
-           last: visibleEl(surf, { top: 176, bottom: 200 }) }
-  dom = [ rows.first, rows.last ]
+  // three rows in the DOM, the middle one being the whole listing here
+  rows = [ 0, 1, 2 ].map(i => {
+                           let el
+
+                           el = visibleEl(surf, i == 0
+                                                 ? { top: 0, bottom: 24 }
+                                                 : { top: 176, bottom: 200 })
+                           el.dataset = { path: '/p/' + i }
+                           el.closest = sel => sel == '.dir-w'
+                                                 ? surf
+                                                 : (sel == '.dir-name' ? el : 0)
+                           return el
+                         })
+  lines = rows.map(el => [ { firstElementChild: { dataset: el.dataset } } ])
+  dom = rows
   scroll = { renders: 0,
              render
              () {
                this.renders++
+             },
+             toIndex
+             (i) {
+               return dom[i] || 0
              } }
-  view = { ele: { querySelector: sel => sel == '.bred-surface' ? surf : 0,
+  // `over` is an index into rows, or an element for a point that is not on a
+  // row at all (the header)
+  view = { ele: { querySelector: sel => {
+                                     let m
+
+                                     m = sel.match(/data-path="([^"]+)"/)
+                                     if (m)
+                                       return dom.find(el => el.dataset.path == m[1]) || 0
+                                     return sel == '.bred-surface' ? surf : 0
+                                   },
                   querySelectorAll: () => dom },
-           buf: { vars: () => ({}) },
+           buf: { vars: () => ({ lines }) },
            vars: () => ({ scroll }),
-           point: { put: (el, skipScroll) => puts.push({ el, skipScroll }) } }
-  return { pane: { view }, puts, rows, scroll, surf }
+           // the point really moves, so a second gesture sees the new row, and
+           // every put is recorded for the assertions
+           point: { over: () => (typeof opts.over == 'number')
+                             ? rows[opts.over]
+                             : (opts.over || 0),
+                    put
+                    (el, skipScroll) {
+                      let at
+
+                      puts.push({ el, skipScroll })
+                      at = rows.findIndex(r => r.dataset.path == el?.dataset?.path)
+                      if (at >= 0)
+                        opts.over = at
+                    } } }
+  return { pane: { view }, dom, lines, opts, puts, rows, scroll, surf }
 }
 
 test('scroll up', 'scrolls half a page while the listing can move',
@@ -291,7 +330,7 @@ test('scroll up', 'at the top puts the point on the first line',
        equal(fake.surf.scrollTop, 0, 'stays at the top')
        equal(fake.scroll.renders, 1, 'draws the rows for the position')
        equal(fake.puts.length, 1, 'points at a row')
-       equal(fake.puts[0].el, fake.rows.first, 'puts the first row')
+       equal(fake.puts[0].el, fake.rows[0], 'puts the first row')
      })
 
 test('scroll down', 'at the end puts the point on the last visible line',
@@ -305,13 +344,56 @@ test('scroll down', 'at the end puts the point on the last visible line',
        equal(fake.surf.scrollTop, 4400, 'stays at the end')
        equal(fake.scroll.renders, 1, 'draws the rows for the position')
        equal(fake.puts.length, 1, 'points at a row')
-       equal(fake.puts[0].el, fake.rows.last, 'puts the last visible row')
+       equal(fake.puts[0].el, fake.rows[2], 'puts the last visible row')
      })
 
-// The wheel and trackpad go through Scroll's onEnd, which the dir view wires to
-// putAtEnd: a wheel at an end moves the point, so a trackpad beyond the top
-// reaches the first line just like a scroll up there.
-test('putAtEnd', 'a wheel at the top puts the point on the first line',
+// At an end the gesture walks the point one row instead of jumping to the end of
+// the listing: past the top each wheel moves up a row and lands on the first
+// line, and past the bottom each one moves down a row.
+test('putAtEnd', 'a wheel past the top walks the point up a row at a time',
+     () => {
+       let fake
+
+       // the point sits on the second row
+       fake = fakePageView({ scrollTop: 0, clientHeight: 400, over: 1 })
+
+       Dir.putAtEnd(fake.pane.view, 1)
+       equal(fake.puts.length, 1, 'moves the point')
+       equal(fake.puts[0].el.dataset.path, '/p/0', 'one row up')
+
+       // and once it is on the first row there is nowhere left to go
+       Dir.putAtEnd(fake.pane.view, 1)
+       equal(fake.puts.length, 1, 'stays on the first line')
+     })
+
+test('putAtEnd', 'a wheel past the end walks the point down a row at a time',
+     () => {
+       let fake
+
+       fake = fakePageView({ scrollTop: 4400, clientHeight: 400, over: 1 })
+
+       Dir.putAtEnd(fake.pane.view, 0)
+       equal(fake.puts.length, 1, 'moves the point')
+       equal(fake.puts[0].el.dataset.path, '/p/2', 'one row down')
+
+       Dir.putAtEnd(fake.pane.view, 0)
+       equal(fake.puts.length, 1, 'stays on the last line')
+     })
+
+test('putAtEnd', 'a point off the rows starts from the first or last line',
+     () => {
+       let fake
+
+       // the point is over the header, not a row
+       fake = fakePageView({ scrollTop: 0, clientHeight: 400 })
+       fake.pane.view.point.over = () => ({ className: 'dir-h' })
+
+       Dir.putAtEnd(fake.pane.view, 1)
+       equal(fake.puts.length, 1, 'moves the point')
+       equal(fake.puts[0].el.dataset.path, '/p/0', 'up reaches the first line')
+     })
+
+test('putAtEnd', 'draws the rows before walking',
      () => {
        let fake
 
@@ -319,19 +401,6 @@ test('putAtEnd', 'a wheel at the top puts the point on the first line',
        Dir.putAtEnd(fake.pane.view, 1)
 
        equal(fake.scroll.renders, 1, 'draws the rows for the position')
-       equal(fake.puts.length, 1, 'points at a row')
-       equal(fake.puts[0].el, fake.rows.first, 'puts the first row')
-     })
-
-test('putAtEnd', 'a wheel at the end puts the point on the last visible line',
-     () => {
-       let fake
-
-       fake = fakePageView({ scrollTop: 4400, clientHeight: 400 })
-       Dir.putAtEnd(fake.pane.view, 0)
-
-       equal(fake.puts.length, 1, 'points at a row')
-       equal(fake.puts[0].el, fake.rows.last, 'puts the last visible row')
      })
 
 // The wheel handler is Scroll's, so drive it for real: a gesture at the top of
@@ -370,7 +439,7 @@ test('scroll onEnd', 'a wheel at the top of the dir surface reaches putAtEnd',
        listeners.wheel({ deltaY: -100 })
 
        equal(fake.puts.length, 1, 'the point moved')
-       equal(fake.puts[0].el, fake.rows.first, 'puts the first row')
+       equal(fake.puts[0].el, fake.rows[0], 'puts the first row')
 
        fake.puts.length = 0
        fake.surf.scrollTop = 1000
@@ -386,7 +455,7 @@ test('scroll onEnd', 'a wheel at the end puts the point on the last line',
        listeners.wheel({ deltaY: 100 })
 
        equal(fake.puts.length, 1, 'the point moved')
-       equal(fake.puts[0].el, fake.rows.last, 'puts the last visible row')
+       equal(fake.puts[0].el, fake.rows[2], 'puts the last visible row')
      })
 
 test('selectFile', 'moves point to the matching file',

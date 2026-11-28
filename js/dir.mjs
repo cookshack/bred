@@ -839,22 +839,62 @@ function scrollEnd
   }
 }
 
-// The listing cannot move any further this way, so put the point on the row at
-// that end instead of doing nothing: scrolling up at the top reaches the first
-// line. Draw the rows for where we are first, as scrollEnd does, so the point
-// lands on a row that is really shown.
+// The listing cannot move any further this way, so the gesture continues on the
+// point instead of doing nothing: a wheel past the top walks up a row at a time
+// and reaches the first line, so the point moves under the wheel rather than
+// jumping to the end of the listing.
 export
 function putAtEnd
 (v, upward) {
   v.vars('dir').scroll?.render()
-  if (upward)
+  walkOne(v, upward)
+}
+
+// One row per gesture: a wheel that is already at an end keeps scrolling the
+// way the user is turning it.
+function walkOne
+(v, upward) {
+  let over, idx
+
+  over = v.point.over()
+  idx = over ? lineIndex(v, over) : -1
+  if (idx >= 0)
+    putByIndex(v, idx + (upward ? -1 : 1))
+  else if (upward)
     topLine(v)
   else
     lastVisibleLine(v)
 }
 
+// The dataset of the `.dir-name` for a row element: the point can be over the
+// name cell itself, or over the wrapping row.
+function rowDataset
+(el) {
+  let host
+
+  host = el.closest?.('.dir-name') || el.closest?.('.dir-name-w')
+  return host?.dataset || 0
+}
+
+// Index into the listing of the row `el` belongs to, or -1 when it is not a row
+// at all (the header, an empty area, a row from a render that is gone).
+function lineIndex
+(v, el) {
+  let ds
+
+  ds = rowDataset(el)
+  if (ds?.path) {
+    let idx
+
+    idx = v.buf.vars('dir').lines
+      .findIndex(line => line.at(-1).firstElementChild.dataset.path == ds.path)
+    return idx
+  }
+  return -1
+}
+
 // Half a page per press, as before. When the listing cannot move any further
-// that way, the press puts the point on the row at that end.
+// that way, the press continues on the point a row at a time.
 export
 function scrollPage
 (p, upward) {

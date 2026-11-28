@@ -15,6 +15,70 @@ function divW
   return divCl('execute-ww', divCl('execute-w', ''))
 }
 
+// Words of a command name, lowercased, for matching a needle against them.
+function words
+(name) {
+  return name.toLowerCase().split(' ')
+}
+
+function needleWords
+(needle) {
+  return needle.trim().toLowerCase().split(' ').filter(w => w.length)
+}
+
+// A needle matches when its words are found, in order, as the start of the
+// command's words. Doing it in order against the next word (rather than each
+// needle word against the same position) is what lets `lisp` find
+// `Common Lisp Mode`, while `l m` still finds `List Matching Lines`.
+export
+function matches
+(name, needle) {
+  let s, sn, at
+
+  sn = needleWords(needle)
+  if (sn.length == 0)
+    return 1
+  s = words(name)
+  at = 0
+  for (let i = 0; i < sn.length; i++) {
+    let found
+
+    found = 0
+    while (at < s.length) {
+      let word
+
+      word = s[at]
+      at++
+      // prefix only: the needle word has to start the command word
+      if (word.startsWith(sn[i])) {
+        found = 1
+        break
+      }
+    }
+    if (found == 0)
+      return 0
+  }
+  return 1
+}
+
+// 0 when the needle words match the first words of the name, so an exact
+// leading match sorts ahead of one found further into the name. `lisp` matching
+// `Common Lisp Mode` is a 1, and comes after a command that starts with `Lisp`.
+export
+function rank
+(name, needle) {
+  let s, sn
+
+  sn = needleWords(needle)
+  if (sn.length == 0)
+    return 0
+  s = words(name)
+  for (let i = 0; i < sn.length; i++)
+    if ((s[i] == undefined) || (s[i].startsWith(sn[i]) == 0))
+      return 1
+  return 0
+}
+
 export
 function init
 () {
@@ -29,15 +93,22 @@ function init
 
     all = Cmd.getAll(callerBuf)
     if (needle.length)
-      all = all.filter(cmd => {
-                         let s, sn
-
-                         s = cmd.name.toLowerCase().split(' ')
-                         sn = needle.trim().toLowerCase().split(' ')
-                         return sn.every((snw, i) => s[i] && s[i].startsWith(snw))
-                       })
+      all = all.filter(cmd => matches(cmd.name, needle))
     all = all.map(co => co.name)
-    all.sort()
+    // An exact leading match sorts ahead of one found later in the name, so
+    // typing `lisp` puts `Lisp Mode` before `Common Lisp Mode`.
+    all.sort((a, b) => {
+               let ra, rb
+
+               ra = rank(a, needle)
+               rb = rank(b, needle)
+               if (ra == rb) {
+                 if (a == b)
+                   return 0
+                 return a < b ? -1 : 1
+               }
+               return ra - rb
+             })
     Cmd.hist.items.slice().reverse().forEach(hi => {
                                                let i
 
@@ -50,7 +121,10 @@ function init
     w.innerHTML = ''
 
     needles = needle
-    if (needle.length && all.length && all[0].length) {
+    // The overlay lines the typed words up with the words of the first result,
+    // so it only makes sense when that result starts with them. A match found
+    // further into the name would paint over the wrong word.
+    if (needle.length && all.length && all[0].length && (rank(all[0], needle) == 0)) {
       let ns
 
       // eg if first is "list matching lines"

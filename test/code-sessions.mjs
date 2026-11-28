@@ -127,14 +127,21 @@ test('groupByParent', 'does not repeat a session in a cycle',
 // the order the real one does: newest first for `desc`, walkable by cursor.
 function fakeClient
 (total) {
-  let calls
+  let calls, seen
 
   calls = 0
+  seen = []
   return { calls: () => calls,
+           seen: () => seen,
            c: { message: { list: async params => {
                                              let data, end, start
 
                                              calls++
+                                             seen.push({ ...params })
+                                             // The server's rule, so a regression
+                                             // fails here the way it did in the app.
+                                             if (params.cursor && ('order' in params))
+                                               throw new Error('Cursor cannot be combined with order')
                                              // `desc`: index 0 is the newest, so the
                                              // cursor is how many are already taken.
                                              start = params.cursor ? Number(params.cursor) : 0
@@ -202,6 +209,26 @@ test('fetchMessages', 'an empty session is fine',
        out = await Sessions.fetchMessages(fake.c, 's1')
        equal(out.data.length, 0)
        equal(out.dropped, 0)
+     })
+
+// The server rejects a cursor together with an order ("Cursor cannot be combined
+// with order"): the order is encoded in the cursor, so only the first page may
+// ask for one. Sending it on every page made a long session hang at
+// "Loading session...".
+test('fetchMessages', 'never sends an order with a cursor',
+     async () => {
+       let calls, fake
+
+       fake = fakeClient(5000)
+       await Sessions.fetchMessages(fake.c, 's1')
+       calls = fake.seen()
+       equal(calls.length > 1, true, 'it paged more than once')
+       equal(calls[0].order, 'desc', 'the first page asks for the newest first')
+       equal(calls[0].cursor, undefined, 'and has no cursor')
+       equal(calls.slice(1).filter(c => 'order' in c).length, 0,
+             'no later page sends an order')
+       equal(calls.slice(1).every(c => c.cursor.length > 0), true,
+             'each later page walks the cursor')
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

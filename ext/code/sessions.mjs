@@ -81,11 +81,13 @@ async function fetchMessages
   while (1) {
     let params, res
 
-    params = { sessionID,
-               limit: Math.min(200, limit - data.length),
-               order: 'desc' }
+    params = { sessionID, limit: Math.min(200, limit - data.length) }
     if (cursor)
+      // The order travels inside the cursor; the server rejects a cursor and an
+      // order together ("Cursor cannot be combined with order").
       params.cursor = cursor
+    else
+      params.order = 'desc'
     res = await c.message.list(params)
     if ((res.data || []).length == 0)
       break
@@ -628,7 +630,17 @@ function init
 
                                                   buf.vars('code').busy = 1
                                                   Ui.updateStatus(buf, '🔃 Loading session...', '', '', '')
-                                                  fetchMessages(c, sessionID).then(onFetched)
+                                                  // A failed load must end the wait and
+                                                  // say so: an unhandled rejection left
+                                                  // the buffer on "Loading session..."
+                                                  // forever, with no way to retry.
+                                                  fetchMessages(c, sessionID)
+                                                    .then(onFetched)
+                                                    .catch(err => {
+                                                             buf.vars('code').busy = 0
+                                                             Ui.updateStatus(buf, '☠ Load failed', '', '', '')
+                                                             Mess.yell('Could not load the session: ' + err.message)
+                                                           })
 
                                                   buf.vars('code').firstPromptSent = 1
                                                   Prompt.nestBuf(buf)

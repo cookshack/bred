@@ -181,6 +181,10 @@ async function spawn
                                parentID: opts.parent,
                                agent: ready.agent,
                                model: ready.model })
+  // The caller may need to know who this child is before it finishes -- to renew
+  // the lease it will take, which outlives the pick but not the turn.
+  if (opts.onSession)
+    opts.onSession(s.id)
   text = ''
   // Subscribe before prompting: a subscription started afterwards misses the
   // events a fast child has already sent.

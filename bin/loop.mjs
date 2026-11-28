@@ -896,6 +896,9 @@ function pickClaim
     claim = Claims.claim(loopDir, item.id,
                          { lane,
                            branch: free.branch,
+                           // The worker's own session id, so a supervisor can renew
+                           // this exact lease and no other.
+                           sessionID: process.env.OPENCODE_SESSION_ID,
                            pid: workerPid(),
                            host: Os.hostname(),
                            expires: new Date(Date.now() + (ttl * 60000)).toISOString() })

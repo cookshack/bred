@@ -144,26 +144,30 @@ function beat
                               extra))
 }
 
-// Keep a worker's lease alive while it runs, without a pid.
+// Keep a worker's own lease alive while it runs, without a pid.
 //
 // A worker here has no pid to name: the server runs every agent in one process,
 // so the only pid a claim could record is one this script does not own, and
 // `LOOP_WORKER` names a file written by the *process* rig's supervisor. An
 // expiry is the honest holder, and this script knows the worker's real lifetime
-// in a way the worker cannot. So the expiry is pushed forward on a timer, and
-// the moment this script dies the pushes stop and the lane frees itself --
-// instead of a killed worker holding a lane for the whole hour, which is what
-// the first real run left behind.
+// in a way the worker cannot: it knows the session id it created.
 //
-// The claims are files named after the *item*, not the lane (`Claims.claim`
-// writes `<id>.json`), so this reads the directory rather than guessing
-// `claims/a1.json` -- which never existed, so every renewal here was a silent
-// no-op and a worker's lease died under it after the ttl.
+// A lease records that id, and this renews the leases that name it. Two mistakes
+// this fixes, both found by running it:
 //
-// It does not claim the item: the worker's own `pick --claim` is the authority
-// and the lock. This only stops that lease going stale early.
+//  - It built `claims/<lane>.json`, but a claim is written as `claims/<item>.json`
+//    (`Claims.claim` names the file after the item), so it read nothing and every
+//    renewal was a silent no-op.
+//  - Renewing *every* claim meant a worker that timed out left its claim behind
+//    and the next worker's timer pushed it forward, so the lane stayed leased
+//    forever and the run wedged. Renewal belongs to the worker that owns it, and
+//    the owner is `claim.sessionID` -- verified: a child's shell sees its own id
+//    in `OPENCODE_SESSION_ID`.
+//
+// A worker that has not picked yet, or that answered "nothing available", holds
+// nothing and so renews nothing.
 function renewLeases
-(loopDir, ttl) {
+(loopDir, ttl, sessionID) {
   let dir, names
 
   dir = Path.join(loopDir == undefined ? state.loopDir : loopDir, 'claims')
@@ -171,44 +175,50 @@ function renewLeases
     names = Fs.readdirSync(dir)
   }
   catch {
+    // No claims directory yet: nothing has picked.
     return
   }
-  names.filter(name => name.endsWith('.json')).forEach(name => {
-                                                         let file
-
-                                                         file = Path.join(dir, name)
-                                                         try {
-                                                           let minutes, rec
-
-                                                           rec = JSON.parse(Fs.readFileSync(file, 'utf8'))
-                                                           minutes = (ttl == undefined) ? state.ttl : ttl
-                                                           rec.expires = new Date(Date.now() + (minutes * 60000)).toISOString()
-                                                           Fs.writeFileSync(file, JSON.stringify(rec, null, 2) + '\n')
-                                                         }
-                                                         catch {
-                                                           // Released between the readdir and the read, or half
-                                                           // written: nothing to renew.
-                                                         }
-                                                       })
+  names.filter(name => name.endsWith('.json')).forEach(name => renewOne(Path.join(dir, name), ttl,
+                                                                        sessionID))
 }
 
-// Exported for the test that pins the file naming: the renewal used to build
-// `claims/a1.json`, a path nothing wrote.
+// Push one claim's expiry forward, if it is this worker's. A claim that names
+// another session is not ours to keep alive: renewing it would let a worker that
+// timed out hold its lane for the whole run.
+function renewOne
+(file, ttl, sessionID) {
+  let minutes, rec
+
+  try {
+    rec = JSON.parse(Fs.readFileSync(file, 'utf8'))
+  }
+  catch {
+    // Released between the readdir and the read, or half written.
+    return
+  }
+  if ((sessionID == undefined) == 0 && (rec.sessionID == sessionID) == 0)
+    return
+  minutes = (ttl == undefined) ? state.ttl : ttl
+  rec.expires = new Date(Date.now() + (minutes * 60000)).toISOString()
+  Fs.writeFileSync(file, JSON.stringify(rec, null, 2) + '\n')
+}
+
+// Exported for the test that pins the naming and the ownership: the renewal used
+// to build `claims/a1.json`, a path nothing wrote, and to renew every claim.
 export
 function renewLeasesForTest
-(loopDir, ttl) {
-  return renewLeases(loopDir, ttl)
+(loopDir, ttl, sessionID) {
+  return renewLeases(loopDir, ttl, sessionID)
 }
 
-// Start one renewal timer for the whole run rather than one per worker: every
-// claim in the directory belongs to a worker of this script.
+// One timer per running worker, for that worker's session id.
 function holdLeases
-() {
+(sessionID) {
   let timer
 
-  if (flag('--no-lease'))
+  if (flag('--no-lease') || (sessionID == undefined))
     return () => {}
-  timer = setInterval(renewLeases, 5000)
+  timer = setInterval(() => renewLeases(undefined, undefined, sessionID), 5000)
   timer.unref()
   return () => clearInterval(timer)
 }
@@ -220,20 +230,35 @@ function holdLeases
 // parent's own, which is the fallback that keeps the provider and variant right.
 async function runOne
 (client, n, parent) {
-  let res
+  let release
 
-  res = await Child.spawn({ client,
-                            parent,
-                            dir: root,
-                            title: 'Loop worker ' + n,
-                            agent: option('--agent', 'build'),
-                            model: option('--model'),
-                            timeoutMs: num('--timeout', 3600) * 1000,
-                            prompt: message,
-                            onText: chunk => append(n, chunk) })
-  append(n, '== ' + res.ended)
-  RunState.beat(root, 'worker-' + n, { step: res.ended, sessionID: res.sessionID })
-  return { n, sessionID: res.sessionID, ended: res.ended }
+  // The lease outlives the pick and never outlives the turn: this worker's timer
+  // renews only the claims that name its session, and it stops when it returns.
+  release = () => {}
+  try {
+    let res
+
+    res = await Child.spawn({ client,
+                              parent,
+                              dir: root,
+                              title: 'Loop worker ' + n,
+                              agent: option('--agent', 'build'),
+                              model: option('--model'),
+                              timeoutMs: num('--timeout', 3600) * 1000,
+                              prompt: message,
+                              onText: chunk => append(n, chunk),
+                              onSession: id => {
+                                           release()
+                                           release = holdLeases(id)
+                                           append(n, '== session ' + id)
+                                         } })
+    append(n, '== ' + res.ended)
+    RunState.beat(root, 'worker-' + n, { step: res.ended, sessionID: res.sessionID })
+    return { n, sessionID: res.sessionID, ended: res.ended }
+  }
+  finally {
+    release()
+  }
 }
 
 // Keep `--workers` of them going at once, and start a new one as each finishes.
@@ -335,7 +360,7 @@ async function runLoop
 export
 async function main
 (argv) {
-  let b, client, parent, release, why
+  let b, client, parent, why
 
   args = argv || process.argv.slice(2)
   if (flag('--help')) {
@@ -381,12 +406,10 @@ async function main
       Clock.duration(b.stopNewInMs))
   beat({ step: 'running' })
 
-  release = holdLeases()
   try {
     await runLoop(client, parent)
   }
   finally {
-    release()
     RunState.beat(root, 'supervisor',
                   { workers: state.workers, running: 0, step: 'stopped', mode: 'subagent' })
   }

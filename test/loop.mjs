@@ -1706,6 +1706,44 @@ function supervisorOnceIsOneRound
 test('loop-run', '--once runs the whole pool once, then stops', withRepo(supervisorOnceIsOneRound))
 
 // The subsession rig has no pid to put in a lease (every agent shares one server
+// process), so its leases are kept alive by renewal on a timer. Two ways that
+// went wrong, both found by running it:
+//
+//  - the renewal built `claims/<lane>.json`, but `Claims.claim` names the file
+//    after the *item*, so it read nothing and renewed nothing;
+//  - it renewed every claim it found, so a worker that timed out left its claim
+//    behind and the next worker's timer pushed it forward -- the lane stayed
+//    leased for the whole run.
+test('loop-prompt', 'renews the leases that exist, and only the ones its worker holds',
+     () => {
+       let dir, mine, other
+
+       dir = Path.join(Fs.mkdtempSync(Path.join(Os.tmpdir(), 'loop-prompt-')), 'bred-loop')
+       Fs.mkdirSync(Path.join(dir, 'claims'), { recursive: true })
+       mine = Path.join(dir, 'claims', 'p124.json')
+       other = Path.join(dir, 'claims', 'p136.json')
+       Fs.writeFileSync(mine, JSON.stringify({ id: 'p124',
+                                               lane: 'a1',
+                                               sessionID: 'ses_worker1',
+                                               expires: '2020-01-01T00:00:00.000Z' },
+                                             null, 2) + '\n')
+       Fs.writeFileSync(other, JSON.stringify({ id: 'p136',
+                                                lane: 'a2',
+                                                sessionID: 'ses_gone',
+                                                expires: '2020-01-01T00:00:00.000Z' },
+                                              null, 2) + '\n')
+
+       Prompt.renewLeasesForTest(dir, 60, 'ses_worker1')
+       equal(Date.parse(JSON.parse(Fs.readFileSync(mine, 'utf8')).expires) > Date.now() + (50 * 60000),
+             true, 'the item-named lease this worker holds is pushed forward')
+       equal(JSON.parse(Fs.readFileSync(other, 'utf8')).expires, '2020-01-01T00:00:00.000Z',
+             'a lease naming another session is left to expire, so a dead worker frees its lane')
+       Fs.rmSync(Path.dirname(dir), { recursive: true, force: true })
+     })
+
+test('loop-run', '--once runs the whole pool once, then stops', withRepo(supervisorOnceIsOneRound))
+
+// The subsession rig has no pid to put in a lease (every agent shares one server
 // process), so its leases are kept alive by renewal on a timer. The renewal built
 // its path as `claims/<lane>.json`, but `Claims.claim` names the file after the
 // *item*, so it read nothing, renewed nothing, and a worker's lease expired under

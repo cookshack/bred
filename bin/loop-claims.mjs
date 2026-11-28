@@ -129,6 +129,12 @@ function claim
   record = { id,
              lane: spec.lane,
              branch: spec.branch,
+             // Which session holds it, when the holder is an agent rather than a
+             // pid. The subsession rig's supervisor renews a lease by this id, so
+             // a worker that dies stops having its lease renewed and the lane
+             // frees on schedule; without it, one timer renewed every claim and a
+             // timed-out worker held its lane for the whole run.
+             sessionID: spec.sessionID,
              pid: spec.pid,
              host: spec.host || Os.hostname(),
              started: new Date().toISOString(),

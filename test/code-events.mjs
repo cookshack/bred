@@ -216,6 +216,24 @@ test('lane kind', 'a section hides only when it has no lanes at all',
        equal(Ui.subagentsHidden(view, 'call'), 1)
      })
 
+// The filter is the only way to list finished lanes, so it has to be reachable
+// in the state that hides them: a buffer whose every subsession has finished. It
+// used to live in the Subagents heading, which hides itself when there are no
+// calls, so that buffer had no control at all.
+testDom('lane label', 'the filter is on Main, which never hides',
+        () => {
+          let el, view
+
+          view = { buf: { vars: () => ({ subagents: new Map(), tab: 0 }), id: 1 }, vid: 1 }
+          el = Ui.subagentsList(view, 'main')
+          equal(el.querySelectorAll('.assist-mode-subagents-filter').length, 1,
+                'Main carries the filter even with no lanes at all')
+          equal(el.querySelector('.assist-mode-subagents-filter').dataset.run,
+                'code subagents filter', 'and it dispatches the filter command')
+          equal(el.querySelector('.assist-mode-subagents-filter').dataset.bufid, '1',
+                'with the buffer it belongs to')
+        })
+
 // A real subagent call also creates its child session, so `session.created`
 // adopts it before the tool part arrives. Adopting it must not survive as a
 // second identity: the reader would see a Subsession line and a Task line for
@@ -232,7 +250,8 @@ testDom('lane label', 'Main is listed on its own, not with the lanes',
           frag = Ui.subagentsList(view, 'main')
           ids = [ ...frag.childNodes ].map(el => el.textContent)
           equal(ids.length, 1, 'exactly the Main row: ' + JSON.stringify(ids))
-          equal(ids[ 0 ], 'Main')
+          equal([ ...frag.childNodes ][ 0 ].querySelector('.assist-subagent-name').textContent, 'Main',
+                'the row is Main; it also carries the filter, which is why the whole text is longer')
           equal([ ...frag.childNodes ][ 0 ].dataset.sessionid, '')
         })
 

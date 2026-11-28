@@ -3391,20 +3391,8 @@ function init
                                           return Ui.subagentsHidden(view, 'call')
                                         },
                                         head
-                                        (view) {
-                                          let active
-
-                                          active = view?.buf?.vars('code')?.subagentsActive == undefined
-                                                   ? 1
-                                                   : (view.buf.vars('code').subagentsActive ? 1 : 0)
-                                          return [ 'Subagents ',
-                                                   span(active ? '▽' : '≡',
-                                                        'assist-mode-subagents-filter' + (active ? ' assist-mode-subagents-filter-on' : ''),
-                                                        { 'data-run': 'code subagents filter',
-                                                          'data-bufid': view?.buf?.id,
-                                                          'data-viewid': view?.vid,
-                                                          title: active ? 'Showing only running subagents (click for all)'
-                                                                        : 'Showing all subagents (click for running only)' }) ]
+                                        () {
+                                          return [ 'Subagents ' ]
                                         },
                                         co
                                         (view) {

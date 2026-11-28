@@ -291,6 +291,27 @@ function setTab
   }
 }
 
+// Whether finished lanes are listed. One state for every kind, drawn wherever it
+// is reachable: it lives on the Main row, because a heading that hides itself
+// when it has no rows would take the control with it, and then a buffer whose
+// subsessions had all finished had no way to list them again.
+export
+function subagentFilter
+(view) {
+  let active
+
+  active = view?.buf?.vars('code')?.subagentsActive == undefined
+           ? 1
+           : (view.buf.vars('code').subagentsActive ? 1 : 0)
+  return span(active ? '▽' : '≡',
+              'assist-mode-subagents-filter' + (active ? ' assist-mode-subagents-filter-on' : ''),
+              { 'data-run': 'code subagents filter',
+                'data-bufid': view?.buf?.id,
+                'data-viewid': view?.vid,
+                title: active ? 'Showing only running lanes (click for all)'
+                              : 'Showing all lanes (click for running only)' })
+}
+
 function subagentRow
 (view, spec, current) {
   let parts
@@ -306,6 +327,8 @@ function subagentRow
     if (spec.unread)
       parts.push(span('•', 'assist-subagent-unread'))
   }
+  if (spec.name)
+    parts.push(subagentFilter(view))
   return divCl('assist-subagent' + (current ? ' assist-subagent-current' : ''),
                parts,
                { 'data-run': 'code subagent',
@@ -320,6 +343,11 @@ function subagentRow
 // the filter already decides what is listed, so hiding on "nothing running" made
 // both sections vanish the moment the last worker exited -- which is exactly
 // when a reader wants to see what ran.
+//
+// Hiding is therefore about whether the kind exists, never about the filter. A
+// section the filter has emptied still shows its heading, because the filter
+// itself is the way back -- with no subagent calls, its control used to vanish
+// with the heading and a buffer's finished subsessions became unreachable.
 export
 function subagentsHidden
 (view, kind) {

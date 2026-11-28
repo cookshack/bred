@@ -145,8 +145,8 @@ function initMakeDir
     (name, dir) {
       let abs
 
-      if (name.startsWith('/'))
-        abs = name
+      if (Loc.isAbsoluteish(name))
+        abs = Loc.tryExpand(name) || name
       else
         abs = Loc.make(dir).join(name)
       Tron.cmd('dir.make', abs, err => {

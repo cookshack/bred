@@ -354,6 +354,78 @@ function make
            removeSlash }
 }
 
+// A path the user typed that starts at home or at the root, rather than one
+// relative to the directory they are in. `~/` is included because that is what
+// completion of `~` produces, and a bare `~` is home itself.
+export
+function isAbsoluteish
+(path) {
+  if (path == undefined)
+    return 0
+  if ((path == '~')
+      || path.startsWith('~/')
+      || path.startsWith('/')
+      || path.startsWith(':')
+      || path.startsWith('home:'))
+    return 1
+  return 0
+}
+
+// Expand without throwing, for callers that run on every keystroke: `~user` is
+// an unsupported form that mid-typing reaches by going past `~`, and that must
+// read as "no suggestions" rather than as an exception. Returns the expanded
+// path, or 0 when it cannot be expanded.
+export
+function tryExpand
+(path) {
+  let loc
+
+  loc = make(path)
+  try {
+    loc.expand()
+  }
+  catch {
+    return 0
+  }
+  return loc
+}
+
+// A tilde form Loc does not support (`~user`). It must not reach expand(), which
+// yells as it throws, and a prompt runs this on every keystroke.
+export
+function unsupportedTilde
+(path) {
+  let tilde
+
+  if (path == undefined)
+    return 0
+  tilde = path.startsWith('~')
+  if (tilde == 0)
+    return 0
+  if ((path == '~') || path.startsWith('~/'))
+    return 0
+  return 1
+}
+
+// The directory to list for a path the user is completing. A bare `~` lists
+// home itself, where its own directory name would otherwise give home's parent.
+// Returns 0 when there is nothing to list.
+export
+function listDir
+(path) {
+  let full, loc
+
+  if (unsupportedTilde(path))
+    return 0
+  full = (path == '~') ? home() : tryExpand(path)
+  if (full == 0)
+    return 0
+  loc = make(make(full).dirname)
+  // Collapse `./` so the listing and the prompt's dir label stay tidy.
+  loc.normalize()
+  return loc.ensureSlash()
+}
+
 export
 function cleanHref
 (href) {

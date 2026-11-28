@@ -272,11 +272,92 @@ test('expand', 'expanded flag caches',
        Loc.homeSet('/')
      })
 
+test('isAbsoluteish', 'tilde forms start at home',
+     () => {
+       equal(Loc.isAbsoluteish('~'), 1)
+       equal(Loc.isAbsoluteish('~/'), 1)
+       equal(Loc.isAbsoluteish('~/src'), 1)
+       equal(Loc.isAbsoluteish('/a'), 1)
+       equal(Loc.isAbsoluteish(':'), 1)
+       equal(Loc.isAbsoluteish('home:x'), 1)
+     })
+
+test('isAbsoluteish', 'names relative to the current dir do not',
+     () => {
+       equal(Loc.isAbsoluteish('src'), 0)
+       equal(Loc.isAbsoluteish('./x'), 0)
+       equal(Loc.isAbsoluteish('~user'), 0)
+       equal(Loc.isAbsoluteish('~src'), 0)
+       equal(Loc.isAbsoluteish(''), 0)
+       equal(Loc.isAbsoluteish(undefined), 0)
+     })
+
+test('unsupportedTilde', 'only the user form is unsupported',
+     () => {
+       equal(Loc.unsupportedTilde('~user'), 1)
+       equal(Loc.unsupportedTilde('~user/x'), 1)
+       equal(Loc.unsupportedTilde('~'), 0)
+       equal(Loc.unsupportedTilde('~/'), 0)
+       equal(Loc.unsupportedTilde('~/src'), 0)
+       equal(Loc.unsupportedTilde('/a'), 0)
+     })
+
+test('tryExpand', 'expands tilde',
+     () => {
+       Loc.homeSet('/home/user/')
+       equal(Loc.tryExpand('~/x').path, '/home/user/x')
+       Loc.homeSet('/')
+     })
+
+// A prompt runs this on every keystroke, so the unsupported form must read as
+// "nothing to expand" rather than throwing (expand yells as it throws).
+test('tryExpand', 'returns 0 instead of throwing on a user tilde',
+     () => {
+       equal(Loc.tryExpand('~user'), 0)
+     })
+
+test('listDir', 'tilde lists home itself, not its parent',
+     () => {
+       Loc.homeSet('/home/user/')
+       equal(Loc.listDir('~'), '/home/user/')
+       Loc.homeSet('/')
+     })
+
+test('listDir', 'tilde slash lists home',
+     () => {
+       Loc.homeSet('/home/user/')
+       equal(Loc.listDir('~/'), '/home/user/')
+       Loc.homeSet('/')
+     })
+
+test('listDir', 'tilde path lists the directory being completed',
+     () => {
+       Loc.homeSet('/home/user/')
+       equal(Loc.listDir('~/src'), '/home/user/')
+       equal(Loc.listDir('~/src/'), '/home/user/src/')
+       Loc.homeSet('/')
+     })
+
+test('listDir', 'user tilde has nothing to list',
+     () => {
+       equal(Loc.listDir('~user'), 0)
+       equal(Loc.listDir('~user/x'), 0)
+     })
+
+test('listDir', 'absolute path lists its parent',
+     () => {
+       equal(Loc.listDir('/a/b'), '/a/')
+     })
+
+test('listDir', 'collapses a dot segment in the listing dir',
+     () => {
+       equal(Loc.listDir('/a/./b'), '/a/')
+     })
+
 test('relative', 'absolute returns 0',
      () => {
        equal(Loc.make('/a').relative, 0)
      })
-
 test('relative', 'relative returns 1',
      () => {
        equal(Loc.make('a').relative, 1)

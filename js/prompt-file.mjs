@@ -146,12 +146,15 @@ function init
       path = el?.dataset.path
       if (path && path.length) {
         if (el.dataset.name.endsWith('/')) {
-          let text
+          let keep, text
 
           text = p.buf.text()
           p.buf.clear()
-          if (text.length)
-            // strip off any partial el.dataset.name
+          // `~` and `~/` name the directory being listed, so descending into a
+          // row keeps what was typed. Anything else may end in a partial name,
+          // which has to come off first.
+          keep = (text == '~') || text.endsWith('/')
+          if (text.length && keep == 0)
             text = Loc.make(text).dirname
           p.view.insert(text + el.dataset.name)
           p.view.bufEnd()
@@ -228,14 +231,22 @@ function init
 
     text = buffer.text() || ''
     under.innerHTML = ''
-    if (text.startsWith('/'))
+    // `~user` is a path the user is typing past `~`, not a name in this dir, so
+    // it must not be joined onto one: listDir reports it as unsupported instead.
+    if (Loc.isAbsoluteish(text) || Loc.unsupportedTilde(text))
       path = Loc.make(text)
     else {
       path = Loc.make(buffer.dir)
       path.ensureSlash()
       path.join(text)
     }
-    dir = path.dirname
+    dir = Loc.listDir(path.path)
+    if (dir == 0) {
+      // `~user` and the like: nothing to list, nothing to yell about mid-typing
+      if (ml)
+        ml.innerText = 'Open ' + (dirsOnly ? 'dir' : 'file')
+      return
+    }
     d('refresh: ' + path.path)
     Tron.cmd('dir.get', dir, (err, data) => {
                                let co, textFile
@@ -252,7 +263,11 @@ function init
                                               divCl('nav-dir', Dir.nav(dir, 'select dir')) ])
                                }
 
-                               textFile = Loc.make(text).filename
+                               // `~` and `~/` name the directory that is listed,
+                               // so the listing should not filter to a name.
+                               textFile = (text == '~' || text.endsWith('/'))
+                                          ? 0
+                                          : Loc.make(text).filename
                                if (textFile)
                                  textFile = textFile.toLowerCase()
 

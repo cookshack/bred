@@ -1094,10 +1094,14 @@ Contains executable scripts and utilities:
   shows one page in detail; also `--root`, `--section`, `--max`, `--min`,
   `--all` and `--list`
 - `loop-child.mjs` - Launches one subsession subagent: a child session of the
-  chat it runs in, prompted once. `subsession "Say hi"`. It appears as a
+  chat it runs in, prompted once. `subsession "Say hi"` -- that is what the
+  container exposes; `docker/opencode/bin/subsession` is the wrapper baked to
+  `/usr/local/bin` that execs this file, because a repo's `bin/` is not on PATH
+  and "run `bin/loop-child.mjs`" made agents hunt for it. It appears as a
   tab and in the Assist sidebar. Needs `OPENCODE_SESSION_ID` (every agent has
-  it), so it refuses from a plain shell. The shared implementation is
-  `loop-subagent.mjs`, which `loop-prompt.mjs` also uses.
+  it), so it refuses from a plain shell. The child is created in the parent
+  chat's `location.directory`, not the caller's cwd. The shared implementation
+  is `loop-subagent.mjs`, which `loop-prompt.mjs` also uses.
 - `loop-run.mjs` - The supervisor: N short-lived workers, respawned, until the
   run clock says stop. Each worker is an `opencode run` process, so it is not
   visible in any chat.

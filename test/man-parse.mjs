@@ -3386,6 +3386,57 @@ test('escapes', 'a literal tab is not the zero-width \\t escape',
        equal(asText('.TH T 1\nc\\td\n'), 'cd\n')
      })
 
+test('escapes', 'a leading \\. asks for the request it names',
+     () => {
+       let r
+
+       // groff reads a line that starts with `\.` as a control line: the
+       // escape is the *escape of the control character*, not a visible dot.
+       // find(1) writes `\.B \-perm +MODE` inside a paragraph, and groff prints
+       // `-perm +MODE` in bold; bred printed the request name as text.
+       r = parsed('.TH T 1\nq1\n\\.B hello\nq2\n')
+       equal(r.ok, 1)
+       equal(flat(r.doc.blocks[0].spans), 'q1 hello q2')
+       equal(r.doc.blocks[0].spans.find(s => s.text == 'hello').style, 'bold')
+     })
+
+test('escapes', 'a leading \\. is the same request a plain . is',
+     () => {
+       let r
+
+       // The request is the request: groff warns `macro 'e' not defined` for
+       // `.e hello` and for `\.e hello` alike, so an escaped unknown request
+       // is refused exactly as the plain one is (Man.md's policy), and a
+       // doubled backslash is text.
+       r = parsed('.TH T 1\nq1\n\\.e hello\nq2\n')
+       equal(r.ok, 0)
+       equal(r.fails[0].what, 'macro e')
+       r = parsed('.TH T 1\nq1\n\\\\.B hello\nq2\n')
+       equal(flat(r.doc.blocks[0].spans), 'q1 \\.B hello q2')
+     })
+
+test('escapes', 'a leading \\. ends a definition like a control line',
+     () => {
+       // `.de M` reads its body until a control line named `..`, so an escaped
+       // control line `\\.` terminates it and `.de M END` takes `\\.END`.
+       // The body is `BODY`, so the call prints it.
+       equal(asText('.TH T 1\n.de M\nBODY\n\\.\\.\nq\n.M\n'), 'q BODY\n')
+       equal(asText('.TH T 1\n.de M END\nBODY\n\\.END\nq\n.M\n'), 'q BODY\n')
+       // `\.` with nothing after it is the empty request, not the end.
+       equal(asText('.TH T 1\n.de M\nBODY\n\\.\nMORE\n..\n.M\n'),
+             'BODY MORE\n')
+     })
+
+test('escapes', 'a leading space keeps \\. as text',
+     () => {
+       // Only column one is a control line; an indented ` \.B` is the text
+       // `\.B`, and `\&.B` prints a visible `.B`.
+       equal(flat(parsed('.TH T 1\n \\.B hello\n').doc.blocks[0].spans),
+             ' .B hello')
+       equal(flat(parsed('.TH T 1\n\\&.B hello\n').doc.blocks[0].spans),
+             '.B hello')
+     })
+
 test('escapes', 'copy mode reads \\t as a tab stop, unlike fill',
      () => {
        // `\t` is zero width where troff interprets it, but copy mode turns it

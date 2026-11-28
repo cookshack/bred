@@ -1244,16 +1244,22 @@ function nextInput
 }
 
 // A definition ends at a control line whose name is the end name: `..`,
-// `.END`, or the padded `.  .` that some generators emit.
+// `.END`, or the padded `.  .` that some generators emit. The control line may
+// be spelled with an escaped dot (`\.` for `..`, `\.END` for `.END`), which is
+// the same request: groff resolves `\.` to `.` in the name as well, so `\.\.`
+// is `..`. `\.` alone is the empty request and does not end it.
 function endsBlock
 (text, endName) {
-  if (text[0] == '.') {
-    let after
+  let at, after
 
-    after = text.slice(1).replace(/^[ \t]+/, '')
-    if ((after == '.') || (after == endName))
-      return 1
-  }
+  at = controlAt(text)
+  if (at == 0)
+    return 0
+  after = text.slice(at).replace(/^[ \t]+/, '')
+  while (after.startsWith('\\.'))
+    after = '.' + after.slice(2)
+  if ((after == '.') || (after == endName))
+    return 1
   return 0
 }
 
@@ -1824,15 +1830,31 @@ function doTranslation
   }
 }
 
+// A line beginning with `\.` is a control line: the escape names the control
+// character itself, so `\.B \-perm +MODE` in find(1) is a `.B` request and
+// groff prints a bold `-perm +MODE`. Control is checked at column one only, so
+// ` \.B` is the text `\.B` and `\\&.B` prints a visible `.B`. There is no
+// escaped `'`: groff prints `\'B` as `´B`, so only the dot is a control here.
+// (`\.` also reaches this point from a definition body, where copy mode has
+// already reduced it to a plain `.`; both spellings must agree.)
+function controlAt
+(line) {
+  if (line.startsWith('\\.'))
+    return 2
+  if ((line[0] == '.') || (line[0] == "'"))
+    return 1
+  return 0
+}
+
 function controlOf
 (line) {
-  let first
+  let at
 
-  first = line[0]
-  if ((first == '.') || (first == "'")) {
+  at = controlAt(line)
+  if (at) {
     let rest, cut, name
 
-    rest = line.slice(1)
+    rest = line.slice(at)
     if (rest.startsWith('\\"') || rest.startsWith('\\#'))
       return { comment: 1 }
     rest = rest.replace(/^[ \t]+/, '')

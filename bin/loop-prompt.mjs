@@ -144,7 +144,7 @@ function beat
                               extra))
 }
 
-// Keep a lane free-able while a worker runs on it, without a pid.
+// Keep a worker's lease alive while it runs, without a pid.
 //
 // A worker here has no pid to name: the server runs every agent in one process,
 // so the only pid a claim could record is one this script does not own, and
@@ -155,38 +155,62 @@ function beat
 // instead of a killed worker holding a lane for the whole hour, which is what
 // the first real run left behind.
 //
+// The claims are files named after the *item*, not the lane (`Claims.claim`
+// writes `<id>.json`), so this reads the directory rather than guessing
+// `claims/a1.json` -- which never existed, so every renewal here was a silent
+// no-op and a worker's lease died under it after the ttl.
+//
 // It does not claim the item: the worker's own `pick --claim` is the authority
 // and the lock. This only stops that lease going stale early.
-function holdLanes
-(lanes) {
-  let stop
+function renewLeases
+(loopDir, ttl) {
+  let dir, names
+
+  dir = Path.join(loopDir == undefined ? state.loopDir : loopDir, 'claims')
+  try {
+    names = Fs.readdirSync(dir)
+  }
+  catch {
+    return
+  }
+  names.filter(name => name.endsWith('.json')).forEach(name => {
+                                                         let file
+
+                                                         file = Path.join(dir, name)
+                                                         try {
+                                                           let minutes, rec
+
+                                                           rec = JSON.parse(Fs.readFileSync(file, 'utf8'))
+                                                           minutes = (ttl == undefined) ? state.ttl : ttl
+                                                           rec.expires = new Date(Date.now() + (minutes * 60000)).toISOString()
+                                                           Fs.writeFileSync(file, JSON.stringify(rec, null, 2) + '\n')
+                                                         }
+                                                         catch {
+                                                           // Released between the readdir and the read, or half
+                                                           // written: nothing to renew.
+                                                         }
+                                                       })
+}
+
+// Exported for the test that pins the file naming: the renewal used to build
+// `claims/a1.json`, a path nothing wrote.
+export
+function renewLeasesForTest
+(loopDir, ttl) {
+  return renewLeases(loopDir, ttl)
+}
+
+// Start one renewal timer for the whole run rather than one per worker: every
+// claim in the directory belongs to a worker of this script.
+function holdLeases
+() {
+  let timer
 
   if (flag('--no-lease'))
     return () => {}
-  stop = 0
-  setInterval(() => {
-                if (stop)
-                  return
-                lanes.forEach(lane => {
-                                let file
-
-                                file = Path.join(state.loopDir, 'claims', lane + '.json')
-                                try {
-                                  let rec
-
-                                  rec = JSON.parse(Fs.readFileSync(file, 'utf8'))
-                                  rec.expires = new Date(Date.now() + (state.ttl * 60000)).toISOString()
-                                  Fs.writeFileSync(file, JSON.stringify(rec, null, 2) + '\n')
-                                }
-                                catch {
-                                  // No lease yet (the worker has not picked), or one it
-                                  // already released: nothing to renew.
-                                }
-                              })
-              }, 5000).unref()
-  return () => {
-           stop = 1
-         }
+  timer = setInterval(renewLeases, 5000)
+  timer.unref()
+  return () => clearInterval(timer)
 }
 
 // Prompt one worker and wait for its turn to end. The event stream is the
@@ -209,19 +233,59 @@ async function runOne
                             onText: chunk => append(n, chunk) })
   append(n, '== ' + res.ended)
   RunState.beat(root, 'worker-' + n, { step: res.ended, sessionID: res.sessionID })
-  say('worker ' + n + '  session ' + res.sessionID)
   return { n, sessionID: res.sessionID, ended: res.ended }
 }
 
+// Keep `--workers` of them going at once, and start a new one as each finishes.
+//
+// This used to `await runOne(...)` inside the loop: the options said three
+// workers and the body ran one, forever, because the await meant the next
+// worker could not start until the previous turn ended. A turn is ten minutes of
+// real work, so three lanes were never used and a ten-hour run got one lane's
+// worth of throughput.
+//
+// One at a time was not a platform limit -- three children of one server run
+// concurrently and interleave fine (checked). It was a decision that the lanes
+// must not cross, and `pick --claim` is what enforces that: it leases a lane and
+// refuses one that is taken, so concurrency here cannot put two workers in one
+// worktree. What it does cost is that a claim can be refused for a lane that was
+// free a moment ago, which is exactly the `pick` exit 2 the loop already
+// handles.
+//
+// `--once` still means one round of the pool: fill the free slots, wait for all
+// of them, then stop. That is the same shape as `bin/loop-run.mjs --once`, and
+// returning on the first exit would kill workers mid-item.
 async function runLoop
 (client, parent) {
-  let once, started
+  let once, started, running
+
+  // Starts are serialised but turns are not: `state.running` is read by `beat`,
+  // so it is a count, and the map holds the promise that has to be awaited.
+  function startOne
+  () {
+    let n, p
+
+    n = started + 1
+    started += 1
+    state.running = running.size + 1
+    beat({ step: 'running' })
+    RunState.log(root, { event: 'spawn', worker: n, mode: 'subagent' })
+    p = runOne(client, n, parent).catch(err => {
+                                          append(n, '== error ' + (err.message || String(err)))
+                                          RunState.beat(root, 'worker-' + n,
+                                                        { step: 'error' })
+                                          return { n, sessionID: 0, ended: 'error' }
+                                        })
+    running.set(n, p)
+    return p
+  }
 
   once = flag('--once')
   started = 0
+  running = new Map()
 
   while (state.stopping == 0) {
-    let b, why
+    let b, filled, why, done
 
     b = budget()
     why = stopWhy(b)
@@ -231,38 +295,47 @@ async function runLoop
       break
     }
 
-    if ((once == 0) || (started < state.workers)) {
-      let n, release, res
-
-      n = started + 1
-      started += 1
-      state.running = n
-      beat({ step: 'running' })
-      RunState.log(root, { event: 'spawn', worker: n, mode: 'subagent' })
-      release = holdLanes([ 'a1', 'a2', 'a3' ])
-      try {
-        res = await runOne(client, n, parent)
-      }
-      finally {
-        release()
-      }
-      state.running = 0
-      RunState.log(root, { event: 'exit', worker: n, mode: 'subagent', ended: res.ended })
-      say('worker ' + n + '  ' + res.ended)
-      beat({ step: 'between' })
-      if (once)
+    // Fill every free slot. Starting does not await the turn, so the workers
+    // run against each other rather than in a queue.
+    filled = 0
+    while ((running.size < state.workers) && ((once == 0) || (started < state.workers))) {
+      startOne()
+      filled += 1
+      if (once && (started >= state.workers))
         break
-      continue
     }
-    break
+    if (filled > 0)
+      say('running    ' + running.size + '/' + state.workers + ' worker(s)')
+
+    if (running.size == 0)
+      break
+
+    // Wait for whichever finishes first, never for a named one.
+    done = await Promise.race(running.values())
+    running.delete(done.n)
+    state.running = running.size
+    RunState.log(root, { event: 'exit', worker: done.n, mode: 'subagent', ended: done.ended })
+    say('worker ' + done.n + '  ' + done.ended + '  (running ' + running.size + ')')
+    beat({ step: 'between' })
+    if (once && (started >= state.workers) && (running.size == 0))
+      break
   }
+
+  // A stop condition ends the round, not the workers: leave them to finish their
+  // items rather than killing a turn mid-edit, which would strand a lane and a
+  // claim. The clock refuses the *next* start, and that is enough.
+  if (running.size > 0) {
+    say('waiting    ' + running.size + ' worker(s) still running')
+    await Promise.all(running.values())
+  }
+
   return 0
 }
 
 export
 async function main
 (argv) {
-  let b, client, parent, why
+  let b, client, parent, release, why
 
   args = argv || process.argv.slice(2)
   if (flag('--help')) {
@@ -308,10 +381,12 @@ async function main
       Clock.duration(b.stopNewInMs))
   beat({ step: 'running' })
 
+  release = holdLeases()
   try {
     await runLoop(client, parent)
   }
   finally {
+    release()
     RunState.beat(root, 'supervisor',
                   { workers: state.workers, running: 0, step: 'stopped', mode: 'subagent' })
   }

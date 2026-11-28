@@ -4,6 +4,7 @@ import * as Claims from '../bin/loop-claims.mjs'
 import * as RunState from '../bin/loop-run-state.mjs'
 import * as Hunt from '../bin/css-hunt.mjs'
 import * as Measure from '../bin/loop-measure.mjs'
+import * as Prompt from '../bin/loop-prompt.mjs'
 import * as Queue from '../bin/loop-queue.mjs'
 import { land, matches, mergeOne, mergeRound, provision } from '../bin/loop-merge.mjs'
 import { spawnSync } from 'node:child_process'
@@ -1703,6 +1704,31 @@ function supervisorOnceIsOneRound
 }
 
 test('loop-run', '--once runs the whole pool once, then stops', withRepo(supervisorOnceIsOneRound))
+
+// The subsession rig has no pid to put in a lease (every agent shares one server
+// process), so its leases are kept alive by renewal on a timer. The renewal built
+// its path as `claims/<lane>.json`, but `Claims.claim` names the file after the
+// *item*, so it read nothing, renewed nothing, and a worker's lease expired under
+// it after the ttl -- letting a second worker take the same item's lane.
+test('loop-prompt', 'renews the leases that exist, which are named after items',
+     () => {
+       let dir, file, rec
+
+       dir = Path.join(Fs.mkdtempSync(Path.join(Os.tmpdir(), 'loop-prompt-')), 'bred-loop')
+       Fs.mkdirSync(Path.join(dir, 'claims'), { recursive: true })
+       file = Path.join(dir, 'claims', 'p124.json')
+       Fs.writeFileSync(file, JSON.stringify({ id: 'p124',
+                                               lane: 'a1',
+                                               expires: '2020-01-01T00:00:00.000Z' },
+                                             null, 2) + '\n')
+
+       Prompt.renewLeasesForTest(dir, 60)
+       rec = JSON.parse(Fs.readFileSync(file, 'utf8'))
+       equal(Date.parse(rec.expires) > Date.now() + (50 * 60000), true,
+             'an item-named lease is pushed forward: ' + rec.expires)
+       equal(rec.id, 'p124', 'and it is still the same claim')
+       Fs.rmSync(Path.dirname(dir), { recursive: true, force: true })
+     })
 
 // A lane must never run the supervisor: `settle` would write the lane's queue
 // and main would never see it. The guard is at startup so the failure is one

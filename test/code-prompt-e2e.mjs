@@ -2289,6 +2289,18 @@ test('agent', 'no section separator between Main and the lane lists',
                        equal(rule[ 0 ].includes('.assist-mode-' + kind), true,
                              'the rule covers ' + kind + ': ' + rule[ 0 ].replace(/\s+/g, ' '))
                      })
+
+       // The rows have no separator, but the two lane labels keep the heading
+       // fill: without it they stop reading as headings and the whole thing
+       // becomes one undifferentiated column of tabs.
+       css.split('}').forEach(block => {
+                                kinds.forEach(kind => {
+                                                if ((kind == 'tabs') || (block.includes('.assist-mode-' + kind + '-h') == 0))
+                                                  return
+                                                equal(block.includes('background-color: transparent'), false,
+                                                      'the ' + kind + ' heading keeps its fill: ' + block)
+                                              })
+                              })
      })
 
 test('agent', 'the agent name is always nb3',

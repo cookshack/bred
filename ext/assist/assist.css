@@ -209,12 +209,12 @@ div.assist-uri {
   display: none;
 }
 
-/* The code buffer's tab group: Main, Subagents and Subsessions are one list with
-   labels between the kinds, so none of them carries a section's fill, separator
-   or top margin. */
+/* The code buffer's tab group: Main, Subagents and Subsessions are one list, so
+   the rows carry no separator, and the two labels sit flush with it rather than
+   starting a section. They keep the fill that every extra heading has -- it is
+   what makes them read as headings in the list. */
 .assist-extra-h.assist-mode-subagents-h,
 .assist-extra-h.assist-mode-subsessions-h {
-  background-color: transparent;
   margin-top: 0;
   padding-top: 0.35rem;
 }

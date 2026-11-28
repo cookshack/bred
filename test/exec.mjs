@@ -1,5 +1,5 @@
 import { equal } from 'node:assert/strict'
-import { matches, rank } from '../js/exec.mjs'
+import { matches, order, rank } from '../js/exec.mjs'
 
 let tests
 
@@ -98,6 +98,45 @@ test('rank', 'sorts a leading match ahead of a later one',
        equal(all[1], 'Lisp To Lisp', 'leading matches are alphabetical')
        equal(all[2], 'Common Lisp Mode', 'the later match comes after')
        equal(all.length, 3)
+     })
+
+// History floats recent commands to the top of the list. It must not lift one
+// over a rank boundary: selecting `Common Lisp Mode` once must not push it above
+// `List Matching Lines` for a needle that starts the latter. This was the bug.
+test('order', 'a recent command does not jump ahead of a leading match',
+     () => {
+       let all, names
+
+       names = [ 'List Matching Lines', 'Common Lisp Mode' ]
+       // `l` starts the first and sits inside the second's first word
+       equal(rank('List Matching Lines', 'l'), 0, 'the leading match')
+       equal(rank('Common Lisp Mode', 'l'), 1, 'the later match')
+
+       all = order(names, 'l', [ 'Common Lisp Mode' ])
+       equal(all[0], 'List Matching Lines', 'the leading match stays first')
+       equal(all[1], 'Common Lisp Mode', 'the recent later match cannot jump it')
+     })
+
+test('order', 'history still floats within a rank group',
+     () => {
+       let all
+
+       all = order([ 'Buffer End', 'Begin End', 'Bury' ], 'b', [ 'Bury' ])
+       equal(all[0], 'Bury', 'the recent leading match comes first')
+       equal(all.slice(1).join('|'), 'Begin End|Buffer End', 'the rest stay alphabetical')
+     })
+
+// Two later matches, the recent one second: history orders them within their
+// own group without dragging either above the leading match.
+test('order', 'a recent later match stays below the leading match',
+     () => {
+       let all
+
+       all = order([ 'List Matching Lines', 'Common Lisp Mode', 'Clone Mode' ], 'l',
+                   [ 'Clone Mode' ])
+       equal(all[0], 'List Matching Lines', 'the leading match is still first')
+       equal(all.slice(1).join('|'), 'Clone Mode|Common Lisp Mode',
+             'the recent one leads the later group')
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

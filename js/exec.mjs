@@ -61,6 +61,54 @@ function matches
   return 1
 }
 
+// The list as shown: leading matches before later ones, alphabetical inside
+// each, with recent commands floated up. `hist` is newest first, and a recent
+// command only moves within its own rank group, so using `Common Lisp Mode` does
+// not lift it above a command that a needle actually starts.
+export
+function order
+(names, needle, hist) {
+  let all, recent
+
+  function rankOf
+  (name) {
+    return rank(name, needle)
+  }
+
+  // Move a recent command up, but no further than the start of its own rank
+  // group, so it cannot pass a command whose leading words the needle matches.
+  function promote
+  (name) {
+    let i, at, r
+
+    i = all.indexOf(name)
+    if (i < 0)
+      return
+    r = rankOf(name)
+    at = i
+    while ((at > 0) && (rankOf(all[at - 1]) == r))
+      at--
+    all.splice(at, 0, all.splice(i, 1)[0])
+  }
+
+  all = names.slice()
+  all.sort((a, b) => {
+             let ra, rb
+
+             ra = rankOf(a)
+             rb = rankOf(b)
+             if (ra == rb) {
+               if (a == b)
+                 return 0
+               return a < b ? -1 : 1
+             }
+             return ra - rb
+           })
+  recent = (hist || []).slice().reverse()
+  recent.forEach(hi => promote(hi))
+  return all
+}
+
 // 0 when the needle words match the first words of the name, so an exact
 // leading match sorts ahead of one found further into the name. `lisp` matching
 // `Common Lisp Mode` is a 1, and comes after a command that starts with `Lisp`.
@@ -94,28 +142,7 @@ function init
     all = Cmd.getAll(callerBuf)
     if (needle.length)
       all = all.filter(cmd => matches(cmd.name, needle))
-    all = all.map(co => co.name)
-    // An exact leading match sorts ahead of one found later in the name, so
-    // typing `lisp` puts `Lisp Mode` before `Common Lisp Mode`.
-    all.sort((a, b) => {
-               let ra, rb
-
-               ra = rank(a, needle)
-               rb = rank(b, needle)
-               if (ra == rb) {
-                 if (a == b)
-                   return 0
-                 return a < b ? -1 : 1
-               }
-               return ra - rb
-             })
-    Cmd.hist.items.slice().reverse().forEach(hi => {
-                                               let i
-
-                                               i = all.indexOf(hi)
-                                               if (i >= 0)
-                                                 all.unshift(all.splice(i, 1)[0])
-                                             })
+    all = order(all.map(co => co.name), needle, Cmd.hist.items)
     //all.forEach(co => d(co.name))
 
     w.innerHTML = ''

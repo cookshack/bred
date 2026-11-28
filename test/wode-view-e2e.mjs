@@ -1176,6 +1176,60 @@ test('langs', 'c language loads for highlighting',
        equal(lang.language ? 1 : 0, 1)
      })
 
+// A mark is a bep the user set with `Set mark`. It must follow the text it
+// points at: an edit before it moves it by the edit's length, and an edit that
+// removes the character it points at drops it. updateMarks does neither --
+// `contains` needs from > to but `change` normalises start <= end, so the
+// removal branch can never fire, and `delta = end - start - 1` is one short of
+// the removed length.
+test('marks', 'an insert before a mark moves it by the insert',
+     async () => {
+       await openDoc('0123456789')
+       Wode.addMarkAt(view, 5)
+       view.ed.dispatch({ changes: { from: 0, insert: 'X' } })
+       equal(view.marks.join(','), '6', 'a mark after an insert moves by its length')
+     })
+
+test('marks', 'an insert at a mark moves it by the insert',
+     async () => {
+       await openDoc('0123456789')
+       Wode.addMarkAt(view, 5)
+       view.ed.dispatch({ changes: { from: 5, insert: 'ab' } })
+       equal(view.marks.join(','), '7', 'text inserted at the mark comes before it')
+     })
+
+test('marks', 'a delete around a mark drops it',
+     async () => {
+       await openDoc('0123456789')
+       Wode.addMarkAt(view, 3)
+       view.ed.dispatch({ changes: { from: 2, to: 5 } })
+       equal(view.marks.length, 0, 'the character the mark pointed at is gone')
+     })
+
+test('marks', 'a delete before a mark moves it back by the removed length',
+     async () => {
+       await openDoc('0123456789')
+       Wode.addMarkAt(view, 7)
+       view.ed.dispatch({ changes: { from: 2, to: 5 } })
+       equal(view.marks.join(','), '4', 'a mark after a deletion moves back by its length')
+     })
+
+test('marks', 'a delete after a mark leaves it alone',
+     async () => {
+       await openDoc('0123456789')
+       Wode.addMarkAt(view, 0)
+       view.ed.dispatch({ changes: { from: 2, to: 5 } })
+       equal(view.marks.join(','), '0', 'a mark before the edit does not move')
+     })
+
+test('marks', 'a replace the same length keeps a mark after it still',
+     async () => {
+       await openDoc('0123456789')
+       Wode.addMarkAt(view, 7)
+       view.ed.dispatch({ changes: { from: 2, to: 5, insert: 'XYZ' } })
+       equal(view.marks.join(','), '7', 'a same-length replacement moves nothing')
+     })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => {
                                                                                     let it

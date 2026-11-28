@@ -146,9 +146,24 @@ function updateMarks
     0 && d(msg)
   }
 
-  function contains
-  (from, to, bep) {
-    return (from > to) && (from <= bep) && (to >= bep)
+  // A mark is a bep: it points at a character, so it follows the text through
+  // an edit. Three cases, in CodeMirror's own terms (a change is [start, end)
+  // replaced by `insert`, with start <= end after normalisation):
+  //
+  //   - the deleted range covers the mark's character: the mark's text is gone,
+  //     so the mark goes with it. `start <= mark < end`.
+  //   - the mark is at or after the end of the range: it moves by the difference
+  //     between what was inserted and what was removed. A same-length
+  //     replacement therefore moves nothing.
+  //   - the mark is before the range: the edit is after it, so it stays.
+  //
+  // The old code could never drop a mark -- `contains` required from > to, but
+  // `end = end ?? start` and the swap make start <= end on every path -- and
+  // subtracted `end - start - 1`, one short of the removed length, so every edit
+  // drifted marks by one.
+  function covers
+  (start, end, bep) {
+    return (start <= bep) && (bep < end)
   }
 
   function change
@@ -169,10 +184,7 @@ function updateMarks
       mark = view.marks[i]
       dbg('mark: ' + mark)
 
-      // first deal with removed range
-
-      if (contains(start, end, mark)) {
-        // Mark is in range, remove it
+      if (covers(start, end, mark)) {
         dbg('= remove')
         view.marks.splice(i, 1)
         continue
@@ -183,7 +195,7 @@ function updateMarks
       }
 
       dbg('= mark is after')
-      delta = end - start - 1
+      delta = end - start
 
       dbg('delta: ' + delta)
       mark -= delta

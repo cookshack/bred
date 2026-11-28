@@ -19,6 +19,7 @@ import * as Sessions from '../ext/code/sessions.mjs'
 import * as Ui from '../ext/code/ui.mjs'
 import * as View from '../js/view.mjs'
 import * as Fake from './fake-oc.mjs'
+import { setupDom } from './dom-help.mjs'
 import { fileBuf, setBuf, setupPanes, wait, waitFor } from './pane-helpers.mjs'
 
 let inited, saved, tests, assistInited
@@ -2644,6 +2645,85 @@ function newPane
 (panes) {
   return panes.frame.panes.find(p => (p == panes.pA) || (p == panes.pB) ? 0 : 1)
 }
+
+// The real markup order inside .code-w: the transcript box, then the status
+// strip. A question used to be inserted before the strip, so everything that
+// arrived later went into the box above it and the question stayed last.
+function questionW
+(doc) {
+  let box, under, w
+
+  w = doc.createElement('div')
+  w.className = 'code-w bred-scroller'
+  box = doc.createElement('div')
+  box.className = 'code-out code-out-main code-out-shown'
+  under = doc.createElement('div')
+  under.className = 'code-under-w'
+  w.appendChild(box)
+  w.appendChild(under)
+  return { w, box, under }
+}
+
+function msgIn
+(doc, text) {
+  let el, textEl
+
+  el = doc.createElement('div')
+  el.className = 'code-msg'
+  textEl = doc.createElement('div')
+  textEl.className = 'code-msg-text'
+  textEl.textContent = text
+  el.appendChild(textEl)
+  return el
+}
+
+// A question blocks the turn, so it is visible whatever tab is showing, but it
+// belongs inside the transcript: answering it used to leave it stranded at the
+// bottom of the conversation, because later messages append into the box and
+// the question sat outside it.
+test('question', 'the block goes inside the transcript, not after it',
+     () => {
+       let box, doc, el, under, w
+
+       doc = setupDom().document
+       ;({ w, box, under } = questionW(doc))
+       el = msgIn(doc, 'Questions')
+       Ui.appendQuestion(w, el)
+
+       equal(box.contains(el), true, 'the question is in the transcript box')
+       equal(w.lastElementChild, under, 'the status strip is still last')
+     })
+
+test('question', 'a message after the question appears below it',
+     () => {
+       let box, doc, later, q, w
+
+       doc = setupDom().document
+       ;({ w, box } = questionW(doc))
+       q = msgIn(doc, 'Questions')
+       Ui.appendQuestion(w, q)
+       later = msgIn(doc, 'After')
+       Ui.appendX(w, later)
+
+       equal(q.nextElementSibling, later, 'the later message follows the question')
+       equal(box.lastElementChild, later, 'and is the last thing in the transcript')
+     })
+
+// Permissions keep their old place: at the end of the strip area, outside the
+// tabs, so an approval is visible from whichever tab is showing.
+test('question', 'a permission still goes before the status strip',
+     () => {
+       let doc, perm, under, w
+
+       doc = setupDom().document
+       ;({ w, under } = questionW(doc))
+       perm = msgIn(doc, 'Allow?')
+       perm.className = 'code-msg code-msg-permission'
+       Ui.appendAlways(w, perm)
+
+       equal(w.lastElementChild, under, 'the strip is last')
+       equal(perm.nextElementSibling, under, 'the permission sits just before it')
+     })
 
 function mochaIt
 (cb) {

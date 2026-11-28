@@ -144,6 +144,21 @@ function appendAlways
                 })
 }
 
+// A question block blocks the turn, so it has to be visible whichever tab is
+// showing. It goes at the end of the shown transcript rather than before the
+// status strip: inside the box, messages that arrive later append below it, so
+// answering it does not leave it stranded at the bottom of the conversation.
+export
+function appendQuestion
+(w, el) {
+  let box
+
+  box = mainBox(w)
+  if (box == null)
+    return appendAlways(w, el)
+  appendOut({ w, box }, el)
+}
+
 function mainBox
 (w) {
   return w?.querySelector('.code-out-main')

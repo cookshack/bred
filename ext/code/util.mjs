@@ -43,8 +43,17 @@ function fmtCost
 export
 function makeRelative
 (buf, path) {
-  if (path?.startsWith(buf.dir))
-    return path.slice(buf.dir.length)
+  let dir
+
+  if (path == undefined)
+    return path
+  dir = apiDir(buf)
+  if (path == dir)
+    return ''
+  // The prefix has to end at a separator, so /a/b does not claim /a/b2 or
+  // /a/b-backup as though they were inside it.
+  if (dir == '/' || path.startsWith(dir + '/'))
+    return path.slice(dir.length)
   return path
 }
 

@@ -86,6 +86,50 @@ test('makeRelative', 'outside dir unchanged',
        equal(CodeUtil.makeRelative(buf, '/x/y.txt'), '/x/y.txt')
      })
 
+// A sibling whose name begins with the buffer dir's name is not inside it: the
+// prefix has to end at a path separator.
+test('makeRelative', 'a sibling dir that shares the prefix is outside',
+     () => {
+       let buf
+
+       buf = bufFor(0, '/home/matt/src/bred')
+       equal(CodeUtil.makeRelative(buf, '/home/matt/src/bred2/x'), '/home/matt/src/bred2/x')
+     })
+
+test('makeRelative', 'a sibling dir with a dash suffix is outside',
+     () => {
+       let buf
+
+       buf = bufFor(0, '/home/matt/src/bred')
+       equal(CodeUtil.makeRelative(buf, '/home/matt/src/bred-backup/x'), '/home/matt/src/bred-backup/x')
+     })
+
+// The dir itself is inside, with nothing left to show; that is the old answer
+// and it stays, so the fix does not change a case nobody complained about.
+test('makeRelative', 'the dir itself has no name to show',
+     () => {
+       let buf
+
+       buf = bufFor(0, '/a/b')
+       equal(CodeUtil.makeRelative(buf, '/a/b'), '')
+     })
+
+test('makeRelative', 'a trailing slash in the dir is not part of the name',
+     () => {
+       let buf
+
+       buf = bufFor(0, '/a/b/')
+       equal(CodeUtil.makeRelative(buf, '/a/b/c.txt'), '/c.txt')
+     })
+
+test('makeRelative', 'a missing path stays missing',
+     () => {
+       let buf
+
+       buf = bufFor(0, '/a/b')
+       equal(CodeUtil.makeRelative(buf, undefined), undefined)
+     })
+
 test('sameDir', 'trailing slash ignored',
      () => {
        equal(CodeUtil.sameDir('/a/b/', '/a/b'), true)

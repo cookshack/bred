@@ -2714,14 +2714,16 @@
       "area": "code",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "ready",
       "source": "human",
       "title": "makeRelative treats a sibling dir as under the buffer dir: a path under /home/matt/src/bred2 or bred-backup becomes '2/...' or '-backup/...' in the transcript",
       "files": [
         "ext/code/util.mjs",
         "test/code-util.mjs"
       ],
-      "repro": "makeRelative({dir:'/home/matt/src/bred'}, '/home/matt/src/bred2/x') returns '2/x' and '/home/matt/src/bred-backup/x' returns '-backup/x'; the guard is a bare startsWith, so a sibling whose name begins with the dir's name is sliced as though it were inside it"
+      "repro": "makeRelative({dir:'/home/matt/src/bred'}, '/home/matt/src/bred2/x') returns '2/x' and '/home/matt/src/bred-backup/x' returns '-backup/x'; the guard is a bare startsWith, so a sibling whose name begins with the dir's name is sliced as though it were inside it",
+      "proof": "npx mocha --exit test/code-util.mjs --grep makeRelative",
+      "notes": "Promoted 2026-11-29 by the triage worker: the red tests are written and green on lane a2 with the fix. Two defects, one guard. makeRelative compared with a bare `path.startsWith(buf.dir)`, so a sibling whose name begins with the dir's name was sliced as if it were inside it: /home/matt/src/bred2/x became '2/x' and bred-backup/x became '-backup/x' in the transcript. The same bare slice also dropped the separator a trailing-slash dir should keep, so a dir '/a/b/' labelled '/a/b/c.txt' as 'c.txt' instead of '/c.txt'. The prefix now has to end at a path separator, the dir goes through apiDir first so a trailing slash is not part of the name, the dir itself answers '' (unchanged), and an undefined path stays undefined. Red at base: 'a sibling dir that shares the prefix is outside', 'a sibling dir with a dash suffix is outside', 'a trailing slash in the dir is not part of the name' (3 failing, 58 passing); green after: 61 passing."
     },
     {
       "id": "ch16",

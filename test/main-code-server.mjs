@@ -259,6 +259,51 @@ test('healthCheck', 'a timeout rejects with what it waited on',
        equal(err?.message.includes('docker'), false, 'does not blame a docker inspect that never ran')
      })
 
+// The container must run in the host's zone, or `date` and git stamps inside it
+// disagree with the tool that started it.
+function runArgs
+(tz) {
+  return Server.dockerRunArgs({ name: 'bred-code-x',
+                                workingDir: '/home/matt/src/bred',
+                                dataDir: '/home/matt/.local/state/bred/code-data-x',
+                                authPath: '/home/matt/.local/share/opencode/auth.json',
+                                mounts: [],
+                                worktreeDir: '/home/matt/worktrees/w',
+                                workspaceID: 'w',
+                                password: 'pw',
+                                config: {},
+                                tz })
+}
+
+test('dockerRunArgs', 'passes the timezone to the container',
+     () => {
+       let args
+
+       args = runArgs('Africa/Johannesburg')
+       equal(args.includes('TZ=Africa/Johannesburg'), true, 'the zone reaches the container')
+     })
+
+test('dockerRunArgs', 'passes no TZ when the zone is unknown',
+     () => {
+       let args
+
+       args = runArgs('')
+       equal(args.some(a => a.startsWith('TZ=')), false, 'no empty TZ= is passed')
+     })
+
+// docker reads the image name as the first argument that is not a flag, so an
+// -e after it would be handed to the container's command instead.
+test('dockerRunArgs', 'every environment goes before the image name',
+     () => {
+       let args, imageAt
+
+       args = runArgs('Africa/Johannesburg')
+       imageAt = args.indexOf('opencode-bred')
+       equal(imageAt > 0, true, 'the image is named')
+       equal(args.slice(imageAt).some(a => a == '-e'), false, 'no -e after the image')
+       equal(args[imageAt - 1], 'TZ=Africa/Johannesburg', 'the zone is the last env set')
+     })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,
                                                                                                      t.cb))))

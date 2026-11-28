@@ -9,6 +9,7 @@ import * as Mounts from './main-code-mounts.mjs'
 import { d } from './main-log.mjs'
 
 import { resolveDataDir } from './main-oc-data.mjs'
+import { resolveTz } from './main-oc-tz.mjs'
 
 export
 function containerName
@@ -318,9 +319,36 @@ async function seedCredentials
   }
 }
 
+// The `docker run` arguments for a Code container. Extracted so the ordering
+// that matters (every -e before the image name) can be checked without a docker
+// daemon.
+export
+function dockerRunArgs
+(o) {
+  let args
+
+  args = []
+  args.push('run', '-d', '--rm', '--name', o.name, '-p', '4096')
+  args.push(...Mounts.argList(o.workingDir, o.dataDir, o.authPath, o.mounts, undefined, undefined, o.worktreeDir))
+  args.push('-e', 'BRED_WORKTREE_ROOT=' + o.worktreeDir)
+  args.push('-e', 'BRED_WORKSPACE=' + o.workspaceID)
+  args.push('-e', 'EXA_API_KEY')
+  args.push('-e', 'OPENCODE_WEBSEARCH_PROVIDER=' + (process.env.OPENCODE_WEBSEARCH_PROVIDER || 'exa'))
+  args.push('-e', 'OPENCODE_ENABLE_EXA=' + (process.env.OPENCODE_ENABLE_EXA || 'true'))
+  args.push('-e', 'OPENCODE_LOG_LEVEL=' + (process.env.OPENCODE_LOG_LEVEL || 'DEBUG'))
+  args.push('-e', 'OPENCODE_PASSWORD=' + o.password)
+  args.push('-e', 'OPENCODE_CONFIG_CONTENT=' + JSON.stringify(o.config))
+  // A container otherwise runs in the image's zone (Etc/UTC), so `date` and git
+  // stamps in it would disagree with the host.
+  if (o.tz.length)
+    args.push('-e', 'TZ=' + o.tz)
+  args.push('opencode-bred', 'serve', '--hostname=0.0.0.0', '--port=4096')
+  return args
+}
+
 async function spawnDocker
 (spec) {
-  let name, workingDir, config, dockerTimeout, healthTimeout, authPath, args, dataDir, password, worktreeDir, workspaceID
+  let name, workingDir, config, dockerTimeout, healthTimeout, authPath, args, dataDir, password, worktreeDir, workspaceID, tz
 
   spec = spec || {}
   name = containerName(spec.bufferID)
@@ -341,11 +369,20 @@ async function spawnDocker
   workspaceID = spec.workspaceID || name
   worktreeDir = spec.worktreeDir || Mounts.worktreeRoot(process.env.HOME, workspaceID)
   fs.mkdirSync(worktreeDir, { recursive: true })
+  tz = resolveTz()
 
   await removeContainer(name)
 
-  args = []
-  args.push('run', '-d', '--rm', '--name', name, '-p', '4096', ...Mounts.argList(workingDir, dataDir, authPath, spec.mounts, undefined, undefined, worktreeDir), '-e', 'BRED_WORKTREE_ROOT=' + worktreeDir, '-e', 'BRED_WORKSPACE=' + workspaceID, '-e', 'EXA_API_KEY', '-e', 'OPENCODE_WEBSEARCH_PROVIDER=' + (process.env.OPENCODE_WEBSEARCH_PROVIDER || 'exa'), '-e', 'OPENCODE_ENABLE_EXA=' + (process.env.OPENCODE_ENABLE_EXA || 'true'), '-e', 'OPENCODE_LOG_LEVEL=' + (process.env.OPENCODE_LOG_LEVEL || 'DEBUG'), '-e', 'OPENCODE_PASSWORD=' + password, '-e', 'OPENCODE_CONFIG_CONTENT=' + JSON.stringify(config), 'opencode-bred', 'serve', '--hostname=0.0.0.0', '--port=4096')
+  args = dockerRunArgs({ name,
+                         workingDir,
+                         dataDir,
+                         authPath,
+                         mounts: spec.mounts,
+                         worktreeDir,
+                         workspaceID,
+                         password,
+                         config,
+                         tz })
   d('CODE SERVER docker: ' + args.join(' '))
 
   return new Promise((resolve, reject) => {

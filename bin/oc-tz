@@ -1,0 +1,4 @@
+#!/usr/bin/env node
+import { resolveTz } from '../js/main-oc-tz.mjs'
+
+console.log(resolveTz())

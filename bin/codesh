@@ -5,10 +5,15 @@ if [ $# -gt 0 ]; then
   exec docker exec -it "$1" bash
 fi
 
-BRED="$(dirname "$(realpath "$0")")"
+# The repo root: this script lives in bin/, and the paths below (oc-data-dir,
+# docker/opencode) are relative to the top of the checkout.
+BRED="$(dirname "$(dirname "$(realpath "$0")")")"
 AUTH="$HOME/.local/share/opencode/auth.json"
-LOCAL_SHARE="$("$BRED/oc-data-dir" "$PWD")"
-# Must match containerHome in js/code-mounts.mjs and the image's home.
+LOCAL_SHARE="$("$BRED/bin/oc-data-dir" "$PWD")"
+# Match the host's clock, so `date` and git stamps in here agree with Bred. The
+# image's own /etc/localtime is UTC.
+TZONE="$("$BRED/bin/oc-tz")"
+# Must match containerHome in js/main-code-mounts.mjs and the image's home.
 CHOME=/home/matt
 # Workspace id keys the agent worktree root (and the branch names derived from
 # it); same absolute path inside and out so the user can browse it on the host.
@@ -34,6 +39,10 @@ done
 
 if [ -f "$HOME/.config/opencode/opencode.json" ]; then
   ARGS+=(-v "$HOME/.config/opencode/opencode.json:$CHOME/.config/opencode/opencode.json:ro")
+fi
+
+if [ -n "$TZONE" ]; then
+  ARGS+=(-e "TZ=$TZONE")
 fi
 
 "$BRED/bin/oc-ensure"

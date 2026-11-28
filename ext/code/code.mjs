@@ -2008,14 +2008,9 @@ function selectSubagent
     Mess.yell('That code buffer is no longer shown')
     return
   }
+  // `setTab` moves the emphasis, from the state it just changed. Doing it here as
+  // well would be a second source of truth for what is on screen.
   Ui.setTab(buf, view, row.dataset.sessionid)
-  // The list is not always redrawn by the click, so move the emphasis here
-  // rather than relying on the next rebuild to do it. Both sections, not
-  // `row.parentNode`: Main and the lanes live in different sections, so clearing
-  // only the clicked row's parent left the other one emphasized too.
-  row.closest('.assist-main-body')?.querySelectorAll('.assist-subagent')
-    .forEach(r => Css.remove(r, 'assist-subagent-current'))
-  Css.add(row, 'assist-subagent-current')
 }
 
 function toggleThinking
@@ -3422,6 +3417,13 @@ function init
                                         (view) {
                                           return Ui.subagentsList(view, 'adopt')
                                         } } ] },
+                  // The tab list is rebuilt from scratch, so the emphasis has to be
+                  // reapplied once the rows are in the document.
+                  afterRefresh
+                  (view) {
+                    if (view?.buf?.mode?.key == 'code')
+                      Ui.applyCurrent(view)
+                  },
                   onRemove
                   (buf) {
                     let i

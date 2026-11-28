@@ -289,6 +289,10 @@ function init
     setPages()
     setBranch()
     setDir()
+    // The rows were just rebuilt, so whatever marked one of them current is
+    // gone with them. Asked once, here, rather than by each `co`: they run while
+    // the sidebar is still being assembled, before the rows are in the document.
+    view.buf?.mode?.assist?.afterRefresh?.(view)
   }
 
   function update

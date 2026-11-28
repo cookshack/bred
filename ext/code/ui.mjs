@@ -180,6 +180,33 @@ function applyTab
                                            })
 }
 
+// Move the emphasis to the row whose transcript is showing.
+//
+// Derived from `state.tab` rather than remembered by the click handler: the list
+// is redrawn for reasons a click does not control (a repaint, a status change,
+// re-opening the buffer), and every redraw has to agree with what is on screen.
+// The rows are found by the buffer they belong to, because Main and the lanes sit
+// in different sections.
+export
+function applyCurrent
+(view) {
+  let rows, state
+
+  state = view.vars('code')
+  rows = globalThis.document?.querySelectorAll('.assist-subagent[data-bufid="' + view.buf.id + '"]')
+  if (rows == null)
+    return
+  rows.forEach(row => {
+                 let on
+
+                 on = (state.tab || 0) == (row.dataset.sessionid || 0)
+                 if (on)
+                   Css.add(row, 'assist-subagent-current')
+                 else
+                   Css.remove(row, 'assist-subagent-current')
+               })
+}
+
 // Create the tab a subagent's output goes to. Called for every view of the buf,
 // and again for views opened later.
 export
@@ -265,9 +292,13 @@ function setTab
   let state, sub, w
 
   state = view.vars('code')
-  // Selecting the tab that is already showing must not touch the scroll.
-  if ((state.tab || 0) == (sessionID || 0))
+  // Selecting the tab that is already showing must not touch the scroll, but the
+  // emphasis is not the scroll: it still has to follow, or a click on the
+  // current row leaves another row marked as current.
+  if ((state.tab || 0) == (sessionID || 0)) {
+    applyCurrent(view)
     return
+  }
   w = view.eleOrReserved?.querySelector('.code-w')
   if (w) {
     state.tabScroll = state.tabScroll || {}
@@ -276,6 +307,7 @@ function setTab
   state.tab = sessionID || 0
   sub = state.tab && buf.vars('code').subagents?.get(state.tab)
   applyTab(view)
+  applyCurrent(view)
   if (w) {
     let saved
 

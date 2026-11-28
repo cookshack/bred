@@ -1943,17 +1943,19 @@ test('subagent', 'a foreground lane shows it is running, then ticks',
 
 test('subagent', 'the sidebar switches which transcript is shown',
      async () => {
-       let created, fake, orig, panes
-       let sidebar
+       let created, fake, orig, panes, rows, sections, sidebar
 
+       // One element per kind, and one row per session: the fixture is clicked
+       // more than once per tab, and a fresh element each time would orphan the
+       // row the earlier click marked.
        function section
        (key) {
-         let el
-
-         el = globalThis.document.createElement('div')
-         el.className = 'assist-extra assist-mode-' + key
-         sidebar.appendChild(el)
-         return el
+         if (sections[ key ] == null) {
+           sections[ key ] = globalThis.document.createElement('div')
+           sections[ key ].className = 'assist-extra assist-mode-' + key
+           sidebar.appendChild(sections[ key ])
+         }
+         return sections[ key ]
        }
 
        // Main and the lanes are separate sections of one sidebar body -- that is
@@ -1967,20 +1969,25 @@ test('subagent', 'the sidebar switches which transcript is shown',
            sidebar.className = 'assist-main-body'
            globalThis.document.body.appendChild(sidebar)
          }
-         el = globalThis.document.createElement('div')
+         rows[ sessionID ] = rows[ sessionID ] || globalThis.document.createElement('div')
+         el = rows[ sessionID ]
          el.className = 'assist-subagent'
          el.dataset.run = 'code subagent'
          el.dataset.bufid = created.id
          el.dataset.viewid = created.views[0].vid
          el.dataset.sessionid = sessionID
-         if (sessionID == '')
-           section('tabs').appendChild(el)
-         else
-           section('subagents').appendChild(el)
+         if (el.parentNode == null)
+           if (sessionID == '')
+             section('tabs').appendChild(el)
+           else
+             section('subagents').appendChild(el)
+
          return el
        }
 
        ({ panes } = await setupStart())
+       rows = {}
+       sections = {}
        fake = Fake.make({ responses: { 'session.create': { id: 'ses-sub', time: { created: 1 } },
                                        'session.update': {},
                                        'session.switchAgent': {},
@@ -1997,6 +2004,7 @@ test('subagent', 'the sidebar switches which transcript is shown',
                          }
 
        try {
+         let laneRow, mainRow
          let box, main, row
 
          Cmd.run('code', panes.pB.buf, 0, 0, 'hi')
@@ -2055,11 +2063,42 @@ test('subagent', 'the sidebar switches which transcript is shown',
            equal(created.vars('code').subagentsActive, 0, 'the filter command turns it off')
          }
 
-         row = rowFor('ses-child')
-         Cmd.run('code subagent', created, 0, { e: { target: row } })
+         // Both rows exist before anything is clicked: Main and the lane are in
+         // different sections, and "exactly one emphasized" is only a statement
+         // about the relationship between them once both are there.
+
+         laneRow = rowFor('ses-child')
+         mainRow = rowFor('')
+         equal(globalThis.document.querySelectorAll('.assist-subagent').length, 2,
+               'both rows are in the sidebar')
+
+         equal(laneRow.dataset.run, 'code subagent', 'the row dispatches the select command')
+         Cmd.run('code subagent', created, 0, { e: { target: laneRow } })
+         // The tab lives on the view's state, which `setTab` writes: the buffer's
+         // copy is a different object.
+         equal(created.views[0].vars('code').tab, 'ses-child',
+               'the click selected the lane')
          equal(Css.has(box, 'code-out-shown'), true, 'selecting the tab shows it')
          equal(Css.has(main, 'code-out-shown'), false, 'main is hidden while a tab is up')
-         equal(Css.has(row, 'assist-subagent-current'), true, 'the sidebar marks the current tab')
+         equal(Css.has(laneRow, 'assist-subagent-current'), true,
+               'the sidebar marks the current tab: tab=' + JSON.stringify(created.vars('code').tab) +
+               ' lane=' + JSON.stringify(laneRow.dataset.sessionid) +
+               ' buf=' + JSON.stringify(created.id) + '/' + JSON.stringify(laneRow.dataset.bufid))
+         equal(Css.has(mainRow, 'assist-subagent-current'), false,
+               'Main loses the emphasis when a lane is selected')
+         equal(globalThis.document.querySelectorAll('.assist-subagent-current').length, 1,
+               'and only one row is emphasized')
+
+         // Back to Main, then to the lane again: the emphasis has to follow every
+         // time, including the click that does not change the tab (a second click
+         // on the row already showing returns early, where the class used to be
+         // left where it was).
+         Cmd.run('code subagent', created, 0, { e: { target: mainRow } })
+         equal(Css.has(mainRow, 'assist-subagent-current'), true, 'Main takes the emphasis back')
+         equal(Css.has(laneRow, 'assist-subagent-current'), false, 'and the lane gives it up')
+         Cmd.run('code subagent', created, 0, { e: { target: mainRow } })
+         equal(globalThis.document.querySelectorAll('.assist-subagent-current').length, 1,
+               'clicking the current row again leaves exactly one emphasized')
 
          row = rowFor('')
          Cmd.run('code subagent', created, 0, { e: { target: row } })

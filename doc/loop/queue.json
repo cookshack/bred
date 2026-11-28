@@ -2699,16 +2699,14 @@
       "type": "fix",
       "status": "ready",
       "source": "hunt",
-      "title": "nothing declares Opt 'query.key' although two files read it, so it is undefined: getOpenrouterKey() returns undefined and updateCredits throws on key.length",
+      "title": "nothing declares Opt 'query.key' although two files read it, so it is undefined and getOpenrouterKey() returns undefined",
       "files": [
         "ext/query/query.mjs",
-        "bin/check-options.mjs",
-        "test/check-options.mjs",
-        "package.json"
+        "test/opt-read.mjs"
       ],
       "repro": "node -e a scan of every Opt.get/Buf.opt call site against every Opt.declare name (194 files, 114 read sites, 64 declared names) finds exactly one dead name read from two files: query.key. At runtime Opt.get('query.key') is undefined, so ext/query/query.mjs's chat send passes an undefined key to fetch() as 'Bearer undefined', and ext/code/code.mjs's getOpenrouterKey() reads key.length on it and throws when code.key is empty.",
-      "proof": "npx mocha --exit test/check-options.mjs",
-      "notes": "Found 2026-11-29 by an unrun audit with a one-sentence rule: every name an Opt getter reads is a name some Opt.declare sets. Enumerating 194 files (ext/*/*.mjs, js/*.mjs, bin/*.mjs) gives 114 read sites (Opt.get, buf.opt) against 64 declared names, and exactly one name is read and never declared: query.key, from ext/query/query.mjs:1711 and :1889 and ext/code/code.mjs:150. It is not a typo of a declared name -- there is no 'query.*key' declare at all, and git log -G finds no commit that ever added one. Consequence at runtime: Opt.get('query.key') is undefined, ext/query's chat passes it to fetch as 'Authorization: Bearer undefined', and ext/code's getOpenrouterKey() ('key = Opt.get(code.key); if (key.length == 0) key = Opt.get(query.key); return key') returns undefined, so updateCredits's `if (key.length == 0) return` throws TypeError on an undefined key instead of simply showing no credits. The fix declares query.key ('str', '') beside ext/query's other declares, which makes the read a defined empty string, and adds bin/check-options.mjs as a mechanical check in the shape of bin/check-dispatch.mjs (planted break caught and named, real tree clean) wired into npm run check so the next undeclared read is caught by CI rather than by a crash. The check is what fails at base."
+      "proof": "npx mocha --exit test/opt-read.mjs",
+      "notes": "Found 2026-11-29 by an unrun audit with a one-sentence rule: every name an Opt getter reads is a name some Opt.declare sets. Enumerating 194 files (ext/*/*.mjs, js/*.mjs, bin/*.mjs) gives 114 read sites (Opt.get, buf.opt) against 64 declared names, and exactly one name is read and never declared: query.key, from ext/query/query.mjs:1711 and :1889 and ext/code/code.mjs:150. It is not a typo of a declared name -- there is no 'query.*key' declare at all, and git log -G finds no commit that ever added one. Consequence at runtime: Opt.get('query.key') is undefined, so ext/query's chat passes it to fetch as 'Authorization: Bearer undefined', and ext/code's getOpenrouterKey() ('key = Opt.get(code.key); if (key.length == 0) key = Opt.get(query.key); return key') returns undefined rather than '' when code.key is empty. The fix is one declare('query.key', 'str', '') beside ext/query's other declares. The proof is a self-contained test/opt-read.mjs that scans the tree's own source for Opt getter names and Opt.declare names and asserts the former is a subset of the latter: at base it names query.key and fails, after the declare it passes. It must be self-contained because redGate copies only test/ files onto base, so a test importing a new bin/ helper would fail on the import rather than on the defect (lh2's shape). Deliberately NOT in this row: ext/code/code.mjs's updateDeepinfraCredits also declares `key` and never assigns it, which is a separate defect already filed as ch16, and ext/code/code.mjs is hot."
     },
     {
       "id": "ch15",
@@ -2723,6 +2721,20 @@
         "test/code-util.mjs"
       ],
       "repro": "makeRelative({dir:'/home/matt/src/bred'}, '/home/matt/src/bred2/x') returns '2/x' and '/home/matt/src/bred-backup/x' returns '-backup/x'; the guard is a bare startsWith, so a sibling whose name begins with the dir's name is sliced as though it were inside it"
+    },
+    {
+      "id": "ch16",
+      "area": "code",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "updateDeepinfraCredits declares `key` and never assigns it, so `if (key)` cannot fire and DeepInfra credits never appear: `providers.data?.some(...)` computes a boolean and discards it",
+      "files": [
+        "ext/code/code.mjs",
+        "test/code-events.mjs"
+      ],
+      "repro": "read ext/code/code.mjs:154-165: 'let providers, key' then 'providers = await c.provider.list(...)' then 'providers.data?.some(p => p.id == \"deepinfra\")' whose result is discarded, then 'if (key)' -- key is never assigned on any path, so the fetch to api.deepinfra.com is unreachable and the DI credits cell stays empty. The v1 version (026d9735) assigned 'key = p.key' inside the some() callback from config.providers; the v2 port dropped that assignment but kept the guard. ProviderInfo in the vendored v2 types has no key field, so the value must come from c.credential.list() (integrationID deepinfra, value.key)."
     }
   ],
   "measures": {

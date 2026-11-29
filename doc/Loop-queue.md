@@ -62,7 +62,6 @@ before.
 | mh2 | man | a1 | triage | a fractional .sp rounds at 0.5, but groff cuts at 0.525: .sp .52 draws a line where groff draws none | js/man-parse.mjs, test/man-parse.mjs |
 | ch16 | code | a1 | triage | updateDeepinfraCredits declares `key` and never assigns it, so `if (key)` cannot fire and DeepInfra credits never appear: `providers.data?.some(...)` computes a boolean and discards it | ext/code/code.mjs, test/code-events.mjs |
 | mh6 | man | a1 | triage | a string or argument in column one forms the control line; bred prints it as prose | js/man-parse.mjs, test/man-parse.mjs |
-| ch25 | core | a3 | triage | the ed mode's save command drops the callback the caller passes, so answering yes to "Save buffer before closing?" saves the file but leaves the buffer open | js/ed.mjs, test/ed.mjs |
 | lh3 | loop | a1 | triage | pick --claim hands out a lane whose branch is ahead of main, so the next item's merge parks on the orphan commit's files | bin/loop.mjs, test/loop.mjs |
 | lh4 | loop | a1 | triage | an expired lease is never reaped, so its item can never be claimed again: laneFree calls the lane free and Claims.claim then refuses on the dead file | bin/loop.mjs, test/loop.mjs |
 | th10 | tooling | a2 | triage | a triage row can never be landed by a worker: merge parks it for 'no proof command', and the only promotion path (apply) is forbidden to workers, so --triage hands out items that cannot merge | bin/loop.mjs, bin/loop-merge.mjs, test/loop.mjs |
@@ -253,6 +252,7 @@ before.
 | ch22 | core | a2 | done:fcfb69bf | Cut.nth(n) ignores its index and returns the head of the ring, and test/cut.mjs pins that as the contract | js/cut.mjs, test/cut.mjs |
 | ch23 | core | a2 | done:110e739b | vregion's psns loop never terminates when the selection ends at the document end: lineNext returns 0 without moving, so 'indent rigidly' and 'count region' hang forever | js/wode.mjs, test/wode.mjs |
 | ch24 | core | a2 | done:c4c2b7b2 | scroll render hoists a row's children out of the element that carries data-index/data-id, so no rendered row has an index: drawn is always false away from the top and toIndex returns null | js/scroll.mjs, test/scroll.mjs |
+| ch25 | core | a3 | done:8f523599 | the ed mode's save command drops the callback the caller passes, so answering yes to "Save buffer before closing?" saves the file but leaves the buffer open | js/ed.mjs, test/ed.mjs |
 | ch26 | core | a2 | done:ac4e1224 | chmod accepts '+x' and silently changes nothing, and 'u=rw,go=r' throws: the parser has no bare 'who' and no '=' operator, so two of chmod's three operators are unreachable from the UI | js/main-chmod.mjs, test/main-chmod.mjs |
 | th8 | tooling | a2 | done:96d3b915 | status --json is truncated at 64KiB when piped, so the machine-readable status is unparseable | bin/loop.mjs, test/loop.mjs |
 | th9 | tooling | a2 | done:63803161 | the File menu's Save As... is permanently disabled: its data-run is derived from the display name, so it is 'save as...', which no command registers | bin/check-dispatch.mjs, test/check-dispatch.mjs, js/menu.mjs |

@@ -3008,7 +3008,7 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "the ed mode's save command drops the callback the caller passes, so answering yes to \"Save buffer before closing?\" saves the file but leaves the buffer open",
       "files": [
@@ -3016,7 +3016,8 @@
         "test/ed.mjs"
       ],
       "repro": "close a modified buffer and answer yes to 'Save buffer before closing?': the file is written but the buffer stays open. js/bred.mjs's close-buffer command calls Cmd.runMo('save', 'ed', 1, {}, err => { ...; p.buf.remove() }), but js/ed.mjs registers save as 'Cmd.add('save', () => cmdSave(), mo)' -- a zero-argument arrow that discards every argument -- so cmdSave(fn, cb) runs with cb undefined and its completion never reaches p.buf.remove().",
-      "note": "Landed the ed-mode save callback fix, already committed on lane a3 as 5d6bdf4f by a worker that timed out before its merge, so this item was the gate rather than the code. The row was still triage with no proof and no promote command exists (th10), so I verified the proof by hand and merged with --allow-no-proof. Red at base, for the stated reason: at main with the lane's test/ed.mjs and main's js/ed.mjs, test/ed.mjs was 6 passing / 1 failing, 'AssertionError: the caller's callback ran, 0 !== 1', because Cmd.add('save', () => cmdSave(), mo) discards the completion that Cmd.runMo('save', 'ed', 1, {}, cb) passes third, so close-buffer wrote the file and never removed the buffer. With the lane's js/ed.mjs it was 7 passing. The gate rebased onto main, found 2 files inside the row's set (js/ed.mjs, test/ed.mjs), skipped the proof gates under --allow-no-proof, ran the suite at the integrated tip (2223 passing, 2 pending) and landed one fast-forward of main to 8f523599."
+      "note": "Landed the ed-mode save callback fix, already committed on lane a3 as 5d6bdf4f by a worker that timed out before its merge, so this item was the gate rather than the code. The row was still triage with no proof and no promote command exists (th10), so I verified the proof by hand and merged with --allow-no-proof. Red at base, for the stated reason: at main with the lane's test/ed.mjs and main's js/ed.mjs, test/ed.mjs was 6 passing / 1 failing, 'AssertionError: the caller's callback ran, 0 !== 1', because Cmd.add('save', () => cmdSave(), mo) discards the completion that Cmd.runMo('save', 'ed', 1, {}, cb) passes third, so close-buffer wrote the file and never removed the buffer. With the lane's js/ed.mjs it was 7 passing. The gate rebased onto main, found 2 files inside the row's set (js/ed.mjs, test/ed.mjs), skipped the proof gates under --allow-no-proof, ran the suite at the integrated tip (2223 passing, 2 pending) and landed one fast-forward of main to 8f523599.",
+      "doneHash": "8f523599"
     },
     {
       "id": "ch26",

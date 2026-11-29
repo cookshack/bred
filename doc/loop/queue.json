@@ -3327,6 +3327,21 @@
       "note": "Removed the dead major mode 'Prompt' from js/prompt.mjs: its Mode.add, the 'run' command registered on it, and the Enter/C-c/C-g/Escape bindings that pointed at it. Nothing could enter it -- the in-pane prompt is Buf.make({ modeKey: 'prompt2' }) and the nested one 'nested prompt', and no setMode/addMode or Mode.get names 'prompt' anywhere in js/, ext/, test/ or bin/ -- so the mode and its key map were unreachable weight, and its run() was worse than unused: it read buf.vars('Prompt') where buf was the let in init() that nothing ever assigns, so the Enter it was bound to threw on undefined instead of running a prompt. The working prompt paths (Prompt2's 'Ok', Nested Prompt's 'Submit') keep their own commands and are untouched. Added test/prompt-mode.mjs with a structural rule -- a major mode prompt.mjs registers must be named by a 'modeKey' in that same module, minor modes exempt because they are addMode'd onto an existing buffer -- plus the two specific dead names. Measured: at base the rule and the Mode.get('prompt') check are 2 failing for the stated reason (the dead 'Prompt' key) while the two guards on the live modes pass, and after the change all 4 pass; npm run check is clean; the full suite is 2431 passing, 2 pending, 0 failing at 1a8963ac. CARRY: the lane carried commit a485346a, and it was not this row's work -- it was ch29 (common-util formatTime's AM/PM marker), whose content is byte-identical to what main already has (git diff a485346a main -- js/common-util.mjs test/common-util.mjs is empty) and whose row is done at 0e413ad3. Nothing was taken from it and nothing was dropped from it: it was a duplicate of landed work. merge's rebase onto main dropped the lane's pointer to it and it is now reachable only by its hash. ch12 still reports 'done:1e13494b does not touch the item files' in check, pre-existing and not from this merge.",
       "doneHash": "1a8963ac",
       "proof": "npx mocha --exit test/prompt-mode.mjs"
+    },
+    {
+      "id": "ch35",
+      "area": "code",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "code-sessions-del is the only unstyled column in a session row (ch12's own file set omitted the test it must add)",
+      "files": [
+        "ext/code/code.css",
+        "test/code-css.mjs"
+      ],
+      "repro": "npx mocha --exit test/code-css.mjs at base: 'the delete button is not in the row's monospace font' (js/prompt.mjs-style stylesheet read; happy-dom resolves no grid track)",
+      "notes": "ch12's row is the same symptom but its files were ext/code/sessions.mjs,ext/code/code.css -- no test path, though its own notes say 'Write test/code-css.mjs ... watch it fail, then add the rule'. The merge gate then parks the only correct fix as 'outside its file set', and the earlier merge closed ch12 done:1e13494b, a commit that touches neither file (lh5). The fix is verified: revert ext/code/code.css to base and test/code-css.mjs fails; restore the rule and it passes 3/3. Filed so the fix has a row it can actually be gated against. lh5 is the row for the false done hash."
     }
   ],
   "measures": {

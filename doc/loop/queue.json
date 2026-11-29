@@ -2790,15 +2790,17 @@
       "id": "th4",
       "area": "tooling",
       "lane": "a2",
-      "type": "triage",
-      "status": "triage",
+      "type": "fix",
+      "status": "ready",
       "source": "human",
       "title": "file always files a row on lane a1, so every human/hunt filing reserves a1 and a2/a3 idle with work queued on them",
       "files": [
         "bin/loop.mjs",
         "test/loop.mjs"
       ],
-      "repro": "bin/loop.mjs file --title x --files js/buf.mjs writes lane a1; doc/Loop-workers.md:236 says file defaults area AND lane from the files named. 20 of 20 human/hunt rows are on a1 and the only triage rows on a2/a3 were moved by hand"
+      "repro": "bin/loop.mjs file --title x --files js/buf.mjs writes lane a1; doc/Loop-workers.md:236 says file defaults area AND lane from the files named. 20 of 20 human/hunt rows are on a1 and the only triage rows on a2/a3 were moved by hand",
+      "proof": "npx mocha --exit test/loop.mjs --grep 'derives the lane'",
+      "notes": "Red first: test/loop.mjs's 'derives the lane from the files, so a filing does not always take a1' fails at base with 'a1' !== 'a3'. Fix in bin/loop.mjs: suggestLane() replaces the hardcoded 'a1' default. A file an open row already names belongs to that row's lane; otherwise the least loaded lane (open rows only, so done work does not keep a lane looking busy) takes the filing. An explicit --lane still wins. Against the live queue a1 held 24 open rows against a2's 8 and a3's 6; filings now spread to a2/a3 instead of all reserving a1."
     },
     {
       "id": "ch18",

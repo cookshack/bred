@@ -41,6 +41,7 @@ before.
 | mh3 | man | a2 | ready | an unknown .sp scale is lines, not one line: .sp 9q is nine gaps, the code draws one | js/man-parse.mjs, test/man-parse.mjs |
 | ch14 | code | a2 | ready | nothing declares Opt 'query.key' although two files read it, so it is undefined and getOpenrouterKey() returns undefined | ext/query/query.mjs, test/opt-read.mjs |
 | ch15 | code | a2 | ready | makeRelative treats a sibling dir as under the buffer dir: a path under /home/matt/src/bred2 or bred-backup becomes '2/...' or '-backup/...' in the transcript | ext/code/util.mjs, test/code-util.mjs |
+| th4 | tooling | a2 | ready | file always files a row on lane a1, so every human/hunt filing reserves a1 and a2/a3 idle with work queued on them | bin/loop.mjs, test/loop.mjs |
 | ch18 | core | a2 | ready | a closed view never closes its nested views: view.mjs declares nestedViews and reads it in close()/reopen(), but nothing assigns the local, so parentView.nestedViews is a property nobody reads | js/view.mjs, test/pane-views.mjs |
 | ch19 | code | a2 | ready | padTableText rebuilds the delimiter row as bare dashes, so every aligned markdown table in the transcript loses its alignment | ext/code/tables.mjs, test/code-md.mjs |
 
@@ -81,7 +82,6 @@ before.
 | ch17 | core | a2 | triage | updateMarks drifts every mark by one per edit: it subtracts 'end - start - 1' instead of the removed length, so an insert moves marks by length+1 and a mark inside a deleted range survives at a wrong offset | js/wode-view.mjs, test/wode-view-e2e.mjs |
 | mh5 | man | a3 | triage | a .if/.el branch spelled with a leading \. prints as text instead of running the request; .if 1 . refuses the page | js/man-parse.mjs, test/man-parse.mjs |
 | mh6 | man | a1 | triage | a string or argument in column one forms the control line; bred prints it as prose | js/man-parse.mjs, test/man-parse.mjs |
-| th4 | tooling | a2 | triage | file always files a row on lane a1, so every human/hunt filing reserves a1 and a2/a3 idle with work queued on them | bin/loop.mjs, test/loop.mjs |
 
 ## Done
 

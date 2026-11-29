@@ -3108,7 +3108,7 @@
       "area": "tooling",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "a triage row can never be landed by a worker: merge parks it for 'no proof command', and the only promotion path (apply) is forbidden to workers, so --triage hands out items that cannot merge",
       "files": [
@@ -3116,7 +3116,8 @@
         "bin/loop-merge.mjs",
         "test/loop.mjs"
       ],
-      "repro": "bin/loop.mjs pick --claim --triage claims a triage row (it has no proof) and merge parks it: 'no proof command (use --allow-no-proof to merge anyway)' and renames the lane branch -r0-aborted, releasing the claim. Reproduced in a scratch repo (/tmp/opencode/trisrc): file a row with status triage and no proof, lanes-up, pick --claim --triage -> 'claimed t1 lane a1', commit on the lane with 'Loop-item: t1', merge t1 -> 'parked t1 / problem t1: no proof command / parked branch agent/bred-test1234-a1-r0-aborted' and 'claim released'. The design (doc/Loop-workers.md:230-233) says a triage worker 'promotes the row to ready with a proof', but no command does that: bin/loop.mjs has no promote, and apply can set proof but the worker prompt (doc/Loop-prompt.md:92) forbids a worker to run apply. So every --triage item is a guaranteed park, which the supervisor counts as a park and eventually stops the run on --park-limit. Fix: either allow the worker to promote its own row (a narrow 'promote <id> --proof <cmd>' that sets status ready and proof, committed by the worker) or make merge accept the proof from the lane commit's trailer, and test it red-first against merge parking the row."
+      "repro": "bin/loop.mjs pick --claim --triage claims a triage row (it has no proof) and merge parks it: 'no proof command (use --allow-no-proof to merge anyway)' and renames the lane branch -r0-aborted, releasing the claim. Reproduced in a scratch repo (/tmp/opencode/trisrc): file a row with status triage and no proof, lanes-up, pick --claim --triage -> 'claimed t1 lane a1', commit on the lane with 'Loop-item: t1', merge t1 -> 'parked t1 / problem t1: no proof command / parked branch agent/bred-test1234-a1-r0-aborted' and 'claim released'. The design (doc/Loop-workers.md:230-233) says a triage worker 'promotes the row to ready with a proof', but no command does that: bin/loop.mjs has no promote, and apply can set proof but the worker prompt (doc/Loop-prompt.md:92) forbids a worker to run apply. So every --triage item is a guaranteed park, which the supervisor counts as a park and eventually stops the run on --park-limit. Fix: either allow the worker to promote its own row (a narrow 'promote <id> --proof <cmd>' that sets status ready and proof, committed by the worker) or make merge accept the proof from the lane commit's trailer, and test it red-first against merge parking the row.",
+      "doneHash": "dfd9d324"
     },
     {
       "id": "th11",

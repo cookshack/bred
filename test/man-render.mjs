@@ -432,6 +432,39 @@ test('tables', 'a bottom-anchored span draws one cell over both rows',
        equal(rows[2].querySelector('td').textContent, 'y')
      })
 
+test('tables', 'an all-continuation row draws no empty row of its own',
+     () => {
+       let out, rows
+
+       // tbl(1)'s own example: the trailing `\^;\^` continues both fields of
+       // the row above, so groff draws the table identically with and without
+       // it. The model marks both of its cells `cont`, and the row itself
+       // owned no cell, so it was drawn as a `<tr>` with no `<td>` in it: a
+       // spare blank row inside the box that groff does not draw.
+       out = draw('.TH T 1\n.TS\ntab(;) allbox;\nl l\nl ld\nr ^\nl rd.\n' +
+                  '0000;foobar\nT{\n1111\n.br\n2222\nT};foo\nr;\n' +
+                  'T{\n3333\n.br\n4444\nT};bar\n\\^;\\^\n.TE\n')
+       rows = out.el.querySelectorAll('table tbody tr')
+       equal(rows.length, 4, 'no row for the all-continuation line')
+       for (let i = 0; i < rows.length; i++)
+         ok(rows[i].querySelectorAll('td').length > 0, 'every row draws a cell')
+       // The same table without that line draws the same picture: the check
+       // that the row was spare and not load-bearing.
+       equal(out.el.querySelectorAll('table td').length, 7)
+     })
+
+test('tables', 'a row that continues only some columns still draws',
+     () => {
+       let out, rows
+
+       out = draw('.TH T 1\n.TS\ntab(;) allbox;\nl l.\n' +
+                  'T{\na\n.br\nb\nT};x\n\\^;y\nc;d\n.TE\n')
+       rows = out.el.querySelectorAll('table tbody tr')
+       equal(rows.length, 3)
+       equal(rows[1].querySelectorAll('td').length, 1)
+       equal(rows[1].querySelector('td').textContent, 'y')
+     })
+
 test('tables', 'a row with no descriptors falls back to the block layout',
      () => {
        let table, out, cells

@@ -3609,6 +3609,43 @@ test('tables', 'a vertical span puts its text on the bottom row',
        ok(/\bfoo\b/.test(at))
      })
 
+test('tables', 'an all-continuation row owns no row of its own',
+     () => {
+       let r, table, text, lines
+
+       // tbl(1)'s own example ends its two-row span with `\^;\^`, and groff
+       // draws the identical table with and without that line: the row only
+       // continues both fields of the row above, so it has no height. Marking
+       // both cells `cont` and leaving the row in the model gave it a row of
+       // its own, so the text form drew a spare empty line and carried `bar`
+       // onto it instead of leaving it beside 4444.
+       r = parsed('.TH T 1\n.TS\ntab(;) allbox;\nl l\nl ld\nr ^\nl rd.\n' +
+                  '0000;foobar\nT{\n1111\n.br\n2222\nT};foo\nr;\n' +
+                  'T{\n3333\n.br\n4444\nT};bar\n\\^;\\^\n.TE\n')
+       table = r.doc.blocks[0]
+       equal(table.rows.length, 4, 'the continuation is not a row')
+       equal(flat(table.rows[3].cells[1].spans), 'bar')
+       text = ManParse.toText(r.doc.blocks)
+       lines = text.replace(/\n$/, '').split('\n')
+       equal(lines.length, 6, 'the table draws the lines groff draws')
+       ok(/\b4444\b/.test(lines[5]), 'the span bottom is the last line')
+       ok(/\bbar\b/.test(lines[5]), 'bar stays on the line groff draws it on')
+     })
+
+test('tables', 'a row that continues only some columns is still a row',
+     () => {
+       let r, table
+
+       // `\^;y` continues the left field and writes `y` in the right one, so
+       // the row owns the line `y` sits on: groff draws `y` beside the taller
+       // left cell. Only a row whose every cell continues is dropped.
+       r = parsed('.TH T 1\n.TS\ntab(;) allbox;\nl l.\n' +
+                  'T{\na\n.br\nb\nT};x\n\\^;y\nc;d\n.TE\n')
+       table = r.doc.blocks[0]
+       equal(table.rows.length, 3)
+       equal(flat(table.rows[1].cells[1].spans), 'y')
+     })
+
 test('tables', 'an italic column modifier sets italic',
      () => {
        let r

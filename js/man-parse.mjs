@@ -2538,6 +2538,59 @@ function tableSpans
   }
 }
 
+// The cell above (row, col) that owns the vertical span: walk up past rows
+// whose cell in that column is itself a continuation.
+function tableSpanRoot
+(rows, row, col) {
+  let at
+
+  at = row - 1
+  while (at >= 0) {
+    let cell
+
+    cell = tableCellAt(rows[at], col)
+    if (cell && (cell.cont == undefined))
+      return cell
+    at--
+  }
+  return undefined
+}
+
+// A row whose every cell is a continuation owns no height: groff's text form
+// prints no line for it, whatever the row above holds. tbl(1)'s own example
+// ends its two-row span with `\^;\^`. Keeping the row gave it a line of its
+// own, so the text form drew a spare empty line and the renderer a `<tr>` with
+// no cell in it. (The row is not wholly invisible in groff: without it a `d`
+// fold puts its text on the span's top line, and with it on the bottom, so the
+// line a fold lands on depends on this row's presence. What it never does is
+// take a line of its own.) The text the span pass moved onto the continuation
+// is pushed back into the cell it continues first, so that fold still lands
+// where groff draws it. A row that continues only some of its columns writes
+// the rest, so it owns a line and stays.
+function tableCollapse
+(rows) {
+  let out
+
+  out = []
+  for (let i = 0; i < rows.length; i++) {
+    let entries
+
+    entries = tableColumnsOf(rows[i])
+    if ((entries.length == 0) || entries.some(entry => entry.cell.cont == undefined)) {
+      out.push(rows[i])
+      continue
+    }
+    for (let j = 0; j < entries.length; j++) {
+      let root
+
+      root = tableSpanRoot(rows, i, entries[j].at)
+      if (root)
+        pushSpans(root.spans, entries[j].cell.spans)
+    }
+  }
+  return out
+}
+
 // The format section is one layout per table line, not one table. Each line is
 // a row layout, the last one repeats for the remaining rows, and a line that is
 // only rules draws a rule and owns no data row. A page may also run several
@@ -2628,7 +2681,7 @@ function tableBuild
   return { kind: 'table',
            options: opts,
            cols,
-           rows: fitted }
+           rows: tableCollapse(fitted) }
 }
 
 // ---- mdoc(7) ------------------------------------------------------------

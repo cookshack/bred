@@ -74,6 +74,7 @@ before.
 | mh5 | man | a3 | triage | a .if/.el branch spelled with a leading \. prints as text instead of running the request; .if 1 . refuses the page | js/man-parse.mjs, test/man-parse.mjs |
 | mh6 | man | a1 | triage | a string or argument in column one forms the control line; bred prints it as prose | js/man-parse.mjs, test/man-parse.mjs |
 | th7 | tooling | a2 | triage | nothing settles the queue under the subagent supervisor, so main's queue falls behind merges.jsonl and check reports every landed row as drift | bin/loop.mjs, test/loop.mjs |
+| ch21 | core | a2 | triage | samples.enabled is declared and nothing ever reads it, so the 'enable samples' command toggles a switch with no effect | ext/samples/samples.mjs, test/opt-read.mjs |
 
 ## Done
 

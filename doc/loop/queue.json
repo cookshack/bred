@@ -2914,6 +2914,20 @@
         "test/loop.mjs"
       ],
       "repro": "run bin/loop-prompt.mjs (the rig in use: log.jsonl mode subagent) for an hour, then bin/loop.mjs check: 10 problems, all 'a Loop-item trailer exists but the queue says ready'. merges.jsonl has 25 lines, 12 of them not done in queue.json. mergeCmd never calls settle, and loop-prompt.mjs has no settle, so only bin/loop-run.mjs settles -- a rig nobody is running. doc/Loop-workers.md says settle 'runs at the start of merge', which is false."
+    },
+    {
+      "id": "ch21",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "samples.enabled is declared and nothing ever reads it, so the 'enable samples' command toggles a switch with no effect",
+      "files": [
+        "ext/samples/samples.mjs",
+        "test/opt-read.mjs"
+      ],
+      "repro": "test/opt-read.mjs checks one direction only: every opt a getter reads is declared. Reverse it (every declared opt is read) and ext/samples/samples.mjs is the single hit: 'samples.enabled' is declared at samples.mjs:12 and the only mention is Ed.enable(u, 'samples.enabled') at :14, which writes it. Unlike ansi/zebra/ruler, samples registers no Ed.register({ make: view => view.buf.opt('samples.enabled') ... }), so the command changes a value no code acts on."
     }
   ],
   "measures": {

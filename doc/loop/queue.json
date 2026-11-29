@@ -2290,7 +2290,8 @@
       ],
       "proof": "npx mocha --exit test/man-parse.mjs test/man-render.mjs",
       "notes": "Found by p134's groom helper 2026-11-25 at e219849d. tbl(1)'s own example ends with a `\\^;\\^` row under `l rd.`: groff gives that row zero height (it is a continuation of the row above, and md(4) draws no rule for it), while the model marks BOTH cells `cont:1` and folds the `bar` onto the row, leaving row 3's right cell empty. p134's rowspan work will make the renderer honour `cont`, and then this row would be emitted as a spare empty row. It was deliberately not asserted in p134's test because it depends on that same rowspan work landing. Fix: a row whose every cell is a continuation owns no height — either drop it in the model (moving any `bar` to the row it continues) or make the renderer collapse it. Decide from what groff draws for a two-row span with and without the trailing `\\^` row. Needs a red test first, so next.",
-      "source": "lane"
+      "source": "lane",
+      "note": "tbl(1)'s own example ends its two-row span with a \\^;\\^ row, and groff's text form prints no line for it: a row whose every cell continues a field above has no height of its own. The model kept the row, so the text form drew a spare empty line and the renderer a <tr> with no <td> in it. js/man-parse.mjs now drops such a row in tableCollapse() after tableSpans(), pushing the text the span pass moved onto it back into the cell it continues, so a 'd' fold still lands on the line groff draws it on; a row that continues only some columns writes the rest and still owns a line. Measured against groff -t -Tutf8 on four fixtures: with and without the trailing row the text form has the same line count, and \\^;y draws the line 'y' sits on (both pinned). The two new tests are red at base (446 passing, 2 failing: 'the continuation is not a row', 'no row for the all-continuation line') and green after; man-parse+man-render 448 passing; full suite 2165 passing, 2 pending; npm run check clean; bin/man-diff --section 1 --max 0 still 0 missing words over 1176 compared pages. Found as orphaned uncommitted work in lane a3 from a worker that died mid-item (no claim, no process, branch an ancestor of main): adopted, verified red-at-base, and corrected one false claim in its comment -- groff does not draw the table 'identical, same places' with and without the row; the row never takes a line, but it does move a d fold from the span's top line to its bottom."
     },
     {
       "id": "p152",
@@ -2899,6 +2900,20 @@
       "proof": "npx mocha --exit test/mess.mjs",
       "note": "The message log rendered an object's value *types* instead of its values: js/mess.mjs:142 called simple() with no argument inside makeText's per-key loop, simple() returns 0 for everything it is not handed, and the t || '<' + typeof val + '>' fallback took over, so Mess.d({a: 1}) logged '{ a: <number> }'. The whole-argument call one line up is simple(ex), which is why strings, numbers, booleans and elements always rendered; the per-key call had simply lost its argument. Passing val fixes it, and nested objects, functions and undefined still fall back to their type. Found by reading js/mess.mjs end to end when the queue offered nothing pickable and all three lanes were busy; no open row owned the file. Two pins in test/mess.mjs (values render as values; a nested object still falls back to <object>), which also gained the Element/HTMLDocument stubs simple's instanceof needs for a non-string argument — no earlier test in that file pushed one, which is why this was invisible. Measured in the lane at fda89c18: the two new tests red for the stated reason ('{ a: <number> }' vs '{ a: 1 }'), test/mess.mjs 7 passing after, test-fast 2170 passing / 2 pending, the e2e files 177 passing, npm run check clean; the merge gate re-ran the proof red at base and green after the rebase and the suite at the integrated tip 2f9880e2. Landed as e847518b.",
       "doneHash": "2f9880e2"
+    },
+    {
+      "id": "th7",
+      "area": "tooling",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "nothing settles the queue under the subagent supervisor, so main's queue falls behind merges.jsonl and check reports every landed row as drift",
+      "files": [
+        "bin/loop.mjs",
+        "test/loop.mjs"
+      ],
+      "repro": "run bin/loop-prompt.mjs (the rig in use: log.jsonl mode subagent) for an hour, then bin/loop.mjs check: 10 problems, all 'a Loop-item trailer exists but the queue says ready'. merges.jsonl has 25 lines, 12 of them not done in queue.json. mergeCmd never calls settle, and loop-prompt.mjs has no settle, so only bin/loop-run.mjs settles -- a rig nobody is running. doc/Loop-workers.md says settle 'runs at the start of merge', which is false."
     }
   ],
   "measures": {

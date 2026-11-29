@@ -45,7 +45,6 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | th12 | tooling | a1 | triage | css-hunt reads hooks from js/ and ext/ only, so a class whose only reader is a test is reported dead: its last 3 rows are false | bin/css-hunt.mjs, test/loop.mjs |
-| ch42 | core | a3 | triage | runMo's two diagnostics are swapped: a mode command with no cb reports 'missing', and a missing name reports "missing cb" | js/cmd.mjs, test/cmd.mjs |
 
 ## Done
 
@@ -274,5 +273,6 @@ before.
 | ch39 | core | a2 | done:772c0d74 | Em.seq walks parentsForEm in the opposite order from Em.mainGetActive, so a query-replace child reports a key that runs the wrong parent's command | js/Em.mjs, test/em-seq-parents.mjs |
 | ch40 | core | a2 | done:fc52bce9 | test/opt-read.mjs misses the optional-chaining spelling of a buf opt read, so its 'every read is declared' half passes whatever the code does and hides a live undeclared read (query.model.search) | test/opt-read.mjs, ext/query/query.mjs |
 | ch41 | core | a2 | done:8143ef90 | Opt.load throws on a nested null option value: load1 treats null as an object and Object.entries(null) kills the callback, so the window never starts | js/opt.mjs, test/opt.mjs |
+| ch42 | core | a3 | done:c88c1774 | runMo's two diagnostics are swapped: a mode command with no cb reports 'missing', and a missing name reports "missing cb" | js/cmd.mjs, test/cmd.mjs |
 
 <!-- /loop:queue -->

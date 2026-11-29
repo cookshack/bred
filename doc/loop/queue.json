@@ -3492,7 +3492,7 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "runMo's two diagnostics are swapped: a mode command with no cb reports 'missing', and a missing name reports \"missing cb\"",
       "files": [
@@ -3500,7 +3500,10 @@
         "test/cmd.mjs"
       ],
       "repro": "Cmd.runMo('x','mo') on a mode command that exists with no cb prints 'runMo missing: x(mo)'; on a name that does not exist it prints \"runMo x: cmd 'x' missing cb\" -- the opposite of what each case is. grep js/cmd.mjs:192,195, and execOrRun above reports them the right way round.",
-      "notes": "Found by reading js/cmd.mjs end to end while looking for supply. The two warns at the end of runMo are in the wrong branches: the 'missing: name(mo)' text sits in the cmd-exists-but-no-cb branch, and \"cmd 'name' missing cb\" sits in the cmd-does-not-exist branch. execOrRun, ten lines above, has the identical shape the right way round ('run X: cmd missing cb' when the command exists without a cb, 'run missing: X' when it does not), so one of the two is a copy-paste. Not cosmetic: a mode command that exists but has no callback is reported as absent, so a broken registration reads as a wrong name, and a typo in a name reads as a registration bug. Needs a red test that captures Mess.warn and asserts each message names its own case."
+      "notes": "Found by reading js/cmd.mjs end to end while looking for supply. The two warns at the end of runMo are in the wrong branches: the 'missing: name(mo)' text sits in the cmd-exists-but-no-cb branch, and \"cmd 'name' missing cb\" sits in the cmd-does-not-exist branch. execOrRun, ten lines above, has the identical shape the right way round ('run X: cmd missing cb' when the command exists without a cb, 'run missing: X' when it does not), so one of the two is a copy-paste. Not cosmetic: a mode command that exists but has no callback is reported as absent, so a broken registration reads as a wrong name, and a typo in a name reads as a registration bug. Needs a red test that captures Mess.warn and asserts each message names its own case.",
+      "doneHash": "c88c1774",
+      "proof": "npx mocha --exit test/cmd.mjs",
+      "note": "runMo's two warnings named the other branch: a mode command that is registered but has no callback said 'runMo missing: x(mo)', and a name that is not registered at all said \"cmd 'x' missing cb\". execOrRun, ten lines above, already reports the same two cases the right way round, so this was a copy-paste with the branches swapped; the fix swaps them back. It matters because the only diagnostic a dead key produces then points at the wrong defect -- a broken registration reads as a typo in the name, and a typo reads as a registration bug. Red first: test/cmd.mjs now captures console.warn with a warnOf() helper and asserts each message names its own case ('a registered command with no cb says the cb is missing', 'an unknown name says the command is missing'); both failed at base with exactly the swapped text shown above and pass after. test/cmd.mjs 29 passing (was 27), the cmd family together 31 passing, npm run check clean in the lane, suite 2281 passing / 2 pending at the integrated tip. Landed main at 7d96fd70."
     }
   ],
   "measures": {

@@ -189,10 +189,10 @@ function runMo
       $last = cmd.name
       return
     }
-    Mess.warn('runMo missing: ' + name + '(' + mo + ')')
+    Mess.warn('runMo ' + name + ": cmd '" + name + "' missing cb")
     return
   }
-  Mess.warn('runMo ' + name + ": cmd '" + name + "' missing cb")
+  Mess.warn('runMo missing: ' + name + '(' + mo + ')')
 }
 
 function fName

@@ -10,6 +10,24 @@ function test
   tests[group].push({ name, cb })
 }
 
+// The warnings a command emits. `runMo`'s two diagnostics are the only output
+// it has for a command it could not run, so a test has to read them.
+function warnOf
+(fn) {
+  let out, warn
+
+  out = []
+  warn = console.warn
+  console.warn = msg => out.push(msg)
+  try {
+    fn()
+  }
+  finally {
+    console.warn = warn
+  }
+  return out
+}
+
 globalThis.document = { dispatchEvent: () => {},
                         documentElement: { style: {} } }
 globalThis.Element = class Element {}
@@ -269,6 +287,33 @@ test('runMo', 'missing name leaves last',
        before = Cmd.last()
        Cmd.runMo('no such command', 'rmo-noget-key', 9)
        equal(Cmd.last(), before)
+     })
+
+// The two diagnostics are swapped: a mode command that is registered without a
+// cb says the command is missing, and a name that is not registered says its cb
+// is missing. execOrRun, ten lines above, reports the same two cases the right
+// way round, so one of the two is a copy-paste and the wrong one is runMo.
+test('runMo', 'a registered command with no cb says the cb is missing',
+     () => {
+       let mo, warns
+
+       mo = Mode.add('rmo-nocb-key', {})
+       mo.cmds = { 'Rmo No Cb': { name: 'Rmo No Cb' } }
+       warns = warnOf(() => Cmd.runMo('rmo no cb', 'rmo-nocb-key', 9))
+       equal(warns.length, 1)
+       equal(warns[0].includes('missing cb'), true, 'got: ' + warns[0])
+       equal(warns[0].includes('missing:'), false, 'got: ' + warns[0])
+     })
+
+test('runMo', 'an unknown name says the command is missing',
+     () => {
+       let warns
+
+       Mode.add('rmo-unknown-key', {})
+       warns = warnOf(() => Cmd.runMo('rmo unknown', 'rmo-unknown-key', 9))
+       equal(warns.length, 1)
+       equal(warns[0].includes('missing cb'), false, 'got: ' + warns[0])
+       equal(warns[0].includes('missing:'), true, 'got: ' + warns[0])
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

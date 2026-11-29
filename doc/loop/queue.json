@@ -3404,6 +3404,20 @@
         "test/cmd-parents.mjs"
       ],
       "repro": "a child mode with parentsForEm ['qr','ed'] resolves Cmd.get to qr's 'close buffer' while Em.mainGetActive and Cmd.getAll list ed's first"
+    },
+    {
+      "id": "th12",
+      "area": "tooling",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "css-hunt reads hooks from js/ and ext/ only, so a class whose only reader is a test is reported dead: its last 3 rows are false",
+      "files": [
+        "bin/css-hunt.mjs",
+        "test/loop.mjs"
+      ],
+      "repro": "node bin/css-hunt.mjs prints row man-unknown, manpage-msg and assist-subagent-name as dead, but each is read back by a querySelector in test/: man-render.mjs:593, man-viewer.mjs:722/1122/2339, code-events.mjs:254. hunt() builds srcs from git ls-files 'js/*.mjs' 'ext/*/*.mjs' and never scans test/, so classesHooked cannot see those readers; ch11's leftover class was reported dead for the same reason."
     }
   ],
   "measures": {

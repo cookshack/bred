@@ -1946,8 +1946,8 @@ function fileCmd
     return 2
   }
   area = option('--area') || suggestArea(files)
-  lane = option('--lane') || 'a1'
   q = loadQueue()
+  lane = option('--lane') || suggestLane(files, q)
   id = freeId(q, area)
   q.items.push({ id,
                  area,
@@ -1995,6 +1995,112 @@ function suggestArea
   // `core` is the catch-all: js/*.mjs and the extensions that have no area of
   // their own. Only `ext/code` is an area, so it is named above.
   return 'core'
+}
+
+// The lane follows the files too, and for the same reason: the lane is the
+// worktree the row will be done in, so a filing that always took a1 reserved
+// one lane and left the others idle. `doc/Loop-workers.md` says `file` defaults
+// the lane from the files; it did not, and every human/hunt row landed on a1.
+//
+// Two steps, in the order that matters:
+//
+//  1. A file an open row already names has an owner -- the lane that row is on
+//     -- so a report about that file goes there. This is the useful answer: the
+//     work will be done beside the row that already knows the file.
+//  2. Otherwise take the least loaded lane, so a filing cannot pile onto a busy
+//     one. Load is the count of open rows (not `done`, so finished work does not
+//     keep a lane looking busy), and an empty queue gives a1.
+//
+// A lane that does not exist is never suggested: the picker would then hand out
+// a row no worktree can take.
+function suggestLane
+(files, q) {
+  let lanes, load, owners
+
+  lanes = laneNames()
+  load = laneLoads(lanes, q.items.filter(i => (i.status == 'done') == 0))
+  owners = ownerLanes(files, lanes, q)
+  // Step 1: a file an open row already names has an owner.
+  if (owners.length > 0)
+    return leastLoaded(owners, load)
+  // Step 2: no owner, so the least loaded lane takes it.
+  return leastLoaded(lanes, load)
+}
+
+function laneNames
+() {
+  let lanes, n
+
+  lanes = []
+  n = 1
+  while (n <= laneCount()) {
+    lanes.push('a' + n)
+    n += 1
+  }
+  return lanes
+}
+
+// How many open rows each lane already holds. `done` is left out: finished work
+// must not keep a lane looking busy, or the next filing would avoid it forever.
+function laneLoads
+(lanes, open) {
+  let load, i
+
+  load = {}
+  lanes.forEach(l => load[ l ] = 0)
+  i = 0
+  while (i < open.length) {
+    let lane
+
+    // A row on a lane the rig does not provision is not this lane's load.
+    lane = open[ i ].lane || 'a1'
+    if (lanes.includes(lane))
+      load[ lane ] += 1
+    i += 1
+  }
+  return load
+}
+
+// The lanes that already hold an open row naming one of `files`.
+function ownerLanes
+(files, lanes, q) {
+  let owners, i
+
+  owners = []
+  i = 0
+  while (i < q.items.length) {
+    let item
+
+    item = q.items[ i ]
+    if (((item.status == 'done') == 0) && (item.files || []).some(f => files.includes(f)))
+      addOwner(owners, lanes, item.lane || 'a1')
+    i += 1
+  }
+  return owners
+}
+
+function addOwner
+(owners, lanes, lane) {
+  if ((lanes.includes(lane) == 0) || owners.includes(lane))
+    return owners
+  owners.push(lane)
+  return owners
+}
+
+// The least loaded of `lanes`, with the earlier lane winning a tie so the answer
+// is stable rather than whatever order the queue happened to be read in.
+function leastLoaded
+(lanes, load) {
+  let best, i
+
+  best = lanes[ 0 ]
+  i = 1
+  while (i < lanes.length) {
+    if (load[ lanes[ i ] ] < load[ best ])
+      best = lanes[ i ]
+    i += 1
+  }
+  return best
 }
 
 function settleCmd

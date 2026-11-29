@@ -1467,6 +1467,48 @@ function fileIsOurs
         'and it is recognisable as the loop\'s own commit')
 }
 
+// `doc/Loop-workers.md` says `file` derives the area *and* the lane from the
+// files named. Only the area was derived, and every filing took a1: all 20
+// human/hunt rows sat on a1 while the only triage rows on a2/a3 had been moved
+// by hand, so a filing reserved a1 and left the other two lanes idle with work
+// queued on them. The lane is the worktree the row will be done in, so deriving
+// it is what makes a report land where a worker can take it.
+//
+// The rule: a lane that already holds an open row naming one of these files owns
+// them and takes the filing; otherwise the least loaded lane takes it, so a
+// report cannot pile onto a busy one. An explicit `--lane` still wins.
+function filesLane
+(dir) {
+  let at, rows
+
+  writeRowsCommitted(dir, [ queueRow('p1', { lane: 'a3', status: 'ready', proof: 'true' }) ])
+  loop(dir, [ 'file', '--title', 'owned', '--files', 'js/man-parse.mjs' ])
+  rows = queueOf(dir).items
+  at = id => rows.filter(i => i.title == id)[ 0 ]
+  equal(at('owned').lane, 'a3',
+        'a filing on a file a lane already owns lands on that lane: ' + at('owned').lane)
+
+  // A cold file names no lane, so the least loaded one takes it. a3 holds the
+  // row above, so a1 is the least loaded -- and a4 does not exist.
+  loop(dir, [ 'file', '--title', 'cold', '--files', 'nobody/owns-this.js' ])
+  rows = queueOf(dir).items
+  equal(at('cold').lane, 'a1', 'a cold filing goes to the least loaded lane: ' + at('cold').lane)
+
+  // Fill a1 and the next cold filing must not reserve it again.
+  writeRowsCommitted(dir, [ queueRow('p1', { lane: 'a3', status: 'ready', proof: 'true' }),
+                            queueRow('p2', { lane: 'a1', status: 'ready', proof: 'true' }),
+                            queueRow('p3', { lane: 'a1', status: 'next' }) ])
+  loop(dir, [ 'file', '--title', 'colder', '--files', 'nobody/owns-that.js' ])
+  rows = queueOf(dir).items
+  equal(at('colder').lane, 'a2', 'a filing skips a lane that is already busy: ' + at('colder').lane)
+
+  loop(dir, [ 'file', '--title', 'asked', '--files', 'nobody/owns-this.js', '--lane', 'a3' ])
+  rows = queueOf(dir).items
+  equal(at('asked').lane, 'a3', 'an explicit --lane still wins: ' + at('asked').lane)
+}
+
+test('file', 'derives the lane from the files, so a filing does not always take a1',
+     withRepo(filesLane))
 test('file', 'gives each report a fresh id', withRepo(filesTwo))
 test('css hunt', 'the rule: no rule and no hook is dead', cssHuntRule)
 test('file', 'a filing is the loop\'s own commit and touches only the queue', withRepo(fileIsOurs))

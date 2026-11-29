@@ -3388,6 +3388,20 @@
       "note": "The annotate view's date column (C-x v g, parse() in the initialise for the annotate mode at js/vc.mjs:2589) built author-time-formatted with String(date.getDate() + 1), which is the day of the month, so every row printed one day after the commit and a month end rolled into a nonexistent day: author-time 1769860800 (2026-01-31T12:00Z) read 2026-01-32 in its ten-wide column. The absolute formatter moved to js/vc-common.mjs as formatCommitDate beside the relative formatDate that was already tested there, and js/vc.mjs now calls it rather than building the string, so the fix lives in one place and the test can sit in the row's own file set. test/vc-common.mjs pins the pure function (2026-01-31 not -32, two-digit padding, ten-character width, undefined date returns empty) plus one assertion that js/vc.mjs calls formatCommitDate and no longer contains getDate() + 1, which is what makes moving the code without the call site fail. Measured red at base (6 failing, all for the stated reason) and green after (21 passing in test/vc-common.mjs); test/vc.mjs still passes (10) and npm run check is clean. Took the annotated lane a2 past a carried commit 372ef402, which is ch35's real fix for code-sessions-del: it is already in main history as ch35's done hash, so nothing was owed on this lane and I left it alone.",
       "doneHash": "3121909d",
       "proof": "npx mocha --exit test/vc-common.mjs"
+    },
+    {
+      "id": "ch38",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "Cmd.get walks parentsForEm forward while Em and Cmd.getAll walk it in reverse, so a child mode with two parents runs the wrong parent's command",
+      "files": [
+        "js/cmd.mjs",
+        "test/cmd-parents.mjs"
+      ],
+      "repro": "a child mode with parentsForEm ['qr','ed'] resolves Cmd.get to qr's 'close buffer' while Em.mainGetActive and Cmd.getAll list ed's first"
     }
   ],
   "measures": {

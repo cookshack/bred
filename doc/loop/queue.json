@@ -2914,7 +2914,8 @@
         "test/loop.mjs"
       ],
       "repro": "run bin/loop-prompt.mjs (the rig in use: log.jsonl mode subagent) for an hour, then bin/loop.mjs check: 10 problems, all 'a Loop-item trailer exists but the queue says ready'. merges.jsonl has 25 lines, 12 of them not done in queue.json. mergeCmd never calls settle, and loop-prompt.mjs has no settle, so only bin/loop-run.mjs settles -- a rig nobody is running. doc/Loop-workers.md says settle 'runs at the start of merge', which is false.",
-      "proof": "npx mocha --exit test/loop.mjs --grep \"a merge settles\""
+      "proof": "npx mocha --exit test/loop.mjs --grep \"a merge settles\"",
+      "note": "Wrote and verified the fix, but could not land it: the first merge parked on 'no proof command' (the row was filed as triage, which by design has no proof), so I promoted it to ready with a proof via apply (00bf62fd) at 01:58:56Z and a peer worker claimed th7 on lane a2 at 01:59:08Z, 12s later, before I could re-claim. The work is complete and parked, not lost: branch agent/bred-5924bb05-a2-r0-aborted-8 (ddfe724e) and bred-loop/th7.patch, which applies cleanly to main (checked). It splits settleCmd into settleLog() and calls it at the start of merge, which is what doc/Loop-workers.md already claims; the test asserts that after one merge a row logged beforehand is done while the merged row stays ready, and fails on that first assertion when the call is commented out. Measured at base: merges.jsonl had 25 lines with 12 not done in queue.json and check reported 10 'Loop-item trailer exists but the queue says ready' rows; 85 passing in test/loop.mjs and npm run check clean with the fix. Released the claim so the peer owns the lane; did not land to avoid two workers in one worktree."
     },
     {
       "id": "ch21",

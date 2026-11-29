@@ -60,7 +60,6 @@ before.
 | mh6 | man | a1 | triage | a string or argument in column one forms the control line; bred prints it as prose | js/man-parse.mjs, test/man-parse.mjs |
 | lh3 | loop | a1 | triage | pick --claim hands out a lane whose branch is ahead of main, so the next item's merge parks on the orphan commit's files | bin/loop.mjs, test/loop.mjs |
 | lh4 | loop | a1 | triage | an expired lease is never reaped, so its item can never be claimed again: laneFree calls the lane free and Claims.claim then refuses on the dead file | bin/loop.mjs, test/loop.mjs |
-| th11 | tooling | a2 | triage | test/loop-stamp.mjs's hook() inherits GIT_INDEX_FILE, so a commit made with a pathspec fails its own pre-commit hook with 254 | test/loop-stamp.mjs |
 | lh5 | loop | a1 | triage | merge's already-integrated path records the lane tip as the done hash without checking it touches the row's files, so a row closes with a hash check rejects | bin/loop.mjs, test/loop.mjs |
 | ch29 | core | a2 | triage | formatTime's 12-hour AM/PM marker comes from the host clock, not the tz it formatted, so the suite is red on a host where UTC+9h crosses noon | js/common-util.mjs, test/common-util.mjs |
 
@@ -258,6 +257,7 @@ before.
 | th8 | tooling | a2 | done:96d3b915 | status --json is truncated at 64KiB when piped, so the machine-readable status is unparseable | bin/loop.mjs, test/loop.mjs |
 | th9 | tooling | a2 | done:63803161 | the File menu's Save As... is permanently disabled: its data-run is derived from the display name, so it is 'save as...', which no command registers | bin/check-dispatch.mjs, test/check-dispatch.mjs, js/menu.mjs |
 | th10 | tooling | a2 | done:dfd9d324 | a triage row can never be landed by a worker: merge parks it for 'no proof command', and the only promotion path (apply) is forbidden to workers, so --triage hands out items that cannot merge | bin/loop.mjs, bin/loop-merge.mjs, test/loop.mjs |
+| th11 | tooling | a2 | done:d3a01a2f | test/loop-stamp.mjs's hook() inherits GIT_INDEX_FILE, so a commit made with a pathspec fails its own pre-commit hook with 254 | test/loop-stamp.mjs |
 | ch27 | core | a1 | done:22aefde9 | the options list's third column is a bare auto and the name/value/type cells have no rule, so the value column is squeezed and a long name wraps the row | css/options.css, css/bred.css, test/options-css.mjs |
 | ch28 | core | a3 | done:d1c084fd | Cmd.remove cannot remove a mode's command: it deletes from the global registry and a keyed-by-object bucket, never from the mode's own cmds | js/cmd.mjs, test/cmd.mjs |
 

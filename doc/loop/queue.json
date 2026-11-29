@@ -2996,6 +2996,20 @@
         "test/scroll.mjs"
       ],
       "repro": "render a Scroll over a real DOM at scrollTop 400: surf.querySelectorAll('[data-index]').length is 0 and scroll.toIndex(25) is null, because render() sets item.dataset.index and then moves item.firstChild into the fragment and drops the wrapper; js/dir.mjs's putAtEnd reads scroll.drawn, which is therefore 0 at every position except the top, so every wheel gesture at the end of a dir listing rebuilds the whole page -- the regression 25182f4c meant to remove"
+    },
+    {
+      "id": "ch25",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the ed mode's save command drops the callback the caller passes, so answering yes to \"Save buffer before closing?\" saves the file but leaves the buffer open",
+      "files": [
+        "js/ed.mjs",
+        "test/ed.mjs"
+      ],
+      "repro": "close a modified buffer and answer yes to 'Save buffer before closing?': the file is written but the buffer stays open. js/bred.mjs's close-buffer command calls Cmd.runMo('save', 'ed', 1, {}, err => { ...; p.buf.remove() }), but js/ed.mjs registers save as 'Cmd.add('save', () => cmdSave(), mo)' -- a zero-argument arrow that discards every argument -- so cmdSave(fn, cb) runs with cb undefined and its completion never reaches p.buf.remove()."
     }
   ],
   "measures": {

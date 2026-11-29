@@ -228,7 +228,7 @@ before.
 | p152 | man | a3 | done:2437e5fb | tableFit builds a cell even when a row has fewer data cells than ncols, so rows can be short and tableCellAt can return undefined; a renderer that assumes a full grid throws | js/man-parse.mjs, js/man-render.mjs, test/man-parse.mjs, test/man-render.mjs |
 | p155 | core | a3 | done:dd15dc06 | whose `otherwise` applies after descending into a Control/Alt submap: the code uses the outer map's, doc/Em.md does not say, and js/ed.mjs gives emCtl/emAlt their own otherwise that is never read | js/em.mjs, js/ed.mjs, doc/Em.md, test/em-otherwise.mjs |
 | ch1 | core | a1 | done:c0b3b250 | the buffer list's column classes have no rule | css/buffers.css, test/buf-css.mjs |
-| ch2 | core | a1 | done:22aefde9 | options-name and options-type are grid children with no rule | js/about.mjs, js/opt-ui.mjs |
+| ch2 | core | a1 | done:22aefde9 | options-name and options-type are grid children with no rule | css/options.css, css/bred.css, js/about.mjs, js/opt-ui.mjs |
 | ch3 | core | a1 | done:187f0ddb | about.mjs writes five classes that nothing styles | js/about.mjs |
 | lh1 | loop | a1 | done:daf3c315 | a second park of one lane cannot rename its branch: the -r<n>-aborted name is taken | bin/loop-merge.mjs, test/loop.mjs |
 | th1 | tooling | a2 | done:7af83af1 | pick --claim --n 1 truncates candidates before checking lanes, so a claimed lane hides a free one and the worker exits 2 with work queued | bin/loop.mjs, test/loop.mjs |

@@ -100,8 +100,11 @@ function get
     if (mo.cmds && mo.cmds[name])
       return mo.cmds[name]
     //d(mo.parentsForEm)
+    // Last listed parent first, the order Mode.getParentEms and Cmd.getAll use:
+    // getParentEms unshifts each parent's em and getAll prepends each one's cmds,
+    // so both put the last listed parent at the front of the search.
     if (mo.parentsForEm)
-      for (let i = 0; i < mo.parentsForEm.length; i++) {
+      for (let i = mo.parentsForEm.length - 1; i >= 0; i--) {
         let pmo
 
         pmo = Mode.get(mo.parentsForEm[i])

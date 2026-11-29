@@ -44,3 +44,4 @@
 {"ts":"2026-11-29T13:18:33.050Z","id":"ch28","lane":"a3","hash":"d1c084fd","tip":"d1c084fd925a3fe8520f5585f677655bada43a8c","proof":"npx mocha test/cmd.mjs"}
 {"ts":"2026-11-29T13:39:17.066Z","id":"ch3","lane":"a1","hash":"187f0ddb","tip":"187f0ddbe41e7dce8bc83b784450e8b3347b6036","proof":"test -z \"$(node bin/css-hunt.mjs | grep -E '^row  (bred-help-h|describe_key-cmd|describe_cmd-name|describe_cmd-mode|mess-type)  ')\""}
 {"ts":"2026-11-29T14:01:32.312Z","id":"ch4","lane":"a1","hash":"2fe003cf","tip":"2fe003cf1d346d1022a1a37921449a6b964f97d3","proof":"test -z \"$(node bin/css-hunt.mjs | grep -E '^row  float-f-path ')\""}
+{"ts":"2026-11-29T14:22:21.189Z","id":"ch5","lane":"a1","hash":"4a0db54a","tip":"4a0db54a40d1149a5a4c3a3eb251f2ca01683f22","proof":"test -z \"$(node bin/css-hunt.mjs | grep -E '^row  (browse-reload|dir-size-mil|dir-counts|bred-exts-buttons)  ')\""}

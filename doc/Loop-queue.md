@@ -68,7 +68,6 @@ before.
 | mh2 | man | a1 | triage | a fractional .sp rounds at 0.5, but groff cuts at 0.525: .sp .52 draws a line where groff draws none | js/man-parse.mjs, test/man-parse.mjs |
 | ch16 | code | a1 | triage | updateDeepinfraCredits declares `key` and never assigns it, so `if (key)` cannot fire and DeepInfra credits never appear: `providers.data?.some(...)` computes a boolean and discards it | ext/code/code.mjs, test/code-events.mjs |
 | mh6 | man | a1 | triage | a string or argument in column one forms the control line; bred prints it as prose | js/man-parse.mjs, test/man-parse.mjs |
-| ch24 | core | a2 | triage | scroll render hoists a row's children out of the element that carries data-index/data-id, so no rendered row has an index: drawn is always false away from the top and toIndex returns null | js/scroll.mjs, test/scroll.mjs |
 | ch25 | core | a3 | triage | the ed mode's save command drops the callback the caller passes, so answering yes to "Save buffer before closing?" saves the file but leaves the buffer open | js/ed.mjs, test/ed.mjs |
 
 ## Done
@@ -254,5 +253,6 @@ before.
 | ch21 | core | a2 | done:83e245cf | samples.enabled is declared and nothing ever reads it, so the 'enable samples' command toggles a switch with no effect | ext/samples/samples.mjs, test/opt-read.mjs |
 | ch22 | core | a2 | done:fcfb69bf | Cut.nth(n) ignores its index and returns the head of the ring, and test/cut.mjs pins that as the contract | js/cut.mjs, test/cut.mjs |
 | ch23 | core | a2 | done:110e739b | vregion's psns loop never terminates when the selection ends at the document end: lineNext returns 0 without moving, so 'indent rigidly' and 'count region' hang forever | js/wode.mjs, test/wode.mjs |
+| ch24 | core | a2 | done:c4c2b7b2 | scroll render hoists a row's children out of the element that carries data-index/data-id, so no rendered row has an index: drawn is always false away from the top and toIndex returns null | js/scroll.mjs, test/scroll.mjs |
 
 <!-- /loop:queue -->

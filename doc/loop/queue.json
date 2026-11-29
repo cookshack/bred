@@ -3419,6 +3419,20 @@
         "test/loop.mjs"
       ],
       "repro": "node bin/css-hunt.mjs prints row man-unknown, manpage-msg and assist-subagent-name as dead, but each is read back by a querySelector in test/: man-render.mjs:593, man-viewer.mjs:722/1122/2339, code-events.mjs:254. hunt() builds srcs from git ls-files 'js/*.mjs' 'ext/*/*.mjs' and never scans test/, so classesHooked cannot see those readers; ch11's leftover class was reported dead for the same reason."
+    },
+    {
+      "id": "ch39",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "Em.seq walks parentsForEm in the opposite order from Em.mainGetActive, so a query-replace child reports a key that runs the wrong parent's command",
+      "files": [
+        "js/Em.mjs",
+        "test/em-seq-parents.mjs"
+      ],
+      "repro": "a mode with parentsForEm ['pp-first','pp-last'] where pp-first binds C-g to 'probe close' and pp-last binds Escape to the same name: Em.look on Escape runs pp-last's command (getParentEms unshifts, so the last listed parent is searched first) while Em.seq('probe close') reports 'C-g', the first listed parent's key. Reproduced with Em.init()/Cmd.init() and Mode.add, no view: press Escape -> 'probe close', Em.seq -> 'C-g'. This is ch38 one level up: ch38 fixed Cmd.get for the forward direction, Em.seq is the reverse lookup and still walks parentsForEm from 0 upward."
     }
   ],
   "measures": {

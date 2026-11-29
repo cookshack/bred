@@ -38,15 +38,6 @@ before.
 | p148 | man | a1 | ready | \L( reads a 2-char name like \l( did; the same paren class as p133, found while grooming it | js/man-parse.mjs, test/man-parse.mjs |
 | p151 | man | a3 | ready | a `\^`-only table row is a continuation of the row above but the model marks both its cells `cont` with the bar folded on, so a renderer that honours cont would draw a spare empty row | js/man-parse.mjs, js/man-render.mjs, test/man-parse.mjs, test/man-render.mjs |
 | p152 | man | a3 | ready | tableFit builds a cell even when a row has fewer data cells than ncols, so rows can be short and tableCellAt can return undefined; a renderer that assumes a full grid throws | js/man-parse.mjs, js/man-render.mjs, test/man-parse.mjs, test/man-render.mjs |
-| mh3 | man | a2 | ready | an unknown .sp scale is lines, not one line: .sp 9q is nine gaps, the code draws one | js/man-parse.mjs, test/man-parse.mjs |
-| ch14 | code | a2 | ready | nothing declares Opt 'query.key' although two files read it, so it is undefined and getOpenrouterKey() returns undefined | ext/query/query.mjs, test/opt-read.mjs |
-| ch15 | code | a2 | ready | makeRelative treats a sibling dir as under the buffer dir: a path under /home/matt/src/bred2 or bred-backup becomes '2/...' or '-backup/...' in the transcript | ext/code/util.mjs, test/code-util.mjs |
-| th4 | tooling | a2 | ready | file always files a row on lane a1, so every human/hunt filing reserves a1 and a2/a3 idle with work queued on them | bin/loop.mjs, test/loop.mjs |
-| ch18 | core | a2 | ready | a closed view never closes its nested views: view.mjs declares nestedViews and reads it in close()/reopen(), but nothing assigns the local, so parentView.nestedViews is a property nobody reads | js/view.mjs, test/pane-views.mjs |
-| ch19 | code | a2 | ready | padTableText rebuilds the delimiter row as bare dashes, so every aligned markdown table in the transcript loses its alignment | ext/code/tables.mjs, test/code-md.mjs |
-| th5 | tooling | a2 | ready | Queue.pick notes a row with no files as skipped and then picks it anyway; a row with no files field at all crashes the picker | bin/loop-queue.mjs, test/loop-state.mjs |
-| th6 | tooling | a2 | ready | check crashes on a row whose files is missing or not an array, instead of reporting it | bin/loop-queue.mjs, test/loop-state.mjs |
-| ch20 | core | a2 | ready | the message log renders an object's value types instead of its values: simple() is called with no argument | js/mess.mjs, test/mess.mjs |
 
 ## Backlog
 
@@ -63,8 +54,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| p117 | man | a1 | triage | a b box one character wide is that character: `\b'Q'` prints `Q`, a two-character box does not; no corpus occurrence, latent | js/man-parse.mjs, test/man-parse.mjs |
-| p124 | man | a1 | triage | copy mode still reduces \. to "."; a body line starting with \. becomes an unknown request and refuses the page where groff prints nothing | js/man-parse.mjs, test/man-parse.mjs |
 | ch1 | core | a1 | triage | the buffer list's column classes have no rule | js/Buf.mjs |
 | ch2 | core | a1 | triage | options-name and options-type are grid children with no rule | js/about.mjs, js/opt-ui.mjs |
 | ch3 | core | a1 | triage | about.mjs writes five classes that nothing styles | js/about.mjs |
@@ -82,7 +71,6 @@ before.
 | lh2 | loop | a1 | triage | the red gate cannot accept a test-only fix: it copies the lane's test file onto base, so base is green too | bin/loop-merge.mjs, test/loop.mjs |
 | mh2 | man | a1 | triage | a fractional .sp rounds at 0.5, but groff cuts at 0.525: .sp .52 draws a line where groff draws none | js/man-parse.mjs, test/man-parse.mjs |
 | ch16 | code | a1 | triage | updateDeepinfraCredits declares `key` and never assigns it, so `if (key)` cannot fire and DeepInfra credits never appear: `providers.data?.some(...)` computes a boolean and discards it | ext/code/code.mjs, test/code-events.mjs |
-| ch17 | core | a2 | triage | updateMarks drifts every mark by one per edit: it subtracts 'end - start - 1' instead of the removed length, so an insert moves marks by length+1 and a mark inside a deleted range survives at a wrong offset | js/wode-view.mjs, test/wode-view-e2e.mjs |
 | mh5 | man | a3 | triage | a .if/.el branch spelled with a leading \. prints as text instead of running the request; .if 1 . refuses the page | js/man-parse.mjs, test/man-parse.mjs |
 | mh6 | man | a1 | triage | a string or argument in column one forms the control line; bred prints it as prose | js/man-parse.mjs, test/man-parse.mjs |
 
@@ -200,6 +188,7 @@ before.
 | p113 | man | a3 | done:6b36716 | gittutorial-2(7) loses 2 words: ways— and by (an em-dash join in man-diff) | bin/man-diff, test/man-diff.mjs |
 | p114 | man | a3 | done:3bf287c | dmsetup(8) loses 5 words: long [a\|b] alternatives wrapped by man(1); decide a diff join or parser rule | bin/man-diff, test/man-diff.mjs |
 | p116 | man | a1 | done:673c8b77 | .UE/.ME/.URL/.MTO trailing arguments lose a copy round: .UE a\\\\- prints a\- in groff, a\\- here | js/man-parse.mjs, test/man-parse.mjs |
+| p117 | man | a1 | done:59b35d4b | a b box one character wide is that character: `\b'Q'` prints `Q`, a two-character box does not; no corpus occurrence, latent | js/man-parse.mjs, test/man-parse.mjs |
 | p118 | man | a1 | done:30263abb | a \c inside an interpolated macro argument must cut the rest of the outer body line; groff does, we keep emitting (pre `a tailnext) | js/man-parse.mjs, test/man-parse.mjs |
 | g1 | code | a1 | done:f6ff0e7 | second area: a recorder of real v2 event streams and a conformance measure over translate() (translated / dropped / malformed), plus one committed fixture | bin/oc-record.mjs, bin/oc-conformance.mjs, test/code-conformance.mjs, test/fixtures/oc-events/*, ext/code/event.mjs |
 | c1 | code | a1 | done:c72362c | session.text.ended is dropped by translate; the deltas carry the text, but the finished part is unused — decide whether it must produce a legacy event (triage) | ext/code/event.mjs, test/code-events.mjs, test/code-conformance.mjs, test/fixtures/oc-events/* |
@@ -215,6 +204,7 @@ before.
 | c8 | code | a2 | done:e3e11414 | Ui.appendThinking decides create-vs-append from one view's out box and applies it to every box, so a delta can duplicate a thinking block in another tab (pre-existing) | ext/code/ui.mjs, test/code-prompt-e2e.mjs |
 | p123 | man | a3 | done:4dd8ef83 | a .Bl -dash list still renders as an HTML ul disc; groff draws "-" per item (the text model now agrees, the renderer does not) | js/man-render.mjs, css/manpage.css, test/man-render.mjs |
 | c9 | code | a2 | done:067cfca9 | handlePartDelta asks one view whether a delta is thinking text and returns before the per-box draw, so a view that lacks the block never gets it; appendThinking already draws per box and the reference client renders every part in every view | ext/code/code.mjs, test/code-prompt-e2e.mjs |
+| p124 | man | a1 | done:00163c8a | copy mode still reduces \. to "."; a body line starting with \. becomes an unknown request and refuses the page where groff prints nothing | js/man-parse.mjs, test/man-parse.mjs |
 | c10 | code | a2 | done:ab988598 | the four session.compaction events are dropped; the reference client draws a compaction item with a running status and streams its summary, bred shows nothing | ext/code/event.mjs, ext/code/code.mjs, test/code-events.mjs |
 | c11 | code | a2 | done:57c1d58f | session.synthetic is dropped; the reference client inserts a synthetic transcript item with text and description | ext/code/event.mjs, ext/code/code.mjs, test/code-events.mjs |
 | c12 | code | a2 | done:a79ec0a9 | session.tool.input.delta is dropped: translate() emits no legacy delta while a tool's input streams, so the preview appears only when .ended has parsed the whole JSON | ext/code/event.mjs, ext/code/code.mjs, test/code-events.mjs, test/code-conformance.mjs, test/fixtures/oc-events/tool-input.jsonl |
@@ -245,8 +235,18 @@ before.
 | p155 | core | a3 | done:dd15dc06 | whose `otherwise` applies after descending into a Control/Alt submap: the code uses the outer map's, doc/Em.md does not say, and js/ed.mjs gives emCtl/emAlt their own otherwise that is never read | js/em.mjs, js/ed.mjs, doc/Em.md, test/em-otherwise.mjs |
 | lh1 | loop | a1 | done:daf3c315 | a second park of one lane cannot rename its branch: the -r<n>-aborted name is taken | bin/loop-merge.mjs, test/loop.mjs |
 | th1 | tooling | a2 | done:7af83af1 | pick --claim --n 1 truncates candidates before checking lanes, so a claimed lane hides a free one and the worker exits 2 with work queued | bin/loop.mjs, test/loop.mjs |
+| mh3 | man | a2 | done:5a716507 | an unknown .sp scale is lines, not one line: .sp 9q is nine gaps, the code draws one | js/man-parse.mjs, test/man-parse.mjs |
 | mh4 | man | a1 | done | a fractional .sp rounds at 0.5 but groff cuts at 0.525: .sp .52 draws a line where groff draws none | js/man-parse.mjs, test/man-parse.mjs |
 | th2 | tooling | a2 | done:927f3bfe | pick lets a row on an already-claimed lane reserve its files, hiding ready work on free lanes (the rig starves with work queued) | bin/loop-queue.mjs, bin/loop.mjs, test/loop.mjs, test/loop-state.mjs |
 | th3 | tooling | a1 | done:4d48275c | pick hands out an item already recorded in doc/loop/merges.jsonl, so a landed-but-unsettled row shadows its whole file set | bin/loop-queue.mjs, bin/loop.mjs, test/loop-state.mjs |
+| ch14 | code | a2 | done:5ff4254b | nothing declares Opt 'query.key' although two files read it, so it is undefined and getOpenrouterKey() returns undefined | ext/query/query.mjs, test/opt-read.mjs |
+| ch15 | code | a2 | done:2f542099 | makeRelative treats a sibling dir as under the buffer dir: a path under /home/matt/src/bred2 or bred-backup becomes '2/...' or '-backup/...' in the transcript | ext/code/util.mjs, test/code-util.mjs |
+| ch17 | core | a2 | done:b2372f8a | updateMarks drifts every mark by one per edit: it subtracts 'end - start - 1' instead of the removed length, so an insert moves marks by length+1 and a mark inside a deleted range survives at a wrong offset | js/wode-view.mjs, test/wode-view-e2e.mjs |
+| th4 | tooling | a2 | done:00387376 | file always files a row on lane a1, so every human/hunt filing reserves a1 and a2/a3 idle with work queued on them | bin/loop.mjs, test/loop.mjs |
+| ch18 | core | a2 | done:da7e9edc | a closed view never closes its nested views: view.mjs declares nestedViews and reads it in close()/reopen(), but nothing assigns the local, so parentView.nestedViews is a property nobody reads | js/view.mjs, test/pane-views.mjs |
+| ch19 | code | a2 | done:fcf96b2d | padTableText rebuilds the delimiter row as bare dashes, so every aligned markdown table in the transcript loses its alignment | ext/code/tables.mjs, test/code-md.mjs |
+| th5 | tooling | a2 | done:3e1f2a8c | Queue.pick notes a row with no files as skipped and then picks it anyway; a row with no files field at all crashes the picker | bin/loop-queue.mjs, test/loop-state.mjs |
+| th6 | tooling | a2 | done:f5e18ca2 | check crashes on a row whose files is missing or not an array, instead of reporting it | bin/loop-queue.mjs, test/loop-state.mjs |
+| ch20 | core | a2 | done:2f9880e2 | the message log renders an object's value types instead of its values: simple() is called with no argument | js/mess.mjs, test/mess.mjs |
 
 <!-- /loop:queue -->

@@ -50,7 +50,6 @@ before.
 | lh3 | loop | a1 | triage | pick --claim hands out a lane whose branch is ahead of main, so the next item's merge parks on the orphan commit's files | bin/loop.mjs, test/loop.mjs |
 | lh4 | loop | a1 | triage | an expired lease is never reaped, so its item can never be claimed again: laneFree calls the lane free and Claims.claim then refuses on the dead file | bin/loop.mjs, test/loop.mjs |
 | lh5 | loop | a1 | triage | merge's already-integrated path records the lane tip as the done hash without checking it touches the row's files, so a row closes with a hash check rejects | bin/loop.mjs, test/loop.mjs |
-| ch37 | core | a2 | triage | vc annotate prints the day after the commit: the date column formats with getDate() + 1, so a Jan 31 commit reads 2026-01-32 | js/vc.mjs, js/vc-common.mjs, test/vc-common.mjs |
 
 ## Done
 
@@ -268,5 +267,6 @@ before.
 | ch34 | core | a2 | done:1a8963ac | a 'Prompt' mode no buffer can enter is still registered, and its run command reads a variable init() never assigns | js/prompt.mjs, test/prompt-mode.mjs |
 | ch35 | code | a2 | done:372ef402 | code-sessions-del is the only unstyled column in a session row (ch12's own file set omitted the test it must add) | ext/code/code.css, test/code-css.mjs |
 | ch36 | code | a2 | done:1b99daf9 | padTableText turns a cell's escaped pipe into a column break, so a table row gains a cell and the transcript draws one table as two | ext/code/tables.mjs, test/code-md.mjs |
+| ch37 | core | a2 | done:3121909d | vc annotate prints the day after the commit: the date column formats with getDate() + 1, so a Jan 31 commit reads 2026-01-32 | js/vc.mjs, js/vc-common.mjs, test/vc-common.mjs |
 
 <!-- /loop:queue -->

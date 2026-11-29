@@ -54,3 +54,4 @@
 {"ts":"2026-11-29T15:46:48.607Z","id":"ch8","lane":"a1","hash":"4a10b215","tip":"4a10b21577abf19db6055cb89e22a6bfb9451fd5","proof":"test -z \"$(node bin/css-hunt.mjs | grep -E '^row  (css-comp-val|css-rules-speci|css-rules-inherited|dom-el-text|step-w-controls|step-h)  ')\""}
 {"ts":"2026-11-29T15:50:41.444Z","id":"ch30","lane":"a2","hash":"a7d45526","tip":"a7d455261abb58d42d8f8f208a7056a8ad6d7357","proof":"npx mocha --exit test/assist-css.mjs"}
 {"ts":"2026-11-29T16:06:35.214Z","id":"ch9","lane":"a1","hash":"18f9e8d3","tip":"18f9e8d309f99bf23b66d29a06e72951fae6f542","proof":"test -z \"$(node bin/css-hunt.mjs | grep -E '^row  (assist-branch-name|assist-branch-hash|assist-branch-icon|assist-dir)  ')\""}
+{"ts":"2026-11-29T16:20:18.241Z","id":"ch10","lane":"a1","hash":"411a8235","tip":"411a82357b74fc46bb540846171afe3e5b54ce74","proof":"test -z \"$(node bin/css-hunt.mjs | grep -E '^row  (query-ml-brow|query-ml-ext|query-tool-y|query-tool-n)  ')\""}

@@ -34,7 +34,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| th8 | tooling | a2 | ready | status --json is truncated at 64KiB when piped, so the machine-readable status is unparseable | bin/loop.mjs, test/loop.mjs |
 | th9 | tooling | a2 | ready | the File menu's Save As... is permanently disabled: its data-run is derived from the display name, so it is 'save as...', which no command registers | bin/check-dispatch.mjs, test/check-dispatch.mjs, js/menu.mjs |
 
 ## Backlog
@@ -260,5 +259,6 @@ before.
 | ch23 | core | a2 | done:110e739b | vregion's psns loop never terminates when the selection ends at the document end: lineNext returns 0 without moving, so 'indent rigidly' and 'count region' hang forever | js/wode.mjs, test/wode.mjs |
 | ch24 | core | a2 | done:c4c2b7b2 | scroll render hoists a row's children out of the element that carries data-index/data-id, so no rendered row has an index: drawn is always false away from the top and toIndex returns null | js/scroll.mjs, test/scroll.mjs |
 | ch26 | core | a2 | done:ac4e1224 | chmod accepts '+x' and silently changes nothing, and 'u=rw,go=r' throws: the parser has no bare 'who' and no '=' operator, so two of chmod's three operators are unreachable from the UI | js/main-chmod.mjs, test/main-chmod.mjs |
+| th8 | tooling | a2 | done:96d3b915 | status --json is truncated at 64KiB when piped, so the machine-readable status is unparseable | bin/loop.mjs, test/loop.mjs |
 
 <!-- /loop:queue -->

@@ -45,7 +45,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch3 | core | a1 | triage | about.mjs writes five classes that nothing styles | js/about.mjs |
 | ch4 | core | a1 | triage | float-f-path is written in three files and has no rule | js/bred.mjs, js/dir-common.mjs, js/dir-ops.mjs |
 | ch5 | core | a1 | triage | browse-reload, dir-size-mil, dir-counts and bred-exts-buttons have no rule | js/browse.mjs, js/dir.mjs, js/ext.mjs |
 | ch6 | core | a1 | triage | the code-sessions family has four classes with no rule | js/dir.mjs |
@@ -230,6 +229,7 @@ before.
 | p155 | core | a3 | done:dd15dc06 | whose `otherwise` applies after descending into a Control/Alt submap: the code uses the outer map's, doc/Em.md does not say, and js/ed.mjs gives emCtl/emAlt their own otherwise that is never read | js/em.mjs, js/ed.mjs, doc/Em.md, test/em-otherwise.mjs |
 | ch1 | core | a1 | done:c0b3b250 | the buffer list's column classes have no rule | css/buffers.css, test/buf-css.mjs |
 | ch2 | core | a1 | done:22aefde9 | options-name and options-type are grid children with no rule | js/about.mjs, js/opt-ui.mjs |
+| ch3 | core | a1 | done:187f0ddb | about.mjs writes five classes that nothing styles | js/about.mjs |
 | lh1 | loop | a1 | done:daf3c315 | a second park of one lane cannot rename its branch: the -r<n>-aborted name is taken | bin/loop-merge.mjs, test/loop.mjs |
 | th1 | tooling | a2 | done:7af83af1 | pick --claim --n 1 truncates candidates before checking lanes, so a claimed lane hides a free one and the worker exits 2 with work queued | bin/loop.mjs, test/loop.mjs |
 | mh3 | man | a2 | done:5a716507 | an unknown .sp scale is lines, not one line: .sp 9q is nine gaps, the code draws one | js/man-parse.mjs, test/man-parse.mjs |

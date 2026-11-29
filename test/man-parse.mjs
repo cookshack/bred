@@ -956,6 +956,22 @@ test('escapes', 'an l escape has no paren form and prints its text',
        equal(parsed(".TH T 1\nx a\\l'2b' y\n").ok, 0)
      })
 
+test('escapes', 'an L escape has no paren form and prints its text',
+     () => {
+       // `\L` is the vertical line-drawing escape; `\L(2b` cannot use the paren
+       // as a delimiter, so groff warns, takes the paren as the single-character
+       // value and prints `2b` as text: `x a2b y`, and the page still renders.
+       // Drawing is not modelled, so the delimited and bracketed forms, which
+       // would draw a vertical line, must stay a refusal rather than becoming
+       // silently empty.
+       equal(asText('.TH T 1\nx a\\L(2b y\n'), 'x a2b y\n')
+       equal(asText('.TH T 1\nx a\\L(12b y\n'), 'x a12b y\n')
+       equal(asText('.TH T 1\nx a\\L( y\n'), 'x a y\n')
+       equal(parsed('.TH T 1\nx a\\L(2b y\n').ok, 1)
+       equal(parsed(".TH T 1\nx a\\L'2b' y\n").ok, 0)
+       equal(parsed('.TH T 1\nx a\\L[2b] y\n').ok, 0)
+     })
+
 test('escapes', 'a slant escape has no paren form and prints its text',
      () => {
        // `\S` shares the `\v` value path, so p34's fix covered it as well:

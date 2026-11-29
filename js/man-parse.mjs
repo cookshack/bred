@@ -804,17 +804,18 @@ function expand
         at = skipValue(text, at)
         continue
       }
-      if (ch == 'l') {
-        // `\l` draws a line and there is no paren form: `\l(2b` warns "cannot
-        // use character '(' as a starting delimiter", takes the paren as the
-        // single-character length and prints `2b` as text. The quoted and
-        // bracketed forms do draw, and line drawing is not modelled, so they
-        // stay refused rather than becoming silently empty.
+      if ((ch == 'l') || (ch == 'L')) {
+        // `\l` and `\L` draw a horizontal and a vertical line, and neither has
+        // a paren form: `\l(2b` warns "cannot use character '(' as a starting
+        // delimiter", takes the paren as the single-character length and
+        // prints `2b` as text -- and `\L(2b` is the same, drawing nothing. The
+        // quoted and bracketed forms do draw, and line drawing is not modelled,
+        // so they stay refused rather than becoming silently empty.
         if (text[at] == '(') {
           at++
           continue
         }
-        fail(c, lineNo, 'escape \\l')
+        fail(c, lineNo, 'escape \\' + ch)
         continue
       }
       if ((ch == 'F') || (ch == 'm') || (ch == 'M') || (ch == 'k')) {

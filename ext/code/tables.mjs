@@ -104,7 +104,13 @@ function padTableText
           // cells as the header, and models sometimes emit an extra/stray cell
           while (cells.length < numCols)
             cells.push('---')
-          parts = cells.slice(0, numCols).map((c, ci) => '-'.repeat(Math.max(width[ci] || 0, 1)))
+          // The ':' markers are what lezer reads as a column's alignment, and
+          // this text is what the transcript draws (ui.mjs pads before it builds
+          // the editor), so rebuilding the row from bare dashes left every
+          // aligned column left-aligned. Keep each cell's own markers.
+          parts = cells.slice(0, numCols).map((c, ci) => (c.startsWith(':') ? ':' : '')
+                                                         + '-'.repeat(Math.max(width[ci] || 0, 1))
+                                                         + (c.endsWith(':') ? ':' : ''))
           out.push(lead + '| ' + parts.join(' | ') + ' |')
         }
         else {

@@ -283,6 +283,31 @@ test('md tables', 'leaves tables inside fenced code as text',
        equal(rendered(view).includes('| a | b |'), true)
      })
 
+test('md tables', 'padding a table keeps the alignment its delimiter row declares',
+     async () => {
+       let doc, delim
+
+       doc = '| aaa | bbb | ccc |\n| :-- | :-: | --: |\n| 1 | 2 | 3 |\n'
+       delim = padTableText(doc).split('\n')[1]
+
+       equal(delim, '| :--- | :---: | ---: |', 'the pad keeps each declared alignment')
+     })
+
+test('md tables', 'an aligned table the transcript pads is still aligned when drawn',
+     async () => {
+       let doc, view, th
+
+       // ui.mjs renders padTableText(text), not the raw text: the pad runs
+       // before lezer sees the delimiter row, so a lost ':' is a lost column.
+       doc = '| aaa | bbb | ccc |\n| :-- | :-: | --: |\n| 1 | 2 | 3 |\n'
+       view = await make(padTableText(doc))
+       th = view.contentDOM.querySelectorAll('.code-md-table th')
+
+       equal(th[0].style.textAlign, 'left')
+       equal(th[1].style.textAlign, 'center')
+       equal(th[2].style.textAlign, 'right')
+     })
+
 test('md tables', 'updates when rows stream in',
      async () => {
        let view

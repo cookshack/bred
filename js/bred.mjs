@@ -1620,13 +1620,16 @@ function initTest
                                                       img(Icon.path('thinking.active'), 'Thinking', 'filter-clr-text')),
                                                 divCl('test_buffer-icon',
                                                       img(Icon.path('thinking.zen'), 'Zen', 'filter-clr-text')) ]) ]),
+           // `dark` is a rule (it sets the fill background) and drives design(1)'s
+           // `onfill`; `light` never was one. The plain section is already the
+           // light appearance, so the name declared nothing and nothing read it.
            divCl('test_buffer-des', [ divCl('test_buffer-des-h', 'Design'),
                                       Dom.create('hr'),
-                                      divCl('test_buffer-des-section light', design()),
+                                      divCl('test_buffer-des-section', design()),
                                       divCl('test_buffer-des-section dark', design(1)),
                                       divCl('test_buffer-des-three',
-                                            [ divCl('test_buffer-des-section light', colors(solName, clrName)),
-                                              divCl('test_buffer-des-section light', colors(sol, clr)),
+                                            [ divCl('test_buffer-des-section', colors(solName, clrName)),
+                                              divCl('test_buffer-des-section', colors(sol, clr)),
                                               divCl('test_buffer-des-section dark', colors(sol, clr)) ]) ]),
            // The color picker section: a plain block, like every other section
            // in this buffer that carries its own rule. `test_buffer-picker` was

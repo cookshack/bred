@@ -2371,15 +2371,17 @@
       "id": "ch1",
       "area": "core",
       "lane": "a1",
-      "type": "triage",
-      "status": "triage",
+      "type": "fix",
+      "status": "ready",
       "source": "hunt",
       "title": "the buffer list's column classes have no rule",
       "files": [
-        "js/Buf.mjs"
+        "css/buffers.css",
+        "test/buf-css.mjs"
       ],
-      "repro": "open the buffers list and look at how the columns are laid out",
-      "notes": "css-hunt: buffers-mode, buffers-name, buffers-path are written by js/Buf.mjs and no stylesheet defines them, while .buffers-ww/-h/-w do. That reads as an unfinished feature rather than dead code: the list's columns are unformatted. Decide whether to write three rules or delete three strings."
+      "repro": "The buffers list's grid template gives every track a min-content floor: `grid-template-columns: minmax(min-content, max-content)` for the name column. Measured in Chromium against the real css/bred.css + css/buffers.css at viewport 420 (the list is 404 wide): `.buffers-w` scrollWidth 477 vs clientWidth 404, so the path column is clipped by the pane's overflow:hidden with no ellipsis, and a long buffer name wraps to 57px over four lines instead of one. At 900 the same page is clean, which is why the columns looked finished.",
+      "notes": "css-hunt: buffers-mode, buffers-name, buffers-path are written by js/Buf.mjs and no stylesheet defines them, while .buffers-ww/-h/-w do. That reads as an unfinished feature rather than dead code: the list's columns are unformatted. Decide whether to write three rules or delete three strings.",
+      "proof": "npx mocha --exit test/buf-css.mjs"
     },
     {
       "id": "ch2",

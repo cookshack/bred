@@ -30,6 +30,12 @@ last two hours (not counting the loop's own commits, listed as `own` in
 before.
 
 <!-- loop:queue -->
+## Ready
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch1 | core | a1 | ready | the buffer list's column classes have no rule | css/buffers.css, test/buf-css.mjs |
+
 ## Backlog
 
 | id | area | lane | status | title | files |
@@ -45,7 +51,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch1 | core | a1 | triage | the buffer list's column classes have no rule | js/Buf.mjs |
 | ch2 | core | a1 | triage | options-name and options-type are grid children with no rule | js/about.mjs, js/opt-ui.mjs |
 | ch3 | core | a1 | triage | about.mjs writes five classes that nothing styles | js/about.mjs |
 | ch4 | core | a1 | triage | float-f-path is written in three files and has no rule | js/bred.mjs, js/dir-common.mjs, js/dir-ops.mjs |

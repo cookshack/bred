@@ -1,4 +1,5 @@
 import { equal } from 'node:assert/strict'
+import Fs from 'node:fs'
 import * as VcCommon from '../js/vc-common.mjs'
 
 let tests
@@ -81,6 +82,61 @@ test('formatDate', 'other day returns date text',
        got = VcCommon.formatDate(d.toISOString())
        equal(got.startsWith(wd + ' '), true)
        equal(/^\S+ \d{4}-\d{2}-\d{2} \d{2}h\d{2}$/.test(got), true)
+     })
+
+// The annotate view (`C-x v g`) prints one row per line as
+// hash, author, date, text, and parses `git annotate --line-porcelain` itself.
+// Its date column was built with `getDate() + 1`, which is the day of the
+// month, so every row read one day after the commit and a month end rolled
+// over into a day that does not exist (2026-01-31 printed as 2026-01-32). The
+// formatter below is the absolute one the annotate column needs, and this is
+// where the red pin lives: the defect is a wrong number in a pure function, so
+// nothing about the DOM or git has to run to see it.
+test('formatCommitDate', 'formats the commit day, not the day after',
+     () => {
+       let date
+
+       date = new Date(2026, 0, 31, 12, 0, 0)
+       equal(VcCommon.formatCommitDate(date), '2026-01-31')
+     })
+
+test('formatCommitDate', 'pads month and day to two digits',
+     () => {
+       equal(VcCommon.formatCommitDate(new Date(2026, 0, 5, 12, 0, 0)), '2026-01-05')
+     })
+
+test('formatCommitDate', 'month end stays inside the month',
+     () => {
+       let got
+
+       got = VcCommon.formatCommitDate(new Date(2026, 1, 28, 12, 0, 0))
+       equal(got, '2026-02-28')
+       equal(got.endsWith('-32'), false)
+     })
+
+test('formatCommitDate', 'the date column is ten characters wide',
+     () => {
+       equal(VcCommon.formatCommitDate(new Date(2026, 10, 9, 12, 0, 0)).length, 10)
+     })
+
+test('formatCommitDate', 'missing date returns empty, not NaN',
+     () => {
+       equal(VcCommon.formatCommitDate(undefined), '')
+       equal(VcCommon.formatCommitDate(null), '')
+     })
+
+// The annotate view must call the shared formatter rather than build its own
+// string: the +1 lived in js/vc.mjs and moving the code without moving the
+// call site would leave the defect in place with a passing test beside it.
+test('annotate', 'vc.mjs formats author-time with formatCommitDate',
+     () => {
+       let source
+
+       source = Fs.readFileSync(new URL('../js/vc.mjs', import.meta.url), 'utf8')
+       equal(source.includes('formatCommitDate'), true,
+             'js/vc.mjs does not call VcCommon.formatCommitDate')
+       equal(source.includes('getDate() + 1'), false,
+             'js/vc.mjs still adds one to getDate()')
      })
 
 test('shortReason', 'review_requested becomes review',

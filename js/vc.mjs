@@ -2586,7 +2586,7 @@ function initAnnotate
           date = new Date(parseInt(commit[name]) * 1000)
 
           commit[name] = date
-          commit[name + '-formatted'] = String(date.getFullYear()).padStart(4, ' ') + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate() + 1).padStart(2, '0')
+          commit[name + '-formatted'] = VcCommon.formatCommitDate(date)
         }
         return 1
       }

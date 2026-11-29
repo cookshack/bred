@@ -113,6 +113,8 @@ function main
   switch (args[ 0 ]) {
   case 'status':
     return status()
+  case 'carry':
+    return carryCmd()
   case 'lanes-up':
     return lanesUp()
   case 'pick':
@@ -160,7 +162,7 @@ function main
 
 function usage
 () {
-  console.log('usage: bin/loop.mjs [status|lanes-up|pick|claim|release|reap|check|round|merge|land|measure|mark|note|settle|apply|file|report|help]')
+  console.log('usage: bin/loop.mjs [status|lanes-up|carry|pick|claim|release|reap|check|round|merge|land|measure|mark|note|settle|apply|file|report|help]')
   return 2
 }
 
@@ -348,7 +350,7 @@ function laneSince
 
 function status
 () {
-  let t, budget, commit, ahead, parked, lanes, stale, dirty
+  let t, budget, commit, ahead, parked, lanes, stale, dirty, unmerged
 
   if (flag('--json')) {
     console.log(JSON.stringify(statusJson(), null, 2))
@@ -376,7 +378,23 @@ function status
   console.log('clock      ' + (budget == 0 ? 'missing (add run.start, run.deadline and run.stopNew to queue.json)'
                                            : Clock.summary(budget)))
   console.log('lanes      ' + (lanes.length > 0 ? '' : 'none'))
-  lanes.forEach(p => console.log('           ' + p + '  ' + tryGit(p, 'log', '-1', '--format=%h %s')))
+  lanes.forEach(p => {
+                  let count
+
+                  // How much work is sitting here unmerged. A lane at `main`
+                  // holds nothing; a lane ahead of it holds a fix nobody has
+                  // landed, which is the one thing a reader must not have to
+                  // work out from a commit subject.
+                  count = Number(tryGit(p, 'rev-list', '--count', 'main..HEAD') || 0)
+                  console.log('           ' + p + '  ' +
+                                  (count > 0 ? count + ' unmerged  ' : 'at main  ') +
+                                  tryGit(p, 'log', '-1', '--format=%h %s'))
+                })
+  unmerged = lanes.reduce((sum, p) => sum + Number(tryGit(p, 'rev-list', '--count',
+                                                          'main..HEAD') || 0), 0)
+  if (unmerged > 0)
+    console.log('           ' + unmerged + ' unmerged commit(s) across the lanes: ' +
+                'bin/loop.mjs carry records them for the next worker')
   console.log('stale      ' + stale.length + ' registration(s) not visible here')
   console.log('queue      ' + queueSummary())
   if (areaSummary())
@@ -796,6 +814,34 @@ function pickCmd
   return 0
 }
 
+// What the previous attempt on this lane left behind, so the worker adopts it
+// rather than starting from scratch and then blaming itself for the diff.
+//
+// A carried commit is real work with a real proof run behind it and may already be
+// the whole fix: the worker's job is to check it, not to redo it. A carried stash
+// is uncommitted work -- look before deciding, and drop it only on purpose.
+function sayCarry
+(lane) {
+  let c, all
+
+  all = readCarry()
+  c = all[ lane ]
+  if (c == undefined)
+    return
+  if (c.kind == 'commit') {
+    console.log('carry    a previous attempt left commit ' + String(c.tip).slice(0, 8) +
+                (c.item ? ' for ' + c.item : '') + ' on this branch.')
+    console.log('         It is unmerged work, not yours: verify it, then finish it (merge it)')
+    console.log('         or reset it and say why. Do not ignore it, and do not redo it blind.')
+  }
+  else {
+    console.log('carry    a previous attempt left uncommitted work in stash ' + c.ref + '.')
+    console.log('         Inspect it (`git stash show -p`), use what is right, drop the rest.')
+  }
+  if (c.note)
+    console.log('         last it said: ' + c.note)
+}
+
 // `pick --claim` is the worker's first step: choose one item, lease its lane, and
 // print the worktree to work in. It is the only atomic part of the rig, because
 // two workers must not take one item or one lane worktree.
@@ -912,6 +958,7 @@ function pickClaim
     console.log('files    ' + (item.files || []).join(' '))
     if (item.proof)
       console.log('proof    ' + item.proof)
+    sayCarry(lane)
     return 0
   }
 
@@ -1619,6 +1666,165 @@ function laneFree
   if (dirt.paths.length > 0)
     return { free: 0, why: 'dirty: ' + dirt.paths.slice(0, 3).join(', ') }
   return { free: 1, wt, branch: br }
+}
+
+// A lane a worker left behind, made usable again.
+//
+// A worker that times out does not lose its work, it strands it: the commit is on
+// the lane, unmerged, and the tree may still be dirty. Nothing then uses it. The
+// next worker's `pick` refuses the lane as dirty, or its `merge` diffs
+// `main..lane` -- which now includes the stranded commit -- and parks the item as
+// "outside its file set", blaming the wrong worker for work it did not do. On the
+// ten-hour run that happened 18 times.
+//
+// So the handoff is explicit. Committed work stays where it is and is recorded as
+// a carry: the item, the tip and what the worker's own log says it was doing, in
+// `out/loop/carry.json`, keyed by lane. Uncommitted work is committed to a
+// throwaway branch and stashed, so the lane is clean and free -- a stash rather
+// than a reset, because the one thing this must never do is decide that somebody
+// else's work is worthless.
+//
+// `pick --claim` reads the carries and tells the next worker on that lane what it
+// inherited, so the work is adopted or deliberately dropped rather than ignored.
+function carryPath
+() {
+  return Path.join(RunState.dir(root), 'carry.json')
+}
+
+function readCarry
+() {
+  try {
+    return JSON.parse(Fs.readFileSync(carryPath(), 'utf8'))
+  }
+  catch {
+    return {}
+  }
+}
+
+function writeCarry
+(all) {
+  Fs.mkdirSync(RunState.dir(root), { recursive: true })
+  Fs.writeFileSync(carryPath(), JSON.stringify(all, null, 2) + '\n')
+}
+
+// What the worker's own log says it was doing, as the last few lines it wrote.
+// The log is the only account of intent that survives the turn.
+function carryNote
+(n) {
+  let text
+
+  try {
+    text = Fs.readFileSync(Path.join(RunState.dir(root), 'prompt-' + n + '.log'), 'utf8')
+  }
+  catch {
+    return ''
+  }
+  return lines(text).filter(l => l.startsWith('== ') == 0).slice(-3).join(' / ').slice(0, 400)
+}
+
+function carryCmd
+() {
+  let all, lane, n, res
+
+  lane = option('--lane')
+  n = option('--worker')
+  all = readCarry()
+  res = carryLane(lane ? String(lane).replace(/^a/, '') : 0, n, all)
+  writeCarry(all)
+  if (res.length == 0) {
+    console.log('carry      nothing to carry')
+    return 0
+  }
+  res.forEach(r => console.log('carry      ' + r.lane + '  ' + r.kind + '  ' + r.item +
+                              (r.tip ? '  ' + r.tip.slice(0, 8) : '')))
+  return 0
+}
+
+// One lane, or every lane when `only` is 0. Returns what was recorded.
+function carryLane
+(only, worker, all) {
+  let out, n
+
+  out = []
+  n = 1
+  while (n <= laneCount()) {
+    if ((only == 0) || (Number(only) == n))
+      carryOne(n, worker, all, out)
+    n += 1
+  }
+  return out
+}
+
+function carryOne
+(n, worker, all, out) {
+  let ahead, branch, dirt, item, tip, wt
+
+  wt = Path.join(laneRoot(), 'bred-a' + n)
+  branch = 'agent/bred-' + workspace() + '-a' + n
+  if (exists(wt) == 0)
+    return
+  dirt = laneDirt(wt)
+  if (dirt.known == 0)
+    return
+  if (dirt.paths.length > 0) {
+    // Keep the work on a branch of its own and leave the tree clean, because `pick`
+    // refuses a dirty lane: the point of a carry is that the lane is usable again.
+    //
+    // Not `git stash branch`: that restores the edits into the tree, which is
+    // exactly the state the carry has to clear (checked -- it leaves them
+    // modified). Commit the stash's tree to a ref instead, then drop the stash.
+    let commit, ref, stash
+
+    stash = 'carry/' + workspace() + '-a' + n + '-' + Date.now()
+    ref = 'refs/heads/' + stash
+    if (tryGit(wt, 'stash', 'push', '--include-untracked', '-m',
+               'loop carry: worker ' + (worker || '?') + ' left this in a' + n) == 0)
+      return
+    commit = tryGit(wt, 'commit-tree', 'stash@{0}^{tree}', '-p', 'HEAD',
+                    '-m', 'loop carry: worker ' + (worker || '?') + ' left this in a' + n)
+    if (commit == 0)
+      return
+    tryGit(wt, 'update-ref', ref, commit)
+    tryGit(wt, 'stash', 'drop', 'stash@{0}')
+    out.push({ lane: 'a' + n, kind: 'stashed', item: branch, tip: commit })
+    all[ 'a' + n ] = { kind: 'stashed',
+                       ref: stash,
+                       tip: commit,
+                       worker: worker || '',
+                       note: carryNote(worker),
+                       at: new Date().toISOString() }
+    return
+  }
+  ahead = tryGit(wt, 'rev-list', '--count', 'main..' + branch)
+  if (ahead == 0)
+    return
+  tip = git(wt, 'rev-parse', branch)
+  item = itemForLane(n)
+  out.push({ lane: 'a' + n, kind: 'commit', item: item || branch, tip })
+  all[ 'a' + n ] = { kind: 'commit',
+                     ref: branch,
+                     tip,
+                     item,
+                     worker: worker || '',
+                     note: carryNote(worker),
+                     at: new Date().toISOString() }
+}
+
+// The queue row whose lane this is and which is still unfinished: the commit on
+// the lane is almost certainly that item's. Best effort -- a carry is useful even
+// without knowing which row it belongs to.
+function itemForLane
+(n) {
+  let q
+
+  try {
+    q = loadQueue()
+  }
+  catch {
+    return 0
+  }
+  return (q.items.filter(i => (i.lane == 'a' + n) && ((i.status == 'done') == 0))
+    .map(i => i.id)[ 0 ] || 0)
 }
 
 function roundCmd

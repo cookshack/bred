@@ -38,10 +38,31 @@ on it.
     in that worktree and ONLY those files; the merge gate diffs your commit
     against the row's file set and parks anything outside it.
 
+    If it prints a `carry`, a previous attempt on that lane left work behind:
+    a commit it did not merge, or a stash of edits it did not commit. Read it
+    before you do anything else. A carried commit is real work with a real proof
+    behind it and may be the whole fix -- verify it, then finish it. Do not redo
+    it blind, and do not ignore it: an unmerged commit on your lane makes your own
+    merge park for a diff you did not write. A carried stash is raw material: take
+    what is right, drop the rest, say which.
+
     `--triage` matters: it lets you take a row whose red test is not written yet.
     That is a known symptom waiting to become an item, and writing its failing
     test first is the job. Without `--triage` those rows are invisible to you and
     the rig starves on a queue that only looks empty.
+
+    **Never wait.** Not for a lane to free, not for another worker's merge, not
+    for a lease to expire. Waiting is how a turn is lost: the run had workers
+    spend their whole turn checking a peer's progress and timing out with nothing
+    to show. If the lane you want is taken, take a different one or exit 2. If an
+    operation refuses because somebody else is mid-merge, do something else.
+
+    **Read `out/loop/` logs as history, never as state.** They are from earlier
+    workers, possibly from earlier runs, and the bugs they describe are usually
+    already fixed. A worker on the ten-hour run spent its turn chasing a lease bug
+    it read about in a log, long after the fix had landed. If you suspect the rig
+    is broken, check the code and the live state (`bin/loop.mjs status`), not the
+    logs.
 
     **If it exits 2, nothing is ready: find something, do not just stop.** You are
     the last resort for supply -- a rig that idles because the queue is empty is
@@ -65,6 +86,8 @@ on it.
                             --repro "how to see it"
 
        `file` creates a `triage` row, which `pick --triage` takes on the next try.
+       It is on some lane, and that lane may be the busy one: do not wait for it.
+       Take whatever `pick` offers now, and leave your row for whoever gets it.
 
     If reading finds nothing worth filing, say what you read and exit 2 -- the
     supervisor backs off and tries again. Do not invent work to avoid exiting 2: a

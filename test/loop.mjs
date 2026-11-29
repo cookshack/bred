@@ -580,6 +580,79 @@ function provisionsLib
 
 test('provision', 'copies the generated lib a fresh worktree lacks', withRepo(provisionsLib))
 
+// A worker that times out leaves its commit on the lane, unmerged. Nothing then
+// used it: the next worker's `pick` refused the lane as dirty, and its `merge`
+// diffed `main..lane` -- including the stranded commit -- and parked its own item
+// as "outside its file set". Eighteen turns of the ten-hour run went that way.
+function carryRecordsACommit
+(dir) {
+  let carry
+
+  loop(dir, [ 'lanes-up' ])
+  Fs.writeFileSync(Path.join(lane(dir, 1), 'a.txt'), 'work a timed-out worker left\n')
+  git(lane(dir, 1), [ 'add', 'a.txt' ])
+  git(lane(dir, 1), [ 'commit', '-qm', 'the stranded fix' ])
+
+  loop(dir, [ 'carry', '--worker', '7' ])
+  carry = JSON.parse(Fs.readFileSync(Path.join(dir, 'out', 'loop', 'carry.json'), 'utf8'))
+  equal(Boolean(carry.a1), true, 'the lane with a stranded commit is recorded: ' +
+        JSON.stringify(carry))
+  equal(carry.a1.kind, 'commit', 'as a commit, not a stash')
+  equal(carry.a1.ref, 'agent/bred-test1234-a1', 'naming the branch it is on')
+  equal(carry.a1.worker, '7', 'and which worker left it')
+  // The commit must still be there: a carry records, it does not reset.
+  equal(git(lane(dir, 1), [ 'log', '-1', '--format=%s' ]), 'the stranded fix')
+}
+
+test('carry', 'a stranded commit is recorded, not discarded', withRepo(carryRecordsACommit))
+
+// The other shape: uncommitted work. `pick` refuses a dirty lane, so the carry has
+// to make it clean without throwing the work away.
+function carryStashesUncommitted
+(dir) {
+  let carry, dirt
+
+  loop(dir, [ 'lanes-up' ])
+  Fs.writeFileSync(Path.join(lane(dir, 2), 'a.txt'), 'half-written work\n')
+  loop(dir, [ 'carry', '--worker', '9' ])
+  carry = JSON.parse(Fs.readFileSync(Path.join(dir, 'out', 'loop', 'carry.json'), 'utf8'))
+  equal(carry.a2.kind, 'stashed', 'uncommitted work is stashed: ' + JSON.stringify(carry.a2))
+  dirt = git(lane(dir, 2), [ 'status', '--porcelain' ])
+  equal(dirt, '', 'and the lane is clean, so pick can hand it out again')
+  // Reachable, not merely deleted. The carry is a commit whose tree is the
+  // stashed work, so it is read as a tree rather than as a stash entry (which
+  // carries stash metadata a `commit-tree` does not).
+  equal(git(lane(dir, 2), [ 'show', carry.a2.ref + ':a.txt' ]), 'half-written work',
+        'the work is still recoverable from the carry branch')
+}
+
+test('carry', 'uncommitted work is stashed so the lane is usable again',
+     withRepo(carryStashesUncommitted))
+
+// And the point of recording it: the next worker is told, because a worker that is
+// not told either redoes the work or parks its own merge for a diff it did not
+// write.
+function pickAnnouncesCarry
+(dir) {
+  let out
+
+  // A row for a1, ready, so `pick --claim` has something to hand out.
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\nout/\n')
+  writeRowsCommitted(dir, [ queueRow('p1', { status: 'ready',
+                                             files: [ 'a.txt' ],
+                                             proof: 'true' }) ])
+  loop(dir, [ 'lanes-up' ])
+  Fs.writeFileSync(Path.join(lane(dir, 1), 'a.txt'), 'stranded\n')
+  git(lane(dir, 1), [ 'add', 'a.txt' ])
+  git(lane(dir, 1), [ 'commit', '-qm', 'stranded' ])
+  loop(dir, [ 'carry', '--worker', '3' ])
+  out = loop(dir, [ 'pick', '--claim', '--n', '1' ])
+  equal(out.includes('carry'), true, 'pick announces the carry: ' + out)
+  equal(out.includes('Do not ignore it'), true, 'and says what to do about it')
+}
+
+test('carry', 'a worker is told what its lane inherited', withRepo(pickAnnouncesCarry))
+
 // An expiry past due kills a lease whose pid is still alive; a fresh one keeps
 // it. A dead pid is reaped regardless (see the dead-pid test below).
 function leaseTtl

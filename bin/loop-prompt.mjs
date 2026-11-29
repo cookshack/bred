@@ -27,6 +27,7 @@
 // Interface (for tests):
 //   main(argv) -> exit code
 
+import { spawnSync } from 'node:child_process'
 import Fs from 'node:fs'
 import Path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -223,6 +224,21 @@ function holdLeases
   return () => clearInterval(timer)
 }
 
+// Hand a lane's leftover work to the next attempt. `bin/loop.mjs carry` decides
+// what to keep and where; this only says which worker left it, so the note it
+// records comes from the right log.
+function carry
+(n, lane) {
+  let res
+
+  res = spawnSync(process.execPath, [ 'bin/loop.mjs', 'carry', '--worker', String(n) ]
+    .concat(lane ? [ '--lane', lane ] : []),
+                  { cwd: root, encoding: 'utf8', timeout: 60000 })
+  String(res.stdout || '').split('\n').filter(l => l.length > 0).forEach(l => say(l))
+  if (res.status)
+    append(n, '== carry failed: ' + String(res.stderr || '').trim().slice(0, 300))
+}
+
 // Prompt one worker and wait for its turn to end. The event stream is the
 // server's, so it also carries other chats' events; only this child's idle or
 // error ends the turn, and the timeout is the backstop.
@@ -244,7 +260,13 @@ async function runOne
                               title: 'Loop worker ' + n,
                               agent: option('--agent', 'build'),
                               model: option('--model'),
-                              timeoutMs: num('--timeout', 3600) * 1000,
+                              // 45 minutes killed work that was close: the run's own
+                              // `done` median was 24 minutes with a p90 of 36, and the
+                              // timeouts were mostly workers *waiting* for a lane rather
+                              // than working, which a longer turn only indulges. 70 gives
+                              // the near-misses room without 3x-ing the cost of a stuck
+                              // worker.
+                              timeoutMs: num('--timeout', 70 * 60) * 1000,
                               prompt: message,
                               onText: chunk => append(n, chunk),
                               onSession: id => {
@@ -254,6 +276,17 @@ async function runOne
                                          } })
     append(n, '== ' + res.ended)
     RunState.beat(root, 'worker-' + n, { step: res.ended, sessionID: res.sessionID })
+    // A turn that did not finish has left its lane carrying work -- a commit, or a
+    // dirty tree. Recover it now, while we know which worker it was: otherwise the
+    // next worker is refused the lane, or parks its own merge for a diff it did not
+    // write. Only a `done` turn has no carry, because it landed and released.
+    if (res.ended == 'done') {
+      // Its lease and its worktree are its own to leave clean.
+    }
+    else {
+      carry(n)
+      append(n, '== carried')
+    }
     return { n, sessionID: res.sessionID, ended: res.ended }
   }
   finally {

@@ -176,7 +176,10 @@ function init
         let more
 
         more = st.fails.length - 40
-        append(el, divCl('manpage-err-more manpage-action',
+        // `manpage-err-more` already carries the whole style of this line, and
+        // `[data-run]` is what makes it look clickable; `manpage-action` had no
+        // rule and nothing read it back.
+        append(el, divCl('manpage-err-more',
                          '... ' + more + ' more (show all)',
                          { 'data-run': 'man show all failures' }))
       }

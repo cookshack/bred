@@ -28,8 +28,12 @@ function init
       return url.hostname + url.pathname
     }
 
-    rcs = divCl('bred-welcome-recent-cmds bred-welcome-recent',
-                divCl('bred-welcome-rf-h', 'Recent commands'))
+    // `bred-welcome-recent` is the class the stylesheet has (it is what the
+    // siblings rds/rfs/rls carry, and what scrolls); `-cmds` was one extra
+    // spelling of it with no rule. The header is a plain child: its spacing
+    // comes from `.bred-welcome-recent > div`.
+    rcs = divCl('bred-welcome-recent',
+                div('Recent commands'))
 
     {
       let hist, seen
@@ -116,10 +120,9 @@ function init
                     count = 0
                     rfs.innerHTML = ''
                     append(rfs,
-                           divCl('bred-welcome-rf-h',
-                                 div('Recent files',
-                                     'bred-welcome-rf-h-link',
-                                     { 'data-run': 'open recent' })))
+                           div(div('Recent files',
+                                   'bred-welcome-rf-h-link',
+                                   { 'data-run': 'open recent' })))
                     recents.every(r => {
                                     //d(r)
                                     if (r.href.startsWith('file://')
@@ -163,8 +166,11 @@ function init
                     lcount = 0
                     rds.innerHTML = ''
                     rls.innerHTML = ''
-                    append(rds, divCl('bred-welcome-rf-h', 'Recent dirs'))
-                    append(rls, divCl('bred-welcome-rf-h', 'Recent links'))
+                    // The header is a plain child of the section: spacing comes
+                    // from `.bred-welcome-recent > div`, and `-rf-h` had no rule
+                    // (only its `-link` child is styled).
+                    append(rds, div('Recent dirs'))
+                    append(rls, div('Recent links'))
                     recents.every(r => {
                                     0 && d(r)
                                     if (r.href.startsWith('file://')

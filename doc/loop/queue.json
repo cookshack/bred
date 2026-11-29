@@ -3015,7 +3015,8 @@
         "js/ed.mjs",
         "test/ed.mjs"
       ],
-      "repro": "close a modified buffer and answer yes to 'Save buffer before closing?': the file is written but the buffer stays open. js/bred.mjs's close-buffer command calls Cmd.runMo('save', 'ed', 1, {}, err => { ...; p.buf.remove() }), but js/ed.mjs registers save as 'Cmd.add('save', () => cmdSave(), mo)' -- a zero-argument arrow that discards every argument -- so cmdSave(fn, cb) runs with cb undefined and its completion never reaches p.buf.remove()."
+      "repro": "close a modified buffer and answer yes to 'Save buffer before closing?': the file is written but the buffer stays open. js/bred.mjs's close-buffer command calls Cmd.runMo('save', 'ed', 1, {}, err => { ...; p.buf.remove() }), but js/ed.mjs registers save as 'Cmd.add('save', () => cmdSave(), mo)' -- a zero-argument arrow that discards every argument -- so cmdSave(fn, cb) runs with cb undefined and its completion never reaches p.buf.remove().",
+      "note": "test"
     },
     {
       "id": "ch26",

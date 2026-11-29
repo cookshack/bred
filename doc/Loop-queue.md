@@ -230,7 +230,7 @@ before.
 | ch9 | core | a1 | done:18f9e8d3 | the assist extension's four branch classes have no rule | ext/assist/assist.mjs |
 | ch10 | core | a1 | done:411a8235 | the query extension's four classes have no rule | ext/query/query.mjs |
 | ch11 | code | a1 | done:54fcd1a8 | code-option-label, assist-subagent-name and ascii-col-specifier have no rule | ext/code/code.mjs, ext/code/ui.mjs, ext/ascii/ascii.mjs |
-| ch12 | code | a1 | done:1e13494b | code-sessions-del is the only unstyled column in a session row | ext/code/sessions.mjs, ext/code/code.css |
+| ch12 | code | a1 | done:372ef402 | code-sessions-del is the only unstyled column in a session row | ext/code/sessions.mjs, ext/code/code.css |
 | lh1 | loop | a1 | done:daf3c315 | a second park of one lane cannot rename its branch: the -r<n>-aborted name is taken | bin/loop-merge.mjs, test/loop.mjs |
 | th1 | tooling | a2 | done:7af83af1 | pick --claim --n 1 truncates candidates before checking lanes, so a claimed lane hides a free one and the worker exits 2 with work queued | bin/loop.mjs, test/loop.mjs |
 | mh3 | man | a2 | done:5a716507 | an unknown .sp scale is lines, not one line: .sp 9q is nine gaps, the code draws one | js/man-parse.mjs, test/man-parse.mjs |

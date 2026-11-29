@@ -184,6 +184,41 @@ test('queue', 'pick takes at most n',
        equal(out.picked.length, 2)
      })
 
+// A row with no file set cannot be gated: `file` refuses to create one for that
+// reason, `check` reports it, and `merge` can only park it as "outside its file
+// set". So it is not work, and the picker must not hand it out. It reported the
+// row as skipped and then picked it anyway, because the skip was pushed without
+// ending the iteration -- the same shape that once let `landed` rows through.
+test('queue', 'a row with no files is skipped, not picked',
+     () => {
+       let queue, out
+
+       queue = Queue.empty()
+       queue.items = [ item('p1', []), item('p2', [ 'b.mjs' ]) ]
+       out = Queue.pick(queue, { n: 3 })
+       deepEqual(out.picked.map(entry => entry.id), [ 'p2' ],
+                 'an ungateable row is not handed to a worker')
+       equal(out.skipped.some(s => (s.id == 'p1') && s.why == 'no files'), true,
+             'and the skip says why, instead of the row silently vanishing')
+     })
+
+// The same guard has to survive a row that omits `files` altogether. A helper's
+// proposal or a hand-edited queue can leave the field off, and the picker runs
+// before `check` does -- so it must skip the row, not throw and take the whole
+// pick down with it.
+test('queue', 'a row with no files field is skipped, not a crash',
+     () => {
+       let queue, out
+
+       queue = Queue.empty()
+       queue.items = [ { id: 'p1', area: 'man', lane: 'a1', status: 'ready', type: 'fix', title: 'p1' },
+                       item('p2', [ 'b.mjs' ]) ]
+       out = Queue.pick(queue, { n: 3 })
+       deepEqual(out.picked.map(entry => entry.id), [ 'p2' ], 'the usable row is still offered')
+       equal(out.skipped.some(s => (s.id == 'p1') && s.why == 'no files'), true,
+             'a missing file list reads as no files, not as a TypeError')
+     })
+
 // Only a row that can really be dispatched may reserve its files. A row on a
 // lane that is already claimed or dirty cannot be taken, so letting it hold its
 // files hides the same file's work on a free lane and the rig starves with work

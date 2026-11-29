@@ -127,9 +127,16 @@ function pick
                         if ((open.includes(item.status) == 0) || ((area == undefined || item.area == area) == 0))
                           return
                         lane = laneOf(item)
-                        if (item.files.length == 0)
+                        // A row with no file set cannot be gated: `file` refuses to
+                        // create one, `check` reports it and `merge` can only park
+                        // it. It is not work, so it heads the chain below instead
+                        // of pushing a note and falling through to be picked. The
+                        // list is read defensively because a helper's proposal or
+                        // a hand-edited queue can leave `files` off, and `pick`
+                        // runs before `check` does.
+                        if ((Array.isArray(item.files) == 0) || (item.files.length == 0))
                           skipped.push({ id: item.id, why: 'no files' })
-                        if (landed.includes(item.id))
+                        else if (landed.includes(item.id))
                           skipped.push({ id: item.id, why: 'landed' })
                         else if (lanes && (lanes.includes(lane) == 0))
                           skipped.push({ id: item.id, why: 'lane ' + lane + ': ' + (laneWhy[ lane ] || 'unavailable') })

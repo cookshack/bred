@@ -3333,7 +3333,7 @@
       "area": "code",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "code-sessions-del is the only unstyled column in a session row (ch12's own file set omitted the test it must add)",
       "files": [
@@ -3342,7 +3342,23 @@
       ],
       "repro": "npx mocha --exit test/code-css.mjs at base: 'the delete button is not in the row's monospace font' (js/prompt.mjs-style stylesheet read; happy-dom resolves no grid track)",
       "notes": "ch12's row is the same symptom but its files were ext/code/sessions.mjs,ext/code/code.css -- no test path, though its own notes say 'Write test/code-css.mjs ... watch it fail, then add the rule'. The merge gate then parks the only correct fix as 'outside its file set', and the earlier merge closed ch12 done:1e13494b, a commit that touches neither file (lh5). The fix is verified: revert ext/code/code.css to base and test/code-css.mjs fails; restore the rule and it passes 3/3. Filed so the fix has a row it can actually be gated against. lh5 is the row for the false done hash.",
-      "note": "ch12's fix, landed for real. The session row's delete button (code-sessions-del) was the only one of the row's four classes with no rule in ext/code/code.css, so the ✗ drew in the default font inside a three-column grid whose first track is min-content, next to two monospace columns, and gave no hover or clickable cue while its siblings -search and -subagents both do. test/code-css.mjs reads the stylesheet and pins the rule; measured red at base (2 failing: 'is written by a session row and has no rule', 'is not in the row's monospace font') and green after (3 passing), and css-hunt drops 4 -> 3 dead classes with none left in ext/code. Two rig bugs cost this landing and are already queue rows: ch12's own file set omitted test/code-css.mjs, so the gate parked the only correct fix as 'outside its file set', and lh5 then closed ch12 done:1e13494b -- a settle commit that touches neither file -- so main said done while the fix was still on an aborted branch. Filed ch35 with the test in its set to land it; lh5 still reports one problem for ch12 (done hash touches no item file) and is the row for that false close."
+      "note": "ch12's fix, landed for real. The session row's delete button (code-sessions-del) was the only one of the row's four classes with no rule in ext/code/code.css, so the ✗ drew in the default font inside a three-column grid whose first track is min-content, next to two monospace columns, and gave no hover or clickable cue while its siblings -search and -subagents both do. test/code-css.mjs reads the stylesheet and pins the rule; measured red at base (2 failing: 'is written by a session row and has no rule', 'is not in the row's monospace font') and green after (3 passing), and css-hunt drops 4 -> 3 dead classes with none left in ext/code. Two rig bugs cost this landing and are already queue rows: ch12's own file set omitted test/code-css.mjs, so the gate parked the only correct fix as 'outside its file set', and lh5 then closed ch12 done:1e13494b -- a settle commit that touches neither file -- so main said done while the fix was still on an aborted branch. Filed ch35 with the test in its set to land it; lh5 still reports one problem for ch12 (done hash touches no item file) and is the row for that false close.",
+      "doneHash": "372ef402",
+      "proof": "npx mocha --exit test/code-css.mjs"
+    },
+    {
+      "id": "ch36",
+      "area": "code",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "padTableText turns a cell's escaped pipe into a column break, so a table row gains a cell and the transcript draws one table as two",
+      "files": [
+        "ext/code/tables.mjs",
+        "test/code-md.mjs"
+      ],
+      "repro": "padTableText(\"| Command | Note |\\n| --- | --- |\\n| a \\\\| b | x |\\n\") returns \"| Command | Note |\\n| ------- | ---- |\\n| a | b   | x    |\" -- the cell \"a \\| b\" becomes the two cells \"a\" and \"b\", and the note \"x\" is pushed into a third column the header does not have. splitCells keeps the escape (\\| -> |) but then joins the pieces with plain \" | \" and drops the backslash, so the padded text no longer means what the source said. Rule: padding a table must not change its cell boundaries -- for every row, rowCells(padTableText(doc)) must equal rowCells(doc) cell-for-cell."
     }
   ],
   "measures": {

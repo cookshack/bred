@@ -3194,6 +3194,21 @@
         "test/loop.mjs"
       ],
       "repro": "A row can be closed by a commit that touches none of its files. Live: pick --claim handed out ch2 (files js/about.mjs, js/opt-ui.mjs) on lane a1, whose branch was an ancestor of main at 22aefde9 (ch27's css/options.css commit). merge ch2 took Merge.mergeOne's 'already on ...; nothing merged' branch, logMerge recorded git rev-parse --short=8 of the LANE tip = 22aefde9, settle marked ch2 done with it, and bin/loop.mjs check reported 'ch2: done:22aefde9 does not touch the item files' -- correct, and nothing in the merge path looked. The gate's files check runs only on the rebase path; the already-integrated branch returns before it, and logMerge never asks whether the hash it writes owns anything. Repro in a scratch repo: main with one commit touching css/x.css, a row owning js/y.mjs, lane branch at that commit, merge <id> -> 'already', then check -> the same problem. Cost this worker a repair commit widening the row's files, which is the record being edited to fit the hash instead of the hash being checked against the record."
+    },
+    {
+      "id": "ch29",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "formatTime's 12-hour AM/PM marker comes from the host clock, not the tz it formatted, so the suite is red on a host where UTC+9h crosses noon",
+      "files": [
+        "js/common-util.mjs",
+        "test/common-util.mjs"
+      ],
+      "repro": "TZ=Pacific/Auckland npx mocha --exit test/common-util.mjs -> 2 failing ('9:05 PM' expected '9:05 AM'): the hour is formatted in 'UTC'/'tz' but the marker is date.getHours(), the host's local hour. formatTime(new Date('2026-08-17T09:05:00Z'),'Pacific/Auckland',2) prints ' 9:05 AM' where the tz hour is 21 (PM).",
+      "notes": "Found by reading js/common-util.mjs end to end with no ready item on a free lane. The existing tests pin UTC output and pass by luck on a host whose local clock agrees with the marker; on a SAST host 09:05Z is 11:05 local (AM) so they pass, while an Auckland host reads 21:05 (PM). Public util with a tz parameter, so the fix is in formatTime, not the test."
     }
   ],
   "measures": {

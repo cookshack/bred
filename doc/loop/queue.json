@@ -3030,7 +3030,8 @@
         "test/main-chmod.mjs"
       ],
       "repro": "Do chmod on a 644 file and answer '+x': onChmod replies {} and the file is still 644, where coreutils makes it 755. Answer 'u=rw,go=r', the form people type: it throws 'Error in permission char: =' out of the main process. js/main-chmod.mjs's updateMode only handles '+', '-', 'u', 'g', 'o', 'a'; a bare 'who' is parsed as the characters after it, so '+' with no letters parses to mode 0 and OR-ing 0 is a no-op, and '=' falls through to the throw. Coreutils applies a bare who to all three classes, and '=' sets the class absolutely with the umask clearing it. Oracle: a table of (umask, from, spec) -> mode from coreutils chmod.",
-      "proof": "npx mocha --exit test/main-chmod.mjs"
+      "proof": "npx mocha --exit test/main-chmod.mjs",
+      "note": "Promoted ch26 from triage to ready with its proof, then landed it. The fix and its red tests were already committed on lane a2 (ac4e1224) by a worker that timed out before its merge, so this item was the gate, not the code. Verified red at base myself rather than trusting the note: at 5f217ed2 with the lane's test/main-chmod.mjs checked out and the base js/main-chmod.mjs, test/main-chmod.mjs is 14 passing / 17 failing ('+' silently changes nothing, 'u=rw,go=r' throws 'Error in permission char: ='); with the lane's js/main-chmod.mjs it is 31 passing and npm run check is clean. merge gated it: 2 files inside the row's set, red, green after the rebase, suite ok and check clean at ac4e1224, one fast-forward of main to 6b63f706. The first merge attempt gated green but land refused because the main checkout had another agent's staged doc/loop/queue.json (an lh3 notes correction); I left it alone and re-ran once it was committed as 0b142c15. The chmod row's proof is now npx mocha --exit test/main-chmod.mjs."
     },
     {
       "id": "lh3",

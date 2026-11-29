@@ -12,13 +12,21 @@ import { d } from './mess.mjs'
 
 export let wexts
 
+// Registered from init(), not here. js/mode.mjs sits at the bottom of the import
+// graph on purpose (doc/Dependencies.md: "Mode → Em → Cmd"), but its own imports
+// lead back here through cmd -> hist -> mess -> win -> Area -> tab -> Pane -> Buf
+// -> ed -> bred -> ... -> wode -> wode-lang -> wode-mode. When something imports
+// js/mode.mjs first, this module is evaluated while mode.mjs's body is still
+// pending, so a call here reaches setOnSeize before `let _onSeize` is initialised
+// and throws a TDZ ReferenceError out of the importing file. The hook is only
+// read by Buf.setMode, and the modes are added after WodeMode.init(), so init()
+// is the right time and needs nothing from mode.mjs at load time.
 function onSeize
 (buf) {
   buf.views.forEach(v => {
                       v.ed && WodeDecor.decorate(v, buf.mode)
                     })
 }
-Mode.setOnSeize(onSeize)
 
 export
 function modeFromLang
@@ -163,4 +171,5 @@ export
 function init
 () {
   wexts = Mk.array
+  Mode.setOnSeize(onSeize)
 }

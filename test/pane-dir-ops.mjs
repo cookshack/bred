@@ -1,4 +1,7 @@
 import { equal } from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import * as Area from '../js/Area.mjs'
 import * as Cmd from '../js/cmd.mjs'
 import * as DirCommon from '../js/dir-common.mjs'
@@ -9,7 +12,7 @@ import * as Prompt from '../js/prompt.mjs'
 import * as Win from '../js/win.mjs'
 import { setupPanes, wait } from './pane-helpers.mjs'
 
-let tests
+let tests, repoRoot
 
 function test
 (group, name, cb) {
@@ -114,7 +117,33 @@ function submit
 // bred.mjs registers this; tests don't load it
 Cmd.add('close demand', () => Prompt.close())
 
+repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
+
 tests = {}
+
+// A file must import cleanly on its own. This file imports js/dir-ops.mjs, whose
+// graph reaches js/mode.mjs through many intermediate modules -- and `mode.mjs`'s
+// own imports lead back to js/wode-mode.mjs. When something loads `mode.mjs`
+// first, `wode-mode.mjs` is evaluated inside that pending cycle, so a top-level
+// `Mode.setOnSeize()` there reached `setOnSeize` before `let _onSeize` had been
+// initialised and threw a TDZ ReferenceError out of the importing module. In one
+// mocha process another file happened to evaluate `mode.mjs` first, which is why
+// the full suite was green while this file alone was not; the `_onSeize` hook is
+// now registered from `WodeMode.init()`, after the cycle has settled.
+//
+// The child process is the point: importing the module in this process can only
+// see the order this file was reached in. A cold `import('./js/mode.mjs')` is the
+// case the assertion is about, and no in-process test can make it.
+test('import', 'js/mode.mjs evaluates cleanly from a cold process',
+     () => {
+       let res
+
+       res = spawnSync(process.execPath,
+                       [ '--input-type=module', '-e',
+                         'import ' + JSON.stringify(join(repoRoot, 'js', 'mode.mjs')) ],
+                       { cwd: repoRoot, encoding: 'utf8', timeout: 60000 })
+       equal(res.status, 0, res.stderr)
+     })
 
 test('nextDir', 'uses the dir shown in the next pane',
      () => {

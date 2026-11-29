@@ -1779,11 +1779,15 @@ function init
                                   'Stop' ],
                                 'bred-ml-button',
                                 { 'data-run': 'stop response' })),
-                   divCl('query-ml-brow query-link',
+                   // The browse and external controls were `query-ml-brow` and
+                   // `query-ml-ext` until their `margin-left: auto` moved to
+                   // `.query-ml-credits`; neither name has had a rule since, and
+                   // `query-link` already sizes and spaces both.
+                   divCl('query-link',
                          img(Icon.path('browse'), 'Browse', 'filter-clr-text'),
                          { 'data-run': 'open link',
                            'data-path': makeUrl(question) }),
-                   divCl('query-ml-ext query-link',
+                   divCl('query-link',
                          img(Icon.path('external'), 'External', 'filter-clr-text'),
                          { 'data-run': 'open externally',
                            'data-url': makeUrl(question) }),
@@ -1850,14 +1854,16 @@ function init
                     [ divCl('query-tool-q',
                             [ divCl('query-tool-text',
                                     [ 'Run ', toolName, '?' ]),
-                              divCl('query-tool-y',
-                                    button([ span('Y', 'key'), 'es' ],
-                                           'query-tool-button',
-                                           { 'data-run': 'accept tool' })),
-                              divCl('query-tool-n',
-                                    button([ span('N', 'key'), 'o' ],
-                                           'query-tool-button',
-                                           { 'data-run': 'reject tool' })) ]),
+                              // No rule ever named `query-tool-y`/`-n`: the
+                              // wrapping div is laid out by `.query-tool-q`'s
+                              // flex row and the button's own `.query-tool-button`
+                              // margin, so the names bought nothing.
+                              div(button([ span('Y', 'key'), 'es' ],
+                                         'query-tool-button',
+                                         { 'data-run': 'accept tool' })),
+                              div(button([ span('N', 'key'), 'o' ],
+                                         'query-tool-button',
+                                         { 'data-run': 'reject tool' })) ]),
                       divCl('query-tool-args') ])
       w = Ed.divW(0, 0,
                   { ml: divMl(model, type, message),

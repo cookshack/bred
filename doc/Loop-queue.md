@@ -69,6 +69,7 @@ before.
 | ch16 | code | a1 | triage | updateDeepinfraCredits declares `key` and never assigns it, so `if (key)` cannot fire and DeepInfra credits never appear: `providers.data?.some(...)` computes a boolean and discards it | ext/code/code.mjs, test/code-events.mjs |
 | mh6 | man | a1 | triage | a string or argument in column one forms the control line; bred prints it as prose | js/man-parse.mjs, test/man-parse.mjs |
 | ch25 | core | a3 | triage | the ed mode's save command drops the callback the caller passes, so answering yes to "Save buffer before closing?" saves the file but leaves the buffer open | js/ed.mjs, test/ed.mjs |
+| ch26 | core | a2 | triage | chmod accepts '+x' and silently changes nothing, and 'u=rw,go=r' throws: the parser has no bare 'who' and no '=' operator, so two of chmod's three operators are unreachable from the UI | js/main-chmod.mjs, test/main-chmod.mjs |
 
 ## Done
 

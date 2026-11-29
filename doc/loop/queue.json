@@ -2381,7 +2381,8 @@
       ],
       "repro": "The buffers list's grid template gives every track a min-content floor: `grid-template-columns: minmax(min-content, max-content)` for the name column. Measured in Chromium against the real css/bred.css + css/buffers.css at viewport 420 (the list is 404 wide): `.buffers-w` scrollWidth 477 vs clientWidth 404, so the path column is clipped by the pane's overflow:hidden with no ellipsis, and a long buffer name wraps to 57px over four lines instead of one. At 900 the same page is clean, which is why the columns looked finished.",
       "notes": "css-hunt: buffers-mode, buffers-name, buffers-path are written by js/Buf.mjs and no stylesheet defines them, while .buffers-ww/-h/-w do. That reads as an unfinished feature rather than dead code: the list's columns are unformatted. Decide whether to write three rules or delete three strings.",
-      "proof": "npx mocha --exit test/buf-css.mjs"
+      "proof": "npx mocha --exit test/buf-css.mjs",
+      "note": "ch1 — the buffer list's grid had no rules for its columns. Only .buffers-ww/-h/-w were styled, so the four tracks of .buffers-w were whatever the grid defaulted to: each had a min-content floor, so a row was as wide as its longest name plus its longest path and no column could give. Measured in Chromium against the real css/bred.css and css/buffers.css at a 420px viewport (the list 404 wide), the row was 477 wide — the path was cut by the pane's overflow with no ellipsis — and every row was 57px tall because a long name wrapped over three lines. At 900 the same page was clean, which is why the columns looked finished. The fix gives the name track a zero minimum so it can shrink, leaves the path on its auto track so a short path still fills the row, and truncates mode/name/path with an ellipsis on one line; id and mode keep their min-content floors because they are short labels and shrinking them buys the name nothing. Mode is also muted as a label beside the name. Red first: test/buf-css.mjs failed at base on the template, the three missing rules and the missing truncation, and it parses the stylesheet instead of grepping it, so reformatting cannot make it pass. Measured after: no overflow at 1400/900/600/420/320/240, every row one line 19px tall, name and path splitting proportionally (588/588 at 1400, 338/338 at 900, 188/188 at 600). Full suite 2195 passing, 2 pending; npm run check clean; gate re-ran the proof red at base and green at c0b3b250 and landed it as b5ea6341."
     },
     {
       "id": "ch2",
@@ -3014,6 +3015,20 @@
         "test/ed.mjs"
       ],
       "repro": "close a modified buffer and answer yes to 'Save buffer before closing?': the file is written but the buffer stays open. js/bred.mjs's close-buffer command calls Cmd.runMo('save', 'ed', 1, {}, err => { ...; p.buf.remove() }), but js/ed.mjs registers save as 'Cmd.add('save', () => cmdSave(), mo)' -- a zero-argument arrow that discards every argument -- so cmdSave(fn, cb) runs with cb undefined and its completion never reaches p.buf.remove()."
+    },
+    {
+      "id": "ch26",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "chmod accepts '+x' and silently changes nothing, and 'u=rw,go=r' throws: the parser has no bare 'who' and no '=' operator, so two of chmod's three operators are unreachable from the UI",
+      "files": [
+        "js/main-chmod.mjs",
+        "test/main-chmod.mjs"
+      ],
+      "repro": "Do chmod on a 644 file and answer '+x': onChmod replies {} and the file is still 644, where coreutils makes it 755. Answer 'u=rw,go=r', the form people type: it throws 'Error in permission char: =' out of the main process. js/main-chmod.mjs's updateMode only handles '+', '-', 'u', 'g', 'o', 'a'; a bare 'who' is parsed as the characters after it, so '+' with no letters parses to mode 0 and OR-ing 0 is a no-op, and '=' falls through to the throw. Coreutils applies a bare who to all three classes, and '=' sets the class absolutely with the umask clearing it. Oracle: a table of (umask, from, spec) -> mode from coreutils chmod."
     }
   ],
   "measures": {

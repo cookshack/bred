@@ -146,14 +146,30 @@ function getOpenrouterKey
   return key
 }
 
+// ProviderInfo in the v2 client carries no key (v1's had one inline), so the
+// DeepInfra key lives in the credential list: the entry whose integrationID is
+// deepinfra and whose value is a plain key. Empty when none is configured,
+// which is a configuration state, not an error.
+function deepinfraKey
+(list) {
+  let entry
+
+  entry = (list || []).find(e => (e.integrationID == 'deepinfra') && (e.value?.type == 'key'))
+  return entry?.value?.key || ''
+}
+
+// The old body declared `key`, never assigned it on any path, and then tested
+// `if (key)`: the fetch was unreachable, so the balance never appeared and
+// nothing reported a reason. The provider list it also fetched was used as
+// `providers.data?.some(...)`, whose boolean was discarded; the credential
+// list is what actually answers "is DeepInfra configured with a key".
 function updateDeepinfraCredits
 (buf) {
   Comm.ensureClient(buf).then(async c => {
-                                let providers, key
+                                let key
 
-                                providers = await c.provider.list({ location: { directory: Util.apiDir(buf) } })
-                                providers.data?.some(p => p.id == 'deepinfra')
-                                if (key)
+                                key = deepinfraKey(await c.credential?.list())
+                                if (key.length)
                                   fetch('https://api.deepinfra.com/v1/me?checklist=true',
                                         { method: 'GET',
                                           headers: { Authorization: 'Bearer ' + key,
@@ -191,6 +207,10 @@ function updateDeepinfraCredits
                               })
 }
 
+// Exported so the tests can reach the guard: the DeepInfra path's defect is
+// that it decides whether to fetch and then throws the decision away, which is
+// invisible from the outside.
+export
 function updateCredits
 (buf, provider) {
   if (provider == 'openrouter') {

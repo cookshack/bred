@@ -750,6 +750,66 @@ test('pipeline', 'startSub dispatches translated events',
        equal(got[1].properties.part.type, 'step-start')
      })
 
+// DeepInfra credits never appeared: the guard that decides whether to fetch was
+// `providers.data?.some(p => p.id == 'deepinfra')`, whose boolean was computed
+// and thrown away, and `key` was declared and never assigned on any path, so
+// `if (key)` could not fire. ProviderInfo carries no key in the v2 client -- the
+// v1 one had it inline -- so the key has to come from the credential list, which
+// is where v2 keeps it (integrationID + value.key).
+test('credits', 'a deepinfra credential key fetches the balance and draws it',
+     async () => {
+       let buf, client, creds, el, fetched, prevFetch
+
+       el = { innerText: '' }
+       fetched = []
+       prevFetch = globalThis.fetch
+       globalThis.fetch = async url => {
+                            fetched.push(String(url))
+                            return { ok: 1,
+                                     json: async () => ({ checklist: { stripe_balance: -12.34, recent: 0 } }) }
+                          }
+       creds = [ { id: 'cr1', integrationID: 'deepinfra', label: 'di', active: 1, value: { type: 'key', key: 'sk-di-1' } } ]
+       client = { credential: { list: async () => creds } }
+       buf = { vars: () => ({ client }),
+               dir: '/tmp',
+               views: [ { eleOrReserved: { querySelector: sel => (sel == '.code-under-credits' ? el : null) } } ] }
+       try {
+         Code.updateCredits(buf, 'deepinfra')
+         await until(() => (el.innerText.length > 0) || (fetched.length > 0), 500)
+         equal(fetched.length, 1, 'the credential produced a request')
+         equal(fetched[0], 'https://api.deepinfra.com/v1/me?checklist=true')
+         await until(() => el.innerText.length > 0, 500)
+         equal(el.innerText, 'DI:$12.34', 'the balance is drawn')
+       }
+       finally {
+         globalThis.fetch = prevFetch
+       }
+     })
+
+test('credits', 'no deepinfra credential means no request',
+     async () => {
+       let buf, client, creds, fetched, prevFetch
+
+       fetched = []
+       prevFetch = globalThis.fetch
+       globalThis.fetch = async url => {
+                            fetched.push(String(url))
+                            return { ok: 1, json: async () => ({}) }
+                          }
+       creds = [ { id: 'cr2', integrationID: 'openrouter', label: 'or', active: 1, value: { type: 'key', key: 'sk-or-1' } } ]
+       client = { credential: { list: async () => creds } }
+       buf = { vars: () => ({ client }), dir: '/tmp', views: [] }
+       try {
+         Code.updateCredits(buf, 'deepinfra')
+         await until(() => 1, 100)
+         await new Promise(r => setTimeout(r, 50))
+         equal(fetched.length, 0, 'another provider\'s key is not DeepInfra\'s')
+       }
+       finally {
+         globalThis.fetch = prevFetch
+       }
+     })
+
 test('forms', 'multiselect answers are always string arrays',
      () => {
        let a, req

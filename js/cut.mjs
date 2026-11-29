@@ -23,10 +23,14 @@ function nth
 (n) {
   let ring
 
+  // An index, which is what the name and the bounds check have always implied.
+  // Returning ring[0] for every n made the function correct only for 0 and made
+  // the test that named 'in range returns first' pass whatever it did.
+  n = n || 0
   ring = shared().ring
-  if (n >= ring.length)
+  if ((n < 0) || (n >= ring.length))
     return 0
-  return ring[0]
+  return ring[n]
 }
 
 export

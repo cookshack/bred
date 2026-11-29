@@ -48,11 +48,12 @@ test('init', 'sets ring',
        equal(Array.isArray(_shared.cut.ring), true)
      })
 
-test('nth', 'in range returns first',
+test('nth', 'nth(n) is the n-th entry, not the head',
      () => {
-       setRing([ 'a', 'b' ])
+       setRing([ 'a', 'b', 'c' ])
        equal(Cut.nth(0), 'a')
-       equal(Cut.nth(1), 'a')
+       equal(Cut.nth(1), 'b')
+       equal(Cut.nth(2), 'c')
      })
 
 test('nth', 'out of range returns 0',
@@ -60,6 +61,20 @@ test('nth', 'out of range returns 0',
        setRing([ 'a', 'b' ])
        equal(Cut.nth(2), 0)
        equal(Cut.nth(5), 0)
+     })
+
+// A negative index is not a ring index, and `ring[-1]` is `undefined`; the
+// function documents 0 as its not-found answer, so say so.
+test('nth', 'negative index returns 0',
+     () => {
+       setRing([ 'a', 'b' ])
+       equal(Cut.nth(-1), 0)
+     })
+
+test('nth', 'no arg is the head',
+     () => {
+       setRing([ 'a', 'b' ])
+       equal(Cut.nth(), 'a')
      })
 
 test('roll', 'rotates ring',

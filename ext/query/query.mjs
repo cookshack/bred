@@ -89,7 +89,7 @@ function srch
             if (query.endsWith('?')) {
               let que, model
 
-              model = buf?.opt('query.model.search') || buf?.opt('query.model.chat') || buf?.opt('query.model.agent')
+              model = buf?.opt('query.model.chat') || buf?.opt('query.model.agent')
               add(buf, model + ' says:\n\n')
 
               que = 'You are an expert. Based on the following search results, please provide a summary or answer to my question:\n\n'

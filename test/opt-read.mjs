@@ -56,7 +56,11 @@ readsRe = [ 'get', 'set', 'type', 'toggle', 'onSet', 'onSet1', 'onSetBuf', 'onSe
   .map(fn => literalRe('Opt\\.' + fn))
 // Buf.opt is a lookup too: js/buf.mjs tries the buf's opts, then its mode's,
 // then Opt.get, so a dead buffer option is the same defect one layer in.
-readsRe.push(literalRe('[\\w$]+\\.opt'))
+//
+// The receiver can be optional-chained: `buf?.opt(...)` is the same lookup, and
+// the dot-only spelling skipped it. The tree read `query.model.search` that way
+// while nothing declared it, and this check still reported zero.
+readsRe.push(literalRe('[\\w$]+\\??\\.opt'))
 // The other direction needs the *other* half of that list. `Opt.set` and the
 // buf `opts.set` only write a value; the opt is acted on by whoever consults it.
 // A name that is declared and written and never consulted is a switch wired to
@@ -262,6 +266,27 @@ function plantedBreakIsCaught
 
 test('options', 'a planted undeclared read is caught, including a buf opt',
      plantedBreakIsCaught)
+
+// The receiver can be optional-chained, and the dot-only pattern skipped every
+// such read: `buf?.opt('query.model.search')` was live in the tree while nothing
+// declared it and the check still reported zero. A planted optional-chained buf
+// opt has to be caught the same way its dotted twin is.
+function plantedOptionalChainIsCaught
+() {
+  let res, names
+
+  res = { declared: new Map(), read: new Map() }
+  collect(res.declared, "Opt.declare('query.model.chat', 'str', '')\n",
+          declaresRe, 'ext/query/query.mjs')
+  collect(res.read, "model = buf?.opt('query.model.search') || buf?.opt('query.model.chat')\n",
+          readsRe, 'ext/query/query.mjs')
+  names = [ ...res.read.keys() ].filter(n => res.declared.has(n) == 0).sort()
+  equal(names.length, 1, 'the optional-chained read is a read')
+  equal(names[ 0 ], 'query.model.search', 'the defect this test was written for')
+}
+
+test('options', 'a planted optional-chained buf opt is caught',
+     plantedOptionalChainIsCaught)
 
 // A name built by concatenation is not a literal name, and must not be read as
 // one: `'query.model.' + type` is several declared names, not a name.

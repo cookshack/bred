@@ -4,6 +4,7 @@ import { canon, check } from '../bin/check-dispatch.mjs'
 import Fs from 'node:fs'
 import Os from 'node:os'
 import Path from 'node:path'
+import Url from 'node:url'
 
 // The check's own gate, in the shape bin/check-layering.mjs's is: a planted
 // break is caught and named, and the real tree is clean. A check that only
@@ -121,6 +122,88 @@ function auxDataRun
 }
 
 test('dispatch', 'the alternate-click attribute is checked too', auxDataRun)
+
+// A menu spec entry dispatches a command derived from its own label when it does
+// not name one, so the label `Save As...` asks for the command `save as...`,
+// while `js/ed.mjs` registers `save as`. The literal scan above cannot see it:
+// the value is built from a spec array, not written as a `data-run` property.
+// This is the live defect th9 filed.
+function deadMenuLabel
+() {
+  let errors
+
+  errors = checkNames({ 'js/a.mjs': "Cmd.add('save', () => 0)\n" +
+                                    "Cmd.add('save as', () => 0)\n" +
+                                    "let m = { spec: [ { name: 'File',\n" +
+                                    "                    items: [ 'Save',\n" +
+                                    "                             'Save As...',\n" +
+                                    '                             { line: 1 } ] } ] }\\n' })
+  equal(errors.length, 1, 'one dead label')
+  equal(errors[ 0 ].includes('"Save As..."'), true, 'names the value')
+  equal(errors[ 0 ].includes('js/a.mjs'), true, 'names the file')
+}
+
+test('dispatch', 'a menu label with no command is reported with its file', deadMenuLabel)
+
+// An entry that names its command is compared by that name, not its label, and
+// a `{ line: 1 }` separator dispatches nothing at all.
+function menuCmdEntry
+() {
+  let errors
+
+  errors = checkNames({ 'js/a.mjs': "Cmd.add('close buffer', () => 0)\n" +
+                                    "let m = { spec: [ { name: 'Buffer',\n" +
+                                    "                    items: [ { name: 'Close', cmd: 'close buffer' },\n" +
+                                    "                             { name: 'Bury', cmd: 'bury buffer' },\n" +
+                                    '                             { line: 1 } ] } ] }\\n' })
+  equal(errors.length, 1, 'the label is not the command')
+  equal(errors[ 0 ].includes('"Bury Buffer"'), true, 'names the command it asks for')
+}
+
+test('dispatch', 'a menu entry resolves by its cmd, not its label', menuCmdEntry)
+
+// The tree's own Help menu holds a commented-out entry. A commented-out entry
+// dispatches nothing, and reading one as live would file a row against code
+// that is not there.
+function commentedMenuEntry
+() {
+  let errors
+
+  errors = checkNames({ 'js/a.mjs': "Cmd.add('welcome', () => 0)\n" +
+                                    "let m = { spec: [ { name: 'Help',\n" +
+                                    "                    items: [ 'Welcome',\n" +
+                                    "                             //'Language Samples',\n" +
+                                    '                             { line: 1 } ] } ] }\\n' })
+  equal(errors.length, 0, 'a commented-out entry is not a live one')
+}
+
+test('dispatch', 'a commented-out menu entry is not checked', commentedMenuEntry)
+
+// `Menu.add` takes the same entry the spec holds, so an extension's contribution
+// is checked by the same rule.
+function menuAddEntry
+() {
+  let errors
+
+  errors = checkNames({ 'js/a.mjs': 'let m = 0\n' +
+                                    'Menu.add(\'Help\', { name: \'Language Samples\', cmd: \'samples\' })\n' })
+  equal(errors.length, 1)
+  equal(errors[ 0 ].includes('"Samples"'), true)
+}
+
+test('dispatch', 'a Menu.add entry is checked by the same rule', menuAddEntry)
+
+// The check must be clean on the tree it ships in, as layering's is: without
+// this the menu rule could be dead and nothing would notice.
+function realTree
+() {
+  let root
+
+  root = Path.resolve(Path.dirname(Url.fileURLToPath(import.meta.url)), '..')
+  equal(check(root).length, 0, 'run node bin/check-dispatch.mjs for details')
+}
+
+test('dispatch', 'the real tree is clean', realTree)
 
 Object.entries(tests).forEach(oneGroup)
 

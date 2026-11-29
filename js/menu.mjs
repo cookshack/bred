@@ -140,7 +140,7 @@ function make
                               'Open Recent',
                               { line: 1 },
                               'Save',
-                              'Save As...',
+                              { name: 'Save As...', cmd: 'save as' },
                               { line: 1 },
                               'Extensions',
                               'Options',

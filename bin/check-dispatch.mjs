@@ -9,6 +9,14 @@
 // or a dead key that no test notices. A `data-run` value with no command is the
 // same defect one layer out.
 //
+// A menu spec entry is that defect one layer further out again: the row is
+// built from a label, and `MenuCommon.item` derives the command from the label
+// when the entry names none, so a label that is not also a command name makes a
+// menu item that `fill()` can only disable. `'Save As...'` was that item: it
+// asked for `Save As...` while `js/ed.mjs` registers `Save As`. The literal
+// `data-run` scan cannot see it, because the value is built from a spec array
+// rather than written down.
+//
 // The names are compared after `canon()`, which is what `Cmd.add` and `Cmd.get`
 // both use: trim, split on spaces, capitalise each word. A grep that skips this
 // step reports `Save` as missing when `save` is registered, which is exactly the
@@ -104,7 +112,7 @@ function scan
 (root, files) {
   let res
 
-  res = { registered: new Map(), runNames: new Map(), dataRun: new Map() }
+  res = { registered: new Map(), runNames: new Map(), dataRun: new Map(), menuNames: new Map() }
   files.forEach(file => readOne(res, root, file))
   return res
 }
@@ -118,6 +126,206 @@ function readOne
   collectInto(res.runNames, text, /Cmd\.(?:run|exec)\(\s*'([^']+)'/g, file)
   collectInto(res.dataRun, text, /'data-run(?:aux)?':\s*'([^']+)'/g, file)
   modeCommands(text).forEach(name => addName(res.registered, name, file))
+  menuEntries(text).forEach(name => addName(res.menuNames, canon(name), file))
+}
+
+// A menu entry names the command it dispatches either with `cmd` or, when it
+// names none, with its own label lowercased -- `MenuCommon.item` does exactly
+// that (`cmd = cmd || name.toLowerCase()`), and `itemsEl` reads a bare string as
+// a label and an object as { name, cmd }. So an entry is checked by its `cmd`
+// when it has one and by its label when it does not; `{ line: 1 }` is a
+// separator and dispatches nothing.
+//
+// The label is lowercased before `canon()` because that is what the menu does:
+// `'Save As...'` looks up `save as...`, not `Save As...`.
+function menuEntries
+(text) {
+  let out
+
+  out = []
+  specArrays(text).forEach(entries => entries.forEach(entry => {
+                                                        let name
+
+                                                        name = entryCommand(entry.text)
+                                                        if (name)
+                                                          out.push(name)
+                                                      }))
+  // `Menu.add(parent, entry)` appends one entry of the same shape to a menu the
+  // spec built, so an extension's row is checked by the same rule. It is the
+  // only other way an entry reaches a menu.
+  return out.concat(addEntries(text))
+}
+
+// The command-entry arrays a menu spec holds: `spec: [ { name: 'File',
+// items: [ ... ] }, ... ]`. The scan is anchored on the spec array because
+// `items:` is not unique to a menu -- `js/man-parse.mjs` names a list block's
+// children `items:` and `ext/query` names a JSON schema field the same way --
+// so only the `items:` inside a spec's own sections are read.
+function specArrays
+(text) {
+  let out, re, m
+
+  out = []
+  re = /\bspec:\s*\[/g
+  while ((m = re.exec(text))) {
+    let sections, i
+
+    sections = matchArray(text, m.index + m[ 0 ].length - 1).elements
+    i = 0
+    while (i < sections.length) {
+      let at
+
+      at = itemsArrayAt(sections[ i ])
+      if (at >= 0)
+        out.push(matchArray(text, sections[ i ].start + at).elements)
+      i += 1
+    }
+  }
+  return out
+}
+
+// The offset of the `[` of a section's `items:` array, or -1 when the section
+// has none.
+function itemsArrayAt
+(section) {
+  let m
+
+  m = /\bitems:\s*\[/.exec(section.text)
+  return m == undefined ? -1 : m.index + m[ 0 ].length - 1
+}
+
+// `Menu.add('Help', { name: 'x', cmd: 'y' })` and
+// `Menu.add('Help', 'Label')`: the second argument is one entry.
+function addEntries
+(text) {
+  let out, re, m
+
+  out = []
+  re = /Menu\.add\(\s*'[^']*'\s*,\s*(\{[^}]*\}|'[^']*')/g
+  while ((m = re.exec(text))) {
+    let name
+
+    name = entryCommand(m[ 1 ])
+    if (name)
+      out.push(name)
+  }
+  return out
+}
+
+// The top-level elements of the array literal that starts at `at`, each as its
+// trimmed source and the offset it starts at, with the index of the closing
+// bracket. Commas inside a string, a nested collection or a comment do not
+// divide elements; a commented-out element is not one at all, so that a line
+// somebody disabled is not read as a dispatch that exists.
+//
+// This is not a parser. It is enough to tell one entry from the next in a
+// literal the tree writes by hand, which is what a spec is.
+function matchArray
+(text, at) {
+  let out, i, depth, quote, start
+
+  out = []
+  i = at + 1
+  depth = 1
+  quote = ''
+  start = at + 1
+  while (i < text.length) {
+    let ch
+
+    ch = text[ i ]
+    if (quote) {
+      if (ch == '\\')
+        i += 1
+      else if (ch == quote)
+        quote = ''
+    }
+    else if ((ch == "'") || (ch == '"'))
+      quote = ch
+    else if (ch == '/') {
+      let close
+
+      close = commentEnd(text, i)
+      if (close > i) {
+        pushElement(out, text, start, i)
+        start = close
+        i = close
+        continue
+      }
+    }
+    else if ((ch == '[') || (ch == '{') || (ch == '('))
+      depth += 1
+    else if ((ch == ']') || (ch == '}') || (ch == ')')) {
+      depth -= 1
+      if (depth == 0) {
+        pushElement(out, text, start, i)
+        return { elements: out, end: i }
+      }
+    }
+    else if ((ch == ',') && (depth == 1)) {
+      pushElement(out, text, start, i)
+      start = i + 1
+    }
+    i += 1
+  }
+  return { elements: out, end: text.length }
+}
+
+function pushElement
+(out, text, from, to) {
+  let raw, offset
+
+  raw = text.slice(from, to)
+  offset = raw.length - raw.trimStart().length
+  if (raw.trim().length)
+    out.push({ text: raw.trim(), start: from + offset })
+}
+
+// The index after a `//` or `/* */` comment that begins at `at`, or `at` when
+// there is no comment there -- a `/` in an expression is not one.
+function commentEnd
+(text, at) {
+  let i
+
+  if (text.slice(at, at + 2) == '//') {
+    i = text.indexOf('\n', at)
+    return i < 0 ? text.length : i
+  }
+  if (text.slice(at, at + 2) == '/*') {
+    i = text.indexOf('*/', at + 2)
+    return i < 0 ? text.length : i + 2
+  }
+  return at
+}
+
+// The command an entry asks for, or undefined when it dispatches nothing.
+function entryCommand
+(entry) {
+  let text
+
+  text = entry.trim()
+  if (/^'[^']*'$/.test(text) || /^"[^"]*"$/.test(text))
+    return text.slice(1, text.length - 1).toLowerCase()
+  if (text.startsWith('{')) {
+    let cmd, name
+
+    cmd = property(text, 'cmd')
+    if (cmd)
+      return cmd
+    name = property(text, 'name')
+    if (name)
+      return name.toLowerCase()
+  }
+  return undefined
+}
+
+// The string value of a `key: 'value'` property in an object literal.
+function property
+(text, key) {
+  let re, m
+
+  re = new RegExp('(?:^|[{,\\s])' + key + ':\\s*([\'"])([^\'"]*)\\1')
+  m = re.exec(text)
+  return m == undefined ? undefined : m[ 2 ]
 }
 
 function addName
@@ -162,6 +370,12 @@ function check
                         errors.push('data-run "' + name + '" is not a registered command (' +
                                     where.join(', ') + ')')
                       })
+  res.menuNames.forEach((where, name) => {
+                          if (res.registered.has(name))
+                            return
+                          errors.push('menu entry "' + name + '" is not a registered command (' +
+                                      where.join(', ') + ')')
+                        })
 
   return errors
 }

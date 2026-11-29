@@ -3296,7 +3296,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "Tab.current's fallback marks the tab's content element as current, but it and tab.show() read elBar, so the fallback never makes a tab current",
       "files": [
@@ -3304,7 +3304,10 @@
         "test/tab.mjs"
       ],
       "repro": "an area whose tabs all lack 'current' on elBar: npx mocha --exit test/tab.mjs fails, because Tab.current() adds 'current' to area.tabs[0].el and returns it, yet every reader (including Tab.current itself) looks for 'current' on elBar -- so the next call falls back again and tab.show() retracts nothing",
-      "notes": "Tab.current(area) finds a tab by Css.has(t.elBar,'current'), and tab.show() removes 'current' from the old elBar and adds it to the new one. Its fallback, when no tab is current, does Css.add(area.tabs[0].el,'current') -- the content element, not the tab bar. So the marked element is one no reader consults: the function marks and returns tabs[0] but leaves the finder's predicate unsatisfied, which means the fallback can run forever and show() cannot retract the previous tab's bar. Fix: add to elBar. Pin it on a fake area with two tabs, neither current."
+      "notes": "Tab.current(area) finds a tab by Css.has(t.elBar,'current'), and tab.show() removes 'current' from the old elBar and adds it to the new one. Its fallback, when no tab is current, does Css.add(area.tabs[0].el,'current') -- the content element, not the tab bar. So the marked element is one no reader consults: the function marks and returns tabs[0] but leaves the finder's predicate unsatisfied, which means the fallback can run forever and show() cannot retract the previous tab's bar. Fix: add to elBar. Pin it on a fake area with two tabs, neither current.",
+      "doneHash": "8233eb50",
+      "proof": "npx mocha --exit test/tab.mjs",
+      "note": "Tab.current's fallback marked area.tabs[0].el as current, but the finder and tab.show both read 'current' from the tab's elBar, so the fallback satisfied nothing: it returned tabs[0] while leaving no tab marked, the next call fell back again, and show() could not retract the previous bar (it removes from the old elBar, which never had the mark). Fixed the one line to add to elBar, and added test/tab.mjs, which pins both the mark's element (elBar yes, el no) and its permanence (a second call must be found by the finder, not the fallback again). Measured: 2 failing at base for the stated false !== true, 0 after; the file alone and the full suite 2427 passing / 2 pending; npm run check clean. Note the carry on a2 was stale and not adopted: out/loop/carry.json named p50 and tip a485346a, but that commit is ch29's, its patch is identical to main's 0e413ad3, and the a2 branch is at a main commit, so there was no orphan work."
     },
     {
       "id": "ch34",

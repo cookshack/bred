@@ -40,11 +40,6 @@ function getSubagentIds
   return buf.vars('code').subagentIds || (buf.vars('code').subagentIds = new Map())
 }
 
-function getSubagentCallIds
-(buf) {
-  return buf.vars('code').subagentCallIds || (buf.vars('code').subagentCallIds = new Map())
-}
-
 // The bred-side id for this session's workspaces. It keys the worktree root and
 // is stamped into the session so a restart can find the same root again.
 function sessionMetadata
@@ -478,19 +473,24 @@ function updateBufAgent
 
 function updateIdle
 (buf, tokenInfo) {
+  let stopped
+
   Ui.updateStatus(buf, 'OK', '', tokenInfo, VopenCode.version)
   refreshGoatUsage(buf)
   // The stop marker belongs to the turn being ended, so it goes before the
   // model footer (which reads as the turn's end line).
+  stopped = 0
   if (buf.vars('code').agentStopped) {
     buf.vars('code').agentStopped = 0
     Ui.appendMsg(buf, 0, '...stopped', undefined, undefined, { stopped: 1 })
     buf.vars('code').stepActiveSessions = new Set()
+    stopped = 1
   }
   if (buf.vars('code').netStopped) {
     buf.vars('code').netStopped = 0
     Ui.appendMsg(buf, 0, netMessage(buf.vars('code').netGone ? 0 : 1, ' — turn stopped'), undefined, undefined, { stopped: 1 })
     buf.vars('code').stepActiveSessions = new Set()
+    stopped = 1
   }
   // v2 streams the response after the prompt resolves, so the model footer is
   // appended when the turn ends rather than when the prompt is accepted.
@@ -502,7 +502,26 @@ function updateIdle
   buf.vars('code').recovering = 0
   buf.vars('code').netHinted = 0
   reconcileQuestions(buf)
+  reconcileLanes(buf, stopped)
   Mess.yell('')
+}
+
+// A lane's mark is the last thing the transcript keeps saying after a turn
+// ends, and the lane's own status events are not guaranteed to arrive: a
+// reconnect drops them, a subsession never had a call result to end it, and a
+// stop fails the call that was waiting on the child. So when a turn ends, ask
+// the server which sessions it is still running and end the lanes it is not.
+// A lane still in `active` keeps its ◌ -- stopping the main turn does not stop
+// a subsession, and an icon that said it did would be wrong.
+//
+// `stopped` comes from `updateIdle`: the turn itself was stopped, so every lane
+// of it that has gone quiet ended as stopped rather than as finished.
+function reconcileLanes
+(buf, stopped) {
+  Comm.ensureClient(buf)
+    .then(c => c.session.active())
+    .then(active => Subagent.reconcile(buf, active, stopped))
+    .catch(err => d('CO lane reconcile failed: ' + err.message))
 }
 
 // The wave is painted as soon as the work starts, not when the server gets
@@ -1303,21 +1322,15 @@ function handlePartDelta
 
 function handleSubagentIdle
 (buf, event) {
-  let callId, sessionID
+  let sessionID
 
   sessionID = event.properties.sessionID
   // A child's idle is the lane's end. The status stream is not guaranteed to
   // deliver a separate idle, so the lane's own state has to be told here.
-  if (Subagent.childStatus(buf, sessionID, 'idle'))
-    buf.vars('code').subagentIds?.delete(sessionID)
-  // The line's own mark already says the lane has ended. The flag is on the
-  // call element, not in its text, so it survives the mark being redrawn and
-  // gives reconcileIdleLanes something to sweep.
-  callId = buf.vars('code').subagentCallIds?.get(sessionID)
-  if (callId)
-    Util.eachCodeW(buf, (view, w) => {
-                          w.querySelectorAll('.code-msg-tool[data-callid="' + callId + '"]').forEach(el => el.dataset.laneIdle = 1)
-                        })
+  // The lane stays routed (`subagentIds` keeps its id): a child can be prompted
+  // again after it went idle, and then it has to reach its tab -- and its busy
+  // status has to reopen the lane -- instead of being dropped at the filter.
+  Subagent.childStatus(buf, sessionID, 'idle')
 }
 
 function ensureTitle
@@ -1967,37 +1980,13 @@ function toggleSubagentFilter
   // Unset means the initial state: only the running lanes.
   state.subagentsActive = (state.subagentsActive == undefined ? 1 : state.subagentsActive) ? 0 : 1
   if (state.subagentsActive)
-    reconcileIdleLanes(buf)
+    reconcileLanes(buf, 0)
   // `refreshFor` resolves the view from each sidebar's own tab. Passing a view
   // picked by focus meant the click that got us here (in the sidebar) made the
   // match fail, and the fallback could redraw against a different view of this
   // buffer altogether.
   Assist.refreshFor()
   Subagent.repaint()
-}
-
-// The call message carries an idle flag once the child went idle (see
-// handleSubagentIdle), so a lane whose status event was missed can still be
-// ended when the filter is turned on. Without this, only events from now on
-// would end such a lane.
-function reconcileIdleLanes
-(buf) {
-  buf.vars('code').subagents?.forEach(sub => {
-                                        if ((sub.status == 'running') && sub.callID) {
-                                          let idle
-
-                                          idle = 0
-                                          Util.eachCodeW(buf, (view, w) => {
-                                                                let el
-
-                                                                el = w.querySelector('.code-msg-tool[data-callid="' + sub.callID + '"]')
-                                                                if (el?.dataset.laneIdle)
-                                                                  idle = 1
-                                                              })
-                                          if (idle)
-                                            Subagent.end(buf, sub.sessionID)
-                                        }
-                                      })
 }
 
 function selectSubagent
@@ -3157,24 +3146,21 @@ function init
                       let sessionId
 
                       sessionId = Util.subagentChildId(part)
-                      if (sessionId) {
+                      if (sessionId)
                         getSubagentIds(buf).set(sessionId, 1)
-                        getSubagentCallIds(buf).set(sessionId, part.callID)
-                        Subagent.ensure(buf, sessionId, part)
-                      }
+                      Subagent.ensure(buf, sessionId, part)
                       Ui.appendToolMsg(buf, part.callID, Ui.subagentLabel(part), 0)
                     },
                         onComplete
                         (buf, part) {
-                      let label, sessionId, sub
+                      let label, sub
 
-                      sessionId = Util.subagentChildId(part)
                       // A background lane is still running when its call returns,
                       // so its output keeps going to its tab until the child's own
-                      // status ends it.
+                      // status ends it. `subagentIds` keeps the child either way:
+                      // a foreground child can be continued from a later call, and
+                      // then its output belongs in the tab that already exists.
                       sub = Subagent.finish(buf, part, 'done')
-                      if (sessionId && (sub?.background == 0))
-                        buf.vars('code').subagentIds?.delete(sessionId)
                       // The subagent's own transcript is its tab, so the main
                       // transcript only says the call started and finished. A
                       // background call has finished *starting* the lane, so its
@@ -3184,11 +3170,8 @@ function init
                     },
                         onErr
                         (buf, part) {
-                      let sessionId, sub
+                      let sub
 
-                      sessionId = Util.subagentChildId(part)
-                      if (sessionId)
-                        buf.vars('code').subagentIds?.delete(sessionId)
                       sub = Subagent.finish(buf, part, 'error')
                       Ui.appendToolMsg(buf, part.callID, sub ? Ui.subagentLaneLabel(sub) : Ui.subagentLabel(part), 0)
                     } } }
@@ -3208,11 +3191,13 @@ function init
                                    props = event.properties
                                    // A background lane's call returned at launch, so
                                    // its own status is the end (see Subagent.ended).
+                                   // An idle ends the lane but keeps it routed: a
+                                   // child prompted again has to reach its tab.
                                    if (Util.isSessionMatch(buf, props.sessionID))
                                      if (props.sessionID == buf.vars('code').sessionID)
                                        updateStatus(buf, props, Util.calculateTokenPercentage(buf))
-                                     else if (Subagent.childStatus(buf, props.sessionID, props.status?.type))
-                                       buf.vars('code').subagentIds?.delete(props.sessionID)
+                                     else
+                                       Subagent.childStatus(buf, props.sessionID, props.status?.type)
                                  } },
              'session.synthetic': { onArrive
                                     (buf, event) {

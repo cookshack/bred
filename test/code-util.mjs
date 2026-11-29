@@ -396,6 +396,8 @@ test('subagentMark', 'one mono glyph per lane state',
        equal(CodeUtil.subagentMark('done'), '✔')
        equal(CodeUtil.subagentMark('completed'), '✔')
        equal(CodeUtil.subagentMark('error'), '✘')
+       equal(CodeUtil.subagentMark('stopped'), '■')
+       equal(CodeUtil.subagentMark(undefined), '◌', 'a lane with no status is still going')
      })
 
 test('toolMark', 'a tool marks only an end',

@@ -257,11 +257,10 @@ testDom('lane label', 'Main is listed on its own, not with the lanes',
         })
 
 // A lane's row is redrawn by `repaint` alone, so it has to be asked for where the
-// lane ends -- and it has to be asked for *there*: the caller drops the lane's id
-// from `subagentIds` as soon as `childStatus` says it ended, and every later
-// event for the lane is dropped at `isSessionMatch`. A refresh from anywhere else
-// therefore never happens for the lane that ended.
-testDom('subagent', 'an ended lane is no longer routed to, so ending must redraw',
+// lane ends. Routing is not the same thing as liveness: ending a lane must keep
+// it routed, or a child prompted again after it went idle is dropped at
+// `isSessionMatch` and can never say it is working again.
+testDom('subagent', 'an ended lane is still routed to, so it can run again',
         () => {
           let buf, lane
 
@@ -272,11 +271,60 @@ testDom('subagent', 'an ended lane is no longer routed to, so ending must redraw
           equal(Util.isSessionMatch(buf, 'c1'), true, 'routed while it runs')
 
           equal(Subagent.childStatus(buf, 'c1', 'idle'), 1, 'this call is the end')
-          buf.vars('code').subagentIds.delete('c1')
           equal(Util.subagentMark(lane.status), '✔', 'the mark is the finished one')
-          equal(Util.isSessionMatch(buf, 'c1'), false,
-                'and nothing will route to it again, which is why the redraw cannot be left to a later event')
+          equal(Util.isSessionMatch(buf, 'c1'), true,
+                'and its events still reach it, which is what lets a busy reopen it')
+
+          // A lane swept or finished and then prompted again is running again.
+          Subagent.childStatus(buf, 'c1', 'busy')
+          equal(lane.status, 'running', 'busy reopens the lane')
+          equal(lane.idle, 0, 'and clears the terminal idle flag')
+          equal(Util.subagentMark(lane.status), '◌', 'the mark says working again')
+          equal(Util.isSubagentActive(lane), 1, 'the filter lists it again')
           equal(Subagent.all(buf).size, 1, 'the row itself stays in the list')
+        })
+
+// The lane's own status events are not guaranteed: a reconnecting stream drops
+// them, and an adopted subsession never had a call result to end it. Then the
+// mark stayed on ◌ for ever. `session.active` is the ground truth.
+testDom('subagent', 'a lane the server is not running is ended, and one it is is not',
+        () => {
+          let buf, done, running
+
+          buf = makeBuf()
+          buf.vars('code').sessionID = 'main'
+          done = Subagent.adopt(buf, 'gone', 'main', { title: 'finished while we looked away' })
+          running = Subagent.adopt(buf, 'live', 'main', { title: 'still working' })
+
+          equal(Subagent.reconcile(buf, { live: { type: 'running' } }, 0), 1,
+                'only the lane the server is not draining is ended')
+          equal(done.status, 'done', 'a lane that went quiet ended')
+          equal(Util.subagentMark(done.status), '✔', 'with the finished mark')
+          equal(running.status, 'running', 'a lane the server still runs keeps working')
+          equal(Util.subagentMark(running.status), '◌', 'and keeps its running mark')
+          equal(Util.isSubagentActive(running), 1, 'the filter still lists it')
+        })
+
+// A stop is not a finish: nothing recorded that the lane completed, and it is
+// not a failure either -- the same distinction `...stopped` makes in the main
+// transcript.
+testDom('subagent', 'a stopped turn stops the lanes it owns, as stopped',
+        () => {
+          let buf, lane
+
+          buf = makeBuf()
+          buf.vars('code').sessionID = 'main'
+          lane = Subagent.adopt(buf, 'c1', 'main', { title: 'work in progress' })
+
+          equal(Subagent.reconcile(buf, {}, 1), 1, 'the quiet lane is ended')
+          equal(lane.status, 'stopped', 'and it ended as stopped')
+          equal(Util.subagentMark(lane.status), '■', 'not as a tick and not as a cross')
+          equal(Util.isSubagentActive(lane), 0, 'the filter stops listing it')
+
+          // The failing call that followed the stop must not turn it into a cross:
+          // that glyph means the subagent broke.
+          Subagent.finish(buf, { callID: 'x', state: { metadata: { sessionID: 'c1' }, error: 'aborted' } }, 'error')
+          equal(lane.status, 'stopped', 'the stop stays a stop')
         })
 
 testDom('subagent', 'a tool call takes over a lane that was adopted first',

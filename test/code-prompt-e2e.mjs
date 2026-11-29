@@ -1942,6 +1942,87 @@ test('subagent', 'a foreground lane shows it is running, then ticks',
        }
      })
 
+// `s s` stops the turn, and the lanes it owned have to stop saying they are
+// working. A subsession has no call result that would end it, and its own status
+// events can be dropped (a reconnect) or simply never arrive, so the mark stayed
+// on ◌ for ever. The end of a turn asks the server which sessions it is still
+// running: a lane absent from that set ended as stopped, and one still in it
+// keeps its ◌ -- stopping the main turn does not stop a subsession, and an icon
+// that said it did would be the same lie in the other direction.
+test('subagent', 'a stopped turn stops the quiet lanes, and leaves the running ones',
+     async () => {
+       let created, fake, orig, panes
+
+       ({ panes } = await setupStart())
+       fake = Fake.make({ responses: { 'session.create': { id: 'ses-main', time: { created: 1 } },
+                                       'session.switchAgent': {},
+                                       'session.switchModel': {},
+                                       'session.prompt': {},
+                                       // The server is still draining ses-live and
+                                       // nothing else: ses-quiet went quiet unnoticed.
+                                       'session.active': { 'ses-live': { type: 'running' } } } })
+       orig = panes.pB.setBuf.bind(panes.pB)
+       panes.pB.setBuf = (b, spec, cb) => {
+                           if (b?.mode?.key == 'code') {
+                             b.vars('code').client = fake
+                             created = b
+                           }
+                           return orig(b, spec, cb)
+                         }
+
+       try {
+         let box, line, main, quiet, row, w
+
+         Cmd.run('code', panes.pB.buf, 0, 0, 'hi')
+         await waitFor(() => created?.views[0]?.ele)
+         await waitFor(() => created.vars('code').sessionID)
+         w = created.views[0].ele.querySelector('.code-w')
+         fake.push(Fake.event('session.created', { sessionID: 'ses-quiet',
+                                                   parentID: created.vars('code').sessionID,
+                                                   title: 'went quiet',
+                                                   agent: 'build' }))
+         fake.push(Fake.event('session.created', { sessionID: 'ses-live',
+                                                   parentID: created.vars('code').sessionID,
+                                                   title: 'still working',
+                                                   agent: 'build' }))
+         await waitFor(() => w.querySelector('.code-out[data-sessionid="ses-live"]'))
+         main = w.querySelector('.code-out-main')
+         quiet = created.vars('code').subagents.get('ses-quiet')
+         equal(quiet.status, 'running', 'both lanes start running')
+
+         // `s s`: the turn is stopped, and its idle follows.
+         created.vars('code').agentStopped = 1
+         fake.push(Fake.event('session.execution.interrupted', { sessionID: created.vars('code').sessionID }))
+         await waitFor(() => quiet.status == 'stopped')
+
+         equal(fake._calls.some(c => c.name == 'session.active'), true,
+               'the end of the turn asks the server what is still running')
+         equal(quiet.status, 'stopped', 'the lane the server is not running ended')
+         equal(created.vars('code').subagents.get('ses-live').status, 'running',
+               'the lane it is still running is left alone')
+         equal(quiet.head.includes('■'), true, 'its tab says stopped, not running: ' + quiet.head)
+         equal(quiet.head.includes('◌'), false, 'and no longer says running')
+         box = w.querySelector('.code-out[data-sessionid="ses-quiet"]')
+         equal(box.querySelector('.code-out-head').textContent.includes('■'), true,
+               'the tab head is redrawn')
+         equal(w.querySelector('.code-out[data-sessionid="ses-live"] .code-out-head').textContent.includes('◌'),
+               true,
+               'the running lane keeps its mark')
+         line = main.querySelector('.code-msg-tool[data-callid="ses-quiet"]')
+         equal(line.querySelector('.code-msg-mark').textContent, '■',
+               'the Subsession line in main agrees, and the stop is not a tick')
+
+         // The sidebar row is redrawn by the same change, so a finished lane is
+         // still reachable with the filter off.
+         created.vars('code').subagentsActive = 0
+         row = [ ...Ui.subagentsList(created.views[0], 'adopt').childNodes ].find(r => r.dataset.sessionid == 'ses-quiet')
+         equal(row.querySelector('.assist-subagent-state').textContent, '■', 'the sidebar row says stopped too')
+       }
+       finally {
+         panes.pB.setBuf = orig
+       }
+     })
+
 test('subagent', 'the sidebar switches which transcript is shown',
      async () => {
        let created, fake, orig, panes, rows, sections, sidebar

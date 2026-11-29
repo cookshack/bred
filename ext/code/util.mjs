@@ -322,14 +322,22 @@ function subagentTitle
   return (desc ? label + ': ' + desc : label) + ' (' + agent + ' agent)'
 }
 
-// What a lane is doing, as one glyph: a lane still going, one that ended, and
-// one that ended badly. Mono glyphs from the same font as the transcript, so
-// the call line can draw them upright inside its italic text.
+// What a lane is doing, as one glyph: a lane still going, one that ended, one
+// that ended badly, and one that was stopped. Stopped is not done: the lane did
+// not finish its work, and it is not an error either -- the same distinction
+// the transcript's `...stopped` line makes for the main turn. Mono glyphs from
+// the same font as the transcript, so the call line can draw them upright
+// inside its italic text.
 export
 function subagentMark
 (status) {
-  return (status == 'done') || (status == 'completed') ? '✔'
-                                                       : (status == 'error' ? '✘' : '◌')
+  if ((status == 'done') || (status == 'completed'))
+    return '✔'
+  if (status == 'error')
+    return '✘'
+  if (status == 'stopped')
+    return '■'
+  return '◌'
 }
 
 // Whether a tool call is still going, which is most of them: only a call that

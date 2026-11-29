@@ -385,7 +385,7 @@ function subagentRow
     parts.push(span('@' + (spec.agent || 'subagent'), 'assist-subagent-name'))
     if (spec.desc)
       parts.push(span(spec.desc, 'assist-subagent-desc'))
-    parts.push(span(Util.subagentMark(spec.status), 'assist-subagent-state'))
+    parts.push(laneMark(spec.status, 'assist-subagent-state'))
   }
   if (spec.name)
     parts.push(subagentFilter(view))
@@ -882,7 +882,15 @@ function subagentLaneLabel
            // `subagentTitle` is `<word>: <desc> (<agent> agent)`; drop the word,
            // keeping the colon, which the span above does not draw.
            title.slice(Util.laneWord(lane).length) + ' ',
-           span(Util.subagentMark(lane.status), 'code-msg-mark') ]
+           laneMark(lane.status, 'code-msg-mark') ]
+}
+
+// A lane's state mark. The state rides on the class as well as the glyph, so a
+// stopped lane can be told apart by eye from one that finished: it did not
+// finish its work, and it did not fail.
+function laneMark
+(status, base) {
+  return span(Util.subagentMark(status), base + (status == 'stopped' ? ' ' + base + '-stopped' : ''))
 }
 
 // A tool line's end mark, in its own upright span for the same reason the

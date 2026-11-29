@@ -22,9 +22,15 @@ function head
 }
 
 // A lane that reported an error ends as one, not as a tick, and stays that way.
+// A lane that was stopped (it went quiet while the app was not listening, or the
+// turn it belonged to was stopped) ends as stopped: it neither finished its
+// work nor failed, which is the distinction `...stopped` makes in the main
+// transcript.
 function endStatus
 (sub) {
-  return (sub.errored || (sub.status == 'error')) ? 'error' : 'done'
+  if (sub.errored || (sub.status == 'error'))
+    return 'error'
+  return sub.stopped ? 'stopped' : 'done'
 }
 
 // Rewrite the call's Task line in the main transcript, so its mark follows the
@@ -221,7 +227,13 @@ function finish
     setStatus(buf, sub, sub.idle ? endStatus(sub) : 'running')
     return sub
   }
-  setStatus(buf, sub, status)
+  // A stop fails the call that was waiting on the child, so the error that
+  // arrives right after `s s` is the stop, not a failure of the lane. The lane
+  // was already marked stopped when the turn ended (see `reconcile`), and an
+  // error must not turn that into the cross that means "the subagent broke".
+  // An error must not turn a stop into the cross that means "the subagent
+  // broke" (see `finish`).
+  setStatus(buf, sub, (status == 'error' && sub.stopped && ((sub.errored || 0) == 0)) ? 'stopped' : status)
   result = Util.subagentResult(part)
   if (result && ((sub.lastText || '').includes(result.trim()) == 0))
     Ui.appendMsg(buf, 0, result, 'result:' + sessionID, 0, { sessionID })
@@ -240,22 +252,6 @@ function ended
   return sub.idle ? 1 : 0
 }
 
-// End a lane that is known to have gone idle, e.g. a lane whose call message
-// carries the idle flag but whose status event was missed.
-export
-function end
-(buf, sessionID) {
-  let sub
-
-  sub = all(buf).get(sessionID)
-  if (sub == null)
-    return 0
-  sub.idle = 1
-  sub.busy = 0
-  setStatus(buf, sub, endStatus(sub))
-  return 1
-}
-
 // The child session's own status: the only end a background lane has. Returns 1
 // when this status ended the lane, so the caller can stop routing its output.
 export
@@ -266,9 +262,19 @@ function childStatus
   sub = all(buf).get(sessionID)
   if (sub == null)
     return 0
-  if (type == 'busy')
+  if (type == 'busy') {
+    // Busy is the lane running again. It has to undo an idle, or a lane that was
+    // swept while it was quiet (see `reconcile`) -- or one that was steered
+    // after it finished -- can never say it is working again: `ended` treats
+    // idle as terminal.
     sub.busy = 1
-  else if (type == 'idle') {
+    sub.idle = 0
+    sub.stopped = 0
+    if ((sub.status == 'done') || (sub.status == 'stopped'))
+      setStatus(buf, sub, 'running')
+    return 0
+  }
+  if (type == 'idle') {
     sub.idle = 1
     sub.busy = 0
   }
@@ -286,6 +292,43 @@ function childStatus
   return 0
 }
 
+// End every lane the server is no longer running, and leave the ones it is.
+//
+// The lane's own status events are the way a lane ends, but they are not the
+// only fact there is: a lane can go quiet while the app is not listening (a
+// reconnect, a dropped stream), and a subsession was never a call whose result
+// could tell us. Then its mark stayed on ◌ for ever, which reads as work in
+// progress that will never end. `session.active` is the ground truth -- it is
+// the set of sessions this server is actually draining -- so a lane absent from
+// it has ended, and one present in it is still running and keeps its ◌.
+//
+// A lane that is still in `active` is left exactly as it is: stopping the main
+// turn does not stop a subsession, and an icon that says otherwise is the same
+// lie in the other direction.
+//
+// `stopped` says the ending was a stop rather than a finish: the turn it
+// belonged to was stopped, or the app found it quiet. Nothing recorded that the
+// lane completed, so it ends as stopped -- the distinction the transcript's
+// `...stopped` line already makes -- and not as a tick.
+//
+// Returns how many lanes it ended.
+export
+function reconcile
+(buf, active, stopped) {
+  let count
+
+  count = 0
+  all(buf).forEach(sub => {
+                     if ((sub.status == 'running') && ((sub.idle || 0) == 0) && (active?.[ sub.sessionID ] == null)) {
+                       sub.idle = 1
+                       sub.busy = 0
+                       sub.stopped = stopped ? 1 : 0
+                       setStatus(buf, sub, endStatus(sub))
+                       count++
+                     }
+                   })
+  return count
+}
 // A child reported an error, so the lane ends as one rather than as a tick. The
 // child may have gone idle before the error arrived, hence the upgrade here.
 export
@@ -297,7 +340,7 @@ function noteError
   if (sub == null)
     return 0
   sub.errored = 1
-  if (sub.status == 'done')
+  if ((sub.status == 'done') || (sub.status == 'stopped'))
     setStatus(buf, sub, 'error')
   return 1
 }

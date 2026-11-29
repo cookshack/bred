@@ -1755,6 +1755,20 @@ function mergeCmd
   }
 
   try {
+    let settled
+
+    // Whoever merges next pays for the merges already logged. A worker never
+    // settles (`settle` writes the queue and a worker sits in a lane, which
+    // `canonical()` refuses), and the subagent rig has no supervisor to do it,
+    // so without this the queue falls behind `merges.jsonl` and `check` reports
+    // every landed row as drift. Inside the lock, because the queue is one file
+    // and two settles must not interleave; before the rebase, because a settle
+    // commit moves main and `land` would refuse a tip that does not contain it.
+    settled = applyMerges()
+    if (settled.applied > 0)
+      console.log('settle   ' + settled.applied + ' of ' + settled.log + ' logged, before the merge')
+    settled.problems.forEach(p => console.log('problem  ' + p))
+
     res = Merge.mergeRound(root, { lanes: [ lane ],
                                    work: 'loop/i' + id,
                                    base: 'main',
@@ -2103,25 +2117,16 @@ function leastLoaded
   return best
 }
 
-function settleCmd
+// The body of `settle`, without the canonical checkout guard: `merge` runs it
+// under the integration lock, where the checkout is already known to be main's.
+// Returns the same shape the command reports, so the two cannot drift.
+function applyMerges
 () {
-  let applied, i, log, problems, q
-
-  // A queue write must happen in the canonical checkout. `root` is resolved
-  // from the script's directory, so a worker running this from its lane
-  // worktree would edit the LANE's queue -- committing a done row to a branch
-  // that is about to be discarded, and leaving main's queue untouched. Silent,
-  // and it is the same trap `merge` refuses for.
-  if (canonical() == 0) {
-    console.error('loop: settle runs from the main checkout; the lanes have their own worktrees')
-    return 1
-  }
+  let applied, i, log, q
 
   log = readMerges()
-  if (log.length == 0) {
-    console.log('settle   0 merges logged; nothing to do')
-    return 0
-  }
+  if (log.length == 0)
+    return { log: 0, applied: 0, problems: [] }
 
   q = loadQueue()
   applied = 0
@@ -2143,16 +2148,39 @@ function settleCmd
     applied += 1
   }
 
-  if (applied == 0) {
-    console.log('settle   ' + log.length + ' logged, 0 to apply')
-    return 0
-  }
+  if (applied == 0)
+    return { log: log.length, applied: 0, problems: [] }
 
   commitQueue(q, 'loop: settle ' + applied + (applied == 1 ? ' merge' : ' merges'))
-  problems = Queue.check(q)
-  problems.forEach(p => console.log('problem  ' + p))
-  console.log('settle   applied ' + applied + ' of ' + log.length)
-  return problems.length > 0 ? 1 : 0
+  return { log: log.length, applied, problems: Queue.check(q) }
+}
+
+function settleCmd
+() {
+  let res
+
+  // A queue write must happen in the canonical checkout. `root` is resolved
+  // from the script's directory, so a worker running this from its lane
+  // worktree would edit the LANE's queue -- committing a done row to a branch
+  // that is about to be discarded, and leaving main's queue untouched. Silent,
+  // and it is the same trap `merge` refuses for.
+  if (canonical() == 0) {
+    console.error('loop: settle runs from the main checkout; the lanes have their own worktrees')
+    return 1
+  }
+
+  res = applyMerges()
+  if (res.log == 0) {
+    console.log('settle   0 merges logged; nothing to do')
+    return 0
+  }
+  if (res.applied == 0) {
+    console.log('settle   ' + res.log + ' logged, 0 to apply')
+    return 0
+  }
+  res.problems.forEach(p => console.log('problem  ' + p))
+  console.log('settle   applied ' + res.applied + ' of ' + res.log)
+  return res.problems.length > 0 ? 1 : 0
 }
 
 function markCmd

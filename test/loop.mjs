@@ -1516,6 +1516,55 @@ test('file', 'a filing is the loop\'s own commit and touches only the queue', wi
 test('note', 'writes one paragraph onto the row', withRepo(noteWrites))
 
 test('merge', 'gates one item, lands one fast-forward and marks the row', withRepo(mergeOneItem))
+test('merge', 'a merge settles', withRepo(mergeSettles))
+
+// A worker never settles: `settle` writes the queue, and a worker sits in a lane
+// worktree, which `canonical()` refuses. `bin/loop-run.mjs` settles after every
+// worker it spawns, but the rig in use is `bin/loop-prompt.mjs`, which has no
+// settle at all -- so the queue fell behind `merges.jsonl` and `check` reported
+// every landed row as drift. The fix is the one `doc/Loop-workers.md` already
+// claims: whoever merges next pays, because `merge` settles at its start.
+function mergeSettles
+(dir) {
+  let hash, out, rows, specs
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\nwt/\n')
+  // A generated view, so a settle has something to keep in step.
+  Fs.writeFileSync(Path.join(dir, 'doc', 'Loop-queue.md'),
+                   '# Queue\n\n<!-- loop:queue -->\nold\n<!-- /loop:queue -->\n')
+  writeRowsCommitted(dir, [ queueRow('p1', { status: 'ready', files: [ 'allowed.js', 'test/allowed.mjs' ], proof: 'test -f allowed.js' }),
+                            queueRow('p2', { lane: 'a2', status: 'ready', files: [ 'b.js', 'test/b.mjs' ], proof: 'test -f b.js' }) ])
+  loop(dir, [ 'lanes-up' ])
+
+  specs = [ [ 1, 'allowed.js', 'test/allowed.mjs', 'p1' ],
+            [ 2, 'b.js', 'test/b.mjs', 'p2' ] ]
+  for (let spec of specs) {
+    Fs.mkdirSync(Path.join(lane(dir, spec[ 0 ]), 'test'), { recursive: true })
+    Fs.writeFileSync(Path.join(lane(dir, spec[ 0 ]), spec[ 1 ]), 'x\n')
+    Fs.writeFileSync(Path.join(lane(dir, spec[ 0 ]), spec[ 2 ]), 'x\n')
+    git(lane(dir, spec[ 0 ]), [ 'add', '-A' ])
+    git(lane(dir, spec[ 0 ]), [ 'commit', '-qm', 'work\n\nLoop-item: ' + spec[ 3 ] ])
+  }
+  hash = git(lane(dir, 1), [ 'rev-parse', '--short=8', 'HEAD' ])
+
+  loop(dir, [ 'pick', '--claim', '--n', '1' ])
+  out = loop(dir, [ 'merge', 'p1', '--no-suite' ])
+  equal(out.includes('landed'), true, 'worker 1 lands: ' + out)
+  equal(queueOf(dir).items.filter(i => i.id == 'p1')[ 0 ].status, 'ready',
+        'the merge itself leaves the row for a settle, by design')
+
+  // The next merge pays for the last one: its own start settles the pending row,
+  // so the queue is never more than the last merge behind and `check` reports
+  // the one expected window rather than every landed row.
+  loop(dir, [ 'pick', '--claim', '--n', '1' ])
+  out = loop(dir, [ 'merge', 'p2', '--no-suite' ])
+  equal(out.includes('landed'), true, 'worker 2 lands: ' + out)
+  rows = queueOf(dir).items
+  equal(rows.filter(i => i.id == 'p1')[ 0 ].status, 'done',
+        'the previous merge is settled by this one: ' + out)
+  equal(rows.filter(i => i.id == 'p1')[ 0 ].doneHash, hash,
+        'and carries the lane hash, not main\'s')
+}
 // Every command that writes the queue has to run in the canonical checkout.
 // `root` resolves from the script, so from a lane it would edit the LANE's
 // queue: a done row committed to a branch that is about to be discarded, and

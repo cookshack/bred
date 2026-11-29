@@ -653,6 +653,27 @@ function pickAnnouncesCarry
 
 test('carry', 'a worker is told what its lane inherited', withRepo(pickAnnouncesCarry))
 
+// The scary direction: a carry must recover *its own* worker's lane and never
+// sweep. A bare sweep stashes every dirty lane, which includes a peer that is
+// mid-write -- turning a recovery into data loss for a worker that was fine.
+function carryOneLaneOnly
+(dir) {
+  let carry
+
+  loop(dir, [ 'lanes-up' ])
+  Fs.writeFileSync(Path.join(lane(dir, 1), 'a.txt'), 'worker 1 stranded this\n')
+  Fs.writeFileSync(Path.join(lane(dir, 2), 'a.txt'), 'worker 2 is still writing this\n')
+  loop(dir, [ 'carry', '--worker', '1', '--lane', 'a1' ])
+  carry = JSON.parse(Fs.readFileSync(Path.join(dir, 'out', 'loop', 'carry.json'), 'utf8'))
+  equal(Boolean(carry.a1), true, 'the named lane is recovered: ' + JSON.stringify(carry))
+  equal(carry.a2, undefined, 'the other lane is not touched')
+  equal(Fs.readFileSync(Path.join(lane(dir, 2), 'a.txt'), 'utf8'),
+        'worker 2 is still writing this\n',
+        'a peer mid-write keeps its edits')
+}
+
+test('carry', 'a carry is scoped to one lane, never a sweep', withRepo(carryOneLaneOnly))
+
 // An expiry past due kills a lease whose pid is still alive; a fresh one keeps
 // it. A dead pid is reaped regardless (see the dead-pid test below).
 function leaseTtl

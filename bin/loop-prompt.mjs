@@ -224,6 +224,36 @@ function holdLeases
   return () => clearInterval(timer)
 }
 
+// The lane this worker leased, by its session id, from the claim files.
+//
+// A claim is released when the item is merged, so this is read *after* the turn:
+// a worker that timed out still holds one (nothing released it), and one that
+// finished cleanly holds none and needs no carry.
+function heldLane
+(sessionID) {
+  let dir
+
+  if (sessionID == undefined)
+    return 0
+  dir = Path.join(state.loopDir, 'claims')
+  try {
+    return Fs.readdirSync(dir).filter(name => name.endsWith('.json')).reduce((found, name) => {
+                                                                               let rec
+
+                                                                               try {
+                                                                                 rec = JSON.parse(Fs.readFileSync(Path.join(dir, name), 'utf8'))
+                                                                               }
+                                                                               catch {
+                                                                                 return found
+                                                                               }
+                                                                               return (rec.sessionID == sessionID) ? rec.lane : found
+                                                                             }, 0)
+  }
+  catch {
+    return 0
+  }
+}
+
 // Hand a lane's leftover work to the next attempt. `bin/loop.mjs carry` decides
 // what to keep and where; this only says which worker left it, so the note it
 // records comes from the right log.
@@ -237,6 +267,27 @@ function carry
   String(res.stdout || '').split('\n').filter(l => l.length > 0).forEach(l => say(l))
   if (res.status)
     append(n, '== carry failed: ' + String(res.stderr || '').trim().slice(0, 300))
+}
+
+// A turn that did not finish has left its lane carrying work -- a commit, or a
+// dirty tree. Recover it now, while we still know which worker it was: otherwise
+// the next worker is refused the lane, or parks its own merge for a diff it did
+// not write.
+//
+// Scoped to the lane this worker actually leased, never a sweep: a bare `carry`
+// walks every lane and would stash a *peer's* live edits, which is the opposite of
+// recovering work. A `done` turn released its claim and left the lane clean.
+function recover
+(n, res) {
+  let lane
+
+  if (res.ended == 'done')
+    return
+  lane = heldLane(res.sessionID)
+  if (lane)
+    carry(n, lane)
+  else
+    append(n, '== carried: nothing (no lane lease found)')
 }
 
 // Prompt one worker and wait for its turn to end. The event stream is the
@@ -254,6 +305,9 @@ async function runOne
   try {
     let res
 
+    // The lane this worker actually held, read from its own lease while it still
+    // existed. `carry` must be scoped to it: a bare `carry` sweeps every lane and
+    // would stash a *peer's* live edits, which is the opposite of recovering work.
     res = await Child.spawn({ client,
                               parent,
                               dir: root,
@@ -276,17 +330,7 @@ async function runOne
                                          } })
     append(n, '== ' + res.ended)
     RunState.beat(root, 'worker-' + n, { step: res.ended, sessionID: res.sessionID })
-    // A turn that did not finish has left its lane carrying work -- a commit, or a
-    // dirty tree. Recover it now, while we know which worker it was: otherwise the
-    // next worker is refused the lane, or parks its own merge for a diff it did not
-    // write. Only a `done` turn has no carry, because it landed and released.
-    if (res.ended == 'done') {
-      // Its lease and its worktree are its own to leave clean.
-    }
-    else {
-      carry(n)
-      append(n, '== carried')
-    }
+    recover(n, res)
     return { n, sessionID: res.sessionID, ended: res.ended }
   }
   finally {

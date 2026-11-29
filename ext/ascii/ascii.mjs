@@ -76,7 +76,7 @@ function init
                div(code.toString(8)),
                divCl('ascii-col-c', charAcro(code)),
                divCl('ascii-col-ctrl', ctrl(code)),
-               divCl('ascii-col-specifier', specifier(code)),
+               divCl('ascii-col-spec', specifier(code)),
                divCl('ascii-col-long', charLong(code)) ]
     }
 
@@ -107,7 +107,7 @@ function init
                                   head('O'),
                                   head('C', 'ascii-h-c'),
                                   head([], 'ascii-h-ctrl'),
-                                  head([], 'ascii-h-specifier'),
+                                  head([], 'ascii-h-spec'),
                                   head([], 'ascii-h-long') ]))
 
     {

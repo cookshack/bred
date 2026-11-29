@@ -740,7 +740,7 @@ function appendQuestion
                                                                                         [ divCl('code-question-header', q.header),
                                                                                           divCl('code-question-text', q.question),
                                                                                           ...(q.options || []).map(opt => divCl('code-question-option',
-                                                                                                                                [ span(opt.label + ':', 'code-option-label'), ' ', span(opt.description) ],
+                                                                                                                                [ span(opt.label + ':'), ' ', span(opt.description) ],
                                                                                                                                 { 'data-run': 'toggle question option',
                                                                                                                                   'data-qid': req.id,
                                                                                                                                   'data-qi': qi,

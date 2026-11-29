@@ -176,7 +176,11 @@ function current
   if (tab)
     return tab
   if (area.tabs.length) {
-    Css.add(area.tabs[0].el, 'current')
+    // The finder above reads `elBar`, and `show` marks the bar, so the fallback
+    // has to mark the same element or it satisfies nothing: it returned tabs[0]
+    // while no tab was current, so the next call fell back again and a bar could
+    // never be retracted.
+    Css.add(area.tabs[0].elBar, 'current')
     return area.tabs[0]
   }
   return 0

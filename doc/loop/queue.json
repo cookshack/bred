@@ -2671,7 +2671,7 @@
       "area": "man",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "a fractional .sp rounds at 0.5, but groff cuts at 0.525: .sp .52 draws a line where groff draws none",
       "files": [
@@ -2680,7 +2680,9 @@
       ],
       "repro": "node -e \"import('./js/man-parse.mjs').then(P=>console.log(JSON.stringify(P.toText(P.parse('.TH T 1\\na\\n.sp .52\\nb\\n').doc.blocks))))\" draws one gap; groff draws none",
       "notes": "Found by the p129 verifier at fa903264. Bisected against groff -Tutf8 -man: 0.5249 -> 0 lines, 0.525 -> 1. Landed code uses ceil(n-0.5), so it rounds at 0.5; .sp .5 on bash(1) (8 places) gains a blank line. Fix threshold to ceil(n-0.525) and pin .52 and .525. Duplicate of mh4 (filed twice by the same verifier at fa903264, same bisect and same fix); mh4 is closed and its evidence is this note.",
-      "note": "Fixed spaceLines so a fractional .sp cuts at groff's 0.525 instead of at the half line. The row's suggested fix (ceil(n - 0.525)) was wrong: measured with groff -Tutf8 -man, one page per amount, 0.52499 draws nothing and 0.525 draws one, and the same cut repeats at every whole line (1.525 two, 2.525 three, 60.525 sixty-one), so ceil(n - 0.525) would have lost the exact-half amounts it was meant to pin. The rule is ceil(n - 0.525) rounded up at the boundary, i.e. floor(n + 0.475), which is what shipped. A second half of the defect was invisible in the row: scaling by a unit is not exact in binary, and the cut is a knife edge, so 0.0875i and 6.3p (both exactly 0.525 lines in groff's integer basic units) computed as 0.5249999999999999 and drew nothing; the scaled amount is now rounded to a millionth of a line before the cut. Measured: 123 amounts across every whole line 0..60 and every unit in the table agree with groff, 0 mismatches; test/man-parse.mjs 417 passing with the new pin red at base (0.52499 drew a gap there) and green after; man viewer and render 615 passing; non-e2e suite 2268 passing, 2 pending; npm run check clean; man-diff --max 0 is 0 lost words on 2874 of 2895 pages, since the gap is whitespace and no page's text moves."
+      "note": "Fixed spaceLines so a fractional .sp cuts at groff's 0.525 instead of at the half line. The row's suggested fix (ceil(n - 0.525)) was wrong: measured with groff -Tutf8 -man, one page per amount, 0.52499 draws nothing and 0.525 draws one, and the same cut repeats at every whole line (1.525 two, 2.525 three, 60.525 sixty-one), so ceil(n - 0.525) would have lost the exact-half amounts it was meant to pin. The rule is ceil(n - 0.525) rounded up at the boundary, i.e. floor(n + 0.475), which is what shipped. A second half of the defect was invisible in the row: scaling by a unit is not exact in binary, and the cut is a knife edge, so 0.0875i and 6.3p (both exactly 0.525 lines in groff's integer basic units) computed as 0.5249999999999999 and drew nothing; the scaled amount is now rounded to a millionth of a line before the cut. Measured: 123 amounts across every whole line 0..60 and every unit in the table agree with groff, 0 mismatches; test/man-parse.mjs 417 passing with the new pin red at base (0.52499 drew a gap there) and green after; man viewer and render 615 passing; non-e2e suite 2268 passing, 2 pending; npm run check clean; man-diff --max 0 is 0 lost words on 2874 of 2895 pages, since the gap is whitespace and no page's text moves.",
+      "doneHash": "cee06aed",
+      "proof": "npx mocha --exit test/man-parse.mjs"
     },
     {
       "id": "mh3",

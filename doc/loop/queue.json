@@ -3449,7 +3449,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "test/opt-read.mjs misses the optional-chaining spelling of a buf opt read, so its 'every read is declared' half passes whatever the code does and hides a live undeclared read (query.model.search)",
       "files": [
@@ -3457,7 +3457,23 @@
         "ext/query/query.mjs"
       ],
       "repro": "test/opt-read.mjs's readsRe uses literalRe('[\\\\w$]+\\\\.opt'), which matches 'buf.opt(' but not 'buf?.opt(' or 'view.buf?.opt(': [\\w$]+ matches 'buf' then requires a literal '.', and sees '?.'. So collect() drops every optional-chained read, and the planted test that pins the scan (a buf opt is a read) uses the dotted spelling too. The tree uses the optional spelling in ext/query/query.mjs three times on line 92, 1517, 1551, and the check currently reports 0 undeclared names while line 92 reads buf?.opt('query.model.search'), which nothing declares: the read always returns undefined and the '|| chat || agent' chain hides it. Red at base: a collect() of \"buf?.opt('a.b')\" yields an empty read map.",
-      "note": "test/opt-read.mjs is the check that every opt a read site names is declared, and its buf lookup pattern was '[\\w$]+\\.opt' -- it required a literal dot, so '\"?\"' broke the match and every optional-chained read was dropped before the comparison. The check therefore passed whatever the code did, and it hid a live read: ext/query/query.mjs's search handler chose its model with buf?.opt('query.model.search') first, and nothing declares that name, so Opt.get returned undefined and the '|| chat || agent' chain silently fell through. Fixed both halves: the pattern is now '[\\w$]+\\??\\.opt' and a planted optional-chained read (test 'a planted optional-chained buf opt is caught') pins it the way the dotted case already was, and the dead term is gone from the search handler, which now says chat-or-agent as it always ran. Measured: npx mocha --exit test/opt-read.mjs is red at base with exactly 'every opt a getter reads is declared; these are not: query.model.search' and 8 passing after; npm run check clean; the merge gate agreed (2 files inside the set, red at base, green after the rebase, suite ok at fc52bce9) and landed main at 20b2572f."
+      "note": "test/opt-read.mjs is the check that every opt a read site names is declared, and its buf lookup pattern was '[\\w$]+\\.opt' -- it required a literal dot, so '\"?\"' broke the match and every optional-chained read was dropped before the comparison. The check therefore passed whatever the code did, and it hid a live read: ext/query/query.mjs's search handler chose its model with buf?.opt('query.model.search') first, and nothing declares that name, so Opt.get returned undefined and the '|| chat || agent' chain silently fell through. Fixed both halves: the pattern is now '[\\w$]+\\??\\.opt' and a planted optional-chained read (test 'a planted optional-chained buf opt is caught') pins it the way the dotted case already was, and the dead term is gone from the search handler, which now says chat-or-agent as it always ran. Measured: npx mocha --exit test/opt-read.mjs is red at base with exactly 'every opt a getter reads is declared; these are not: query.model.search' and 8 passing after; npm run check clean; the merge gate agreed (2 files inside the set, red at base, green after the rebase, suite ok at fc52bce9) and landed main at 20b2572f.",
+      "doneHash": "fc52bce9",
+      "proof": "npx mocha --exit test/opt-read.mjs"
+    },
+    {
+      "id": "ch41",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "Opt.load throws on a nested null option value: load1 treats null as an object and Object.entries(null) kills the callback, so the window never starts",
+      "files": [
+        "js/opt.mjs",
+        "test/opt.mjs"
+      ],
+      "repro": "js/opt.mjs load1 recurses when typeof kv[1] == 'object', which null satisfies, so a stored option such as { core: { someNull: null } } calls load1('core.', null) and Object.entries(null) throws 'Cannot convert undefined or null to object'. Opt.load's callback then never runs, so bred.init's start0() never fires: a profile whose stored options hold one null value starts to a blank window. Reproduced against the real js/opt.mjs with the test fake's tron: {\"core\":{\"someNull\":null},\"a.b\":1} -> uncaught TypeError inside the profile.load callback, cb() never called. The sibling guard in the same function already treats a missing payload as 'not an error', so a nested null should be skipped the same way, and the fix must keep the existing 'load flattens nested data' and 'a response without data calls back' pins green."
     }
   ],
   "measures": {

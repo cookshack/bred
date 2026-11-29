@@ -84,6 +84,7 @@ before.
 | mh5 | man | a3 | triage | a .if/.el branch spelled with a leading \. prints as text instead of running the request; .if 1 . refuses the page | js/man-parse.mjs, test/man-parse.mjs |
 | mh6 | man | a1 | triage | a string or argument in column one forms the control line; bred prints it as prose | js/man-parse.mjs, test/man-parse.mjs |
 | th6 | tooling | a2 | triage | check crashes on a row whose files is missing or not an array, instead of reporting it | bin/loop-queue.mjs, test/loop-state.mjs |
+| ch20 | core | a3 | triage | the message log renders an object's value types instead of its values: simple() is called with no argument | js/mess.mjs, test/mess.mjs |
 
 ## Done
 

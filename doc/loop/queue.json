@@ -2867,6 +2867,21 @@
         "test/loop-state.mjs"
       ],
       "repro": "Queue.check guards 'files is not an array' at bin/loop-queue.mjs:220, pushing a problem, then falls through to item.files.forEach at :222 in the same iteration and throws TypeError; bin/loop.mjs check exits 1 with a stack trace and reports nothing else in the queue"
+    },
+    {
+      "id": "ch20",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the message log renders an object's value types instead of its values: simple() is called with no argument",
+      "files": [
+        "js/mess.mjs",
+        "test/mess.mjs"
+      ],
+      "repro": "Mess.d({a: 1}) then messages().at(-1).text is '{ a: <number> }': js/mess.mjs:142 does 't = simple()' with no argument, so simple returns 0 and line 148 falls back to '<' + typeof val + '>'. Passing the value renders '{ a: 1 }', as simple() already does for strings, numbers, booleans and elements. Every Mess.d/Mess.log with an object argument is affected, and About -> Messages is the reader.",
+      "notes": "Found by reading js/mess.mjs end to end (no queue row and no open row owns it). The sibling call one line up is 't = simple(ex)' for the whole argument; line 142 is the per-key call and lost its arg. test/mess.mjs only ever pushes strings, which return before simple() runs, so nothing catches it."
     }
   ],
   "measures": {

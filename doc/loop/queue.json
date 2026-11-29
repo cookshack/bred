@@ -3022,14 +3022,15 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "ready",
       "source": "human",
       "title": "chmod accepts '+x' and silently changes nothing, and 'u=rw,go=r' throws: the parser has no bare 'who' and no '=' operator, so two of chmod's three operators are unreachable from the UI",
       "files": [
         "js/main-chmod.mjs",
         "test/main-chmod.mjs"
       ],
-      "repro": "Do chmod on a 644 file and answer '+x': onChmod replies {} and the file is still 644, where coreutils makes it 755. Answer 'u=rw,go=r', the form people type: it throws 'Error in permission char: =' out of the main process. js/main-chmod.mjs's updateMode only handles '+', '-', 'u', 'g', 'o', 'a'; a bare 'who' is parsed as the characters after it, so '+' with no letters parses to mode 0 and OR-ing 0 is a no-op, and '=' falls through to the throw. Coreutils applies a bare who to all three classes, and '=' sets the class absolutely with the umask clearing it. Oracle: a table of (umask, from, spec) -> mode from coreutils chmod."
+      "repro": "Do chmod on a 644 file and answer '+x': onChmod replies {} and the file is still 644, where coreutils makes it 755. Answer 'u=rw,go=r', the form people type: it throws 'Error in permission char: =' out of the main process. js/main-chmod.mjs's updateMode only handles '+', '-', 'u', 'g', 'o', 'a'; a bare 'who' is parsed as the characters after it, so '+' with no letters parses to mode 0 and OR-ing 0 is a no-op, and '=' falls through to the throw. Coreutils applies a bare who to all three classes, and '=' sets the class absolutely with the umask clearing it. Oracle: a table of (umask, from, spec) -> mode from coreutils chmod.",
+      "proof": "npx mocha --exit test/main-chmod.mjs"
     },
     {
       "id": "lh3",
@@ -3045,6 +3046,21 @@
       ],
       "repro": "a worker times out after committing but before merge, leaving the lane clean at an unmerged commit; when its lease expires pick --claim treats the lane as free (laneFree checks the lease and the tree, not the branch), the next worker commits on top, and merge diffs main..lane so the gate parks it as 'outside its file set: <the orphan's files>' and renames the lane aborted -- the second item is lost for work it never touched. Reproduced in a scratch repo: one lane, one orphan commit on css/buffers.css, then a row owning js/other.mjs -> parked 'outside its file set: css/buffers.css'",
       "notes": "Live instance: lanes a2 and a3 are clean at unmerged commits 512264b1/5d6bdf4f left by timed-out workers 34/37 while their leases still hold the lanes; when those leases expire pick --claim will hand the lanes out and the next merge will park. lanes-up already refuses to reset such a branch ('unmerged commits; not reset'), so the fix belongs beside that rule in laneFree."
+    },
+    {
+      "id": "lh4",
+      "area": "loop",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "an expired lease is never reaped, so its item can never be claimed again: laneFree calls the lane free and Claims.claim then refuses on the dead file",
+      "files": [
+        "bin/loop.mjs",
+        "test/loop.mjs"
+      ],
+      "repro": "claim an item with --ttl 0.02, let it expire without releasing, then run pick --claim: Claims.live says the lease is dead (0), laneFree reports the lane free (no 'skip lane a1'), and then Claims.claim fails with EEXIST -> 'skip p1 lane a1: claimed', so pick exits 2 and the row is unreachable forever. Reproduced in a scratch repo (lanes-up, claim --ttl 0.02, sleep 2.5s, pick --claim) -> exit 2 with 'claimed'. Nothing reaps automatically: bin/loop-run.mjs and bin/loop-prompt.mjs never call Claims.reap, and pickClaim does not either, so doc/Loop-workers.md's 'its lease expires, reap returns the row to ready' describes a step no command runs.",
+      "notes": "This is the wedge the renewal comment in bin/loop-prompt.mjs set out to fix and did not finish: stopping the renewal lets the lease expire, but the claim file stays, so claim() keeps refusing. On the live rig an expired ch26 on a2 was reported as a free lane and then refused. The supervisor reads that as exit 2, backs off, and stops the run on --idle-limit while the lanes are idle. Fix belongs in pickClaim (reap before the lane scan) or beside laneFree; may batch with lh3, which is the same admission path in the same two files."
     }
   ],
   "measures": {

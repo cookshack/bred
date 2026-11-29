@@ -174,7 +174,7 @@ function queuePath
 export
 function main
 (argv) {
-  let block, hours, now, queue, res, stopBefore, text, tip
+  let block, foreign, hours, now, queue, res, staged, stopBefore, text, tip
 
   args = argv || process.argv.slice(2)
   if (flag('--help') || args.length == 0) {
@@ -244,7 +244,26 @@ function main
     return 0
   }
 
-  res = git('commit', '-q', '-m',
+  // Commit the queue ALONE, from a clean index.
+  //
+  // `git commit -- <path>` looks like it does this, but it only does when the
+  // index is otherwise empty: with anything staged, git commits the whole index
+  // and silently ignores the path. That is not hypothetical -- this script did it
+  // and deleted 705 files from main, because the test suite had left an index
+  // behind. So: refuse while anything else is staged, and stage and commit
+  // explicitly rather than trusting a pathspec to narrow the commit.
+  staged = git('diff', '--cached', '--name-only').out.split('\n').filter(l => l.length > 0)
+  foreign = staged.filter(f => f != 'doc/loop/queue.json')
+  if (foreign.length > 0)
+    return die('refusing to commit: ' + foreign.length + ' file(s) staged that are not the ' +
+               'queue, and a commit would include them (' + foreign.slice(0, 3).join(', ') +
+               (foreign.length > 3 ? ', ...' : '') + ').\n' +
+               '       Unstage them (`git reset`) and re-run. The clock is already written.')
+
+  res = git('add', '--', 'doc/loop/queue.json')
+  if (res.code)
+    return die('could not stage the queue: ' + (res.err || res.out))
+  res = git('commit', '-q', '--only', '-m',
             'loop: arm the run clock for ' + hours + ' hour' + (hours == 1 ? '' : 's') +
             '\n\nArmed by bin/hours from ' + tip + ': new work stops ' +
             duration(stopBefore * 60000) + ' before the deadline, so the last items',

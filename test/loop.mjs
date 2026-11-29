@@ -2326,6 +2326,55 @@ function hoursRefuses
 
 test('hours', 'refuses from a lane and while a supervisor runs', withRepo(hoursRefuses))
 
+// The bug this test exists for, in its real shape. `git commit -- <path>` looks
+// like it commits one path, but it only does when the index is otherwise empty:
+// with anything staged, git commits the WHOLE index and ignores the path. The
+// test suite leaves an index behind, so `bin/hours` deleted 705 files from main.
+// Arming must refuse a dirty index, and a clean one must commit the queue alone.
+function hoursRefusesDirtyIndex
+(dir) {
+  let res, head, queue
+
+  loop(dir, [ 'lanes-up' ])
+  queue = Path.join(dir, 'doc', 'loop', 'queue.json')
+  Fs.writeFileSync(queue, Fs.readFileSync(queue, 'utf8'))
+  git(dir, [ 'add', '-A' ])
+  git(dir, [ 'commit', '-qm', 'queue' ])
+  head = git(dir, [ 'log', '-1', '--format=%h' ])
+
+  // Someone else's work, staged: exactly the state that made the commit sweep.
+  Fs.writeFileSync(Path.join(dir, 'stray.txt'), 'not mine\n')
+  git(dir, [ 'add', 'stray.txt' ])
+
+  res = hours(dir, [ '8' ])
+  equal((res.code == 0) == 0, true, 'a dirty index refuses: ' + res.out)
+  equal(res.out.includes('not the queue'), true, 'and says why')
+  equal(git(dir, [ 'log', '-1', '--format=%h' ]), head, 'nothing was committed')
+  equal(Fs.existsSync(Path.join(dir, 'stray.txt')), true, 'the stray file survives')
+}
+
+test('hours', 'refuses to commit while something else is staged',
+     withRepo(hoursRefusesDirtyIndex))
+
+// And the positive half: a clean index commits the queue and nothing else.
+function hoursCommitsOnlyQueue
+(dir) {
+  let changed
+
+  loop(dir, [ 'lanes-up' ])
+  Fs.writeFileSync(Path.join(dir, 'stray.txt'), 'untracked\n')
+  equal(hours(dir, [ '8' ]).code, 0, 'a clean index arms')
+  changed = git(dir, [ 'show', '--name-only', '--format=', 'HEAD' ])
+  changed = changed.split('\n').filter(l => l.length > 0)
+  equal(JSON.stringify(changed), JSON.stringify([ 'doc/loop/queue.json' ]),
+        'the commit contains the queue and nothing else')
+  equal(Fs.existsSync(Path.join(dir, 'stray.txt')), true,
+        'an untracked file is left alone, not committed')
+}
+
+test('hours', 'commits the queue alone, from a clean index',
+     withRepo(hoursCommitsOnlyQueue))
+
 test('loop-run', 'runs a worker, records it, and stops at --once', withRepo(supervisorSettles))
 
 // Exit 2 is "nothing available", and a supervisor that kept spawning on it would

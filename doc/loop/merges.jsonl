@@ -52,3 +52,4 @@
 {"ts":"2026-11-29T15:16:02.624Z","id":"ch7","lane":"a1","hash":"c5719efb","tip":"c5719efbfe60a046d5908d5ac3903f6f096f8e55","proof":"test -z \"$(node bin/css-hunt.mjs | grep -E '^row  (win-maximize|bred-timing-w|test_buffer-picker|assist-patch-files-file)  ')\""}
 {"ts":"2026-11-29T15:34:22.673Z","id":"p146","lane":"a3","hash":"fd9e38e5","tip":"fd9e38e5c54ef3b723e39fc2afc8e3f62ec3e99b"}
 {"ts":"2026-11-29T15:46:48.607Z","id":"ch8","lane":"a1","hash":"4a10b215","tip":"4a10b21577abf19db6055cb89e22a6bfb9451fd5","proof":"test -z \"$(node bin/css-hunt.mjs | grep -E '^row  (css-comp-val|css-rules-speci|css-rules-inherited|dom-el-text|step-w-controls|step-h)  ')\""}
+{"ts":"2026-11-29T15:50:41.444Z","id":"ch30","lane":"a2","hash":"a7d45526","tip":"a7d455261abb58d42d8f8f208a7056a8ad6d7357","proof":"npx mocha --exit test/assist-css.mjs"}

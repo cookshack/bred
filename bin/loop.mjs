@@ -243,15 +243,56 @@ function canonical
   return git(root, 'rev-parse', '--git-dir') == git(root, 'rev-parse', '--git-common-dir') ? 1 : 0
 }
 
+// The proof a lane is gated on. A `ready` row carries its own -- the red test
+// was written before the row was promoted, and that command is what the gate
+// runs at base and after the rebase.
+//
+// A `triage` row does not: it is a symptom somebody filed before anybody knew
+// how to prove it, and writing the failing test is the job `--triage` exists for.
+// The worker cannot then write the row (`settle` and `apply` both belong to the
+// canonical checkout, and a worker sits in a lane), so the command it wrote
+// travels on the worker's own commit as a `Loop-proof:` trailer -- the same
+// durable place `Loop-item:` already names the row from. It is read only when the
+// row has no proof of its own, so a lane can supply the gate it is missing and
+// never replace one it has to pass.
+function laneProof
+(item, branch) {
+  let m
+
+  if (item.proof)
+    return item.proof
+  try {
+    m = git(root, 'log', '-1', '--format=%B', branch).match(/^Loop-proof: (.+)$/m)
+  }
+  catch {
+    return undefined
+  }
+  return m == undefined ? undefined : m[ 1 ].trim() || undefined
+}
+
+// `laneProof` reads the trailer only when the row has no proof, so this is the
+// one case the log has to record: the gate ran a command the row did not have.
+function laneProofIsTrailer
+(item, proof) {
+  return ((item.proof == undefined) && ((proof == undefined) == 0)) ? 1 : 0
+}
+
 function laneOf
 (item) {
+  let branch, proof
+
   if (item == undefined)
     return 0
+  branch = 'agent/bred-' + workspace() + '-' + item.lane
+  proof = laneProof(item, branch)
   return { id: item.id,
            lane: item.lane,
-           branch: 'agent/bred-' + workspace() + '-' + item.lane,
+           branch,
            files: item.files,
-           proof: item.proof }
+           proof,
+           // Where the proof came from, so `merge` can record it on the row: a
+           // row gated by a trailer has to end up saying how it was gated.
+           trailer: laneProofIsTrailer(item, proof) }
 }
 
 function laneRoot
@@ -958,6 +999,13 @@ function pickClaim
     console.log('files    ' + (item.files || []).join(' '))
     if (item.proof)
       console.log('proof    ' + item.proof)
+    // A triage row has no proof to print, and printing nothing there reads as
+    // "nothing to do" when the truth is "write the test and name it on your
+    // commit", which is the only way this row can merge: the worker cannot
+    // write the queue, so the trailer is the promotion path.
+    else
+      console.log('proof    none yet: write the failing test and name its command on\n' +
+                  '         your commit as `Loop-proof: <cmd>`, or merge parks the row')
     sayCarry(lane)
     return 0
   }
@@ -2037,7 +2085,7 @@ function mergeCmd
     // The row is marked on the integration branch, before the fast-forward, so
     // main's commit carries it and nothing is left dirty for `land` to refuse.
     // It is doc-only, which is what `land` allows after the verified tip.
-    logMerge(item, 'loop/i' + id, res)
+    logMerge(item, 'loop/i' + id, res, lane)
     much = Merge.land(root, { work: 'loop/i' + id, verify: res.tip })
     if (much.ok == 0) {
       // A refused land must leave no record: a log line for a merge that never
@@ -2064,8 +2112,14 @@ function mergeCmd
 //
 // `hash` is the lane's own commit, not main's: a done hash must be the commit
 // that did the work, and `check` verifies that its diff touches the row's files.
+//
+// `proof` is set only when the gate ran a command the row did not have, which
+// today means a `Loop-proof:` trailer on a triage lane. It travels with the
+// record so `settle` can write it onto the row: a done row whose proof is
+// missing is a row that cannot say how it was gated, and the trailer itself
+// stays in `git log` either way.
 function logMerge
-(item, work, res) {
+(item, work, res, lane) {
   let hash, rec, scratch
 
   hash = git(root, 'rev-parse', '--short=8',
@@ -2074,6 +2128,7 @@ function logMerge
           lane: item.lane,
           hash,
           tip: res.tip,
+          proof: lane && lane.trailer ? lane.proof : undefined,
           already: (res.already || []).includes(item.id) ? 1 : undefined }
   scratch = Path.join(laneRoot(), 'bred-loop-mark')
 
@@ -2372,6 +2427,12 @@ function applyMerges
     if ((item == undefined) || (item.status == 'done'))
       continue
     Queue.finish(q, rec.id, rec.hash)
+    // A triage row was gated on a `Loop-proof:` trailer, and the row had no
+    // proof of its own. Write it here, once, so the derived queue says how the
+    // item was gated: `finish` sets the status and hash but knows nothing about
+    // where the gate came from.
+    if (rec.proof && (item.proof == undefined))
+      item.proof = rec.proof
     if (rec.already)
       item.note = (item.note ? item.note + ' ' : '') + 'already integrated; nothing merged'
     applied += 1

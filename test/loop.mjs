@@ -1400,6 +1400,114 @@ function mergeOneItem
         'check is clean after settle: ' + loopRaw(dir, [ 'check' ]).out)
 }
 
+// A triage row is a symptom filed before anyone knows how to prove it, so it has
+// no `proof`; `pick --claim --triage` hands one out anyway, because writing the
+// red test is the job that turns a symptom into an item. But the worker cannot
+// promote the row afterwards: the queue is written by `settle` and `apply` in the
+// canonical checkout, and both are closed to a worker sitting in a lane. So the
+// row reached `merge` with no proof command, `merge` parked it, and every row
+// `--triage` produced was a guaranteed park -- which the supervisor counts until
+// it stops the run.
+//
+// The proof the worker wrote travels on the worker's own commit, as a trailer,
+// because that is the durable thing the rig already trusts (`Loop-item:` names
+// the row, and the done hash is that commit). It is deliberately narrow: it is
+// read only when the row has no proof of its own, so a lane can never widen the
+// gate it has to pass.
+function mergeTriagesFromTrailer
+(dir) {
+  let out, laneTip, row, res
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\n')
+  Fs.writeFileSync(Path.join(dir, 'doc', 'Loop-queue.md'),
+                   '# Queue\n\n<!-- loop:queue -->\nold\n<!-- /loop:queue -->\n')
+  writeRowsCommitted(dir, [ queueRow('t1', { status: 'triage',
+                                             type: 'triage',
+                                             files: [ 'allowed.js', 'test/allowed.mjs' ] }) ])
+  equal(queueOf(dir).items[ 0 ].proof, undefined, 'a triage row starts with no proof')
+  loop(dir, [ 'lanes-up' ])
+
+  Fs.mkdirSync(Path.join(lane(dir, 1), 'test'), { recursive: true })
+  Fs.writeFileSync(Path.join(lane(dir, 1), 'allowed.js'), 'x\n')
+  Fs.writeFileSync(Path.join(lane(dir, 1), 'test', 'allowed.mjs'), 'x\n')
+  git(lane(dir, 1), [ 'add', '-A' ])
+  git(lane(dir, 1), [ 'commit', '-qm', 'the red test and the fix\n\nLoop-item: t1\nLoop-proof: test -f allowed.js' ])
+  laneTip = git(lane(dir, 1), [ 'rev-parse', 'HEAD' ])
+
+  // The picker hands out a triage row with no proof, and must say what to do
+  // about it rather than print nothing where every other row prints a command.
+  out = loop(dir, [ 'pick', '--claim', '--n', '1', '--triage' ])
+  equal(out.includes('claimed  t1'), true, out)
+  equal(out.includes('Loop-proof:'), true, 'the picker says how the proof is supplied: ' + out)
+
+  out = loop(dir, [ 'merge', 't1', '--no-suite' ])
+  equal(out.includes('merged   t1'), true, 'a triage row with a proof trailer merges: ' + out)
+  equal(out.includes('landed'), true, out)
+  equal(git(dir, [ 'merge-base', '--is-ancestor', laneTip, 'main' ]) == '', true,
+        'the lane tip is on main')
+
+  // The proof is the reason it merged, so the row must carry it afterwards: a
+  // done row with no proof would leave the record unable to say how it was gated.
+  loop(dir, [ 'settle' ])
+  row = queueOf(dir).items.filter(i => i.id == 't1')[ 0 ]
+  equal(row.status, 'done')
+  equal(row.doneHash, laneTip.slice(0, 8), 'marked with the lane commit, not main')
+  equal(row.proof, 'test -f allowed.js', 'the row keeps the proof the trailer named')
+
+  // Without the trailer the same row still parks, and the message names what is
+  // missing: the gate is the trailer, not a no-proof lane quietly passing. A
+  // second lane, because a1's worktree has its own branch checked out.
+  writeRowsCommitted(dir, [ queueRow('t1', { status: 'done', doneHash: laneTip.slice(0, 8) }),
+                            queueRow('t2', { status: 'triage',
+                                             lane: 'a2',
+                                             type: 'triage',
+                                             files: [ 'other.js', 'test/other.mjs' ] }) ])
+  Fs.mkdirSync(Path.join(lane(dir, 2), 'test'), { recursive: true })
+  Fs.writeFileSync(Path.join(lane(dir, 2), 'other.js'), 'y\n')
+  Fs.writeFileSync(Path.join(lane(dir, 2), 'test', 'other.mjs'), 'y\n')
+  git(lane(dir, 2), [ 'add', '-A' ])
+  git(lane(dir, 2), [ 'commit', '-qm', 'no trailer\n\nLoop-item: t2' ])
+  out = loop(dir, [ 'pick', '--claim', '--n', '1', '--triage' ])
+  equal(out.includes('claimed  t2'), true, out)
+  res = loopRaw(dir, [ 'merge', 't2', '--no-suite' ])
+  equal(res.status, 1, res.out)
+  equal(res.out.includes('parked'), true, 'a no-proof row with no trailer still parks: ' + res.out)
+  equal(res.out.includes('Loop-proof:'), true, 'and says how to supply one: ' + res.out)
+}
+
+// And the other half of "narrow": a row that already has a proof keeps it. A
+// lane must not be able to replace the gate it has to pass with one that passes
+// at base, which the red gate would then park anyway -- so the assertion is that
+// the row's own proof is what ran.
+function mergeIgnoresTrailerOnReadyRow
+(dir) {
+  let row, res
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\n')
+  writeRowsCommitted(dir, [ queueRow('p1', { status: 'ready',
+                                             files: [ 'allowed.js', 'test/allowed.mjs' ],
+                                             proof: 'test -f allowed.js' }) ])
+  loop(dir, [ 'lanes-up' ])
+  Fs.mkdirSync(Path.join(lane(dir, 1), 'test'), { recursive: true })
+  Fs.writeFileSync(Path.join(lane(dir, 1), 'allowed.js'), 'x\n')
+  Fs.writeFileSync(Path.join(lane(dir, 1), 'test', 'allowed.mjs'), 'x\n')
+  git(lane(dir, 1), [ 'add', '-A' ])
+  // `true` names a proof that passes at base. If the trailer were honoured on a
+  // ready row, this lane would merge; the row's own proof is red at base, so it
+  // must merge on that instead.
+  git(lane(dir, 1), [ 'commit', '-qm', 'lane work\n\nLoop-item: p1\nLoop-proof: true' ])
+  loop(dir, [ 'pick', '--claim', '--n', '1' ])
+  res = loopRaw(dir, [ 'merge', 'p1', '--no-suite' ])
+  equal(res.out.includes('merged   p1'), true, 'the row\'s own proof is used: ' + res.out)
+  equal(res.out.includes('red: red'), true, 'which is red at base, not the trailer\'s `true`: ' + res.out)
+  row = queueOf(dir).items.filter(i => i.id == 'p1')[ 0 ]
+  equal(row.proof, 'test -f allowed.js', 'and the row keeps the proof it had')
+}
+
+test('merge', 'a triage row merges on the proof its commit names', withRepo(mergeTriagesFromTrailer))
+test('merge', 'a ready row keeps its own proof, whatever its commit says',
+     withRepo(mergeIgnoresTrailerOnReadyRow))
+
 // A merge without a lease would touch a worktree nobody holds — the exact thing
 // the claim exists to make impossible.
 function mergeNeedsClaim

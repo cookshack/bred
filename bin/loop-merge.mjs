@@ -364,7 +364,9 @@ function mergeOne
   res.notes.push('files: ' + changed.length + ' inside the set')
 
   if (noProof(lane) && (opts.allowNoProof == 0))
-    return park(repo, lane, work, opts, res, 'no proof command (use --allow-no-proof to merge anyway)')
+    return park(repo, lane, work, opts, res,
+                'no proof command: the row has none, and the lane commit names none ' +
+                '(name one with `Loop-proof: <cmd>`; --allow-no-proof merges anyway)')
   if (noProof(lane))
     res.notes.push('no proof command: gates skipped')
   else if (proofGate(repo, lane, work, wt, opts, res) == 0)

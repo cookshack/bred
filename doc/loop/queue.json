@@ -2815,6 +2815,20 @@
       "repro": "show a parent buf with a child nested in it, switch the pane to another buf: the child's view stays active and its editor stays alive, and on reopening the parent the child is never reopened (buf.mjs sets parentView.nestedViews, the closure reads its own undefined local)",
       "proof": "npx mocha --exit test/pane-views.mjs",
       "notes": "Promoted from triage: the failing test is test/pane-views.mjs \"closing a view closes the views nested in it\", red at base with 1 !== 0 on child.views[0].active, green after reading v.nestedViews instead of an unassigned local."
+    },
+    {
+      "id": "ch19",
+      "area": "code",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "padTableText rebuilds the delimiter row as bare dashes, so every aligned markdown table in the transcript loses its alignment",
+      "files": [
+        "ext/code/tables.mjs",
+        "test/code-md.mjs"
+      ],
+      "repro": "padTableText('| a | b | c |\\n| :-- | :-: | --: |\\n| 1 | 2 | 3 |') returns '| - | - | - |' for the delimiter row; ui.mjs renders padTableText(text) at :456 and re-pads in finalizeText, so the ':' markers are gone before lezer sees them and tableData's alignOf reads 'left' for every column"
     }
   ],
   "measures": {

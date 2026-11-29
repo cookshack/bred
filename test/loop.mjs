@@ -1267,6 +1267,36 @@ function pickNothing
   equal(res.out.includes('nothing available'), true, res.out)
 }
 
+// A lease whose holder is gone is dry rot: `live()` says dead, `laneFree` says
+// the lane is free, and then `Claims.claim` refuses on the file the dead lease
+// left behind, so `pick --claim` exits 2 and the row is unreachable forever.
+// Nothing reaped it -- `reap` is a command, and `pick --claim`, the supervisor
+// and the prompt rig never run it -- so the fix is for the admission path to
+// reap its own lane's dead leases before it asks whether the lane is free.
+//
+// The lease must really die here, so the ttl is a fraction of a minute and the
+// test waits it out. A stale pid is not used: the bug is the *expiry* path,
+// which is the holder an agent has.
+function pickReapsExpiredLease
+(dir) {
+  let claim, out
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\n')
+  writeRowsCommitted(dir, [ queueRow('p1', { lane: 'a1', status: 'ready' }) ])
+  loop(dir, [ 'lanes-up' ])
+  // A lease that expires almost at once, and is not released: exactly what a
+  // timed-out worker leaves. The ttl is minutes, so 0.01 is 600ms.
+  loop(dir, [ 'claim', 'p1', '--lane', 'a1', '--ttl', '0.01' ])
+  spawnSync('sleep', [ '1' ])
+  claim = Claims.list(Path.join(dir, 'wt', 'bred-loop'))[ 0 ]
+  equal(Claims.live(claim), 0, 'the lease is dead before the pick, so this is the expiry path')
+  out = loopRaw(dir, [ 'pick', '--claim', '--n', '1' ])
+  equal(out.status, 0, 'a dead lease does not hide its row: ' + out.out)
+  equal(out.out.includes('claimed  p1'), true, out.out)
+  equal(Claims.list(Path.join(dir, 'wt', 'bred-loop')).length, 1, 'one claim, not two')
+  equal(Claims.list(Path.join(dir, 'wt', 'bred-loop'))[ 0 ].lane, 'a1')
+}
+
 // A crashed worker leaves edits behind. Handing that worktree to a new worker
 // would make the new one commit them or fight them, so the lane is not free.
 function pickSkipsDirty
@@ -1426,6 +1456,7 @@ test('pick --claim', 'finds work on a free lane behind a dirty one', withRepo(pi
 test('pick --claim', 'takes one item, leases its lane and prints the worktree', withRepo(pickClaims))
 test('pick --claim', 'leases by ttl, because an agent has no pid', withRepo(pickClaimsTtl))
 test('pick --claim', 'exits 2 when nothing is available', withRepo(pickNothing))
+test('pick --claim', 'reaps an expired lease on its lane', withRepo(pickReapsExpiredLease))
 // A worker the supervisor started can name its pid, and that is what makes its
 // lease end when it does. Without it a killed worker holds its lane and its item
 // out of `pick` for the whole ttl -- an hour of a third of the rig, read as

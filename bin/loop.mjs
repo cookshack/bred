@@ -948,9 +948,26 @@ function workerPid
 
 function pickClaim
 (q) {
-  let i, picked, reserved, res, ttl, lanes, laneWhy, n, free
+  let i, picked, reserved, res, ttl, lanes, laneWhy, n, free, reaped
 
   ttl = Number(option('--ttl') || 60)
+  // A dead lease is dry rot: `live()` already says it is dead, so `laneFree`
+  // calls the lane free, and then `Claims.claim` refuses on the file the dead
+  // lease left behind (`EEXIST`) -- so the row on that lane can never be taken
+  // again. Nothing reaps it: `reap` is a command, and neither this path, the
+  // supervisor nor the prompt rig runs it, so doc/Loop-workers.md's "its lease
+  // expires, reap returns the row to ready" described a step no command ran.
+  // Reaping here is the admission path's own answer, and it is global on
+  // purpose: a dead lease blocks whichever lane holds it, and this is the one
+  // command every worker runs first. The default max age is kept, so a lease
+  // from another host is bounded exactly as `reap` bounds it.
+  //
+  // A lease is only removed when `live()` says it is dead -- the same answer
+  // `laneFree` and `status` use -- so a peer that is genuinely working keeps
+  // its lane. The line names the holder it had, so a reap is not silent.
+  reaped = Claims.reap(loopDir)
+  reaped.removed.forEach(c => console.log('reaped   ' + c.id + '  lane ' + (c.lane || '?') +
+                                         '  (dead lease, ' + holderOf(c) + ')'))
   // Which lanes can be handed a worker right now, and why each other lane
   // cannot. The picker needs this *before* it decides overlaps: a row on a lane
   // that is claimed or dirty cannot be dispatched, so it must not reserve its

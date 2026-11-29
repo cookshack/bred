@@ -456,7 +456,12 @@ function seqMode
   if (a)
     return a
   if (mode.parentsForEm)
-    for (let i = 0; i < mode.parentsForEm.length; i++) {
+    // Last listed parent first, the order Mode.getParentEms and Em.mainGetActive
+    // use: getParentEms unshifts each parent's em, so the last listed parent is
+    // searched first. Walking from 0 reported the FIRST listed parent's key, the
+    // one the stack searches last, so Em.seq's answer could be a key that runs
+    // the shadowed command -- the reverse-lookup half of ch38.
+    for (let i = mode.parentsForEm.length - 1; i >= 0; i--) {
       let pmo
 
       pmo = Mode.get(mode.parentsForEm[i])

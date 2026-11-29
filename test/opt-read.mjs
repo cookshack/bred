@@ -45,7 +45,7 @@ function literalRe
   return new RegExp(pre + '\\(\\s*\'([\\w.]+)\'(?!\\s*\\+)', 'g')
 }
 
-let declaresRe, readsRe
+let declaresRe, readsRe, consultsRe
 
 // Opt.declare in an extension, and js/opt.mjs's own local `declare` alias. A
 // check that knew only the qualified spelling would report every core opt dead.
@@ -57,6 +57,16 @@ readsRe = [ 'get', 'set', 'type', 'toggle', 'onSet', 'onSet1', 'onSetBuf', 'onSe
 // Buf.opt is a lookup too: js/buf.mjs tries the buf's opts, then its mode's,
 // then Opt.get, so a dead buffer option is the same defect one layer in.
 readsRe.push(literalRe('[\\w$]+\\.opt'))
+// The other direction needs the *other* half of that list. `Opt.set` and the
+// buf `opts.set` only write a value; the opt is acted on by whoever consults it.
+// A name that is declared and written and never consulted is a switch wired to
+// nothing -- the command that flips it reports success and changes no
+// behaviour -- and no reader of the command can tell. `samples.enabled` was
+// exactly that. `toggle` reads before it writes, so it belongs here.
+consultsRe = [ 'get', 'type', 'toggle', 'onSet', 'onSet1', 'onSetBuf', 'onSetBuf1' ]
+  .map(fn => literalRe('Opt\\.' + fn))
+consultsRe.push(literalRe('[\\w$]+\\.opt'))
+consultsRe.push(literalRe('[\\w$]+\\.opts\\.get'))
 
 function walk
 (dir, out) {
@@ -118,13 +128,14 @@ function scan
 () {
   let res
 
-  res = { declared: new Map(), read: new Map() }
+  res = { declared: new Map(), read: new Map(), consult: new Map() }
   files().forEach(file => {
                     let text
 
                     text = Fs.readFileSync(Path.join(root, file), 'utf8')
                     collect(res.declared, text, declaresRe, file)
                     collect(res.read, text, readsRe, file)
+                    collect(res.consult, text, consultsRe, file)
                   })
   return res
 }
@@ -136,6 +147,16 @@ function undeclared
 
   res = scan()
   return [ ...res.read.keys() ].filter(n => res.declared.has(n) == 0).sort()
+}
+
+// The reverse defect: declared, and nothing ever consults the value. `set` is
+// not a consult, so this is the half the check above cannot see.
+function unconsumed
+() {
+  let res
+
+  res = scan()
+  return [ ...res.declared.keys() ].filter(n => res.consult.has(n) == 0).sort()
 }
 
 // The scan has to see the files the test is about, or "clean" means nothing.
@@ -150,6 +171,8 @@ function scanSeesTheTree
         'the local declare alias in js/opt.mjs declares a core opt')
   equal(res.declared.has('query.model.chat'), true, 'an extension declare is read')
   equal(res.read.has('query.model.chat'), true, 'an extension read is found')
+  equal(res.consult.has('query.model.chat'), true, 'an extension consult is found')
+  equal(res.consult.has('core.fontSize'), true, 'a core consult is found')
 }
 
 test('options', 'the scan reads js/ and ext/, and knows both declare spellings',
@@ -166,6 +189,58 @@ function realTreeIsClean
 }
 
 test('options', 'every opt the tree reads is declared somewhere', realTreeIsClean)
+
+// The other direction, and the reason this half exists: a declared opt nothing
+// consults is a switch wired to nothing. `set` is not a consult, so a command
+// that only flips the value looks like it worked and changes no behaviour.
+function realTreeConsumes
+() {
+  let names
+
+  names = unconsumed()
+  equal(names.length, 0,
+        'every declared opt is consulted somewhere; these are declared and written ' +
+        'but nothing reads them: ' + names.join(', '))
+}
+
+test('options', 'every declared opt is consulted, not merely written', realTreeConsumes)
+
+// A planted write-only opt is caught and named, so this half is shown to be able
+// to fail rather than only ever passing. `Opt.set` writes; it does not consult.
+function plantedWriteOnlyIsCaught
+() {
+  let res, names
+
+  res = { declared: new Map(), consult: new Map() }
+  collect(res.declared, "Opt.declare('samples.enabled', 'bool', 1)\n", declaresRe,
+          'ext/samples/samples.mjs')
+  collect(res.consult, "Ed.enable(u, 'samples.enabled')\n" +
+                       "Cmd.add('enable samples', u => Ed.enable(u, 'samples.enabled'))\n",
+          consultsRe, 'ext/samples/samples.mjs')
+  names = [ ...res.declared.keys() ].filter(n => res.consult.has(n) == 0).sort()
+  equal(names.length, 1, 'a declared opt nothing consults is caught')
+  equal(names[ 0 ], 'samples.enabled', 'the defect this half was written for')
+}
+
+test('options', 'a planted declared-only opt is caught', plantedWriteOnlyIsCaught)
+
+// `Opt.set` is a write, not a consult: an opt that is declared and set and never
+// read is exactly the silent case. A buf `opts.set` is a write for the same
+// reason.
+function writeIsNotAConsult
+() {
+  let res
+
+  res = { declared: new Map(), consult: new Map() }
+  collect(res.declared, "Opt.declare('core.written.only', 'bool', 1)\n", declaresRe,
+          'js/opt.mjs')
+  collect(res.consult, "Opt.set('core.written.only', 0)\n" +
+                       "buf.opts.set('core.written.only', 0)\n",
+          consultsRe, 'js/bred.mjs')
+  equal(res.consult.size, 0, 'set writes, so nothing is consulted')
+}
+
+test('options', 'set writes a value and is not a consult', writeIsNotAConsult)
 
 // A planted break is caught and named, so the check is shown to be able to fail
 // rather than only ever passing. A buf opt goes through the same lookup.

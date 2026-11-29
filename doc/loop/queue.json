@@ -2962,7 +2962,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "ready",
+      "status": "done",
       "source": "human",
       "title": "vregion's psns loop never terminates when the selection ends at the document end: lineNext returns 0 without moving, so 'indent rigidly' and 'count region' hang forever",
       "files": [
@@ -2971,7 +2971,8 @@
       ],
       "repro": "with doc 'a\\nbb\\nccc' (length 8), select 0..8 (select all) and read Wode.vregion(view).psns: makePsns pushes bep 8 forever, because the loop is 'while (psn.bep <= end)' and psn.lineNext() clamps at the doc end and returns 0 without changing bep. Reproduced with a direct node run: it prints 'push 8' thousands of times until killed. User-facing as C-x Tab (indent rigidly, js/ed.mjs:1389 reads region.psns) and A-= (count region) on a select-all of any buffer.",
       "proof": "npx mocha --exit test/wode.mjs",
-      "notes": "vregion.makePsns pushed the same bep forever when the selection reached the document end: the loop advanced with psn.lineNext(), which clamps at the last line and returns 0 without moving. Fixed by breaking when lineNext returns 0. A selection ending mid-last-line, a single-line doc, a reversed selection, a doc with a trailing newline and an empty doc all still give one Psn per line. Proof: test/wode.mjs 'psns terminates when the selection reaches the document end' — red at base (lineAt called 41 times), green after. User-facing as C-x Tab (indent rigidly) and A-= (count region) on a select-all."
+      "notes": "vregion.makePsns pushed the same bep forever when the selection reached the document end: the loop advanced with psn.lineNext(), which clamps at the last line and returns 0 without moving. Fixed by breaking when lineNext returns 0. A selection ending mid-last-line, a single-line doc, a reversed selection, a doc with a trailing newline and an empty doc all still give one Psn per line. Proof: test/wode.mjs 'psns terminates when the selection reaches the document end' — red at base (lineAt called 41 times), green after. User-facing as C-x Tab (indent rigidly) and A-= (count region) on a select-all.",
+      "doneHash": "110e739b"
     },
     {
       "id": "ch24",

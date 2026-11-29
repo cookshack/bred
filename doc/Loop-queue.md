@@ -36,7 +36,6 @@ before.
 |----|------|------|--------|-------|-------|
 | p136 | man | a1 | ready | a literal tab in filled text is not modelled: groff advances to the next tab stop per line, b6 pinned only the .nf form and the zero-width \t | js/man-parse.mjs, test/man-parse.mjs |
 | p148 | man | a1 | ready | \L( reads a 2-char name like \l( did; the same paren class as p133, found while grooming it | js/man-parse.mjs, test/man-parse.mjs |
-| ch23 | core | a2 | ready | vregion's psns loop never terminates when the selection ends at the document end: lineNext returns 0 without moving, so 'indent rigidly' and 'count region' hang forever | js/wode.mjs, test/wode.mjs |
 
 ## Backlog
 
@@ -253,5 +252,6 @@ before.
 | th7 | tooling | a2 | done:9baa9246 | nothing settles the queue under the subagent supervisor, so main's queue falls behind merges.jsonl and check reports every landed row as drift | bin/loop.mjs, test/loop.mjs |
 | ch21 | core | a2 | done:83e245cf | samples.enabled is declared and nothing ever reads it, so the 'enable samples' command toggles a switch with no effect | ext/samples/samples.mjs, test/opt-read.mjs |
 | ch22 | core | a2 | done:fcfb69bf | Cut.nth(n) ignores its index and returns the head of the ring, and test/cut.mjs pins that as the contract | js/cut.mjs, test/cut.mjs |
+| ch23 | core | a2 | done:110e739b | vregion's psns loop never terminates when the selection ends at the document end: lineNext returns 0 without moving, so 'indent rigidly' and 'count region' hang forever | js/wode.mjs, test/wode.mjs |
 
 <!-- /loop:queue -->

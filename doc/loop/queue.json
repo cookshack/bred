@@ -2397,7 +2397,8 @@
         "js/about.mjs",
         "js/opt-ui.mjs"
       ],
-      "notes": "css-hunt: .options-all is a three-column grid and .options-val (the middle child) has padding, but options-name and options-type have no rule at all. Sibling inconsistency in the same component."
+      "notes": "css-hunt: .options-all is a three-column grid and .options-val (the middle child) has padding, but options-name and options-type have no rule at all. Sibling inconsistency in the same component.",
+      "note": "ch2 was already landed as part of ch27: the CSS side of the same defect. ch27 (22aefde9) added the rules for .options-name/.options-val/.options-type in css/options.css and the matching .bred-help-option min-width in css/bred.css, and the gate verified them with test/options-css.mjs (red at base 4 failing / 1 passing, green after 5 passing). ch2 as filed claims 'no rule at all' for js/about.mjs's and js/opt-ui.mjs's grid children, which the css-hunt run that filed it saw before ch27 landed; the classes are exactly the three ch27 now styles, not missing rules of their own. So this row was a duplicate row on the node/ch27's worktree files rather than a separate defect: js/about.mjs and js/opt-ui.mjs write the classes and need no change (their writers were always correct; the missing part was the stylesheet), and changing either would have put rules on the wrong side of the split. Verified the defect is closed by re-running the hunt rule itself: node bin/css-hunt.mjs at main 23b648b3 reports 42 dead/564 written and .options-name, .options-val, .options-type do not appear (before ch27 they were three of the 48 rows). No code change here; merge saw loop/ich2 already an ancestor and landed the log line. Landed at 017b63fb."
     },
     {
       "id": "ch3",

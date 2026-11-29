@@ -3136,8 +3136,8 @@
       "id": "ch27",
       "area": "core",
       "lane": "a1",
-      "type": "triage",
-      "status": "triage",
+      "type": "fix",
+      "status": "ready",
       "source": "human",
       "title": "the options list's third column is a bare auto and the name/value/type cells have no rule, so the value column is squeezed and a long name wraps the row",
       "files": [
@@ -3145,7 +3145,9 @@
         "css/bred.css",
         "test/options-css.mjs"
       ],
-      "repro": "css-hunt ch2: .options-all is a three-column grid whose third track is a bare 'auto', so the type label absorbs every spare pixel (measured in Chromium over the 59 declared options: type track 183px holding 'string', values squeezed into the 219px left). .options-name/.options-val/.options-type have no rule at all, so each cell wraps and a long name grows its row 16px -> 32px; below a 500px pane the row is wider than its pane (scrollWidth 543 against clientWidth 406) and nothing clips it. js/about.mjs's help buffer builds the same three classes inside .bred-help-buf's grid and overflows the same way (scrollWidth 526 against clientWidth 406 at 420px). Rule: the middle track takes the leftover width, the type label fits its content, and every column cell clips to one line."
+      "repro": "css-hunt ch2: .options-all is a three-column grid whose third track is a bare 'auto', so the type label absorbs every spare pixel (measured in Chromium over the 59 declared options: type track 183px holding 'string', values squeezed into the 219px left). .options-name/.options-val/.options-type have no rule at all, so each cell wraps and a long name grows its row 16px -> 32px; below a 500px pane the row is wider than its pane (scrollWidth 543 against clientWidth 406) and nothing clips it. js/about.mjs's help buffer builds the same three classes inside .bred-help-buf's grid and overflows the same way (scrollWidth 526 against clientWidth 406 at 420px). Rule: the middle track takes the leftover width, the type label fits its content, and every column cell clips to one line. Measured red at base by copying only the lane test file onto main, exactly as the red gate does: 4 failing / 1 passing. With the stylesheet change, 5 passing.",
+      "proof": "npx mocha --exit test/options-css.mjs",
+      "notes": "Filed from the stranded work a dead worker left uncommitted in lane a1, which css-hunt ch2 had already described as a dead-class symptom. ch2 names the JS that writes the classes (js/about.mjs, js/opt-ui.mjs) but the fix belongs in the stylesheets, so ch27 owns css/options.css, css/bred.css and its test. ch2 stays open as the same defect seen from the writers side."
     }
   ],
   "measures": {

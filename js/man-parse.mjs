@@ -256,6 +256,76 @@ function trans
   return out
 }
 
+// groff's default tab stops are every 5 columns of a line's own output, so a
+// literal tab in filled text is spaces to the next stop. Two tabs in a row
+// reach the second stop, and a tab short of a stop's own width still lands on
+// it, so the answer is the width of the spacing, not a fixed run.
+function tabSpaces
+(col) {
+  let next
+
+  next = (Math.floor(col / 5) + 1) * 5
+  return ' '.repeat(next - col)
+}
+
+// The columns a span's text has produced since its own last line break.
+function spanWidth
+(text) {
+  let cut
+
+  cut = text.lastIndexOf('\n')
+  return cut < 0 ? text.length : text.length - (cut + 1)
+}
+
+// Push `text` in `span`'s style and marks, so a split span keeps the font,
+// link and role it had.
+function pushStyled
+(into, text, span) {
+  pushSpan(into, { text, style: span.style, href: span.href, role: span.role })
+}
+
+// Push a run of filled text, expanding literal tabs on the way. A tab is
+// counted from where this run's own line output starts, not from the argument
+// it was written in: `.BR aa bb<TAB>cc` puts `cc` at column 5, counting the
+// `aa` of the first argument, while a text line's `a<TAB>b` counts `a` alone
+// (p136). Each call is one input line, so the count starts at zero; a nested
+// run (a `\*` string, a macro argument) begins its own count because groff
+// reads it as a fresh input line. A `.br` restarts the count, and a `pre` block
+// never comes here: a no-fill tab must stay a tab for the renderer.
+function pushFilled
+(into, spans) {
+  let col
+
+  col = 0
+  spans.forEach(span => {
+                  let parts
+
+                  if (span.br) {
+                    pushSpan(into, span)
+                    col = 0
+                    return
+                  }
+                  if (span.text.includes('\t') == 0) {
+                    pushSpan(into, span)
+                    col = spanWidth(span.text)
+                    return
+                  }
+                  // Split so the spacing carries the tab's own style, and the
+                  // count sees the columns this run has already produced.
+                  parts = span.text.split('\t')
+                  parts.forEach((part, i) => {
+                                  if (i > 0) {
+                                    pushStyled(into, tabSpaces(col), span)
+                                    col = (Math.floor(col / 5) + 1) * 5
+                                  }
+                                  if (part.length) {
+                                    pushStyled(into, part, span)
+                                    col = spanWidth(part)
+                                  }
+                                })
+                })
+}
+
 function frame
 (c) {
   return c.frames[c.frames.length - 1]
@@ -929,7 +999,7 @@ function appendInline
       (spans[0] && (spans[0].br == undefined)))
     pushSpan(target, { text: ' ', style: c.font })
   c.atLineStart = 0
-  pushSpans(target, spans)
+  pushFilled(target, spans)
 }
 
 // A `.br` ends the current output line. With no paragraph open there is no
@@ -975,7 +1045,7 @@ function addTextLine
       pushSpan(target, { text: ' ', style: c.font })
   }
   c.joinNext = join
-  pushSpans(target, spans)
+  pushFilled(target, spans)
 }
 
 function startPre

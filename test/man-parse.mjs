@@ -3414,6 +3414,44 @@ test('escapes', 'a literal tab is not the zero-width \\t escape',
        equal(asText('.TH T 1\nc\\td\n'), 'cd\n')
      })
 
+test('escapes', 'a literal tab in filled text advances to the next tab stop',
+     () => {
+       // p136. b6 pinned the `.nf` half of a literal tab (it stays the tab
+       // character, which a `pre` draws at the browser's own stop) but left
+       // filled text alone, so `a<TAB>b` reached the model as a raw tab and a
+       // `p` collapsed it to nothing. groff fills a tab to the next stop, and
+       // the stop is counted from the start of the *input line the tab was read
+       // from*, not from the output column: `.ta T .5i` with -Tutf8's 24-unit
+       // glyph makes 0.5i exactly five columns, so the stops are 5, 10, 15...
+       // Each expectation below is a `groff -Tutf8 -man` probe quoted in full.
+       //
+       //   A<TAB>B            -> A    B          (1 -> 5)
+       //   ABCDE<TAB>B        -> ABCDE     B     (5 -> 10)
+       //   ABCDEFG<TAB>Y      -> ABCDEFG   Y     (7 -> 10)
+       //   A<TAB>B<TAB>C      -> A    B    C     (second tab from column 6)
+       //   one two three<TAB>four -> one two three  four   (13 -> 15)
+       equal(asText('.TH T 1\nA\tB\n'), 'A    B\n')
+       equal(asText('.TH T 1\nABCDE\tB\n'), 'ABCDE     B\n')
+       equal(asText('.TH T 1\nABCDEFG\tY\n'), 'ABCDEFG   Y\n')
+       equal(asText('.TH T 1\nA\tB\tC\n'), 'A    B    C\n')
+       equal(asText('.TH T 1\none two three\tfour\n'), 'one two three  four\n')
+       // The stop is the input line's, so a tab on the second line of a filled
+       // run counts from that line's own start: groff prints
+       // `one two three     four` (five spaces, 5 -> 10), not the two an
+       // output-column rule would give at 13 -> 15.
+       equal(asText('.TH T 1\none two\nthree\tfour\n'), 'one two three     four\n')
+       // A break starts a fresh line at column zero, so the stop is recomputed:
+       // `AA<TAB>BB` is `AA   BB` and the `.br` line `A<TAB>B` is `A    B`.
+       equal(asText('.TH T 1\nAA\tBB\n.br\nA\tB\n'), 'AA   BB\nA    B\n')
+       // A tab at the end of a filled line fills to the stop and the next input
+       // line follows the spaces: groff prints `AAAA  BBBB` (4 -> 5, then the
+       // separator space the parser already adds).
+       equal(asText('.TH T 1\nAAAA\t\nBBBB\n'), 'AAAA  BBBB\n')
+       // No-fill keeps the tab character, as b6 pinned: a `pre` draws it at a
+       // stop of its own, so expanding it here would lose the distinction.
+       equal(asText('.TH T 1\n.nf\nA\tB\n.fi\n'), 'A\tB\n')
+     })
+
 test('escapes', 'a leading \\. asks for the request it names',
      () => {
        let r
@@ -3468,17 +3506,22 @@ test('escapes', 'a leading space keeps \\. as text',
 test('escapes', 'copy mode reads \\t as a tab stop, unlike fill',
      () => {
        // `\t` is zero width where troff interprets it, but copy mode turns it
-       // into a tab node, so a macro argument and a definition body keep a tab
-       // stop. groff -Tutf8 -man, each pair proved on its own:
+       // into a tab node, so a macro argument and a definition body get a tab
+       // stop rather than nothing. groff -Tutf8 -man, each proved on its own:
        //   textfill: a\tb end.         -> textfill: ab end.   (zero width)
-       //   .de M / bodyfill: a\tb end. -> bodyfill: a<TAB>b end.
-       //   .BR color "\t524288"        -> color<TAB>524288
+       //   .de M / bodyfill: a\tb end. -> bodyfill: a    b end.
+       //   .BR color "\t524288"        -> color     524288
        // troff(1) writes its warning table exactly that way and unzip(1) lists
        // versions the same way, so the corpus sees both halves.
+       //
+       // The tab node survives copy mode, and p136 is the other half: filled
+       // text expands it to groff's stops, so `bodyfill: a` (11 columns) pads
+       // to 15 with four spaces and `color` (5) to 10 with five. b6 pinned the
+       // tab itself, which is the `.nf` model below, not the filled output.
        equal(asText('.TH T 1\ntextfill: a\\tb end.\n'), 'textfill: ab end.\n')
        equal(asText('.TH T 1\n.de M\nbodyfill: a\\tb end.\n..\n.M\n'),
-             'bodyfill: a\tb end.\n')
-       equal(asText('.TH T 1\n.BR color "\\t524288"\n'), 'color\t524288\n')
+             'bodyfill: a    b end.\n')
+       equal(asText('.TH T 1\n.BR color "\\t524288"\n'), 'color     524288\n')
        // A doubled backslash is a real escape after one copy round and stays
        // zero width: groff prints `bodyfill: ab end.` for `a\\tb`.
        equal(asText('.TH T 1\n.de M\nbodyfill: a\\\\tb end.\n..\n.M\n'),

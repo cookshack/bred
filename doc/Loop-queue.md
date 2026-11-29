@@ -50,6 +50,7 @@ before.
 | lh4 | loop | a1 | triage | an expired lease is never reaped, so its item can never be claimed again: laneFree calls the lane free and Claims.claim then refuses on the dead file | bin/loop.mjs, test/loop.mjs |
 | lh5 | loop | a1 | triage | merge's already-integrated path records the lane tip as the done hash without checking it touches the row's files, so a row closes with a hash check rejects | bin/loop.mjs, test/loop.mjs |
 | th12 | tooling | a1 | triage | css-hunt reads hooks from js/ and ext/ only, so a class whose only reader is a test is reported dead: its last 3 rows are false | bin/css-hunt.mjs, test/loop.mjs |
+| ch40 | core | a2 | triage | test/opt-read.mjs misses the optional-chaining spelling of a buf opt read, so its 'every read is declared' half passes whatever the code does and hides a live undeclared read (query.model.search) | test/opt-read.mjs, ext/query/query.mjs |
 
 ## Done
 

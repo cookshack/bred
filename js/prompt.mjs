@@ -816,30 +816,6 @@ function initNest
 export
 function init
 () {
-  let mo, buf
-
-  function run
-  () {
-    let p, text, orig
-
-    function run1
-    () {
-      let cb
-
-      cb = buf.vars('Prompt').run
-      if (cb)
-        cb(p, text)
-    }
-
-    p = Pane.current()
-    text = p.text()
-    orig = buf.vars('Prompt').orig
-    if (orig)
-      p.setBuf(orig, {}, () => run1())
-    else
-      run1()
-  }
-
   Cmd.add('yes', () => {
                    Cmd.run('close demand')
                    ynCb && ynCb(1)
@@ -880,19 +856,6 @@ function init
   chooseEm.on('c', 'close yes/no')
   Em.on('C-g', 'close yes/no', chooseEm)
   Em.on('Escape', 'close yes/no', chooseEm)
-
-  mo = Mode.add('Prompt', { viewInit: Ed.viewInit,
-                            viewCopy: Ed.viewCopy,
-                            initFns: Ed.initModeFns,
-                            parentsForEm: 'ed' })
-
-  Cmd.add('run', () => run(), mo)
-
-  Em.on('Enter', 'run', mo)
-
-  Em.on('C-g', 'close buffer', mo)
-  Em.on('Escape', 'close buffer', mo)
-  Em.on('C-c', 'run', mo)
 
   initPrompt2()
   open = PromptFile.init()

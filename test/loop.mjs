@@ -2372,6 +2372,33 @@ function hoursCommitsOnlyQueue
         'an untracked file is left alone, not committed')
 }
 
+// The last line of defence, and the one that would have saved the real checkout:
+// whatever the guards decided, a commit that touched anything else is undone and
+// reported. A script allowed to rewrite the repository must check its own result.
+function hoursUndoesAWrongCommit
+(dir) {
+  let before, res
+
+  loop(dir, [ 'lanes-up' ])
+  Fs.writeFileSync(Path.join(dir, 'stray.txt'), 'not mine\n')
+  git(dir, [ 'add', 'stray.txt' ])
+  git(dir, [ 'commit', '-qm', 'stray' ])
+  before = git(dir, [ 'log', '-1', '--format=%h' ])
+
+  // Make the commit sweep without going through the guard: a post-commit that
+  // stages an unrelated file, which is exactly the shape of a racing process.
+  Fs.writeFileSync(Path.join(dir, '.git', 'hooks', 'pre-commit'),
+                   '#!/bin/sh\ngit add stray2.txt 2>/dev/null || true\n', { mode: 0o755 })
+  Fs.writeFileSync(Path.join(dir, 'stray2.txt'), 'swept in\n')
+  res = hours(dir, [ '8' ])
+  equal((res.code == 0) == 0, true, 'a commit that touched more is refused: ' + res.out)
+  equal(res.out.includes('has been undone'), true, 'and says it was undone')
+  equal(git(dir, [ 'log', '-1', '--format=%h' ]), before, 'main is left where it was')
+}
+
+test('hours', 'undoes a commit that touched anything but the queue',
+     withRepo(hoursUndoesAWrongCommit))
+
 test('hours', 'commits the queue alone, from a clean index',
      withRepo(hoursCommitsOnlyQueue))
 

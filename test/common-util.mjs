@@ -367,6 +367,19 @@ test('formatTime', 'applies timezone',
                               'America/New_York'),
                  '05h05'))
 
+// The 12-hour marker belongs to the hour that was formatted, not to the host
+// clock: 09:05Z is 21:05 in Auckland (PM) and 09:05 in UTC (AM), so a marker
+// read from date.getHours() agrees with its own timezone only by accident.
+test('formatTime', '12 hour marker follows the timezone',
+     () => equal(U.formatTime(new Date('2026-08-17T09:05:00Z'),
+                              'Pacific/Auckland', 2),
+                 ' 9:05 PM'))
+
+test('formatTime', '12 hour marker is AM before noon in the timezone',
+     () => equal(U.formatTime(new Date('2026-08-17T20:05:00Z'),
+                              'Pacific/Auckland', 2),
+                 ' 8:05 AM'))
+
 test('formatDateMonthDay', 'date',
      () => equal(U.formatDateMonthDay(new Date('2026-08-17T09:05:00Z'), 'UTC'),
                  'Aug 17'))

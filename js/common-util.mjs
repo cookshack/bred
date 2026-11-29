@@ -175,6 +175,20 @@ function use
 () {
 }
 
+// The hour of the day in `tz`, 0-23, as a number: the 12-hour marker cannot be
+// read off the host clock when the time was formatted in another timezone.
+function hour24
+(date,
+ tz) {
+  let options
+
+  options = { hour: 'numeric', hourCycle: 'h23' }
+  if (tz)
+    options.timeZone = tz
+
+  return Number(Intl.DateTimeFormat('en-US', options).format(date))
+}
+
 export
 function formatTime
 (date,
@@ -218,9 +232,12 @@ function formatTime
     seconds += p.find(e => e.type == 'second').value
   }
 
+  // The marker belongs to the hour that was formatted, which is the one in
+  // `tz`, not the host's: 09:05Z is 21:05 in Auckland and 09:05 in UTC, so a
+  // marker read off date.getHours() is right only when the host clock agrees.
   timeSuffix = ''
   if (timeFormat == 2)
-    timeSuffix = date.getHours() >= 12 ? ' PM' : ' AM'
+    timeSuffix = hour24(date, tz) >= 12 ? ' PM' : ' AM'
 
   return String(p.find(e => e.type == 'hour').value).padStart(2, ' ')
     + timeDivider

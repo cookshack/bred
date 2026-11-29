@@ -1,44 +1,59 @@
 let classCache
 
+// A name may be several classes: `divCl('a b')` is one string, and both `add`
+// and `remove` split it. `toggle` and `has` ask about the whole name, so they
+// do too -- `classList.contains('a b')` is never true for a real DOM, and a
+// multi-class remove that passed the string straight through threw
+// InvalidCharacterError and removed nothing.
+function names
+(name) {
+  let classes
+
+  classCache = classCache || new Map()
+  classes = classCache.get(name)
+  if (classes)
+    return classes
+  classes = name.trim().split(' ').filter(s => s.length)
+  classCache.set(name, classes)
+  return classes
+}
+
 export
 function has
 (el, name) {
-  if (el)
-    return el.classList.contains(name)
+  if (el) {
+    let cs
+
+    cs = names(name)
+    return (cs.length > 0) && cs.every(c => el.classList.contains(c))
+  }
   return 0
 }
 
 export
 function add
 (el, name) {
-  function get
-  () {
-    let classes
-
-    classCache = classCache || new Map()
-    classes = classCache.get(name)
-    if (classes)
-      return classes
-    classes = name.trim().split(' ').filter(s => s.length)
-    classCache.set(name, classes)
-    return classes
-  }
-
   if (el && name) {
     if (name.indexOf(' ') == -1) {
       el.classList.add(name)
       return
     }
 
-    el.classList.add.apply(el.classList, get())
+    el.classList.add.apply(el.classList, names(name))
   }
 }
 
 export
 function remove
 (el, name) {
-  if (el && name)
-    el.classList.remove(name)
+  if (el && name) {
+    if (name.indexOf(' ') == -1) {
+      el.classList.remove(name)
+      return
+    }
+
+    el.classList.remove.apply(el.classList, names(name))
+  }
 }
 
 export

@@ -192,6 +192,46 @@ test('remove', 'removes class',
        equal(Css.has(e, 'x'), false)
      })
 
+// A name may be several classes, because a DOM helper takes one string
+// (`divCl('a b')`). `add` has always split it; `remove` passed the whole string
+// to classList.remove, which the DOM refuses as an invalid character name, so
+// nothing came off; and `has` asked contains('a b'), which a real classList
+// never answers true. That is what `toggle` is built from, so it re-added.
+test('remove', 'space separated classes',
+     () => {
+       let e
+
+       e = el()
+       Css.add(e, 'a b')
+       Css.remove(e, 'a b')
+       equal(Css.has(e, 'a'), false)
+       equal(Css.has(e, 'b'), false)
+     })
+
+test('has', 'space separated classes',
+     () => {
+       let e
+
+       e = el()
+       Css.add(e, 'one two')
+       equal(Css.has(e, 'one two'), true)
+       Css.remove(e, 'two')
+       equal(Css.has(e, 'one two'), false)
+     })
+
+test('toggle', 'space separated classes',
+     () => {
+       let e
+
+       e = el()
+       equal(Css.toggle(e, 'x y'), 1)
+       equal(Css.has(e, 'x'), true)
+       equal(Css.has(e, 'y'), true)
+       equal(Css.toggle(e, 'x y'), 0)
+       equal(Css.has(e, 'x'), false)
+       equal(Css.has(e, 'y'), false)
+     })
+
 test('toggle', 'adds then removes',
      () => {
        let e

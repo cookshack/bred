@@ -2875,8 +2875,8 @@
       "id": "ch20",
       "area": "core",
       "lane": "a2",
-      "type": "triage",
-      "status": "triage",
+      "type": "fix",
+      "status": "ready",
       "source": "human",
       "title": "the message log renders an object's value types instead of its values: simple() is called with no argument",
       "files": [
@@ -2884,7 +2884,8 @@
         "test/mess.mjs"
       ],
       "repro": "Mess.d({a: 1}) then messages().at(-1).text is '{ a: <number> }': js/mess.mjs:142 does 't = simple()' with no argument, so simple returns 0 and line 148 falls back to '<' + typeof val + '>'. Passing the value renders '{ a: 1 }', as simple() already does for strings, numbers, booleans and elements. Every Mess.d/Mess.log with an object argument is affected, and About -> Messages is the reader.",
-      "notes": "Found by reading js/mess.mjs end to end (no queue row and no open row owns it). The sibling call one line up is 't = simple(ex)' for the whole argument; line 142 is the per-key call and lost its arg. test/mess.mjs only ever pushes strings, which return before simple() runs, so nothing catches it."
+      "notes": "Red first at 14a67d4d: 'an object argument renders its values, not their types' failed with actual \"{ name: <string>, size: <number>, on: <number> }\" against expected \"{ name: 'bred', size: 42, on: 0 }\", and 'a nested object falls back to its type, not to nothing' with \"{ a: <number>, inner: <object> }\" against \"{ a: 1, inner: <object> }\". Cause: js/mess.mjs:142 called simple() with no argument inside the per-key loop of makeText, so simple always returned 0 and the fallback wrote '<' + typeof val + '>'. Simple(ex) one line up is the whole argument, which is why strings/numbers/booleans/elements already rendered. Fix passes val; nested objects, functions and undefined still fall back to their type. The test file also needed Element/HTMLDocument stubs, which simple's instanceof reaches for with a non-string argument; no earlier test in test/mess.mjs pushed one. In the lane: 7 passing in test/mess.mjs, 2170 passing/2 pending in test-fast, 177 passing in the e2e files, npm run check clean.",
+      "proof": "npx mocha --exit test/mess.mjs"
     }
   ],
   "measures": {

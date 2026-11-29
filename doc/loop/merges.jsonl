@@ -67,3 +67,4 @@
 {"ts":"2026-11-29T18:24:03.936Z","id":"ch36","lane":"a2","hash":"1b99daf9","tip":"1b99daf9150f5e8a051988c7873d09dabeb0b901","proof":"npx mocha --exit test/code-md.mjs"}
 {"ts":"2026-11-29T18:28:30.398Z","id":"lh2","lane":"a1","hash":"f2bb1f56","tip":"f2bb1f56bd49afbc6ce0daec4ed9e2bf8963cf12","proof":"npx mocha --exit test/loop.mjs --grep \"not.red\""}
 {"ts":"2026-11-29T18:32:27.152Z","id":"ch37","lane":"a2","hash":"3121909d","tip":"3121909d8df18ceec9826ff19f98d0a378ee170a","proof":"npx mocha --exit test/vc-common.mjs"}
+{"ts":"2026-11-29T18:42:21.626Z","id":"mh2","lane":"a1","hash":"cee06aed","tip":"cee06aedc3f2d20a715aae2705b7c851f65a134a","proof":"npx mocha --exit test/man-parse.mjs"}

@@ -3176,6 +3176,20 @@
       "note": "ch28 was a mode-command leak: Cmd.add(name, cb, mo) stores the command only in mo.cmds, but Cmd.remove deleted cmds[name] and a globalThis bucket keyed by the mode object (one '[object Object]' key for every mode), so the command stayed reachable via Cmd.get(name, {mode, minors: []}) and Cmd.getMo(name, mode.key) and every Em binding to it still fired -- which is why ext/docker free() (Cmd.remove('stop container')) and ext/query free() (Cmd.remove('go')) unregistered the mode and left its commands live. Cmd.remove now canonises once and deletes the name from the global registry, from the console callback bucket(s), and from every mode's cmds (Mode.forEach), so a name defined on two modes is gone from both. Measured: two new tests in test/cmd.mjs, 'deletes a mode command from the mode that owns it' and 'deletes a name defined on two modes'; both fail at base (red gate reproduced in a scratch worktree at main with only the lane test file checked out: 2 failing, 25 passing) and pass on the lane; npx mocha test/cmd.mjs 27 passing, npm run check clean, full suite at the integrated tip 2237 passing / 2 pending.",
       "doneHash": "d1c084fd",
       "proof": "npx mocha test/cmd.mjs"
+    },
+    {
+      "id": "lh5",
+      "area": "loop",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "merge's already-integrated path records the lane tip as the done hash without checking it touches the row's files, so a row closes with a hash check rejects",
+      "files": [
+        "bin/loop.mjs",
+        "test/loop.mjs"
+      ],
+      "repro": "A row can be closed by a commit that touches none of its files. Live: pick --claim handed out ch2 (files js/about.mjs, js/opt-ui.mjs) on lane a1, whose branch was an ancestor of main at 22aefde9 (ch27's css/options.css commit). merge ch2 took Merge.mergeOne's 'already on ...; nothing merged' branch, logMerge recorded git rev-parse --short=8 of the LANE tip = 22aefde9, settle marked ch2 done with it, and bin/loop.mjs check reported 'ch2: done:22aefde9 does not touch the item files' -- correct, and nothing in the merge path looked. The gate's files check runs only on the rebase path; the already-integrated branch returns before it, and logMerge never asks whether the hash it writes owns anything. Repro in a scratch repo: main with one commit touching css/x.css, a row owning js/y.mjs, lane branch at that commit, merge <id> -> 'already', then check -> the same problem. Cost this worker a repair commit widening the row's files, which is the record being edited to fit the hash instead of the hash being checked against the record."
     }
   ],
   "measures": {

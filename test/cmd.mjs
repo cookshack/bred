@@ -215,6 +215,30 @@ test('remove', 'deletes from registry',
        equal(Cmd.get('remove me'), undefined)
      })
 
+test('remove', 'deletes a mode command from the mode that owns it',
+     () => {
+       let mo
+
+       mo = Mode.add('cmdrm-mode', {})
+       Cmd.add('mode remove me', () => {}, mo)
+       Cmd.remove('mode remove me')
+       equal(Cmd.getMo('mode remove me', 'cmdrm-mode'), 0)
+       equal(Cmd.get('mode remove me', { mode: mo, minors: [] }), undefined)
+     })
+
+test('remove', 'deletes a name defined on two modes',
+     () => {
+       let a, b
+
+       a = Mode.add('cmdrm-two-a', {})
+       b = Mode.add('cmdrm-two-b', {})
+       Cmd.add('mode shared remove', () => {}, a)
+       Cmd.add('mode shared remove', () => {}, b)
+       Cmd.remove('mode shared remove')
+       equal(Cmd.getMo('mode shared remove', 'cmdrm-two-a'), 0)
+       equal(Cmd.getMo('mode shared remove', 'cmdrm-two-b'), 0)
+     })
+
 test('runMo', 'runs command in mode with arg',
      () => {
        let got, mo

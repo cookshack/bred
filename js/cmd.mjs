@@ -245,15 +245,37 @@ function add
   return commands[name]
 }
 
+// A command lives in exactly one place: the global registry when `add` got no
+// mode, or the owning mode's `cmds` when it did. Removing only the global map
+// left a mode command reachable through `get` and `getMo`, so an extension's
+// `free()` (docker's 'stop container', query's 'go') unregistered the mode and
+// kept the command live: every Em binding to it still fired. Walk the modes for
+// the command instead of assuming where it was added, and take the same name off
+// the console buckets `add` wrote it to.
 export
 function remove
 (name) {
-  let fname, fCmds
+  let fname
 
   name = canon(name)
-  delete cmds[name]
-
-  fCmds = globalThis.cmds
   fname = fName(name)
-  delete fCmds[fname]
+  delete cmds[name]
+  // The console bucket `add` writes the callback into, keyed by the mode object
+  // (so its key is the same '[object Object]' for every mode). Nothing reads it
+  // back, but leaving a dead callback there is the same lie as leaving the
+  // command in a mode.
+  if (globalThis.cmds)
+    delete globalThis.cmds[fname]
+  if (globalThis.modes)
+    Object.values(globalThis.modes).forEach(bucket => {
+                                              if (bucket?.cmds)
+                                                delete bucket.cmds[fname]
+                                            })
+  // Where the command actually lives, when it was added on a mode. `add` put it
+  // only in `mo.cmds`, so deleting from the global registry alone left it
+  // reachable through `get` and `getMo` and every Em binding to it still fired.
+  Mode.forEach(m => {
+                 if (m.cmds)
+                   delete m.cmds[name]
+               })
 }

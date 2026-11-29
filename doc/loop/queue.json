@@ -2836,6 +2836,21 @@
       "proof": "npx mocha --exit test/code-md.mjs --grep \"alignment|aligned\"",
       "notes": "Promoted from triage: two red tests in test/code-md.mjs, both failing at base for the stated reason. `padding a table keeps the alignment its delimiter row declares` got '| --- | --- | --- |' where the row declared ':--', ':-:', '--:'; `an aligned table the transcript pads is still aligned when drawn` got 'left' !== 'center' for the middle column, because ui.mjs:456 renders padTableText(text) and tableData reads alignment off the padded delimiter row. Fix: padTableText keeps each delimiter cell's leading/trailing ':' when it rebuilds the row from dashes.",
       "note": "padTableText rebuilt a table's delimiter row from bare dashes, so the ':' markers that declare alignment were dropped; ui.mjs renders padTableText(text) at :456 and re-pads in finalizeText, so the padded row is what lezer reads, and tableData/alignOf saw 'left' for every column. Found by reading ext/code/tables.mjs end to end against the repo's own oracle (the 'aligns columns from the delimiter row' test), which draws the raw text and so never exercised the pad. Two red tests added to test/code-md.mjs and both failed at base for the stated reason: the padded delimiter line was '| --- | --- | --- |' where the row declared ':--', ':-:', '--:' (actual vs expected), and a table drawn through padTableText gave 'left' !== 'center' for the middle column. The fix keeps each delimiter cell's leading and trailing ':' while rebuilding its width, so ':--' pads to ':---' and ':-:' to ':---:'. Proof: npx mocha --exit test/code-md.mjs --grep \"alignment|aligned\" (2 passing); the whole file is 22 passing; npm run check clean; suite ok at fcf96b2d; landed by one fast-forward to 56801f8d."
+    },
+    {
+      "id": "th5",
+      "area": "tooling",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "Queue.pick notes a row with no files as skipped and then picks it anyway; a row with no files field at all crashes the picker",
+      "files": [
+        "bin/loop-queue.mjs",
+        "test/loop.mjs"
+      ],
+      "repro": "node --input-type=module -e \"import * as Q from './bin/loop-queue.mjs'; const r=Q.pick({schema:1,items:[{id:'x1',status:'ready',area:'core',lane:'a2',type:'fix',files:[],proof:'true'}]},{n:5,triage:1}); console.log(r.picked.map(i=>i.id), JSON.stringify(r.skipped))\"",
+      "notes": "Found by a module read 2026-11-29. In bin/loop-queue.mjs Queue.pick the guard \\`if (item.files.length == 0) skipped.push({ id: item.id, why: 'no files' })\\` pushes a skip note and falls through to the else-if chain, so the row is then picked by the same loop iteration (the chain continues because that push is not a return). A row with no file set cannot be gated -- bin/loop.mjs file refuses to create one for exactly that reason, and Queue.check reports 'no files' as a problem -- so picking it hands a worker a row the files gate can only park. The same line also dereferences item.files without a guard: a hand-edited or helper-proposed row that omits files outright throws TypeError instead of being skipped. Red test: a ready row with files: [] is not picked (it is skipped with 'no files'), and a ready row with no files field is skipped rather than throwing."
     }
   ],
   "measures": {

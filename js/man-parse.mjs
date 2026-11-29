@@ -1707,11 +1707,14 @@ function setIncrement
 }
 
 // How many blank output lines `.sp N` draws, which is what a `space` block
-// counts. groff draws no fractional line: the cursor sits half a line into the
-// current one, so the first blank needs more than half a line of movement.
-// Measured with `groff -Tutf8 -man`, that is round to nearest with the half
-// going down, never fewer than none: 0.5 draws nothing, 0.53 one, 1.5 one,
-// 1.55 two, 2.6 three.
+// counts. groff draws no fractional line, and the fraction at which it starts
+// drawing one is not the half line. Measured here with `groff -Tutf8 -man`,
+// one page per amount: 0.52499 draws nothing, 0.525 draws one, 0.53 one, and
+// the same fraction repeats at every whole line (1.525 two, 2.525 three,
+// 60.525 sixty-one). So the rule is "round up at 0.525", which is
+// `floor(n + 0.475)`; the old `ceil(n - 0.5)` cut at the half line instead and
+// drew a gap groff does not draw for every amount from 0.5 up to 0.525
+// (`.sp .5` appears eight times in bash(1)).
 //
 // An amount may name a unit, scaled here to the line. A negative amount moves
 // the text back up the page, which a line model cannot draw, so it draws
@@ -1729,11 +1732,17 @@ function spaceLines
   if (Number.isFinite(n) == 0)
     return 1
   scale = spaceUnits[m[2] || ''] || 1
-  n = n * scale
+  // Scaling a decimal amount by a decimal unit is not exact in binary, and the
+  // cut is a knife edge: `.sp 0.0875i` is 0.525 lines (six lines to the inch)
+  // but computes as 0.5249999999999999, and a hair below 0.525 is no line at
+  // all. groff works in integer basic units and has no such seam, so round the
+  // scaled amount to a millionth of a line: far below any amount a page writes
+  // (0.52499 and 0.525 differ at 1e-5) and far above binary noise (about 1e-16).
+  n = Math.round(n * scale * 1e6) / 1e6
   if (n <= 0)
     return 0
   // groff's own page is finite: it draws at most a page's worth of blanks.
-  return Math.min(Math.ceil(n - 0.5), 61)
+  return Math.min(Math.floor(n + 0.475), 61)
 }
 
 // A font macro's arguments as styled runs: `.BR a b` alternates bold and

@@ -144,6 +144,37 @@ test('paragraphs', 'a fractional or negative sp rounds the way groff does',
        equal(asText('.TH T 1\na\n.sp -0.25v\nb\n'), 'a\nb\n')
      })
 
+test('paragraphs', 'a fractional sp breaks at groff\'s 0.525, not at the half line',
+     () => {
+       // Measured with `groff -Tutf8 -man`, one page per amount, on this box:
+       // 0.52499 draws nothing and 0.525 draws one line, so the cut is at 0.525
+       // INCLUSIVE and the same fraction repeats at every whole line (1.525
+       // draws two, 2.525 three, 60.525 sixty-one). The old round-to-nearest
+       // (`ceil(n - 0.5)`) cut at the half line instead, so every amount from
+       // 0.5 up to 0.525 gained a blank line groff does not draw, and `.sp .5`
+       // appears eight times in bash(1).
+       equal(asText('.TH T 1\na\n.sp 0.52499\nb\n'), 'a\nb\n')
+       equal(asText('.TH T 1\na\n.sp 0.52\nb\n'), 'a\nb\n')
+       equal(asText('.TH T 1\na\n.sp 0.5\nb\n'), 'a\nb\n')
+       equal(asText('.TH T 1\na\n.sp 0.525\nb\n'), 'a\n\nb\n')
+       equal(asText('.TH T 1\na\n.sp 0.53\nb\n'), 'a\n\nb\n')
+       // The half-line cut was wrong at every whole line, not only the first.
+       equal(asText('.TH T 1\na\n.sp 1.52499\nb\n'), 'a\n\nb\n')
+       equal(asText('.TH T 1\na\n.sp 1.525\nb\n'), 'a\n\n\nb\n')
+       equal(asText('.TH T 1\na\n.sp 2.525\nb\n'), 'a\n\n\n\nb\n')
+       // groff draws at most a page's worth of blanks, and 60.525 is the
+       // sixty-first: the cap must not swallow the amount that reaches it.
+       equal(parsed('.TH T 1\na\n.sp 60.525\nb\n').doc.blocks[1].count, 61)
+       // A unit whose conversion lands exactly on the cut is still on it: six
+       // lines to the inch, so 0.0875i is 0.525 lines, and a point is a
+       // twelfth of one, so 6.3p is the same 0.525. Both are exact in groff's
+       // integer basic units; in binary they are 0.5249999999999999, which is
+       // why the scaling is rounded before the cut is applied.
+       equal(asText('.TH T 1\na\n.sp 0.0875i\nb\n'), 'a\n\nb\n')
+       equal(asText('.TH T 1\na\n.sp 6.3p\nb\n'), 'a\n\nb\n')
+       equal(asText('.TH T 1\na\n.sp 0.0874i\nb\n'), 'a\nb\n')
+     })
+
 test('paragraphs', 'an sp unit is converted to lines',
      () => {
        // The units installed pages use, against groff: the vertical line is

@@ -36,7 +36,6 @@ before.
 |----|------|------|--------|-------|-------|
 | p136 | man | a1 | ready | a literal tab in filled text is not modelled: groff advances to the next tab stop per line, b6 pinned only the .nf form and the zero-width \t | js/man-parse.mjs, test/man-parse.mjs |
 | p148 | man | a1 | ready | \L( reads a 2-char name like \l( did; the same paren class as p133, found while grooming it | js/man-parse.mjs, test/man-parse.mjs |
-| mh5 | man | a3 | ready | a .if/.el branch spelled with a leading \. prints as text instead of running the request; .if 1 . refuses the page | js/man-parse.mjs, test/man-parse.mjs |
 
 ## Backlog
 
@@ -243,6 +242,7 @@ before.
 | ch14 | code | a2 | done:5ff4254b | nothing declares Opt 'query.key' although two files read it, so it is undefined and getOpenrouterKey() returns undefined | ext/query/query.mjs, test/opt-read.mjs |
 | ch15 | code | a2 | done:2f542099 | makeRelative treats a sibling dir as under the buffer dir: a path under /home/matt/src/bred2 or bred-backup becomes '2/...' or '-backup/...' in the transcript | ext/code/util.mjs, test/code-util.mjs |
 | ch17 | core | a2 | done:b2372f8a | updateMarks drifts every mark by one per edit: it subtracts 'end - start - 1' instead of the removed length, so an insert moves marks by length+1 and a mark inside a deleted range survives at a wrong offset | js/wode-view.mjs, test/wode-view-e2e.mjs |
+| mh5 | man | a3 | done:b9ced031 | a .if/.el branch spelled with a leading \. prints as text instead of running the request; .if 1 . refuses the page | js/man-parse.mjs, test/man-parse.mjs |
 | th4 | tooling | a2 | done:00387376 | file always files a row on lane a1, so every human/hunt filing reserves a1 and a2/a3 idle with work queued on them | bin/loop.mjs, test/loop.mjs |
 | ch18 | core | a2 | done:da7e9edc | a closed view never closes its nested views: view.mjs declares nestedViews and reads it in close()/reopen(), but nothing assigns the local, so parentView.nestedViews is a property nobody reads | js/view.mjs, test/pane-views.mjs |
 | ch19 | code | a2 | done:fcf96b2d | padTableText rebuilds the delimiter row as bare dashes, so every aligned markdown table in the transcript loses its alignment | ext/code/tables.mjs, test/code-md.mjs |

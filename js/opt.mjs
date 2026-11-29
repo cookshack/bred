@@ -24,7 +24,15 @@ function load
 
     values = OptUtil.shared().values
     Object.entries(data).forEach(kv => {
-                                   if (Array.isArray(kv[1]) ? 0 : (typeof kv[1] == 'object')) {
+                                   // A stored profile is JSON, so a value nobody
+                                   // chose arrives as null. It is a value, not a
+                                   // group: `typeof null == 'object'` and
+                                   // Object.entries(null) throws, and this runs
+                                   // inside Opt.load's callback, so the throw
+                                   // skips `cb()` and the window never starts.
+                                   // null is stored like any other scalar, the
+                                   // same way a top-level null already was.
+                                   if (kv[1] && (Array.isArray(kv[1]) == 0) && (typeof kv[1] == 'object')) {
                                      load1(prefix + kv[0] + '.', kv[1])
                                      return
                                    }

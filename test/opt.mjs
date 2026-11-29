@@ -238,6 +238,36 @@ test('load', 'nested object recurses',
        equal(Opt.get('core.nested.opt'), 5)
      })
 
+// A stored option may legitimately be null: a profile is JSON, and a value that
+// was never chosen is written as null. `load1` decided "this is a nested group"
+// with `typeof kv[1] == 'object'`, which null satisfies, so it recursed into
+// `Object.entries(null)` and threw. The throw is inside the `profile.load`
+// callback, so the callback's own `cb()` never ran: `bred.init` starts
+// everything after the load, and a profile with one null in it started to no
+// window at all. A missing payload is already "not an error" a few lines up;
+// a nested null has to be the same answer.
+test('load', 'a nested null value does not kill the callback',
+     async () => {
+       let done, threw
+
+       fakeTron()
+       rxData = { err: 0,
+                  data: { core: { someNull: null },
+                          'core.after': 'kept' } }
+       done = 0
+       threw = 0
+       try {
+         Opt.load(() => done = 1)
+         await new Promise(r => setTimeout(r, 10))
+       }
+       catch {
+         threw = 1
+       }
+       equal(threw, 0, 'a null value is data, not a crash')
+       equal(done, 1, 'the callback runs, so the window can start')
+       equal(Opt.get('core.after'), 'kept', 'and the rest of the profile is loaded')
+     })
+
 test('load', 'error path still calls back',
      async () => {
        let done

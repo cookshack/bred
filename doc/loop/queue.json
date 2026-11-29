@@ -3114,6 +3114,20 @@
         "test/loop.mjs"
       ],
       "repro": "bin/loop.mjs pick --claim --triage claims a triage row (it has no proof) and merge parks it: 'no proof command (use --allow-no-proof to merge anyway)' and renames the lane branch -r0-aborted, releasing the claim. Reproduced in a scratch repo (/tmp/opencode/trisrc): file a row with status triage and no proof, lanes-up, pick --claim --triage -> 'claimed t1 lane a1', commit on the lane with 'Loop-item: t1', merge t1 -> 'parked t1 / problem t1: no proof command / parked branch agent/bred-test1234-a1-r0-aborted' and 'claim released'. The design (doc/Loop-workers.md:230-233) says a triage worker 'promotes the row to ready with a proof', but no command does that: bin/loop.mjs has no promote, and apply can set proof but the worker prompt (doc/Loop-prompt.md:92) forbids a worker to run apply. So every --triage item is a guaranteed park, which the supervisor counts as a park and eventually stops the run on --park-limit. Fix: either allow the worker to promote its own row (a narrow 'promote <id> --proof <cmd>' that sets status ready and proof, committed by the worker) or make merge accept the proof from the lane commit's trailer, and test it red-first against merge parking the row."
+    },
+    {
+      "id": "th11",
+      "area": "tooling",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "test/loop-stamp.mjs's hook() inherits GIT_INDEX_FILE, so a commit made with a pathspec fails its own pre-commit hook with 254",
+      "files": [
+        "test/loop-stamp.mjs"
+      ],
+      "repro": "git commit <msg> -- <path> exports GIT_INDEX_FILE to the pre-commit hook (a plain commit exports the relative .git/index), and test/loop-stamp.mjs's hook() spawns .husky/post-merge with process.env while its own git() helper scrubs GIT_*. The nested commits in the scratch repo therefore use the outer repo's index lock and git fails: 'land stamp: a loop land stamps the tree the round verified' reports 254 !== 0. Reproduce: GIT_INDEX_FILE=/tmp/bogus npx mocha --exit test/loop-stamp.mjs -> 1 passing, 1 failing (254 !== 0); the same file passes with no GIT_INDEX_FILE. It cost this worker two commit attempts on a doc-only settle before the cause was visible.",
+      "notes": "Found while landing th9: the settle commit was made with a pathspec, which made the pre-commit hook fail in a test unrelated to the change. bin/loop.mjs commits without a pathspec, so the loop itself is not exposed -- but any hand commit with one is, and the failure names the test rather than the cause."
     }
   ],
   "measures": {

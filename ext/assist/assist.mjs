@@ -202,20 +202,21 @@ function init
       }
     }
 
+    // The three cells and the directory line below used to carry names of their
+    // own (`assist-branch-icon`, `-name`, `-hash`, `assist-dir`). `.assist-branch`
+    // places all three by track order, `.assist-extra` pads the line, and each
+    // cell's own `data-run` colours it, so no rule or hook ever needed those
+    // names: they are dropped rather than given a rule that would declare
+    // nothing.
     function setBranch
     () {
       if (view.buf.dir) {
         let el, elName, elHash
 
-        elName = divCl('assist-branch-name',
-                       [],
-                       { 'data-run': 'vc status' })
-        elHash = divCl('assist-branch-hash',
-                       [],
-                       { 'data-run': 'vc log one-line' })
+        elName = div('', { 'data-run': 'vc status' })
+        elHash = div('', { 'data-run': 'vc log one-line' })
         el = divCl('assist-extra assist-branch retracted',
-                   [ divCl('assist-branch-icon', U.charBranch(),
-                           { 'data-run': 'vc branch' }),
+                   [ div(U.charBranch(), { 'data-run': 'vc branch' }),
                      elName,
                      elHash ])
         append(body, el)
@@ -238,7 +239,7 @@ function init
       if (view.buf.dir) {
         let el
 
-        el = divCl('assist-extra assist-dir', Ed.makeMlDir(view.buf.dir))
+        el = divCl('assist-extra', Ed.makeMlDir(view.buf.dir))
         append(body, el)
       }
     }

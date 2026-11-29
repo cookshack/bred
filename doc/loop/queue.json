@@ -2515,14 +2515,17 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "hunt",
       "title": "the step extension's six classes have no rule",
       "files": [
         "ext/step/step.mjs",
         "ext/step/stepper.mjs"
       ],
-      "notes": "css-hunt: css-comp-val, css-rules-speci, css-rules-inherited, dom-el-text, step-w-controls (ext/step/step.mjs) and step-h (ext/step/stepper.mjs) have no rule. This is the step/debugger extension's own UI, which has the least attention of any area."
+      "notes": "css-hunt: css-comp-val, css-rules-speci, css-rules-inherited, dom-el-text, step-w-controls (ext/step/step.mjs) and step-h (ext/step/stepper.mjs) have no rule. This is the step/debugger extension's own UI, which has the least attention of any area.",
+      "note": "ch8 was a css-hunt triage row naming six class names written as class arguments in the step extension with no rule in css/ or ext/*/*.css and nothing reading them back: css-comp-val, css-rules-speci, css-rules-inherited and dom-el-text in step.mjs, step-w-controls in its own view, and step-h in stepper.mjs, one call site each. All six were names with nothing behind them, so the fix was to drop them rather than write a rule -- each element is already placed or coloured by a sibling: .css-comp-w's two-track grid places the computed value beside .css-comp-name, .css-rules-sel-rest places the specificity next to .css-rules-src, the 'Inherited' heading is what separates the inherited block from the ordinary ones (it already carried .css-rules-rule, shared with every non-inherited rule), .dom-el is the column and .dom-el-ch the indented children so a text node has neither a plus/minus nor a row, .step-w stacks its children and the strip's button carries button's own rule, and step-h could never have had a rule at all: stepper.mjs runs inside the webview built from ext/step/step.html, which links no stylesheet, while ext/step/step.css is loaded by js/ext.mjs into the main renderer. Measured in Chromium against the real css/bred.css and ext/step/step.css at 1280px and 520px, with the faithful markup of each component: identical width, height, position, colour, margin and padding with the names and without them (computed value 1078x19 at x194 both ways, specificity 41x19, inherited block 1280x50, text cell 1272x19, devtools strip 1280x27 with the 85x27 button inside, stepper heading 1280x19), so the deletions are layout-neutral by construction. Red at base: the proof exits 1 there because the hunt prints all six rows; green after, and the hunt's dead count drops 21 -> 15, exactly the six this row names. npm run check clean, full suite 2420 passing / 2 pending at the lane tip; the gate agreed (files inside the set, red: no-test-file, green after the rebase, suite ok) and landed main at 4a10b215, the same shape ch3, ch5 and ch7 landed on, since a row filed against writers owns no test file and the hunt is the oracle that filed it.",
+      "doneHash": "4a10b215",
+      "proof": "test -z \"$(node bin/css-hunt.mjs | grep -E '^row  (css-comp-val|css-rules-speci|css-rules-inherited|dom-el-text|step-w-controls|step-h)  ')\""
     },
     {
       "id": "ch9",

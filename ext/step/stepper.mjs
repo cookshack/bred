@@ -1,4 +1,4 @@
-import { button, div, divCl } from '../../js/dom.mjs'
+import { button, div } from '../../js/dom.mjs'
 
 import * as Css from '../../js/css.mjs'
 import * as Style from '../../js/style.mjs'
@@ -46,5 +46,5 @@ pause.onclick = () => {
                                                                })
                 }
 
-globalThis.document.body.after(div([ divCl('step-h', 'Stepper'),
+globalThis.document.body.after(div([ div('Stepper'),
                                      pause ]))

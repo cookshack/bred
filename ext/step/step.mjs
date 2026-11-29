@@ -1,4 +1,4 @@
-import { append, button, divCl } from '../../js/dom.mjs'
+import { append, button, div, divCl } from '../../js/dom.mjs'
 
 import * as Bred from '../../js/bred.mjs'
 import * as Buf from '../../js/Buf.mjs'
@@ -76,7 +76,10 @@ function initCssComp
       if (name)
         append(ret,
                divCl('css-comp-name', name),
-               divCl('css-comp-val', decl.getPropertyValue(name)))
+               // The computed value beside its name: the grid's second column
+               // places it, as it does for `.css-comp-name`; no rule ever named
+               // `css-comp-val`.
+               div(decl.getPropertyValue(name)))
     }
 
     d('render done')
@@ -176,7 +179,10 @@ function initCssRules
                          sel.text),
                    divCl('css-rules-sel-rest',
                          [ divCl('css-rules-src', src),
-                           divCl('css-rules-speci', speci(sel.specificity)) ]) ])
+                           // The specificity's `a,b,c` triple. `.css-rules-src`
+                           // and `.css-rules-sel-rest` place it; no rule ever
+                           // named `css-rules-speci`.
+                           div(speci(sel.specificity)) ]) ])
   }
 
   function sels
@@ -325,7 +331,7 @@ function initCssRules
                                                                                                                                                                                                                              d({ rs })
                                                                                                                                                                                                                              sort(rs).forEach(r => {
                                                                                                                                                                                                                                                 append(ret,
-                                                                                                                                                                                                                                                       divCl('css-rules-rule css-rules-inherited',
+                                                                                                                                                                                                                                                       divCl('css-rules-rule',
                                                                                                                                                                                                                                                              [ divCl('css-rules-sels',
                                                                                                                                                                                                                                                                      sels(r.rule, r.matchingSelectors)),
                                                                                                                                                                                                                                                                divCl('css-rules-props',
@@ -545,8 +551,10 @@ function initDom
       if (ch.nodeType == globalThis.Node.TEXT_NODE)
         append(ret,
                divCl('dom-el' + (hi ? ' dom-active' : ''),
-                     [ divCl('dom-el-text',
-                             ch.textContent) ]))
+                     // `.dom-el` is the column, `.dom-el-ch` the indented
+                     // children; a text node needs neither a plus/minus nor a
+                     // row, so it is just a cell. No rule named `dom-el-text`.
+                     [ div(ch.textContent) ]))
       else
         append(ret,
                divCl('dom-el' + (hi ? ' dom-active' : ''),
@@ -679,8 +687,10 @@ function init
                       preload })
 
     append(w,
-           divCl('step-w-controls',
-                 button('devtools', '', { 'data-run': 'Webview Devtools' })),
+           // The devtools control strip above the webview. `.step-w` stacks its
+           // children and the button carries its own `button` rule; the name
+           // never had a rule.
+           div(button('devtools', '', { 'data-run': 'Webview Devtools' })),
            wv)
     webview = wv
     wv.addEventListener('context-menu', e => {

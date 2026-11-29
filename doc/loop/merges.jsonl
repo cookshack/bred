@@ -60,3 +60,4 @@
 {"ts":"2026-11-29T17:12:57.293Z","id":"ch11","lane":"a1","hash":"54fcd1a8","tip":"54fcd1a81ab7d4d084a3a58774311fb56460cea8","proof":"test -z \"$(node bin/css-hunt.mjs | grep -E '^row  (ascii-col-specifier|code-option-label)  ')\""}
 {"ts":"2026-11-29T17:22:54.135Z","id":"ch33","lane":"a2","hash":"8233eb50","tip":"8233eb5054e78cad9172dee519b6c7b7e23040d1","proof":"npx mocha --exit test/tab.mjs"}
 {"ts":"2026-11-29T17:28:17.315Z","id":"ch12","lane":"a1","hash":"1e13494b","tip":"1e13494ba6410990c06057935f74ec2318b5fcb9","already":1}
+{"ts":"2026-11-29T17:33:49.861Z","id":"ch12","lane":"a1","hash":"574319b1","tip":"574319b1f0a2c4bd91ebbbe0dc6a2f3f0eaff64b","already":1}

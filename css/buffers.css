@@ -20,6 +20,26 @@
   height: min-content;
 
   display: grid;
-  grid-template-columns: minmax(min-content, max-content) minmax(min-content, max-content) minmax(min-content, max-content) auto;
+  /* The name and the path are the two tracks that have to give: a buffer's name
+     is often long and its path longer, and every `min-content` floor makes the
+     row wider than its pane, which is what happens when all four are.  The id
+     and the mode are short labels and keep their width. */
+  grid-template-columns: minmax(min-content, max-content) minmax(min-content, max-content) minmax(0, max-content) auto;
   grid-gap: 0.5rem;
+}
+
+/* One row per buffer, so a name that does not fit is cut with an ellipsis
+   rather than wrapped over the row below.  `overflow` also zeroes the grid
+   item's automatic minimum, which is what lets the two tracks above shrink. */
+.buffers-mode,
+.buffers-name,
+.buffers-path {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.buffers-mode {
+  /* A mode's name is a label beside the buffer's, not part of it. */
+  color: var(--clr-text-light);
 }

@@ -3094,6 +3094,21 @@
       ],
       "repro": "js/menu.mjs's menu spec lists 'Save As...' as a plain string, and js/menu-common.mjs's item() derives data-run from the name when no cmd is given (cmd = cmd || name.toLowerCase()), so the row becomes data-run='save as...'. Cmd.canon('save as...') is 'Save As...' while js/ed.mjs registers 'save as', so menu.mjs's fill() finds no command and calls Css.disable on the entry -- the menu item can never be clicked. bin/check-dispatch.mjs does not notice because it only scans data-run string literal properties, not the items a menu spec builds. Rule: every menu spec entry must resolve to a registered command.",
       "notes": "Found by running the bin/check-dispatch rule against the menu spec surface instead of only the static data-run literals: 1 row (Save As...), the other 33 menu entries resolve. Related: the same surface shows 'Buffer modified on disk' and 'Click to change.' in ext/rich as text label items, which are not commands; do not file those without checking the intent."
+    },
+    {
+      "id": "th10",
+      "area": "tooling",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a triage row can never be landed by a worker: merge parks it for 'no proof command', and the only promotion path (apply) is forbidden to workers, so --triage hands out items that cannot merge",
+      "files": [
+        "bin/loop.mjs",
+        "bin/loop-merge.mjs",
+        "test/loop.mjs"
+      ],
+      "repro": "bin/loop.mjs pick --claim --triage claims a triage row (it has no proof) and merge parks it: 'no proof command (use --allow-no-proof to merge anyway)' and renames the lane branch -r0-aborted, releasing the claim. Reproduced in a scratch repo (/tmp/opencode/trisrc): file a row with status triage and no proof, lanes-up, pick --claim --triage -> 'claimed t1 lane a1', commit on the lane with 'Loop-item: t1', merge t1 -> 'parked t1 / problem t1: no proof command / parked branch agent/bred-test1234-a1-r0-aborted' and 'claim released'. The design (doc/Loop-workers.md:230-233) says a triage worker 'promotes the row to ready with a proof', but no command does that: bin/loop.mjs has no promote, and apply can set proof but the worker prompt (doc/Loop-prompt.md:92) forbids a worker to run apply. So every --triage item is a guaranteed park, which the supervisor counts as a park and eventually stops the run on --park-limit. Fix: either allow the worker to promote its own row (a narrow 'promote <id> --proof <cmd>' that sets status ready and proof, committed by the worker) or make merge accept the proof from the lane commit's trailer, and test it red-first against merge parking the row."
     }
   ],
   "measures": {

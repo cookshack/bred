@@ -139,7 +139,10 @@ function push
         s += ' ' + key + ': '
         try {
           val = ex[key]
-          t = simple()
+          // The value, not its type: `simple()` with no argument returns 0 for
+          // everything, so the fallback below wrote `<number>` where the log
+          // was meant to show the number. `val` is the whole point of the walk.
+          t = simple(val)
         }
         catch {
           val = '??'

@@ -8,10 +8,14 @@ cap = 10000
 slack = 500
 spec = { file: 'test/mess.mjs', line: 1, col: 1 }
 
-// Ev.post needs a document; other test files install their own.
+// Ev.post needs a document; other test files install their own. Element and
+// HTMLDocument are what Mess's object branch tests with `instanceof`, so a
+// non-string argument needs them even without a real DOM.
 if (globalThis.document == undefined)
   globalThis.document = { dispatchEvent: () => {},
                           documentElement: { style: {} } }
+globalThis.Element = globalThis.Element || class Element {}
+globalThis.HTMLDocument = globalThis.HTMLDocument || class HTMLDocument {}
 
 // Say n messages numbered from 'from'. Passing a spec skips the callsite
 // lookup, which keeps pushing thousands of messages cheap.
@@ -103,6 +107,24 @@ test('push', 'records type, text and callsite when the log is full',
        equal(msg.col, 1)
        equal(msg.text, 'm' + cap)
        ok(typeof msg.time == 'number')
+     })
+
+// The log renders an object by walking its keys and writing each value, and
+// About -> Messages shows that text, so a value must appear as its value. The
+// reason this needs a test at all is that every other case in this file pushes
+// a string, which returns before the object branch runs.
+test('text', 'an object argument renders its values, not their types',
+     () => {
+       clear()
+       Mess.log({ name: 'bred', size: 42, on: 0 }, spec)
+       equal(Mess.messages().at(-1).text, "{ name: 'bred', size: 42, on: 0 }")
+     })
+
+test('text', 'a nested object falls back to its type, not to nothing',
+     () => {
+       clear()
+       Mess.log({ a: 1, inner: { z: 2 } }, spec)
+       equal(Mess.messages().at(-1).text, '{ a: 1, inner: <object> }')
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

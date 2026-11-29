@@ -35,7 +35,6 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | p50 | core | a2 | next | the peer-push test was reverted from main (b0b0afd; its commit fbdef92 is in main history). Both tests fail in the full suite (v1 !== v1X) while standing alone and under bounded c8 they pass; the first deliverable is a proof that fails at base, not only in suite order — until then the red gate parks it. Patch: $LOOP/p50-crash/a2-wip.patch | test/wode-view-e2e.mjs, js/wode*.mjs, js/view.mjs |
-| p146 | core | a3 | next | Mode.add accepts '' and stores it, but Mode.get/remove treat any falsy key as not-found, so the empty mode can be added and never removed | js/mode.mjs, test/mode.mjs |
 | p149 | man | a1 | next | \o(2b is accepted and silently wrong: groff overstrikes `2` and `b`, bred prints `a( y` with ok 1 and no failure | js/man-parse.mjs, test/man-parse.mjs |
 | p150 | man | a1 | next | \Z(2b prints its text in groff and is refused here; \b(2b and \D(2b print or stop the line and are refused too | js/man-parse.mjs, test/man-parse.mjs |
 | p153 | core | a3 | next | test/em.mjs assumes a pristine Em.root, so it fails after em-seq-*.mjs in one mocha process (base: 11 failing, each file alone green) | test/em.mjs, test/em-order.mjs |
@@ -217,6 +216,7 @@ before.
 | p135 | man | a2 | done:d16e84bc | js/man-roff.mjs still classifies the 27 escapes groff ignores as unknown and fails the static scan, so the inventory disagrees with the interpreter after b6 | js/man-roff.mjs, test/man-roff.mjs |
 | p136 | man | a1 | done:43ca9ab1 | a literal tab in filled text is not modelled: groff advances to the next tab stop per line, b6 pinned only the .nf form and the zero-width \t | js/man-parse.mjs, test/man-parse.mjs |
 | p145 | man | a1 | done:949bf23c | `\t` is zero width in a text line but a tab stop in copy mode (a macro argument or a .de body): b6 made both zero width and troff(1)/unzip(1) lost 78 words | js/man-parse.mjs, test/man-parse.mjs |
+| p146 | core | a3 | done:fd9e38e5 | Mode.add accepts '' and stores it, but Mode.get/remove treat any falsy key as not-found, so the empty mode can be added and never removed | js/mode.mjs, test/mode.mjs |
 | p147 | man | a2 | done:52d80e6d | b9 fixed copy-mode \t but for the wrong reason in one place: audit every escape whose copy-mode and text meanings differ, since b6/b9 proved the pair is not uniform | js/man-parse.mjs, test/man-parse.mjs |
 | l3 | tooling | a3 | done:4c58d7d7 | Claims.live returns on a future expires before it looks at the pid, so a dead lane's lease survives reap and blocks its item until someone releases it by hand | bin/loop-claims.mjs, test/loop.mjs |
 | p148 | man | a1 | done:ba49271e | \L( reads a 2-char name like \l( did; the same paren class as p133, found while grooming it | js/man-parse.mjs, test/man-parse.mjs |

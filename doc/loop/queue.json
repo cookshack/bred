@@ -2538,7 +2538,8 @@
       "files": [
         "ext/assist/assist.mjs"
       ],
-      "notes": "css-hunt: assist-branch-name, assist-branch-hash, assist-branch-icon and assist-dir have no rule in ext/assist/assist.css or elsewhere. They are one component (the git branch block), so they are one row."
+      "notes": "css-hunt: assist-branch-name, assist-branch-hash, assist-branch-icon and assist-dir have no rule in ext/assist/assist.css or elsewhere. They are one component (the git branch block), so they are one row.",
+      "note": "ext/assist/assist.mjs wrote four class names -- assist-branch-icon, assist-branch-name, assist-branch-hash and assist-dir -- that no stylesheet in css/ or ext/*/*.css defines and that nothing reads back as a selector or through Css. They are one component (the git branch block and the directory line under it), and none of the four was a missing rule: .assist-branch is a three-track grid that places its cells by order, each cell's own data-run gives it the colour and pointer that div[data-run] gives every clickable thing, and .assist-extra pads and borders the directory line whose spans carry their own data-run links. So all four names were dropped rather than each given a rule that would declare nothing, the same shape as ch7/ch8. Measured in Chromium against the real css/bred.css and ext/assist/assist.css with the faithful markup at 1280px and 320px: the branch grid, its three tracks and the directory line keep identical width, height, position, gap and colour with the names and without them. Red at base: the proof exits 1 because the hunt prints all four rows; green after it exits 0 and the hunt's dead count drops 15 -> 11, exactly the four this row names and no other. npm run check clean; the full suite is 2246 passing, 2 pending at the integrated tip."
     },
     {
       "id": "ch10",

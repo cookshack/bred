@@ -3285,6 +3285,21 @@
       ],
       "repro": "node bin/css-hunt.mjs prints 'row  light  3 site(s)'; js/bred.mjs:1625,1628,1629 pass it in divCl('test_buffer-des-section light'); css/test-buffer.css defines .test_buffer-des-section and .test_buffer-des-section.dark but no .light, and nothing reads .light as a hook -- so the name is the unstyled default, exactly the shape of ch9's four",
       "note": "Found by running bin/css-hunt.mjs against the tree with no ready item on a free lane: 'light' was the one dead row with no queue row behind it (3 sites, js/bred.mjs:1625,1628,1629), and it was genuinely dead -- css/test-buffer.css defines .test_buffer-des-section and .test_buffer-des-section.dark but no .light, and nothing reads the name back as a querySelector/closest/classList/Css hook. It was not a missing rule: 'dark' is a real rule (it sets the fill background and pairs with design(1)'s onfill), while the plain section is already the light appearance, so a .light rule would have had to declare nothing -- the same shape as ch7/ch8/ch9. The fix drops the name from the three divCl class lists and leaves 'dark' alone. Measured in Chromium against the real css/bred.css and css/test-buffer.css with the faithful markup from the file: width, height, top, left, padding, background, margin, display, colour and font are identical on every section with the name and without it, and the two 700x520 screenshots are byte-identical (same md5), so this changes no pixel. Red at base: the proof exits 1 there because the hunt prints the row; green after, and the hunt's dead count falls 11 -> 6 with the other four being rows peers landed meanwhile. npm run check clean in the lane; the full suite is 2247 passing, 2 pending at the integrated tip. Also dropped a carried commit (a485346a, Loop-item ch29) that was still unmerged on this branch: ch29 landed separately as 0e413ad3 and its two fix files are byte-identical to the carry's, so it was fully superseded -- reset rather than re-merged."
+    },
+    {
+      "id": "ch33",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "Tab.current's fallback marks the tab's content element as current, but it and tab.show() read elBar, so the fallback never makes a tab current",
+      "files": [
+        "js/tab.mjs",
+        "test/tab.mjs"
+      ],
+      "repro": "an area whose tabs all lack 'current' on elBar: npx mocha --exit test/tab.mjs fails, because Tab.current() adds 'current' to area.tabs[0].el and returns it, yet every reader (including Tab.current itself) looks for 'current' on elBar -- so the next call falls back again and tab.show() retracts nothing",
+      "notes": "Tab.current(area) finds a tab by Css.has(t.elBar,'current'), and tab.show() removes 'current' from the old elBar and adds it to the new one. Its fallback, when no tab is current, does Css.add(area.tabs[0].el,'current') -- the content element, not the tab bar. So the marked element is one no reader consults: the function marks and returns tabs[0] but leaves the finder's predicate unsatisfied, which means the fallback can run forever and show() cannot retract the previous tab's bar. Fix: add to elBar. Pin it on a fake area with two tabs, neither current."
     }
   ],
   "measures": {

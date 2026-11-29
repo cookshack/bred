@@ -55,6 +55,7 @@ before.
 | lh4 | loop | a1 | triage | an expired lease is never reaped, so its item can never be claimed again: laneFree calls the lane free and Claims.claim then refuses on the dead file | bin/loop.mjs, test/loop.mjs |
 | lh5 | loop | a1 | triage | merge's already-integrated path records the lane tip as the done hash without checking it touches the row's files, so a row closes with a hash check rejects | bin/loop.mjs, test/loop.mjs |
 | ch32 | core | a2 | triage | the test buffer's design sections write a 'light' class no rule defines and nothing reads | js/bred.mjs |
+| ch33 | core | a2 | triage | Tab.current's fallback marks the tab's content element as current, but it and tab.show() read elBar, so the fallback never makes a tab current | js/tab.mjs, test/tab.mjs |
 
 ## Done
 

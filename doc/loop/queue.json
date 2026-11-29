@@ -2548,13 +2548,16 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "hunt",
       "title": "the query extension's four classes have no rule",
       "files": [
         "ext/query/query.mjs"
       ],
-      "notes": "css-hunt: query-ml-brow, query-ml-ext, query-tool-y and query-tool-n have no rule. query-ml-* is one group (minibuffer) and query-tool-* another (tool state, y/n)."
+      "notes": "css-hunt: query-ml-brow, query-ml-ext, query-tool-y and query-tool-n have no rule. query-ml-* is one group (minibuffer) and query-tool-* another (tool state, y/n).",
+      "note": "The query extension's four dead class names were one commit away each. `query-ml-brow`/`query-ml-ext` were the browse and external controls: their only rule was `margin-left: auto`, which f91d6af2 moved to `.query-ml-credits`, and the two elements kept a second `query-link` class that is what actually sizes (1.2rem), spaces (0.2rem each side) and flexes them, so the old spelling went. `query-tool-y`/`query-tool-n` were the Yes/No wrappers in the tool-approval line; `.query-tool-q` is the flex row and each button carries its own `.query-tool-button` margin, so a plain div is the whole of it. Measured in Chromium against the real bred.css, ed.css and query.css with each component's faithful markup at 1280px and 320px: identical x, y, width and height for every child, with and without the names. Proof `test -z \"$(node bin/css-hunt.mjs | grep -E '^row  (query-ml-brow|query-ml-ext|query-tool-y|query-tool-n)  ')\"` exits 1 at base and 0 now, and the hunt's dead count drops 11 -> 7, exactly these four and no other. npm run check clean; dom-css, options-css, buf-css and loop tests 133 passing; the merge suite green at 411a8235, landed as 7832b85f.",
+      "doneHash": "411a8235",
+      "proof": "test -z \"$(node bin/css-hunt.mjs | grep -E '^row  (query-ml-brow|query-ml-ext|query-tool-y|query-tool-n)  ')\""
     },
     {
       "id": "ch11",

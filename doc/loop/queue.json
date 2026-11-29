@@ -1,12 +1,12 @@
 {
   "schema": 1,
   "run": {
-    "start": "2026-11-29T23:21:49Z",
-    "deadline": "2026-11-30T07:21:49Z",
-    "stopNew": "2026-11-30T06:51:49Z",
+    "start": "2026-11-29T23:23:47Z",
+    "deadline": "2026-11-30T11:23:47Z",
+    "stopNew": "2026-11-30T10:53:47Z",
     "state": "active",
     "round": 0,
-    "main": "cf7a9f36"
+    "main": "0e9c74f6"
   },
   "items": [
     {
@@ -3507,6 +3507,20 @@
       "doneHash": "c88c1774",
       "proof": "npx mocha --exit test/cmd.mjs",
       "note": "runMo's two warnings named the other branch: a mode command that is registered but has no callback said 'runMo missing: x(mo)', and a name that is not registered at all said cmd 'x' missing cb. execOrRun, ten lines above, already reports the same two cases the right way round, so this was a copy-paste with the branches swapped; the fix swaps them back. It matters because the only diagnostic a dead key produces then points at the wrong defect -- a broken registration reads as a typo in the name, and a typo reads as a registration bug. Red first: test/cmd.mjs now captures console.warn with a warnOf() helper and asserts each message names its own case (a registered command with no cb says the cb is missing; an unknown name says the command is missing); both failed at base with exactly the swapped text above and pass after. test/cmd.mjs 29 passing (was 27), the cmd family together 31 passing, npm run check clean in the lane, suite 2281 passing / 2 pending at the integrated tip. Landed main at 7d96fd70."
+    },
+    {
+      "id": "ch43",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "Css.remove/toggle/has treat a multi-class name as one class, so a space-separated remove throws InvalidCharacterError and takes nothing off",
+      "files": [
+        "js/css.mjs",
+        "test/dom-css.mjs"
+      ],
+      "repro": "Css.add(el, 'a b'); Css.remove(el, 'a b') throws InvalidCharacterError and both classes stay; Css.has(el, 'a b') is always false because classList.contains never matches a name with a space. add() has always split the name. Led by toggle, which therefore re-adds instead of removing."
     }
   ],
   "measures": {

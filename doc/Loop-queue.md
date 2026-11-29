@@ -37,7 +37,6 @@ before.
 | p136 | man | a1 | ready | a literal tab in filled text is not modelled: groff advances to the next tab stop per line, b6 pinned only the .nf form and the zero-width \t | js/man-parse.mjs, test/man-parse.mjs |
 | p148 | man | a1 | ready | \L( reads a 2-char name like \l( did; the same paren class as p133, found while grooming it | js/man-parse.mjs, test/man-parse.mjs |
 | p152 | man | a3 | ready | tableFit builds a cell even when a row has fewer data cells than ncols, so rows can be short and tableCellAt can return undefined; a renderer that assumes a full grid throws | js/man-parse.mjs, js/man-render.mjs, test/man-parse.mjs, test/man-render.mjs |
-| ch21 | core | a2 | ready | samples.enabled is declared and nothing ever reads it, so the 'enable samples' command toggles a switch with no effect | ext/samples/samples.mjs, test/opt-read.mjs |
 
 ## Backlog
 
@@ -251,5 +250,6 @@ before.
 | th6 | tooling | a2 | done:f5e18ca2 | check crashes on a row whose files is missing or not an array, instead of reporting it | bin/loop-queue.mjs, test/loop-state.mjs |
 | ch20 | core | a2 | done:2f9880e2 | the message log renders an object's value types instead of its values: simple() is called with no argument | js/mess.mjs, test/mess.mjs |
 | th7 | tooling | a2 | done:9baa9246 | nothing settles the queue under the subagent supervisor, so main's queue falls behind merges.jsonl and check reports every landed row as drift | bin/loop.mjs, test/loop.mjs |
+| ch21 | core | a2 | done:83e245cf | samples.enabled is declared and nothing ever reads it, so the 'enable samples' command toggles a switch with no effect | ext/samples/samples.mjs, test/opt-read.mjs |
 
 <!-- /loop:queue -->

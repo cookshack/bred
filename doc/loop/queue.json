@@ -3150,6 +3150,20 @@
       "notes": "Filed from the stranded work a dead worker left uncommitted in lane a1, which css-hunt ch2 had already described as a dead-class symptom. ch2 names the JS that writes the classes (js/about.mjs, js/opt-ui.mjs) but the fix belongs in the stylesheets, so ch27 owns css/options.css, css/bred.css and its test. ch2 stays open as the same defect seen from the writers side.",
       "note": "ch27 landed the CSS half of the dead-class hunt that ch2 had described from the writer's side. The options list is a three-column grid whose third track was a bare `auto`, so the type label absorbed every spare pixel: measured in Chromium against the real css/bred.css + css/options.css over all 59 declared options, the type track was 183px holding the 34px word \"string\" and the values were clipped into the 219px that was left. None of `.options-name`, `.options-val` or `.options-type` had a rule, so each cell wrapped: a long name grew its row from 16px to 32px, and below a 500px pane the row was wider than its pane (scrollWidth 543 against clientWidth 406) with nothing to clip it; js/about.mjs's help buffer builds the same classes inside `.bred-help-buf`'s grid and overflowed the same way (526 against 406 at 420px). Now the name and value tracks have a zero minimum, the value takes `1fr`, the type sizes to its content, each cell clips to one line, and `.bred-help-option` gets the matching `min-width: 0`. test/options-css.mjs pins the parsed declarations rather than the DOM, because the suite has no browser and happy-dom resolves no grid tracks; it also carries a parser honesty test that would fail if the scanner returned declarations for anything. Red at base by the gate's own method — copying only the lane's test file onto main gives 4 failing / 1 passing, and with the change 5 passing; the gate reported `red: red`, `green after rebase`, 3 files inside the row's set, suite ok at 22aefde9, and one fast-forward to 63e795bb. Two things worth recording: the work was already in lane a1 as a dead worker's uncommitted edits, which is what `bin/loop.mjs carry` now exists for, and ch2 stays open only as the same defect seen from the writer's side (it owns js/about.mjs and js/opt-ui.mjs, not the stylesheets).",
       "doneHash": "22aefde9"
+    },
+    {
+      "id": "ch28",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "Cmd.remove cannot remove a mode's command: it deletes from the global registry and a keyed-by-object bucket, never from the mode's own cmds",
+      "files": [
+        "js/cmd.mjs",
+        "test/cmd.mjs"
+      ],
+      "repro": "Bin a command on a mode, call Cmd.remove, and it is still reachable: Cmd.get(name, {mode, minors:[]}) and Cmd.getMo(name, mode.key) both still return it, so an extension's free() (ext/docker Cmd.remove('stop container'), ext/query Cmd.remove('go')) leaves the command live and every Em binding to it still fires. Registered with Cmd.add(name, cb, mo), the command lands only in mo.cmds; Cmd.remove does delete cmds[name] (the global map) plus delete globalThis.cmds[fName(name)] (a bucket keyed by the mode object's toString, which is the single string '[object Object]' for every mode). Neither is where the command lives."
     }
   ],
   "measures": {

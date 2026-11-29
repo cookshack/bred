@@ -948,7 +948,7 @@ function workerPid
 
 function pickClaim
 (q) {
-  let i, picked, res, ttl, lanes, laneWhy, n, free
+  let i, picked, reserved, res, ttl, lanes, laneWhy, n, free
 
   ttl = Number(option('--ttl') || 60)
   // Which lanes can be handed a worker right now, and why each other lane
@@ -957,17 +957,43 @@ function pickClaim
   // files and hide the same file's work on a free lane. Without it the scan
   // drops a ready row as "overlap" because a row on the busy lane got there
   // first, and `pick --claim` exits 2 with work queued on an idle lane.
+  //
+  // A lane holding unmerged work is not free, but it is not out either: the one
+  // row that work names can still take it and finish it. Any other row on that
+  // lane would be merged on top of a diff it did not write (lh3), so the queue
+  // below keeps the owner row and drops the rest.
   lanes = []
   laneWhy = {}
+  reserved = {}
   n = 1
   while (n <= laneCount()) {
     free = laneFree(n)
     if (free.free)
       lanes.push('a' + n)
+    else if (free.owner) {
+      lanes.push('a' + n)
+      reserved[ 'a' + n ] = { owner: free.owner, why: free.why }
+      // A lane holding unmerged work is out only when the row that work names
+      // cannot take it: a done or `next` row is never picked, so no worker can
+      // take the commit off the branch, and the lane is out until someone does.
+      if (canTake(q, free.owner) == 0)
+        laneWhy[ 'a' + n ] = free.why
+    }
     else
       laneWhy[ 'a' + n ] = free.why
     n += 1
   }
+  // The queue as the pick may see it: on a reserved lane, only its own row, so a
+  // stranger is never handed a diff it did not write and the row that owns the
+  // commit still finds its lane.
+  q = Object.assign({}, q,
+                    { items: q.items.filter(item => {
+                                                let owner
+
+                                                owner = reserved[ item.lane || 'a1' ]
+                                                return (owner == undefined) ||
+                                                  (item.id == owner.owner)
+                                              }) })
   // A `pick --claim` takes ONE item, so `--n` does not bound this scan: `n` is
   // how many a worker would take, and a worker takes one. It must not bound the
   // *look* either, because a candidate can be refused for a reason that has
@@ -997,7 +1023,13 @@ function pickClaim
     // concurrent claim can take it between the two reads, and the claim below
     // is what actually decides.
     free = laneFree(Number(String(lane).replace(/^a/, '')))
-    if (free.free == 0) {
+    // A lane handed out for unmerged work says so, so the worker knows to look
+    // before it commits on top.
+    if (reserved[ lane ])
+      console.log('note     ' + reserved[ lane ].why)
+    // A reserved lane: another worker may have taken it, but if it is still
+    // ahead of main it is still only this item's.
+    if ((free.free == 0) && ((free.owner == item.id) == 0)) {
       console.log('skip  ' + item.id + '  lane ' + lane + ': ' + free.why)
       continue
     }
@@ -1722,9 +1754,17 @@ function laneDirt
 // A lane is free when nothing is working in it and nothing is left in it.
 // `live` is the lease question the pid/ttl fix made answerable; the dirt is the
 // tree question a crashed worker leaves behind.
+//
+// "Nothing left in it" is also a question about the branch: a worker that
+// committed and then timed out leaves a clean tree at an unmerged commit, and
+// `lanes-up` refuses to reset that on purpose (an unmerged commit may be the
+// whole fix). Handing the lane out anyway is worse than either: the next row's
+// merge diffs `main..lane`, includes the stranded commit's files, and parks an
+// item for a diff it did not write. So the branch is part of the answer, and
+// `laneAhead` says whose commit is on it.
 function laneFree
 (n) {
-  let br, claim, dirt, wt
+  let ahead, br, claim, dirt, wt
 
   wt = Path.join(laneRoot(), 'bred-a' + n)
   if (exists(wt) == 0)
@@ -1740,7 +1780,51 @@ function laneFree
     return { free: 0, why: 'cannot read the tree at ' + wt }
   if (dirt.paths.length > 0)
     return { free: 0, why: 'dirty: ' + dirt.paths.slice(0, 3).join(', ') }
+  ahead = laneAhead(wt, br, n)
+  if (ahead.ahead)
+    return { free: 0,
+             wt,
+             branch: br,
+             owner: ahead.item || 0,
+             why: 'unmerged commit for ' + (ahead.item || 'an unknown item') +
+                  '; only that row may take it' }
   return { free: 1, wt, branch: br }
+}
+
+// The unmerged work a lane holds: whether it is ahead of main, and the item its
+// tip says it belongs to.
+//
+// The item is the `Loop-item:` trailer every lane commit carries. Falling back to
+// the lane's first unfinished row covers a commit written by hand (or by a
+// test), which names nothing -- and is still most likely that row's work.
+function laneAhead
+(wt, br, n) {
+  let body, item, m, tip
+
+  tip = revParse(wt, br)
+  if ((tip == 0) || ok(wt, 'merge-base', '--is-ancestor', br, 'main'))
+    return { ahead: 0 }
+  try {
+    body = git(wt, 'log', '-1', '--format=%B', br)
+  }
+  catch {
+    body = ''
+  }
+  m = body.match(/^Loop-item:[ \t]*(.+)$/m)
+  item = m == undefined ? itemForLane(n) : m[ 1 ].trim()
+  return { ahead: 1, tip, item }
+}
+
+// Whether a row can still be picked at all: `ready`, or `triage` when the picker
+// asked for those. A lane reserved for a row that cannot be picked is out, not
+// reserved, because nothing will ever take its commit off the branch.
+function canTake
+(q, id) {
+  let open, item
+
+  open = flag('--triage') ? [ 'ready', 'triage' ] : [ 'ready' ]
+  item = (q.items || []).filter(x => x.id == id)[ 0 ]
+  return (item == undefined) ? 0 : (open.includes(item.status) ? 1 : 0)
 }
 
 // A lane a worker left behind, made usable again.

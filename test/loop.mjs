@@ -1470,6 +1470,71 @@ test('pick --claim', 'names the worker\'s pid when the supervisor recorded one',
 
 test('pick --claim', 'skips a lane a crashed worker left dirty', withRepo(pickSkipsDirty))
 
+// A lane can be clean and unleased and still unusable, because a previous worker
+// committed on it and timed out before its merge. `laneFree` asked the lease and
+// the tree, not the branch, so the lane was handed to the next row -- whose merge
+// then diffed `main..lane`, saw the stranded commit's files, and parked it as
+// "outside its file set": a second item lost for work it never touched.
+//
+// The stranded commit names its item in `Loop-item:`, so the lane is usable for
+// that row and no other. p2 is first in the queue, so a picker that ignores the
+// branch hands out p2; the fix hands out p1, whose work is on the branch.
+function pickReservesAheadLane
+(dir) {
+  let out
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\n')
+  writeRowsCommitted(dir, [ queueRow('p2', { lane: 'a1',
+                                             status: 'ready',
+                                             files: [ 'js/other.mjs' ],
+                                             proof: 'test -f js/other.mjs' }),
+                            queueRow('p1', { lane: 'a1',
+                                             status: 'ready',
+                                             files: [ 'css/buffers.css' ],
+                                             proof: 'test -f css/buffers.css' }) ])
+  loop(dir, [ 'lanes-up' ])
+  Fs.mkdirSync(Path.join(lane(dir, 1), 'css'), { recursive: true })
+  Fs.writeFileSync(Path.join(lane(dir, 1), 'css', 'buffers.css'), 'x\n')
+  git(lane(dir, 1), [ 'add', 'css/buffers.css' ])
+  git(lane(dir, 1), [ 'commit', '-qm', 'stranded\n\nLoop-item: p1' ])
+
+  out = loop(dir, [ 'pick', '--claim', '--n', '1' ])
+  equal(out.includes('claimed  p1'), true,
+        'the lane goes to the item whose commit is on it: ' + out)
+  equal(out.includes('claimed  p2'), false,
+        'the next row is not handed a diff it did not write: ' + out)
+  equal(out.includes('unmerged commit'), true, 'and the reason names the branch: ' + out)
+}
+
+test('pick --claim', 'hands a lane ahead of main only to the item its commit names',
+     withRepo(pickReservesAheadLane))
+
+// The other shape: the stranded commit's row is finished (or was never in this
+// queue). Nothing may take the lane, because any merge would be gated against a
+// diff that item does not own.
+function pickRefusesOrphanLane
+(dir) {
+  let res
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\n')
+  writeRowsCommitted(dir, [ queueRow('p2', { lane: 'a1',
+                                             status: 'ready',
+                                             files: [ 'js/other.mjs' ],
+                                             proof: 'test -f js/other.mjs' }) ])
+  loop(dir, [ 'lanes-up' ])
+  Fs.mkdirSync(Path.join(lane(dir, 1), 'css'), { recursive: true })
+  Fs.writeFileSync(Path.join(lane(dir, 1), 'css', 'buffers.css'), 'x\n')
+  git(lane(dir, 1), [ 'add', 'css/buffers.css' ])
+  git(lane(dir, 1), [ 'commit', '-qm', 'orphan\n\nLoop-item: pz' ])
+
+  res = loopRaw(dir, [ 'pick', '--claim', '--n', '1' ])
+  equal(res.status, 2, 'a lane with an orphan commit is not work for p2: ' + res.out)
+  equal(res.out.includes('unmerged commit for pz'), true, 'the reason names the item: ' + res.out)
+}
+
+test('pick --claim', 'refuses a lane whose stranded commit belongs to no open row',
+     withRepo(pickRefusesOrphanLane))
+
 // `merge <id>` is `round` for one lane: the same gate, one fast-forward, and the
 // row marked with the lane's own hash.
 function mergeOneItem

@@ -35,6 +35,20 @@ function genericViewReopen
 }
 
 export
+function checkKey
+(key) {
+  // A mode's key is its identity: `get`/`remove` lowercase it and test it for
+  // truthiness, so an empty key makes a mode that is stored and can never be
+  // reached or removed, and a non-string one reaches `toLowerCase()` and throws a
+  // TypeError from inside `add`. Refuse both here, where the caller can still see
+  // what it passed.
+  if (typeof key == 'string')
+    if (key.length > 0)
+      return
+  throw new Error('Mode.add: key must be a non-empty string, got ' + JSON.stringify(key))
+}
+
+export
 function add
 (key, spec) { // { ..., onRemove }
   let m
@@ -78,8 +92,8 @@ function add
     spec.onStop && spec.onStop(buf)
   }
 
-  if (key)
-    key = key.toLowerCase()
+  checkKey(key)
+  key = key.toLowerCase()
 
   spec = spec || {}
 
@@ -95,7 +109,7 @@ function add
   m.assist = spec.assist || {}
   m.opts = Opt.mode(m)
   m.key = key
-  m.name = key ? U.capitalize(spec.name || key) : ''
+  m.name = U.capitalize(spec.name || key)
   m.minor = spec.minor ? 1 : 0
   m.context = spec.context
   m.decorators = spec.decorators

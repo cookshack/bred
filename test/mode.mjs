@@ -1,4 +1,4 @@
-import { equal } from 'node:assert/strict'
+import { equal, throws } from 'node:assert/strict'
 import * as Cmd from '../js/cmd.mjs'
 import * as Mode from '../js/mode.mjs'
 
@@ -236,6 +236,31 @@ test('onSeize', 'set and call',
        Mode.setOnSeize(b => got = b)
        Mode.onSeize({ x: 2 })
        equal(got.x, 2)
+     })
+
+// `add('')` stores the mode under the empty key, and `get('')`/`remove('')` both
+// test the key for truthiness and report not-found -- so the mode exists, sits in
+// the map for `forEach`/`map` to hand out, and can never be reached or removed.
+// Refuse the empty key at add() time instead of storing something no other
+// function in the module will agree is there.
+test('add', 'refuses an empty key rather than storing an unreachable mode',
+     () => {
+       let before
+
+       before = Mode.map(m => m).length
+       throws(() => Mode.add('', {}), /empty/)
+       equal(Mode.get(''), 0)
+       equal(Mode.map(m => m).length, before, 'nothing was stored')
+     })
+
+// A non-string key is the same defect one step out: a number reaches
+// `key.toLowerCase()` and throws a TypeError from inside add(), and `undefined`
+// is truthy-checked away and stored as a mode keyed `undefined`. Both should be
+// refused with a message that says what is wrong with the key.
+test('add', 'refuses a non-string key with a message, not a TypeError',
+     () => {
+       throws(() => Mode.add(7, {}), /key must be a non-empty string/)
+       throws(() => Mode.add(undefined, {}), /key must be a non-empty string/)
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

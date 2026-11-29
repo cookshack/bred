@@ -1,4 +1,4 @@
-import { divCl } from './dom.mjs'
+import { div, divCl } from './dom.mjs'
 import * as DirMarked from './dir-marked.mjs'
 import * as Loc from './loc.mjs'
 import * as Pane from './Pane.mjs'
@@ -16,7 +16,7 @@ function under
                       path = Loc.make(dir).join(m.name)
                       paths.push({ name: m.name, isDir: m.type == 'd', path })
                       return [ divCl('float-f-name', m.name),
-                               divCl('float-f-path', path) ]
+                               div(path) ]
                     })
 
   return { divs, paths }

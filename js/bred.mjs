@@ -363,7 +363,7 @@ function initCmds
     let mods
 
     mods = Buf.filter(b => b.file && b.modified).map(b => [ divCl('float-f-name', b.name),
-                                                            divCl('float-f-path', b.path) ])
+                                                            div(b.path) ])
     if (mods.length == 0) {
       Cmd.run(quit ? 'exit' : 'relaunch')
       return

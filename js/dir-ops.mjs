@@ -599,7 +599,7 @@ function delMarked
               { icon: 'trash',
                 under: divCl('float-files',
                              dirs.map(item => [ divCl('float-f-name', item.name),
-                                                divCl('float-f-path', item.path) ])) },
+                                                div(item.path) ])) },
               yes => {
                 if (yes) {
                   pending = dirs.length

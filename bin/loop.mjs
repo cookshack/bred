@@ -855,6 +855,24 @@ function pickCmd
   return 0
 }
 
+// Whether a recorded carry still points at something. A `commit` is there while
+// its tip resolves and is not yet an ancestor of `main`; a `stashed` one while its
+// `carry/...` ref resolves. Anything else is stale and must not be announced.
+//
+// `--is-ancestor` *exits nonzero* when the answer is no, so `tryGit` returns 0 for
+// both "not an ancestor" and "the command failed" -- asking it and negating the
+// result reads a live carry as stale, which is how announcing one silently
+// stopped working. Ask the plain question instead: does `main..tip` have commits?
+function carryAlive
+(c, lane) {
+  let wt
+
+  wt = Path.join(laneRoot(), 'bred-' + String(lane))
+  if (c.kind == 'commit')
+    return (Number(tryGit(wt, 'rev-list', '--count', 'main..' + c.tip) || 0) > 0) ? 1 : 0
+  return tryGit(wt, 'rev-parse', '--verify', '--quiet', c.ref) ? 1 : 0
+}
+
 // What the previous attempt on this lane left behind, so the worker adopts it
 // rather than starting from scratch and then blaming itself for the diff.
 //
@@ -868,6 +886,15 @@ function sayCarry
   all = readCarry()
   c = all[ lane ]
   if (c == undefined)
+    return
+  // A carry describes a moment, not a lane for ever. Nothing used to clear it, so
+  // an entry survived its work landing and the next worker was told to verify a
+  // commit that no longer existed -- worse than silence, because it sends them
+  // looking. Announce it once, to the worker that inherits the lane, then drop it.
+  // A worker that does not finish writes a fresh one.
+  delete all[ lane ]
+  writeCarry(all)
+  if ((carryAlive(c, lane) == 1) == 0)
     return
   if (c.kind == 'commit') {
     console.log('carry    a previous attempt left commit ' + String(c.tip).slice(0, 8) +

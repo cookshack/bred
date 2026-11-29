@@ -721,6 +721,44 @@ function pickAnnouncesCarry
 
 test('carry', 'a worker is told what its lane inherited', withRepo(pickAnnouncesCarry))
 
+// A carry describes a moment. Nothing used to clear the record, so an entry
+// survived its work landing and the next worker was told to verify a commit that
+// no longer existed -- worse than silence, because it sends them looking.
+function carryIsConsumedOnce
+(dir) {
+  let carry, first, second, text
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\nout/\n')
+  writeRowsCommitted(dir, [ queueRow('p1', { status: 'ready',
+                                             files: [ 'a.txt' ],
+                                             proof: 'true' }) ])
+  loop(dir, [ 'lanes-up' ])
+  Fs.writeFileSync(Path.join(lane(dir, 1), 'a.txt'), 'stranded\n')
+  git(lane(dir, 1), [ 'add', 'a.txt' ])
+  git(lane(dir, 1), [ 'commit', '-qm', 'stranded' ])
+  loop(dir, [ 'carry', '--worker', '4' ])
+
+  first = loop(dir, [ 'pick', '--claim', '--n', '1' ])
+  equal(first.includes('a previous attempt left commit'), true,
+        'the worker that inherits the lane is told: ' + first)
+  carry = JSON.parse(Fs.readFileSync(Path.join(dir, 'out', 'loop', 'carry.json'), 'utf8'))
+  equal(carry.a1, undefined, 'and the record is consumed by being announced')
+
+  loop(dir, [ 'release', 'p1' ])
+  second = spawnSync('node', [ Path.join(dir, 'bin', 'loop.mjs'), 'pick', '--claim', '--n', '1' ],
+                     { cwd: dir,
+                       encoding: 'utf8',
+                       env: { ...gitEnv(),
+                              BRED_WORKTREE_ROOT: Path.join(dir, 'wt'),
+                              BRED_WORKSPACE: 'test1234' } })
+  text = (second.stdout || '') + (second.stderr || '')
+  equal(text.includes('a previous attempt left commit'), false,
+        'the lane is not announced again: ' + text)
+}
+
+test('carry', 'a carry is consumed by the worker that inherits it',
+     withRepo(carryIsConsumedOnce))
+
 // The scary direction: a carry must recover *its own* worker's lane and never
 // sweep. A bare sweep stashes every dirty lane, which includes a peer that is
 // mid-write -- turning a recovery into data loss for a worker that was fine.

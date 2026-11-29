@@ -64,6 +64,7 @@ before.
 | mh6 | man | a1 | triage | a string or argument in column one forms the control line; bred prints it as prose | js/man-parse.mjs, test/man-parse.mjs |
 | ch25 | core | a3 | triage | the ed mode's save command drops the callback the caller passes, so answering yes to "Save buffer before closing?" saves the file but leaves the buffer open | js/ed.mjs, test/ed.mjs |
 | ch26 | core | a2 | triage | chmod accepts '+x' and silently changes nothing, and 'u=rw,go=r' throws: the parser has no bare 'who' and no '=' operator, so two of chmod's three operators are unreachable from the UI | js/main-chmod.mjs, test/main-chmod.mjs |
+| lh3 | loop | a1 | triage | pick --claim hands out a lane whose branch is ahead of main, so the next item's merge parks on the orphan commit's files | bin/loop.mjs, test/loop.mjs |
 
 ## Done
 

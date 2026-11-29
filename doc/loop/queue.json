@@ -3030,6 +3030,21 @@
         "test/main-chmod.mjs"
       ],
       "repro": "Do chmod on a 644 file and answer '+x': onChmod replies {} and the file is still 644, where coreutils makes it 755. Answer 'u=rw,go=r', the form people type: it throws 'Error in permission char: =' out of the main process. js/main-chmod.mjs's updateMode only handles '+', '-', 'u', 'g', 'o', 'a'; a bare 'who' is parsed as the characters after it, so '+' with no letters parses to mode 0 and OR-ing 0 is a no-op, and '=' falls through to the throw. Coreutils applies a bare who to all three classes, and '=' sets the class absolutely with the umask clearing it. Oracle: a table of (umask, from, spec) -> mode from coreutils chmod."
+    },
+    {
+      "id": "lh3",
+      "area": "loop",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "pick --claim hands out a lane whose branch is ahead of main, so the next item's merge parks on the orphan commit's files",
+      "files": [
+        "bin/loop.mjs",
+        "test/loop.mjs"
+      ],
+      "repro": "a worker times out after committing but before merge, leaving the lane clean at an unmerged commit; when its lease expires pick --claim treats the lane as free (laneFree checks the lease and the tree, not the branch), the next worker commits on top, and merge diffs main..lane so the gate parks it as 'outside its file set: <the orphan's files>' and renames the lane aborted -- the second item is lost for work it never touched. Reproduced in a scratch repo: one lane, one orphan commit on css/buffers.css, then a row owning js/other.mjs -> parked 'outside its file set: css/buffers.css'",
+      "notes": "Live instance: lanes a2 and a3 are clean at unmerged commits 512264b1/5d6bdf4f left by timed-out workers 34/37 while their leases still hold the lanes; when those leases expire pick --claim will hand the lanes out and the next merge will park. lanes-up already refuses to reset such a branch ('unmerged commits; not reset'), so the fix belongs beside that rule in laneFree."
     }
   ],
   "measures": {

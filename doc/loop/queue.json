@@ -3354,14 +3354,17 @@
       "area": "code",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "padTableText turns a cell's escaped pipe into a column break, so a table row gains a cell and the transcript draws one table as two",
       "files": [
         "ext/code/tables.mjs",
         "test/code-md.mjs"
       ],
-      "repro": "padTableText(\"| Command | Note |\\n| --- | --- |\\n| a \\\\| b | x |\\n\") returns \"| Command | Note |\\n| ------- | ---- |\\n| a | b   | x    |\" -- the cell \"a \\| b\" becomes the two cells \"a\" and \"b\", and the note \"x\" is pushed into a third column the header does not have. splitCells keeps the escape (\\| -> |) but then joins the pieces with plain \" | \" and drops the backslash, so the padded text no longer means what the source said. Rule: padding a table must not change its cell boundaries -- for every row, rowCells(padTableText(doc)) must equal rowCells(doc) cell-for-cell."
+      "repro": "padTableText(\"| Command | Note |\\n| --- | --- |\\n| a \\\\| b | x |\\n\") returns \"| Command | Note |\\n| ------- | ---- |\\n| a | b   | x    |\" -- the cell \"a \\| b\" becomes the two cells \"a\" and \"b\", and the note \"x\" is pushed into a third column the header does not have. splitCells keeps the escape (\\| -> |) but then joins the pieces with plain \" | \" and drops the backslash, so the padded text no longer means what the source said. Rule: padding a table must not change its cell boundaries -- for every row, rowCells(padTableText(doc)) must equal rowCells(doc) cell-for-cell.",
+      "note": "padTableText split a row into cells (which unescapes \\| to |) and then joined them with a bare ' | ', so a cell holding a literal pipe came back as a column break: '| a \\| b | x |' padded to '| a | b   | x    |', giving the body a column the header does not have. In the transcript that drew one table as a two-column header over a three-column row, because ui.mjs renders padTableText(text) and lezer then sees three cells. Fixed by re-escaping only the pipes as each cell is written (keepCell) and measuring cells in the form they are written, so the delimiter row still lines up when a cell grows a backslash; every other escape in a cell is untouched and the pad stays idempotent (checked on an escaped pipe mid-cell, in a header, a trailing backslash, a doubled backslash, and the alignment case). Red first in test/code-md.mjs: at base the padded row splits into 3 cells where its source has 2, and the rendered body has 3 td under 2 th; green after 2 and 2, with the cell drawing 'a | b'. Measured: npx mocha --exit test/code-md.mjs 23 passing (22 at base with 1 failing), full suite 2435 passing 2 pending 0 failing in the lane, npm run check clean, and the merge gate saw files inside the set, red at base, green after the rebase, suite ok, main fast-forwarded to 29c6ae10..ba3245a6.",
+      "doneHash": "1b99daf9",
+      "proof": "npx mocha --exit test/code-md.mjs"
     },
     {
       "id": "ch37",

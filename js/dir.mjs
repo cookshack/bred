@@ -1108,17 +1108,20 @@ function init
                         codeBufs.push(b)
                     })
                     if (codeBufs.length == 0)
-                      return divCl('code-sessions-none', 'None')
-                    return divCl('code-sessions-list',
-                                  codeBufs.map(b => {
-                                    let title
+                      return div('None')
+                    return div(codeBufs.map(b => {
+                      let title
 
-                                    title = b.vars('code').sessionTitle || b.vars('code').prompt || 'New session'
-                                    return divCl('code-session-entry',
-                                                 span(title, 'dir-cs-title', { style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }),
-                                                 { 'data-run': 'switch-to-buf',
-                                                   'data-buf-id': String(b.id) })
-                                 }))
+                      title = b.vars('code').sessionTitle || b.vars('code').prompt || 'New session'
+                      // The truncation belongs on the entry, not on the span: a span
+                      // is inline, so `overflow: hidden` and `text-overflow:
+                      // ellipsis` on it clip nothing and a long session title ran
+                      // out of the sidebar instead.
+                      return div(span(title),
+                                 { 'data-run': 'switch-to-buf',
+                                   'data-buf-id': String(b.id),
+                                   style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap' })
+                    }))
                   } })
     m = Mode.add('Dir', { viewInit, assist: { extras } })
   }

@@ -2772,14 +2772,16 @@
       "area": "man",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "ready",
       "source": "human",
       "title": "a .if/.el branch spelled with a leading \\. prints as text instead of running the request; .if 1 . refuses the page",
       "files": [
         "js/man-parse.mjs",
         "test/man-parse.mjs"
       ],
-      "repro": "groff -Tutf8 -man on '.if 1 \\.B bold' prints a bold 'bold' (the branch is an input line, and \\. names the control character); bred prints the literal text '.B bold'. The same source also refuses a page whose branch is the empty request ('.if 1 .'), where groff prints nothing. p124 taught controlOf and endsBlock about the escaped dot but not the .if branch, which reads a control line of its own."
+      "repro": "groff -Tutf8 -man on '.if 1 \\.B bold' prints a bold 'bold' (the branch is an input line, and \\. names the control character); bred prints the literal text '.B bold'. The same source also refuses a page whose branch is the empty request ('.if 1 .'), where groff prints nothing. p124 taught controlOf and endsBlock about the escaped dot but not the .if branch, which reads a control line of its own.",
+      "proof": "npx mocha --exit test/man-parse.mjs --grep \"escaped dot runs the request|empty request or a comment\"",
+      "notes": "A `.if`/`.ie`/`.el` branch is an input line in groff, so the column-one rules apply to it as they do at the top level: `\\.` names the control character and an empty request (`.`, `'`, `\\.`) or a comment line prints nothing. Bred tested the raw branch for a leading `.` or `'` only, so `.if 1 \\.B bold` printed the literal `.B bold` where groff prints a bold `bold`, and `.if 1 .` fell through to the macro dispatch and refused the page as `macro undefined`. The branch now goes through controlOf(), which already knows the escaped dot and the comment/blank forms, and a branch with no name contributes nothing. Two red pins in test/man-parse.mjs (red at base with only the test file copied, green after)."
     },
     {
       "id": "mh6",

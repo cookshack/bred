@@ -183,6 +183,56 @@ test('save', 'saves a stashed view',
        equal(b.modified, 0)
      })
 
+// A tron stub that records file saves and completes the stat lookup the way the
+// main process does, so a save runs to its callback without touching disk.
+function recordSave
+(saved, origCmd, name, args) {
+  if (name == 'file.save')
+    saved.push(args)
+  return origCmd(name, args)
+}
+
+function spyTron
+(saved, tron) {
+  let origCmd, origRec
+
+  origCmd = tron.cmd
+  origRec = tron.receive
+  tron.cmd = (name, args) => recordSave(saved, origCmd, name, args)
+  tron.receive = (ch, cb) => cb({ err: 0, data: { mtimeMs: 1 }, stat: { mtimeMs: 10 } })
+  return { cmd: origCmd, receive: origRec }
+}
+
+test('save', 'save command passes the caller\'s callback through',
+     async () => {
+       let calls, paneH, panes, b, saved, tron, restore
+
+       // close-buffer saves through Cmd.runMo('save', 'ed', 1, {}, cb) and
+       // removes the buffer in cb. Registering 'save' as a zero-argument arrow
+       // dropped cb, so the file was written and the buffer stayed open.
+       paneH = await import('./pane-helpers.mjs')
+       panes = paneH.setupPanes()
+       b = paneH.fileBuf('cb.txt')
+       await paneH.setBuf(panes.pB, b)
+       b.stat = { mtimeMs: 5 }
+       b.modified = 1
+       calls = []
+       saved = []
+       tron = globalThis.tron
+       restore = spyTron(saved, tron)
+       try {
+         Cmd.runMo('save', 'ed', 1, {}, err => calls.push(err))
+         await new Promise(r => setTimeout(r, 250))
+       }
+       finally {
+         tron.cmd = restore.cmd
+         tron.receive = restore.receive
+       }
+       equal(saved.length, 1, 'the file was written')
+       equal(calls.length, 1, 'the caller\'s callback ran')
+       equal(calls[0], undefined, 'a successful save reports no error')
+     })
+
 test('bindings', 'extended keys',
      () => {
        let mo

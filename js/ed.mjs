@@ -1668,7 +1668,11 @@ function init
                    Cmd.add('indent line', () => Backend.indentLine(), mo)
                    Cmd.add('indent rigidly', indentRigidly, mo)
                    Cmd.add('insert two spaces', () => Backend.insertTwoSpaces(), mo)
-                   Cmd.add('save', () => cmdSave(), mo)
+                   // Cmd.runMo passes (universalArg, we, ...args), so the
+                   // caller's completion callback arrives third. Dropping it
+                   // saved the file but never told the caller, which is how
+                   // close-buffer wrote the file and left the buffer open.
+                   Cmd.add('save', (u, we, done) => cmdSave(undefined, done), mo)
                    Cmd.add('save as', () => Backend.vsaveAs(View.current()), mo)
                    Cmd.add('transpose chars', () => Backend.transposeChars(), mo)
                    Cmd.add('transpose words', () => transposeWords(), mo)

@@ -2955,6 +2955,34 @@
       "notes": "Red first at 4befb1d1: 'nth(n) is the n-th entry, not the head' failed with 'a' !== 'b' for nth(1) over ['a','b','c'], and 'negative index returns 0' with 'a' !== 0, for the stated reason: js/cut.mjs returned ring[0] for every index. Fix returns ring[n], and 0 outside the ring at either end, which is the not-found answer the old bounds check already gave past the tail. test/cut.mjs had renamed contract: the case 'in range returns first' asserted nth(1) == 'a' on a two-entry ring, so it pinned the bug; it is now three entries with a distinct answer per index, plus 'no arg is the head' and 'negative index returns 0'. No caller passes a nonzero index today (js/wode.mjs:1921,1942 and js/win.mjs:109 all pass 0), so nothing at a call site changes.",
       "note": "Cut.nth(n) took an index, bounds-checked it, and then returned ring[0] whatever n was, so it was correct only for 0: js/cut.mjs:22-30. Nothing had noticed because every caller passes 0 (js/wode.mjs:1921,1942 and js/win.mjs:109), and test/cut.mjs is why the defect read as the contract -- the case named 'in range returns first' asserted nth(1) == 'a' against a ring of ['a','b'], so the test passed whatever the function did and would have failed the moment it became an index. Found by reading js/cut.mjs end to end when the queue offered nothing pickable and a2 was the only free lane; no open row owned the file. The test is now three entries with a distinct answer per index, plus 'no arg is the head' (n undefined reads as 0) and 'negative index returns 0' (ring[-1] was undefined, which is not the documented not-found answer). Red first in the lane at 4befb1d1: 'a' !== 'b' for nth(1), and 'a' !== 0 for nth(-1). After the fix test/cut.mjs is 14 passing, test-fast 2180 passing / 2 pending, npm run check clean; the gate re-ran the proof red at base and green after the rebase, and the suite ok at fcfb69bf. Landed as da2c2e3c.",
       "doneHash": "fcfb69bf"
+    },
+    {
+      "id": "ch23",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "vregion's psns loop never terminates when the selection ends at the document end: lineNext returns 0 without moving, so 'indent rigidly' and 'count region' hang forever",
+      "files": [
+        "js/wode.mjs",
+        "test/wode.mjs"
+      ],
+      "repro": "with doc 'a\\nbb\\nccc' (length 8), select 0..8 (select all) and read Wode.vregion(view).psns: makePsns pushes bep 8 forever, because the loop is 'while (psn.bep <= end)' and psn.lineNext() clamps at the doc end and returns 0 without changing bep. Reproduced with a direct node run: it prints 'push 8' thousands of times until killed. User-facing as C-x Tab (indent rigidly, js/ed.mjs:1389 reads region.psns) and A-= (count region) on a select-all of any buffer."
+    },
+    {
+      "id": "ch24",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "scroll render hoists a row's children out of the element that carries data-index/data-id, so no rendered row has an index: drawn is always false away from the top and toIndex returns null",
+      "files": [
+        "js/scroll.mjs",
+        "test/scroll.mjs"
+      ],
+      "repro": "render a Scroll over a real DOM at scrollTop 400: surf.querySelectorAll('[data-index]').length is 0 and scroll.toIndex(25) is null, because render() sets item.dataset.index and then moves item.firstChild into the fragment and drops the wrapper; js/dir.mjs's putAtEnd reads scroll.drawn, which is therefore 0 at every position except the top, so every wheel gesture at the end of a dir listing rebuilds the whole page -- the regression 25182f4c meant to remove"
     }
   ],
   "measures": {

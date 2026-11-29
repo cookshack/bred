@@ -2822,14 +2822,16 @@
       "area": "code",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "ready",
       "source": "human",
       "title": "padTableText rebuilds the delimiter row as bare dashes, so every aligned markdown table in the transcript loses its alignment",
       "files": [
         "ext/code/tables.mjs",
         "test/code-md.mjs"
       ],
-      "repro": "padTableText('| a | b | c |\\n| :-- | :-: | --: |\\n| 1 | 2 | 3 |') returns '| - | - | - |' for the delimiter row; ui.mjs renders padTableText(text) at :456 and re-pads in finalizeText, so the ':' markers are gone before lezer sees them and tableData's alignOf reads 'left' for every column"
+      "repro": "padTableText('| a | b | c |\\n| :-- | :-: | --: |\\n| 1 | 2 | 3 |') returns '| - | - | - |' for the delimiter row; ui.mjs renders padTableText(text) at :456 and re-pads in finalizeText, so the ':' markers are gone before lezer sees them and tableData's alignOf reads 'left' for every column",
+      "proof": "npx mocha --exit test/code-md.mjs --grep \"alignment|aligned\"",
+      "notes": "Promoted from triage: two red tests in test/code-md.mjs, both failing at base for the stated reason. `padding a table keeps the alignment its delimiter row declares` got '| --- | --- | --- |' where the row declared ':--', ':-:', '--:'; `an aligned table the transcript pads is still aligned when drawn` got 'left' !== 'center' for the middle column, because ui.mjs:456 renders padTableText(text) and tableData reads alignment off the padded delimiter row. Fix: padTableText keeps each delimiter cell's leading/trailing ':' when it rebuilds the row from dashes."
     }
   ],
   "measures": {

@@ -34,7 +34,7 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch26 | core | a2 | ready | chmod accepts '+x' and silently changes nothing, and 'u=rw,go=r' throws: the parser has no bare 'who' and no '=' operator, so two of chmod's three operators are unreachable from the UI | js/main-chmod.mjs, test/main-chmod.mjs |
+| th8 | tooling | a2 | ready | status --json is truncated at 64KiB when piped, so the machine-readable status is unparseable | bin/loop.mjs, test/loop.mjs |
 
 ## Backlog
 
@@ -71,7 +71,6 @@ before.
 | ch25 | core | a3 | triage | the ed mode's save command drops the callback the caller passes, so answering yes to "Save buffer before closing?" saves the file but leaves the buffer open | js/ed.mjs, test/ed.mjs |
 | lh3 | loop | a1 | triage | pick --claim hands out a lane whose branch is ahead of main, so the next item's merge parks on the orphan commit's files | bin/loop.mjs, test/loop.mjs |
 | lh4 | loop | a1 | triage | an expired lease is never reaped, so its item can never be claimed again: laneFree calls the lane free and Claims.claim then refuses on the dead file | bin/loop.mjs, test/loop.mjs |
-| th8 | tooling | a2 | triage | status --json is truncated at 64KiB when piped, so the machine-readable status is unparseable | bin/loop.mjs, test/loop.mjs |
 | th9 | tooling | a2 | triage | the File menu's Save As... is permanently disabled: its data-run is derived from the display name, so it is 'save as...', which no command registers | bin/check-dispatch.mjs, test/check-dispatch.mjs |
 
 ## Done
@@ -259,5 +258,6 @@ before.
 | ch22 | core | a2 | done:fcfb69bf | Cut.nth(n) ignores its index and returns the head of the ring, and test/cut.mjs pins that as the contract | js/cut.mjs, test/cut.mjs |
 | ch23 | core | a2 | done:110e739b | vregion's psns loop never terminates when the selection ends at the document end: lineNext returns 0 without moving, so 'indent rigidly' and 'count region' hang forever | js/wode.mjs, test/wode.mjs |
 | ch24 | core | a2 | done:c4c2b7b2 | scroll render hoists a row's children out of the element that carries data-index/data-id, so no rendered row has an index: drawn is always false away from the top and toIndex returns null | js/scroll.mjs, test/scroll.mjs |
+| ch26 | core | a2 | done:ac4e1224 | chmod accepts '+x' and silently changes nothing, and 'u=rw,go=r' throws: the parser has no bare 'who' and no '=' operator, so two of chmod's three operators are unreachable from the UI | js/main-chmod.mjs, test/main-chmod.mjs |
 
 <!-- /loop:queue -->

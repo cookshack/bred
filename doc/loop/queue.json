@@ -3022,7 +3022,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "ready",
+      "status": "done",
       "source": "human",
       "title": "chmod accepts '+x' and silently changes nothing, and 'u=rw,go=r' throws: the parser has no bare 'who' and no '=' operator, so two of chmod's three operators are unreachable from the UI",
       "files": [
@@ -3031,7 +3031,8 @@
       ],
       "repro": "Do chmod on a 644 file and answer '+x': onChmod replies {} and the file is still 644, where coreutils makes it 755. Answer 'u=rw,go=r', the form people type: it throws 'Error in permission char: =' out of the main process. js/main-chmod.mjs's updateMode only handles '+', '-', 'u', 'g', 'o', 'a'; a bare 'who' is parsed as the characters after it, so '+' with no letters parses to mode 0 and OR-ing 0 is a no-op, and '=' falls through to the throw. Coreutils applies a bare who to all three classes, and '=' sets the class absolutely with the umask clearing it. Oracle: a table of (umask, from, spec) -> mode from coreutils chmod.",
       "proof": "npx mocha --exit test/main-chmod.mjs",
-      "note": "Promoted ch26 from triage to ready with its proof, then landed it. The fix and its red tests were already committed on lane a2 (ac4e1224) by a worker that timed out before its merge, so this item was the gate, not the code. Verified red at base myself rather than trusting the note: at 5f217ed2 with the lane's test/main-chmod.mjs checked out and the base js/main-chmod.mjs, test/main-chmod.mjs is 14 passing / 17 failing ('+' silently changes nothing, 'u=rw,go=r' throws 'Error in permission char: ='); with the lane's js/main-chmod.mjs it is 31 passing and npm run check is clean. merge gated it: 2 files inside the row's set, red, green after the rebase, suite ok and check clean at ac4e1224, one fast-forward of main to 6b63f706. The first merge attempt gated green but land refused because the main checkout had another agent's staged doc/loop/queue.json (an lh3 notes correction); I left it alone and re-ran once it was committed as 0b142c15. The chmod row's proof is now npx mocha --exit test/main-chmod.mjs."
+      "note": "Promoted ch26 from triage to ready with its proof, then landed it. The fix and its red tests were already committed on lane a2 (ac4e1224) by a worker that timed out before its merge, so this item was the gate, not the code. Verified red at base myself rather than trusting the note: at 5f217ed2 with the lane's test/main-chmod.mjs checked out and the base js/main-chmod.mjs, test/main-chmod.mjs is 14 passing / 17 failing ('+' silently changes nothing, 'u=rw,go=r' throws 'Error in permission char: ='); with the lane's js/main-chmod.mjs it is 31 passing and npm run check is clean. merge gated it: 2 files inside the row's set, red, green after the rebase, suite ok and check clean at ac4e1224, one fast-forward of main to 6b63f706. The first merge attempt gated green but land refused because the main checkout had another agent's staged doc/loop/queue.json (an lh3 notes correction); I left it alone and re-ran once it was committed as 0b142c15. The chmod row's proof is now npx mocha --exit test/main-chmod.mjs.",
+      "doneHash": "ac4e1224"
     },
     {
       "id": "lh3",
@@ -3068,14 +3069,16 @@
       "area": "tooling",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "ready",
       "source": "human",
       "title": "status --json is truncated at 64KiB when piped, so the machine-readable status is unparseable",
       "files": [
         "bin/loop.mjs",
         "test/loop.mjs"
       ],
-      "repro": "bin/loop.mjs status --json | wc -c prints 65536 while bin/loop.mjs status --json > f writes 264085 bytes and parses; main() returns the code and the file ends with process.exit(main()), which drops the queued remainder of a single console.log write once the pipe buffer fills. Any consumer that pipes the JSON (a supervisor, an agent, jq) gets a torn document and a JSON.parse error."
+      "repro": "bin/loop.mjs status --json | wc -c prints 65536 while bin/loop.mjs status --json > f writes 264085 bytes and parses; main() returns the code and the file ends with process.exit(main()), which drops the queued remainder of a single console.log write once the pipe buffer fills. Any consumer that pipes the JSON (a supervisor, an agent, jq) gets a torn document and a JSON.parse error.",
+      "proof": "npx mocha --exit test/loop.mjs --grep \"survives a pipe\"",
+      "notes": "Found by reading bin/loop.mjs's entry point, 2026-11-29. The file ends with `process.exit(main())`, and `process.exit` does not flush stdout: whatever is still queued for a pipe is dropped. A real queue's `status --json` document is ~260KB, four times a Linux pipe buffer, so `bin/loop.mjs status --json | wc -c` printed exactly 65536 and every machine reader got 'Unterminated string in JSON at position 65536'. Redirected to a file the same command wrote 264085 bytes that parsed, which is why the file path never showed it -- a file write is synchronous, a pipe is not. The fix sets `process.exitCode = main()` so node drains the stream and exits with the same status; nothing in the tool keeps the loop alive (no timers, no servers), and an early close (`| head`) stays silent and 0. Red first, for the stated reason: the new test parsed a 146176-byte document and threw 'Expected double-quoted property name in JSON at position 146176'. Green after: test/loop.mjs 86 passing, `check` clean on both files."
     },
     {
       "id": "th9",

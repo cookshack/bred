@@ -2799,6 +2799,20 @@
         "test/loop.mjs"
       ],
       "repro": "bin/loop.mjs file --title x --files js/buf.mjs writes lane a1; doc/Loop-workers.md:236 says file defaults area AND lane from the files named. 20 of 20 human/hunt rows are on a1 and the only triage rows on a2/a3 were moved by hand"
+    },
+    {
+      "id": "ch18",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a closed view never closes its nested views: view.mjs declares nestedViews and reads it in close()/reopen(), but nothing assigns the local, so parentView.nestedViews is a property nobody reads",
+      "files": [
+        "js/view.mjs",
+        "test/pane-views.mjs"
+      ],
+      "repro": "show a parent buf with a child nested in it, switch the pane to another buf: the child's view stays active and its editor stays alive, and on reopening the parent the child is never reopened (buf.mjs sets parentView.nestedViews, the closure reads its own undefined local)"
     }
   ],
   "measures": {

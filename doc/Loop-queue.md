@@ -80,6 +80,7 @@ before.
 | mh5 | man | a3 | triage | a .if/.el branch spelled with a leading \. prints as text instead of running the request; .if 1 . refuses the page | js/man-parse.mjs, test/man-parse.mjs |
 | mh6 | man | a1 | triage | a string or argument in column one forms the control line; bred prints it as prose | js/man-parse.mjs, test/man-parse.mjs |
 | th4 | tooling | a2 | triage | file always files a row on lane a1, so every human/hunt filing reserves a1 and a2/a3 idle with work queued on them | bin/loop.mjs, test/loop.mjs |
+| ch18 | core | a2 | triage | a closed view never closes its nested views: view.mjs declares nestedViews and reads it in close()/reopen(), but nothing assigns the local, so parentView.nestedViews is a property nobody reads | js/view.mjs, test/pane-views.mjs |
 
 ## Done
 

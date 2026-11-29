@@ -87,7 +87,7 @@ function browse
                                      'Forward',
                                      'filter-clr-text'),
                                  { 'data-run': 'page forward' }),
-                           divCl('browse-reload browse-control',
+                           divCl('browse-control',
                                  img(Icon.path('refresh'),
                                      'Reload',
                                      'filter-clr-text'),

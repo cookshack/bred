@@ -366,8 +366,7 @@ function fill
                        'dir-size-thou'))
 
         else {
-          sz.push(span(String(Math.floor(f.stat.size / 1000000)),
-                       'dir-size-mil'))
+          sz.push(span(String(Math.floor(f.stat.size / 1000000))))
           sz.push(span(String(Math.floor((f.stat.size % 1000000) / 1000)).padStart(3, '0'),
                        'dir-size-thou'))
         }
@@ -1091,7 +1090,7 @@ function init
                     let dirVars
 
                     dirVars = view.buf.vars('dir')
-                    return divCl('dir-counts', dirVars.fileCount + ' files, ' + dirVars.dirCount + ' dirs')
+                    return div(dirVars.fileCount + ' files, ' + dirVars.dirCount + ' dirs')
                   } })
     extras.push({ key: 'code-sessions',
                   head

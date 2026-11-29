@@ -1,4 +1,4 @@
-import { append, button, divCl } from './dom.mjs'
+import { append, button, div, divCl } from './dom.mjs'
 
 import * as Buf from './Buf.mjs'
 import * as Cmd from './cmd.mjs'
@@ -152,7 +152,7 @@ function init
                                                                                'data-name': ext.name })
 
                                                      return [ divCl('bred-exts-name', ext.name),
-                                                              divCl('bred-exts-buttons', b) ]
+                                                              div(b) ]
                                                    })
                               append(w,
                                      divCl('bred-exts-h', 'Extensions'),

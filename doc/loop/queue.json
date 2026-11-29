@@ -2278,7 +2278,7 @@
     {
       "id": "p151",
       "area": "man",
-      "status": "ready",
+      "status": "done",
       "type": "fix",
       "title": "a `\\^`-only table row is a continuation of the row above but the model marks both its cells `cont` with the bar folded on, so a renderer that honours cont would draw a spare empty row",
       "lane": "a3",
@@ -2291,7 +2291,8 @@
       "proof": "npx mocha --exit test/man-parse.mjs test/man-render.mjs",
       "notes": "Found by p134's groom helper 2026-11-25 at e219849d. tbl(1)'s own example ends with a `\\^;\\^` row under `l rd.`: groff gives that row zero height (it is a continuation of the row above, and md(4) draws no rule for it), while the model marks BOTH cells `cont:1` and folds the `bar` onto the row, leaving row 3's right cell empty. p134's rowspan work will make the renderer honour `cont`, and then this row would be emitted as a spare empty row. It was deliberately not asserted in p134's test because it depends on that same rowspan work landing. Fix: a row whose every cell is a continuation owns no height — either drop it in the model (moving any `bar` to the row it continues) or make the renderer collapse it. Decide from what groff draws for a two-row span with and without the trailing `\\^` row. Needs a red test first, so next.",
       "source": "lane",
-      "note": "tbl(1)'s own example ends its two-row span with a \\^;\\^ row, and groff's text form prints no line for it: a row whose every cell continues a field above has no height of its own. The model kept the row, so the text form drew a spare empty line and the renderer a <tr> with no <td> in it. js/man-parse.mjs now drops such a row in tableCollapse() after tableSpans(), pushing the text the span pass moved onto it back into the cell it continues, so a 'd' fold still lands on the line groff draws it on; a row that continues only some columns writes the rest and still owns a line. Measured against groff -t -Tutf8 on four fixtures: with and without the trailing row the text form has the same line count, and \\^;y draws the line 'y' sits on (both pinned). The two new tests are red at base (446 passing, 2 failing: 'the continuation is not a row', 'no row for the all-continuation line') and green after; man-parse+man-render 448 passing; full suite 2165 passing, 2 pending; npm run check clean; bin/man-diff --section 1 --max 0 still 0 missing words over 1176 compared pages. Found as orphaned uncommitted work in lane a3 from a worker that died mid-item (no claim, no process, branch an ancestor of main): adopted, verified red-at-base, and corrected one false claim in its comment -- groff does not draw the table 'identical, same places' with and without the row; the row never takes a line, but it does move a d fold from the span's top line to its bottom."
+      "note": "tbl(1)'s own example ends its two-row span with a \\^;\\^ row, and groff's text form prints no line for it: a row whose every cell continues a field above has no height of its own. The model kept the row, so the text form drew a spare empty line and the renderer a <tr> with no <td> in it. js/man-parse.mjs now drops such a row in tableCollapse() after tableSpans(), pushing the text the span pass moved onto it back into the cell it continues, so a 'd' fold still lands on the line groff draws it on; a row that continues only some columns writes the rest and still owns a line. Measured against groff -t -Tutf8 on four fixtures: with and without the trailing row the text form has the same line count, and \\^;y draws the line 'y' sits on (both pinned). The two new tests are red at base (446 passing, 2 failing: 'the continuation is not a row', 'no row for the all-continuation line') and green after; man-parse+man-render 448 passing; full suite 2165 passing, 2 pending; npm run check clean; bin/man-diff --section 1 --max 0 still 0 missing words over 1176 compared pages. Found as orphaned uncommitted work in lane a3 from a worker that died mid-item (no claim, no process, branch an ancestor of main): adopted, verified red-at-base, and corrected one false claim in its comment -- groff does not draw the table 'identical, same places' with and without the row; the row never takes a line, but it does move a d fold from the span's top line to its bottom.",
+      "doneHash": "a48e7e99"
     },
     {
       "id": "p152",
@@ -2907,7 +2908,7 @@
       "area": "tooling",
       "lane": "a2",
       "type": "triage",
-      "status": "ready",
+      "status": "done",
       "source": "human",
       "title": "nothing settles the queue under the subagent supervisor, so main's queue falls behind merges.jsonl and check reports every landed row as drift",
       "files": [
@@ -2916,7 +2917,8 @@
       ],
       "repro": "run bin/loop-prompt.mjs (the rig in use: log.jsonl mode subagent) for an hour, then bin/loop.mjs check: 10 problems, all 'a Loop-item trailer exists but the queue says ready'. merges.jsonl has 25 lines, 12 of them not done in queue.json. mergeCmd never calls settle, and loop-prompt.mjs has no settle, so only bin/loop-run.mjs settles -- a rig nobody is running. doc/Loop-workers.md says settle 'runs at the start of merge', which is false.",
       "proof": "npx mocha --exit test/loop.mjs --grep \"a merge settles\"",
-      "note": "merge now settles the queue at its start, inside the integration lock and before the rebase, which is what doc/Loop-workers.md already claimed. A worker cannot settle (it sits in a lane, refused by canonical()) and the subagent rig has no supervisor to do it, so only bin/loop-run.mjs ever settled -- a rig nobody runs -- and main's queue fell behind merges.jsonl until check reported every landed row as drift. The new test drives two merges and asserts the second settles the first with its lane hash; it is red without the call (ready !== done) and green with it, and the fix was confirmed load-bearing by stubbing the call out. Full suite 2352 passing, 2 pending; npm run check clean. The fix ships in this commit, so it first takes effect at the next merge: check still reports p151 (lagging from the old rig) and th7 (this row) as the one-merge window, and the next merge settles both."
+      "note": "merge now settles the queue at its start, inside the integration lock and before the rebase, which is what doc/Loop-workers.md already claimed. A worker cannot settle (it sits in a lane, refused by canonical()) and the subagent rig has no supervisor to do it, so only bin/loop-run.mjs ever settled -- a rig nobody runs -- and main's queue fell behind merges.jsonl until check reported every landed row as drift. The new test drives two merges and asserts the second settles the first with its lane hash; it is red without the call (ready !== done) and green with it, and the fix was confirmed load-bearing by stubbing the call out. Full suite 2352 passing, 2 pending; npm run check clean. The fix ships in this commit, so it first takes effect at the next merge: check still reports p151 (lagging from the old rig) and th7 (this row) as the one-merge window, and the next merge settles both.",
+      "doneHash": "9baa9246"
     },
     {
       "id": "ch21",

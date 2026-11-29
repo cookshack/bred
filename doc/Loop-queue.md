@@ -60,7 +60,6 @@ before.
 | lh3 | loop | a1 | triage | pick --claim hands out a lane whose branch is ahead of main, so the next item's merge parks on the orphan commit's files | bin/loop.mjs, test/loop.mjs |
 | lh4 | loop | a1 | triage | an expired lease is never reaped, so its item can never be claimed again: laneFree calls the lane free and Claims.claim then refuses on the dead file | bin/loop.mjs, test/loop.mjs |
 | lh5 | loop | a1 | triage | merge's already-integrated path records the lane tip as the done hash without checking it touches the row's files, so a row closes with a hash check rejects | bin/loop.mjs, test/loop.mjs |
-| ch29 | core | a2 | triage | formatTime's 12-hour AM/PM marker comes from the host clock, not the tz it formatted, so the suite is red on a host where UTC+9h crosses noon | js/common-util.mjs, test/common-util.mjs |
 
 ## Done
 
@@ -260,5 +259,6 @@ before.
 | th11 | tooling | a2 | done:d3a01a2f | test/loop-stamp.mjs's hook() inherits GIT_INDEX_FILE, so a commit made with a pathspec fails its own pre-commit hook with 254 | test/loop-stamp.mjs |
 | ch27 | core | a1 | done:22aefde9 | the options list's third column is a bare auto and the name/value/type cells have no rule, so the value column is squeezed and a long name wraps the row | css/options.css, css/bred.css, test/options-css.mjs |
 | ch28 | core | a3 | done:d1c084fd | Cmd.remove cannot remove a mode's command: it deletes from the global registry and a keyed-by-object bucket, never from the mode's own cmds | js/cmd.mjs, test/cmd.mjs |
+| ch29 | core | a2 | done:0e413ad3 | formatTime's 12-hour AM/PM marker comes from the host clock, not the tz it formatted, so the suite is red on a host where UTC+9h crosses noon | js/common-util.mjs, test/common-util.mjs |
 
 <!-- /loop:queue -->

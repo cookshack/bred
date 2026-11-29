@@ -52,7 +52,6 @@ before.
 | lh3 | loop | a1 | triage | pick --claim hands out a lane whose branch is ahead of main, so the next item's merge parks on the orphan commit's files | bin/loop.mjs, test/loop.mjs |
 | lh4 | loop | a1 | triage | an expired lease is never reaped, so its item can never be claimed again: laneFree calls the lane free and Claims.claim then refuses on the dead file | bin/loop.mjs, test/loop.mjs |
 | lh5 | loop | a1 | triage | merge's already-integrated path records the lane tip as the done hash without checking it touches the row's files, so a row closes with a hash check rejects | bin/loop.mjs, test/loop.mjs |
-| ch34 | core | a2 | triage | a 'Prompt' mode no buffer can enter is still registered, and its run command reads a variable init() never assigns | js/prompt.mjs, test/prompt-mode.mjs |
 
 ## Done
 
@@ -265,5 +264,6 @@ before.
 | ch31 | core | a2 | done:489722b8 | initNewWindow never calls Timing.init(), so a new window dies on its first Timing.start with 'Cannot read properties of undefined (reading push)' | js/bred.mjs, test/bred-new-window.mjs |
 | ch32 | core | a2 | done:165a266f | the test buffer's design sections write a 'light' class no rule defines and nothing reads | js/bred.mjs |
 | ch33 | core | a2 | done:8233eb50 | Tab.current's fallback marks the tab's content element as current, but it and tab.show() read elBar, so the fallback never makes a tab current | js/tab.mjs, test/tab.mjs |
+| ch34 | core | a2 | done:1a8963ac | a 'Prompt' mode no buffer can enter is still registered, and its run command reads a variable init() never assigns | js/prompt.mjs, test/prompt-mode.mjs |
 
 <!-- /loop:queue -->

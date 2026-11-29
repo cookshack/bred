@@ -1373,6 +1373,12 @@ span.core-leadingSpace,
 
 .bred-help-option {
   display: flex;
+  /* js/about.mjs puts the value and the type in this row, as the second cell of
+     `.bred-help-buf`'s grid, and the two cells now refuse to wrap.  A grid item's
+     automatic minimum is its content, so without this the pair could not be
+     narrowed and the buffer overflowed: measured at a 420px viewport, scrollWidth
+     526 against clientWidth 406. */
+  min-width: 0;
 }
 
 .bred-help-mode-name {

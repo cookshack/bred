@@ -25,12 +25,32 @@
   display: flex;
 }
 
+/* Name, value, type.  The value is the track that has to give: it is the one
+   holding arbitrary text, while the name is a dotted key and the type is a word
+   from a short set.  With the old `auto` third track the type label absorbed
+   every spare pixel -- measured in Chromium over the 59 declared options, the
+   type column was 183 wide holding "string", and the values were squeezed into
+   the 219 that was left.  A zero minimum on the name lets a 320px window fit
+   `core.highlight.occurrences.wordAroundCursor` by clipping it. */
 .options-all {
   width: 100%;
 
   display: grid;
   grid-gap: 0.5rem;
-  grid-template-columns: minmax(min-content, max-content) minmax(min-content, max-content) auto;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr) minmax(min-content, max-content);
+}
+
+/* One line per cell.  Without this each cell wrapped its text, so a long option
+   name grew its row from 16px to 32px and a row wider than the pane (scrollWidth
+   543 against clientWidth 406 at a 420px viewport) had nothing to clip it.
+   `overflow` also zeroes the grid item's automatic minimum, which is what lets
+   the two shrinkable tracks above actually shrink. */
+.options-name,
+.options-val,
+.options-type {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .options-val {

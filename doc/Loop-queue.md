@@ -30,12 +30,6 @@ last two hours (not counting the loop's own commits, listed as `own` in
 before.
 
 <!-- loop:queue -->
-## Ready
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| p148 | man | a1 | ready | \L( reads a 2-char name like \l( did; the same paren class as p133, found while grooming it | js/man-parse.mjs, test/man-parse.mjs |
-
 ## Backlog
 
 | id | area | lane | status | title | files |
@@ -230,6 +224,7 @@ before.
 | p145 | man | a1 | done:949bf23c | `\t` is zero width in a text line but a tab stop in copy mode (a macro argument or a .de body): b6 made both zero width and troff(1)/unzip(1) lost 78 words | js/man-parse.mjs, test/man-parse.mjs |
 | p147 | man | a2 | done:52d80e6d | b9 fixed copy-mode \t but for the wrong reason in one place: audit every escape whose copy-mode and text meanings differ, since b6/b9 proved the pair is not uniform | js/man-parse.mjs, test/man-parse.mjs |
 | l3 | tooling | a3 | done:4c58d7d7 | Claims.live returns on a future expires before it looks at the pid, so a dead lane's lease survives reap and blocks its item until someone releases it by hand | bin/loop-claims.mjs, test/loop.mjs |
+| p148 | man | a1 | done:ba49271e | \L( reads a 2-char name like \l( did; the same paren class as p133, found while grooming it | js/man-parse.mjs, test/man-parse.mjs |
 | p151 | man | a3 | done:a48e7e99 | a `\^`-only table row is a continuation of the row above but the model marks both its cells `cont` with the bar folded on, so a renderer that honours cont would draw a spare empty row | js/man-parse.mjs, js/man-render.mjs, test/man-parse.mjs, test/man-render.mjs |
 | p152 | man | a3 | done:2437e5fb | tableFit builds a cell even when a row has fewer data cells than ncols, so rows can be short and tableCellAt can return undefined; a renderer that assumes a full grid throws | js/man-parse.mjs, js/man-render.mjs, test/man-parse.mjs, test/man-render.mjs |
 | p155 | core | a3 | done:dd15dc06 | whose `otherwise` applies after descending into a Control/Alt submap: the code uses the outer map's, doc/Em.md does not say, and js/ed.mjs gives emCtl/emAlt their own otherwise that is never read | js/em.mjs, js/ed.mjs, doc/Em.md, test/em-otherwise.mjs |

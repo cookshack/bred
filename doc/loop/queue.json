@@ -2235,7 +2235,7 @@
     {
       "id": "p148",
       "area": "man",
-      "status": "ready",
+      "status": "done",
       "type": "fix",
       "title": "\\L( reads a 2-char name like \\l( did; the same paren class as p133, found while grooming it",
       "lane": "a1",
@@ -2245,7 +2245,9 @@
       ],
       "proof": "npx mocha --exit test/man-parse.mjs",
       "notes": "Found by p133's groom helper 2026-11-25 at e219849d. groff -Tutf8 -man on `x a\\L(2b y` prints `x a2b y`; bred prints `x a(2b y` and refuses the page (`escape \\L`). Same shape as p133's `\\l`: the paren form consumes one character and draws nothing, while the delimited form (`\\L'2'`) draws a vertical line and must stay refused until drawing is modelled. p133's fix gives `\\l` its own branch; `\\L` needs the same branch. No installed page uses it (zgrep over /usr/share/man finds only TeX prose in detex/twill/weave). Needs the red test written with p133's shape before dispatch, so next.",
-      "source": "lane"
+      "source": "lane",
+      "note": "`\\L(` now takes the same paren recovery as p133's `\\l(`: the paren is consumed as a zero-width single-character value and the rest of the text prints, so groff's `x a\\L(2b y` renders as `x a2b y` while bred read `(2` as a two-character name and refused the page. The quoted and bracketed forms (`\\L'2b'`, `\\L[2b]`) really do draw a vertical line, which is not modelled, so they stay refusals. Red test `escapes :: an L escape has no paren form and prints its text` failed at base with 'x a(2b y' vs 'x a2b y'; test/man-parse.mjs is 416 passing after, npm run check clean, and the suite at the integrated tip ba49271e is ok.",
+      "doneHash": "ba49271e"
     },
     {
       "id": "p149",

@@ -94,13 +94,22 @@ export function make
     frag.append(padTop)
 
     for (i = first; i < last; i++) {
-      let item
+      let item, row
 
       item = globalThis.document.createElement('div')
       item.style.height = px + 'px'
-      item.dataset.index = i
-      item.dataset.id = spec.idForItem(i)
       spec.renderItem(item, i)
+      // The item is only a place to render into: its children join the surface
+      // itself, because each one lays its rows out as a grid or a column (dir
+      // and the messages view are grids, hex a column), and a wrapper per row
+      // would collapse a row into one grid cell. So the index and id go on the
+      // first element that survives the move; a marker left on the item would
+      // be dropped with it, and then no drawn row could say which row it is.
+      row = item.firstChild
+      if (row?.dataset) {
+        row.dataset.index = i
+        row.dataset.id = spec.idForItem(i)
+      }
       while (item.firstChild)
         frag.append(item.firstChild)
     }

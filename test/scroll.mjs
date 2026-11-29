@@ -1,8 +1,33 @@
 import { equal } from 'node:assert/strict'
 import * as Opt from '../js/opt.mjs'
 import * as Scroll from '../js/scroll.mjs'
+import { setupDom } from './dom-help.mjs'
 
-let computedCalls, els, rafCbs, styleMap, surfAdds, surfListeners, tests
+let computedCalls, globalKeys, rafCbs, saved, styleMap, surfAdds, surfListeners, tests
+
+// setupDom swaps in happy-dom for the tests that need a real DOM; save the
+// globals the fake document above installs so the other tests keep them
+globalKeys = 'document window navigator Element HTMLElement HTMLDocument Node NodeFilter Text DocumentFragment Comment Event CustomEvent DOMRect getComputedStyle requestAnimationFrame cancelAnimationFrame ResizeObserver MutationObserver IntersectionObserver getSelection FileReader Blob URL'.split(' ')
+
+function saveGlobals
+() {
+  saved = {}
+  globalKeys.forEach(k => saved[k] = globalThis[k])
+}
+
+function restoreGlobal
+(k) {
+  try {
+    globalThis[k] = saved[k]
+  }
+  catch {
+  }
+}
+
+function restoreGlobals
+() {
+  globalKeys.forEach(restoreGlobal)
+}
 
 function test
 (group, name, cb) {
@@ -19,7 +44,6 @@ function resetScroll
   let _shared
 
   computedCalls = 0
-  els = []
   rafCbs = []
   styleMap = new Map()
   surfAdds = {}
@@ -67,7 +91,6 @@ function resetScroll
                                    innerHTML: '',
                                    firstChild: null,
                                    append: () => {} }
-                            els.push(el)
                             return el
                           } }
   globalThis.getComputedStyle = el => {
@@ -142,17 +165,24 @@ test('render', 'pads top and bottom',
        equal(surf._frag.children.length, 10)
      })
 
-test('render', 'items get index and id',
+test('render', 'the row it draws carries the index and id',
      () => {
        let sc, surf
 
        surf = makeSurf(50)
-       sc = Scroll.make(surf, { itemCount: 10, idForItem: i => 'id-' + i, renderItem: el => el.firstChild = { parent: el } })
+       sc = Scroll.make(surf, { itemCount: 10,
+                                idForItem: i => 'id-' + i,
+                                renderItem: el => {
+                                  // a row is the cells the surface lays out, not
+                                  // the element renderItem fills, so the marker
+                                  // has to be on the cell
+                                  el.firstChild = { parent: el, dataset: {} }
+                                } })
        sc.render()
-       equal(els[1].dataset.index, 0)
-       equal(els[1].dataset.id, 'id-0')
-       equal(els[9].dataset.index, 8)
-       equal(els[9].dataset.id, 'id-8')
+       equal(surf._frag.children[1].dataset.index, 0)
+       equal(surf._frag.children[1].dataset.id, 'id-0')
+       equal(surf._frag.children[9].dataset.index, 8)
+       equal(surf._frag.children[9].dataset.id, 'id-8')
        equal(surf._frag.children.slice(1, -1).length, 9)
      })
 
@@ -456,6 +486,96 @@ test('init', 'fontSize change clears cache',
        computedCalls = 0
        sc.render()
        equal(computedCalls, 2)
+     })
+
+// The fakes above answer querySelector for them, so they cannot show whether
+// render() leaves an index in the DOM. These drive a real one: the cells are
+// appended to the item and moved into the fragment, exactly as dir and the
+// messages view do it.
+function realDomScroll
+(itemCount) {
+  let dom, sc, surf
+
+  dom = setupDom()
+  surf = dom.document.createElement('div')
+  surf.style.setProperty('--line-height', '1') // 16px at the default font size
+  surf.style.height = '160px'
+  dom.document.body.append(surf)
+  sc = Scroll.make(surf, { itemCount,
+                           idForItem: i => 'id-' + i,
+                           renderItem
+                           (el, i) {
+                             let cell
+
+                             // one direct child per row, as dir does: the
+                             // surface is a grid and the cells are its items
+                             cell = dom.document.createElement('div')
+                             cell.className = 'dir-name'
+                             cell.textContent = 'row ' + i
+                             el.append(cell)
+                           } })
+  return { dom, sc, surf }
+}
+
+test('render', 'a drawn row carries its index in the DOM',
+     () => {
+       let dom, sc, surf
+
+       saveGlobals()
+       try {
+         ({ dom, sc, surf } = realDomScroll(100))
+         sc.render()
+         equal(surf.querySelectorAll('[data-index]').length > 0, true, 'a drawn row must be findable by its index')
+         equal(surf.querySelector('[data-index="0"]').textContent, 'row 0', 'the first drawn row is row 0')
+         equal(surf.querySelector('[data-index="0"]').dataset.id, 'id-0')
+         equal(surf.querySelector('[data-index="0"]').parentNode, surf, 'the marker rides on the row the surface lays out, not a wrapper around it')
+
+         surf.scrollTop = 400 // 25 rows down
+         sc.render()
+         equal(surf.querySelector('[data-index="25"]').textContent, 'row 25', 'a row drawn after a scroll keeps its index')
+       }
+       finally {
+         dom?.happyDOM?.cancelAsync()
+         restoreGlobals()
+       }
+     })
+
+test('drawn', 'is true for a real render at a scrolled position',
+     () => {
+       let dom, sc, surf
+
+       saveGlobals()
+       try {
+         ({ dom, sc, surf } = realDomScroll(100))
+         sc.render()
+         equal(sc.drawn, true, 'the first page is on screen')
+
+         surf.scrollTop = 400
+         equal(sc.drawn, false, 'the rows are from the top, the position is not')
+         sc.render()
+         equal(sc.drawn, true, 'the rows were drawn for this position, so a wheel must not rebuild them')
+       }
+       finally {
+         dom?.happyDOM?.cancelAsync()
+         restoreGlobals()
+       }
+     })
+
+test('toIndex', 'finds the row it scrolled to in a real DOM',
+     () => {
+       let dom, sc, surf
+
+       saveGlobals()
+       try {
+         ({ dom, sc, surf } = realDomScroll(100))
+         equal(sc.toIndex(40).textContent, 'row 40', 'toIndex returns the row at the index')
+         equal(surf.scrollTop, 640, 'and scrolls the surface to it')
+         equal(sc.drawn, true, 'the rows on screen are the ones for the new position')
+       }
+       finally {
+         dom?.happyDOM?.cancelAsync()
+         restoreGlobals()
+       }
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

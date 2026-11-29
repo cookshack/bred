@@ -46,6 +46,7 @@ before.
 |----|------|------|--------|-------|-------|
 | lh5 | loop | a1 | triage | merge's already-integrated path records the lane tip as the done hash without checking it touches the row's files, so a row closes with a hash check rejects | bin/loop.mjs, test/loop.mjs |
 | th12 | tooling | a1 | triage | css-hunt reads hooks from js/ and ext/ only, so a class whose only reader is a test is reported dead: its last 3 rows are false | bin/css-hunt.mjs, test/loop.mjs |
+| ch42 | core | a3 | triage | runMo's two diagnostics are swapped: a mode command with no cb reports 'missing', and a missing name reports "missing cb" | js/cmd.mjs, test/cmd.mjs |
 
 ## Done
 

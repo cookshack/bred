@@ -3484,6 +3484,21 @@
       "doneHash": "8143ef90",
       "proof": "npx mocha --exit test/opt.mjs",
       "note": "js/opt.mjs's load1 decided 'this is a nested group' with typeof kv[1] == 'object', and null satisfies that, so a stored profile entry like { core: { someNull: null } } recursed into Object.entries(null) and threw a TypeError. The throw sits inside Opt.load's profile.load callback, so the callback's own cb() never ran -- and everything bred.init does after the load (initFontSize, start0) is in that callback, so one null in a stored profile started the window to nothing. Guarded the recursion so null is stored like the top-level null already was, and added the pin in test/opt.mjs: the fake tron replies { core: { someNull: null }, 'core.after': 'kept' }, and the test asserts no throw, that the callback ran, and that core.after still loaded. Red at base with exactly 'Uncaught TypeError: Cannot convert undefined or null to object at Object.entries' and the callback never called; 32 passing after (was 31 passing and 2 failing). test/opt.mjs, test/opt-read.mjs and test/opt-mode.mjs are 43 passing, npm run check clean. The gate agreed (2 files inside the set, red at base, green after the rebase, suite ok) and landed main at 3aa082f1; the first two merge attempts were refused by land because main moved under the integration branch (the live rig's supervisor committed a carry fix), which a rebase-and-retry resolves rather than a force."
+    },
+    {
+      "id": "ch42",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "runMo's two diagnostics are swapped: a mode command with no cb reports 'missing', and a missing name reports \"missing cb\"",
+      "files": [
+        "js/cmd.mjs",
+        "test/cmd.mjs"
+      ],
+      "repro": "Cmd.runMo('x','mo') on a mode command that exists with no cb prints 'runMo missing: x(mo)'; on a name that does not exist it prints \"runMo x: cmd 'x' missing cb\" -- the opposite of what each case is. grep js/cmd.mjs:192,195, and execOrRun above reports them the right way round.",
+      "notes": "Found by reading js/cmd.mjs end to end while looking for supply. The two warns at the end of runMo are in the wrong branches: the 'missing: name(mo)' text sits in the cmd-exists-but-no-cb branch, and \"cmd 'name' missing cb\" sits in the cmd-does-not-exist branch. execOrRun, ten lines above, has the identical shape the right way round ('run X: cmd missing cb' when the command exists without a cb, 'run missing: X' when it does not), so one of the two is a copy-paste. Not cosmetic: a mode command that exists but has no callback is reported as absent, so a broken registration reads as a wrong name, and a typo in a name reads as a registration bug. Needs a red test that captures Mess.warn and asserts each message names its own case."
     }
   ],
   "measures": {

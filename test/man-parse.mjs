@@ -800,6 +800,34 @@ test('conditions', 'a string condition compares text',
        equal(asText('.TH T 1\n.if \'a\'a\' same\n'), 'same\n')
      })
 
+// A condition's branch is an input line of its own, so `\.` names the control
+// character there exactly as it does at the top level (p124): groff prints a
+// bold `bold` for `.if 1 \.B bold`, and find(1) writes `\.B` inside a
+// paragraph. The branch's leading dot may also be a `'` control character.
+test('conditions', 'an if branch spelled with an escaped dot runs the request',
+     () => {
+       let r
+
+       r = parsed('.TH T 1\n.SH NAME\n.if 1 \\.B bold\ntext\n')
+       equal(r.ok, 1)
+       equal(asText('.TH T 1\n.SH NAME\n.if 1 \\.B bold\ntext\n'),
+             '\nNAME\nbold text\n')
+       equal(r.doc.blocks[1].spans[0].style, 'bold')
+       equal(asText('.TH T 1\n.SH NAME\n.ie 0 no\n.el \\.B yes\ntext\n'),
+             '\nNAME\nyes text\n')
+     })
+
+// An empty request prints nothing: groff draws no text and no gap for `.`,
+// `'` or `\.`, and a comment line in the branch prints nothing either. Bred
+// read all four as a text line (or refused the page for a missing macro name).
+test('conditions', 'an empty request or a comment in an if branch prints nothing',
+     () => {
+       equal(asText('.TH T 1\n.SH NAME\n.if 1 .\ntext\n'), '\nNAME\ntext\n')
+       equal(asText('.TH T 1\n.SH NAME\n.if 1 \'\ntext\n'), '\nNAME\ntext\n')
+       equal(asText('.TH T 1\n.SH NAME\n.if 1 \\.\ntext\n'), '\nNAME\ntext\n')
+       equal(asText('.TH T 1\n.SH NAME\n.if 1 .\\"comment\ntext\n'), '\nNAME\ntext\n')
+     })
+
 test('translation', 'tr maps characters',
      () => {
        equal(asText('.TH T 1\n.tr ab ba\nabba\n'), 'baab\n')

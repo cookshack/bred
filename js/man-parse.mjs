@@ -4336,15 +4336,24 @@ function handleLine
     }
     if (take == 0)
       break
-    if ((rest[0] == '.') || (rest[0] == "'"))
-      handleLine(c, controlOf(rest), style)
-    else {
-      let expanded
+    {
+      let branch
 
-      expanded = expand(c, rest, style, c.lineNo)
-      addTextLine(c, expanded.spans, expanded.join, 0)
+      // A branch is an input line of its own, so the same column-one rules
+      // apply: `\.` names the control character (find(1) writes `\.B` inside
+      // a paragraph), and a comment, a blank line or an empty request (`.`,
+      // `'`, `\.`) prints nothing and adds no gap instead of becoming text.
+      branch = controlOf(rest)
+      if (branch == 0) {
+        let expanded
+
+        expanded = expand(c, rest, style, c.lineNo)
+        addTextLine(c, expanded.spans, expanded.join, 0)
+      }
+      else if (branch.name)
+        handleLine(c, branch, style)
+      break
     }
-    break
   }
   default:
     if (c.macros[name] || c.aliases[name])

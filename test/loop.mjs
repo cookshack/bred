@@ -355,6 +355,74 @@ function parksNotRed
 
 test('merge', 'a proof that passes at base is not a red and parks', withRepo(parksNotRed))
 
+// The red gate checks the lane's test files out onto the base, so a row whose
+// fix *is* the test file runs the fixed file at base and the proof passes there:
+// p153's test-isolation defect, where the pin and the fix are one file. That is
+// indistinguishable from a pin that never failed, so it parks unless the lane's
+// commit names a reason in a `Loop-not-red:` trailer -- and the reason is
+// required, because the override is a claim about code the gate cannot see.
+function testOnlyNotRed
+(dir) {
+  let row, res, wt
+
+  git(dir, [ 'branch', 'work', 'main' ])
+  row = laneSetup(dir, 'a1', [ 'test/allowed.mjs' ])
+  row.proof = 'test -f test/allowed.mjs'
+  wt = Path.join(dir, 'wt', 'bred-a1')
+  git(wt, [ 'commit', '--amend', '-qm',
+            'test: bind the root at test time\n\nLoop-item: p1\n' +
+            'Loop-not-red: the pin and the fix are the same file' ])
+  res = mergeOne(dir, row, 'work', mergeOpts(dir))
+
+  equal(res.ok, 1, res.problems.join('; '))
+  equal(res.notes.some(n => n.includes('not red at base, accepted: the pin and the fix')),
+        true, res.notes.join('; '))
+  equal(git(dir, [ 'rev-parse', 'work' ]), git(dir, [ 'rev-parse', row.branch ]))
+}
+
+test('merge', 'a test-only row that is green at base merges with a not-red reason',
+     withRepo(testOnlyNotRed))
+
+function testOnlyNoReason
+(dir) {
+  let row, res, problems
+
+  git(dir, [ 'branch', 'work', 'main' ])
+  row = laneSetup(dir, 'a1', [ 'test/allowed.mjs' ])
+  row.proof = 'test -f test/allowed.mjs'
+  res = mergeOne(dir, row, 'work', mergeOpts(dir))
+  problems = res.problems.join('; ')
+
+  equal(res.parked, 1)
+  equal(problems.includes('not red'), true)
+  equal(problems.includes('Loop-not-red'), true, 'the park names the trailer that would accept it')
+}
+
+test('merge', 'a green base without a not-red reason parks and names the trailer',
+     withRepo(testOnlyNoReason))
+
+// The override is narrow on purpose: a lane that also changes code is a lane the
+// gate *can* see, so a green base there is a real failure and no reason is
+// accepted for it.
+function notRedOutsideTests
+(dir) {
+  let row, res, wt
+
+  git(dir, [ 'branch', 'work', 'main' ])
+  row = laneSetup(dir, 'a1', [ 'allowed.js', 'test/allowed.mjs' ])
+  row.proof = 'true'
+  wt = Path.join(dir, 'wt', 'bred-a1')
+  git(wt, [ 'commit', '--amend', '-qm',
+            'fix: it works now\n\nLoop-item: p1\nLoop-not-red: trust me' ])
+  res = mergeOne(dir, row, 'work', mergeOpts(dir))
+
+  equal(res.parked, 1)
+  equal(res.problems.join('; ').includes('only for a test-only change'), true)
+}
+
+test('merge', 'a not-red reason outside a test-only change still parks',
+     withRepo(notRedOutsideTests))
+
 // A lane can be parked more than once in one round -- two different items, or
 // a retry after the patch was read. The aborted name is derived from the lane
 // and the round, so the second park found it taken and the work stayed on the

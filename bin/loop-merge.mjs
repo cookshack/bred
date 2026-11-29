@@ -389,14 +389,35 @@ function proofGate
 
   red = redGate(repo, lane, work, opts)
   if (red.status == 'green') {
-    park(repo, lane, work, opts, res, 'the proof already passes at base: not red')
-    return 0
+    let notRed
+
+    // A row whose whole change is its own test files cannot be red at base: the
+    // gate checks the lane's tests out onto the base, so it runs the fix. p153
+    // is the case -- the pin and the fix are one file. The gate cannot tell
+    // that from a pin that never failed, so the lane's commit has to make the
+    // claim explicitly, in a trailer, with a reason: an override nobody has to
+    // write down is a gate that is simply off.
+    notRed = notRedReason(repo, lane)
+    if (notRed == 0) {
+      park(repo, lane, work, opts, res,
+           'the proof already passes at base: not red (a test-only row may say why ' +
+           'with a `Loop-not-red: <reason>` trailer)')
+      return 0
+    }
+    if (testOnly(repo, lane, work) == 0) {
+      park(repo, lane, work, opts, res,
+           'the proof already passes at base: not red, and a `Loop-not-red:` reason ' +
+           'is accepted only for a test-only change')
+      return 0
+    }
+    res.notes.push('not red at base, accepted: ' + notRed)
   }
-  if (red.status == 'hang') {
+  else if (red.status == 'hang') {
     park(repo, lane, work, opts, res, 'the proof did not finish at base')
     return 0
   }
-  res.notes.push('red: ' + red.status)
+  else
+    res.notes.push('red: ' + red.status)
 
   green = exec(opts)(lane.proof, wt, opts)
   if (green.status == 124) {
@@ -409,6 +430,36 @@ function proofGate
   }
   res.notes.push('green after rebase')
   return 1
+}
+
+// The reason a lane gives for a proof that is green at base, from a
+// `Loop-not-red: <reason>` trailer on its own commit. Empty when it gives none;
+// an empty reason is no reason, so a bare trailer is refused too.
+function notRedReason
+(repo, lane) {
+  let text, m
+
+  try {
+    text = git(repo, 'log', '-1', '--format=%B', lane.branch)
+  }
+  catch {
+    return ''
+  }
+  m = text.match(/^Loop-not-red:[ \t]*(.*)$/m)
+  if (m == undefined)
+    return ''
+  return m[ 1 ].trim()
+}
+
+// Is every file the lane changed a test? Only then is the gate blind by
+// construction. Anything else is a change the gate could have seen, so a green
+// base there is a real failure rather than a limitation.
+function testOnly
+(repo, lane, work) {
+  let changed
+
+  changed = diff(repo, work + '..' + lane.branch)
+  return (changed.length > 0) && changed.every(f => f.startsWith('test/')) ? 1 : 0
 }
 
 function noProof

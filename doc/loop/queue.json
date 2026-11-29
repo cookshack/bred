@@ -3237,7 +3237,7 @@
       "title": "a missing comma in ext/assist/assist.css turns two retracted rules into one descendant rule: .assist-main-body.retracted and .assist-mode.retracted never hide anything",
       "files": [
         "ext/assist/assist.css",
-        "jst/../test/assist-css.mjs"
+        "test/assist-css.mjs"
       ],
       "repro": "node -e 'split the display:none selector list on commas: the last entry is \".assist-main-body.retracted .assist-mode.retracted\" (a descendant selector), so neither .assist-main-body.retracted nor .assist-mode.retracted matches and a retracted sidebar body still renders'"
     }

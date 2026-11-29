@@ -82,7 +82,7 @@ before.
 | ch17 | core | a2 | triage | updateMarks drifts every mark by one per edit: it subtracts 'end - start - 1' instead of the removed length, so an insert moves marks by length+1 and a mark inside a deleted range survives at a wrong offset | js/wode-view.mjs, test/wode-view-e2e.mjs |
 | mh5 | man | a3 | triage | a .if/.el branch spelled with a leading \. prints as text instead of running the request; .if 1 . refuses the page | js/man-parse.mjs, test/man-parse.mjs |
 | mh6 | man | a1 | triage | a string or argument in column one forms the control line; bred prints it as prose | js/man-parse.mjs, test/man-parse.mjs |
-| th5 | tooling | a2 | triage | Queue.pick notes a row with no files as skipped and then picks it anyway; a row with no files field at all crashes the picker | bin/loop-queue.mjs, test/loop.mjs |
+| th5 | tooling | a2 | triage | Queue.pick notes a row with no files as skipped and then picks it anyway; a row with no files field at all crashes the picker | bin/loop-queue.mjs, test/loop-state.mjs |
 
 ## Done
 

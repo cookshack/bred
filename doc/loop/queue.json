@@ -2847,10 +2847,10 @@
       "title": "Queue.pick notes a row with no files as skipped and then picks it anyway; a row with no files field at all crashes the picker",
       "files": [
         "bin/loop-queue.mjs",
-        "test/loop.mjs"
+        "test/loop-state.mjs"
       ],
       "repro": "node --input-type=module -e \"import * as Q from './bin/loop-queue.mjs'; const r=Q.pick({schema:1,items:[{id:'x1',status:'ready',area:'core',lane:'a2',type:'fix',files:[],proof:'true'}]},{n:5,triage:1}); console.log(r.picked.map(i=>i.id), JSON.stringify(r.skipped))\"",
-      "notes": "Found by a module read 2026-11-29. In bin/loop-queue.mjs Queue.pick the guard \\`if (item.files.length == 0) skipped.push({ id: item.id, why: 'no files' })\\` pushes a skip note and falls through to the else-if chain, so the row is then picked by the same loop iteration (the chain continues because that push is not a return). A row with no file set cannot be gated -- bin/loop.mjs file refuses to create one for exactly that reason, and Queue.check reports 'no files' as a problem -- so picking it hands a worker a row the files gate can only park. The same line also dereferences item.files without a guard: a hand-edited or helper-proposed row that omits files outright throws TypeError instead of being skipped. Red test: a ready row with files: [] is not picked (it is skipped with 'no files'), and a ready row with no files field is skipped rather than throwing."
+      "notes": "Found by a module read 2026-11-29. In bin/loop-queue.mjs Queue.pick the guard `if (item.files.length == 0) skipped.push({ id: item.id, why: 'no files' })` pushes a skip note and falls through to the else-if chain, so the same loop iteration then picks the row. A row with no file set cannot be gated -- bin/loop.mjs file refuses to create one for exactly that reason, and Queue.check reports 'no files' as a problem -- so picking it hands a worker a row the files gate can only park. The same line dereferences item.files without a guard, so a hand-edited or helper-proposed row that omits files outright throws TypeError instead of being skipped. Red tests in test/loop-state.mjs: a ready row with files: [] is not picked and is skipped with 'no files'; a ready row with no files field is skipped rather than throwing."
     }
   ],
   "measures": {

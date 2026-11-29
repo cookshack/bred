@@ -2943,7 +2943,7 @@
       "area": "core",
       "lane": "a2",
       "type": "fix",
-      "status": "ready",
+      "status": "done",
       "source": "human",
       "title": "Cut.nth(n) ignores its index and returns the head of the ring, and test/cut.mjs pins that as the contract",
       "files": [
@@ -2952,7 +2952,9 @@
       ],
       "repro": "js/cut.mjs:22-30 takes an index n, bounds-checks it ('if (n >= ring.length) return 0') and then returns ring[0] whatever n is, so nth is only correct for 0 and every other index silently answers with the head. test/cut.mjs:51-56 names the case 'in range returns first' and asserts equal(Cut.nth(1), 'a') against a ring of ['a','b'], so the test passes whatever the code does and would fail the moment nth became an index. Every caller today passes 0 (js/wode.mjs:1921,1942, js/win.mjs:109), which is why nothing has noticed; the function is exported from a shared module and documents an index.",
       "proof": "npx mocha --exit test/cut.mjs --grep \"nth\"",
-      "notes": "Red first at 4befb1d1: 'nth(n) is the n-th entry, not the head' failed with 'a' !== 'b' for nth(1) over ['a','b','c'], and 'negative index returns 0' with 'a' !== 0, for the stated reason: js/cut.mjs returned ring[0] for every index. Fix returns ring[n], and 0 outside the ring at either end, which is the not-found answer the old bounds check already gave past the tail. test/cut.mjs had renamed contract: the case 'in range returns first' asserted nth(1) == 'a' on a two-entry ring, so it pinned the bug; it is now three entries with a distinct answer per index, plus 'no arg is the head' and 'negative index returns 0'. No caller passes a nonzero index today (js/wode.mjs:1921,1942 and js/win.mjs:109 all pass 0), so nothing at a call site changes."
+      "notes": "Red first at 4befb1d1: 'nth(n) is the n-th entry, not the head' failed with 'a' !== 'b' for nth(1) over ['a','b','c'], and 'negative index returns 0' with 'a' !== 0, for the stated reason: js/cut.mjs returned ring[0] for every index. Fix returns ring[n], and 0 outside the ring at either end, which is the not-found answer the old bounds check already gave past the tail. test/cut.mjs had renamed contract: the case 'in range returns first' asserted nth(1) == 'a' on a two-entry ring, so it pinned the bug; it is now three entries with a distinct answer per index, plus 'no arg is the head' and 'negative index returns 0'. No caller passes a nonzero index today (js/wode.mjs:1921,1942 and js/win.mjs:109 all pass 0), so nothing at a call site changes.",
+      "note": "Cut.nth(n) took an index, bounds-checked it, and then returned ring[0] whatever n was, so it was correct only for 0: js/cut.mjs:22-30. Nothing had noticed because every caller passes 0 (js/wode.mjs:1921,1942 and js/win.mjs:109), and test/cut.mjs is why the defect read as the contract -- the case named 'in range returns first' asserted nth(1) == 'a' against a ring of ['a','b'], so the test passed whatever the function did and would have failed the moment it became an index. Found by reading js/cut.mjs end to end when the queue offered nothing pickable and a2 was the only free lane; no open row owned the file. The test is now three entries with a distinct answer per index, plus 'no arg is the head' (n undefined reads as 0) and 'negative index returns 0' (ring[-1] was undefined, which is not the documented not-found answer). Red first in the lane at 4befb1d1: 'a' !== 'b' for nth(1), and 'a' !== 0 for nth(-1). After the fix test/cut.mjs is 14 passing, test-fast 2180 passing / 2 pending, npm run check clean; the gate re-ran the proof red at base and green after the rebase, and the suite ok at fcfb69bf. Landed as da2c2e3c.",
+      "doneHash": "fcfb69bf"
     }
   ],
   "measures": {

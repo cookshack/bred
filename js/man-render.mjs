@@ -166,7 +166,7 @@ function tablePlans
   plans = []
   above = []
   block.rows.forEach(row => {
-                       let cols, plan, seen, at
+                       let cols, plan, seen, grown, at
 
                        // A header row can be laid out on its own (`c c` over
                        // `l l`), so a row is styled by its own descriptors and
@@ -174,6 +174,7 @@ function tablePlans
                        cols = row.cols || block.cols || []
                        plan = []
                        seen = []
+                       grown = []
                        // tableFit() gives a cell one column and folds an `s`
                        // column into the cell on its left, so a cell is styled
                        // by the columns it covers, starting at its own. Walking
@@ -193,7 +194,19 @@ function tablePlans
                                              // continuation with no cell above
                                              // it; groff draws nothing for it.
                                              if (root) {
-                                               root.rowspan++
+                                               // A rowspan counts rows, and a
+                                               // cell spanning several columns
+                                               // is continued by several fields
+                                               // of the SAME row: `l l ^ ^` under
+                                               // a `l l l s` header continues one
+                                               // cell twice on one line. Growing
+                                               // it once per continuation turned
+                                               // systemd.unit(5)'s two-row table
+                                               // into a five-row one.
+                                               if (grown.includes(root) == 0) {
+                                                 root.rowspan++
+                                                 grown.push(root)
+                                               }
                                                if (((root.spans || root.cell.spans || []).length == 0) &&
                                                    (cell.spans || []).length) {
                                                  root.spans = cell.spans

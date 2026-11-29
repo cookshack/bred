@@ -465,6 +465,38 @@ test('tables', 'a row that continues only some columns still draws',
        equal(rows[1].querySelector('td').textContent, 'y')
      })
 
+test('tables', 'continuations of one spanning cell grow its rowspan once per row',
+     () => {
+       let out, cells
+
+       // systemd.unit(5)'s property table lays `l l ^ ^` under a `l l l s`
+       // header, so one colspan-2 cell is continued by TWO fields on the row
+       // below. Each continuation is a different column of the same cell, but a
+       // rowspan counts ROWS: the table is two rows, so groff draws the
+       // spanning cell over both, not over three.
+       out = draw('.TH T 1\n.TS\ntab(;) allbox;\nl l l s\nl l ^ ^.\nA;B;C\nD;E\n.TE\n')
+       cells = out.el.querySelectorAll('td')
+       // Two rows: the top one draws three cells, the lower one two, because
+       // the spanning cell absorbs both of its continuations.
+       equal(cells.length, 5)
+       equal(cells[2].textContent, 'C')
+       equal(cells[2].getAttribute('colspan'), '2')
+       equal(cells[2].getAttribute('rowspan'), '2')
+       // A third row of continuations still adds one row per row, not two.
+       out = draw('.TH T 1\n.TS\ntab(;) allbox;\nl l l s\nl l ^ ^\nl l ^ ^.\n' +
+                  'A;B;C\nD;E\nF;G\n.TE\n')
+       cells = out.el.querySelectorAll('td')
+       equal(cells[2].getAttribute('rowspan'), '3')
+       // The guard must not stop the second continuation pairing at all: two
+       // continuations under two SEPARATE cells grow each of them by one row.
+       out = draw('.TH T 1\n.TS\ntab(;) allbox;\nl l l l\nl l ^ ^.\nA;B;C;D\nE;F\n.TE\n')
+       cells = out.el.querySelectorAll('td')
+       equal(cells[2].textContent, 'C')
+       equal(cells[2].getAttribute('rowspan'), '2')
+       equal(cells[3].textContent, 'D')
+       equal(cells[3].getAttribute('rowspan'), '2')
+     })
+
 test('tables', 'a row with no descriptors falls back to the block layout',
      () => {
        let table, out, cells

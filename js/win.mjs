@@ -226,7 +226,10 @@ function add
                       img('img/minimize.svg', 'Minimize', 'filter-clr-text'),
                       { 'data-run': 'minimize' })
 
-  winMaximize = divCl('mini-icon win-control onfill win-maximize',
+  // No rule ever named `win-maximize`, and nothing reads it back: the control
+  // gets its size from `.mini-icon` and its padding and hover from `.win-control`,
+  // exactly like the minimize and close controls beside it.
+  winMaximize = divCl('mini-icon win-control onfill',
                       img('img/toggle-maximize.svg', 'Maximize', 'filter-clr-text'),
                       { 'data-run': 'toggle maximize' })
 

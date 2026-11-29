@@ -1,4 +1,4 @@
-import { append, div, divCl } from './dom.mjs'
+import { append, div } from './dom.mjs'
 import * as Css from './css.mjs'
 import * as Ed from './ed.mjs'
 import * as Loc from './loc.mjs'
@@ -65,11 +65,16 @@ function init
                                        Css.add(prev.el, 'assist-patch-files-current')
                                      text = line.text.slice(3).trim()
                                      prev = { start: line.from,
-                                              el: divCl('assist-patch-files-file',
-                                                        [ div(text,
-                                                              { 'data-run': 'open link',
-                                                                'data-path': view.buf.path,
-                                                                'data-line': line.number }) ]) }
+                                              // No rule ever named
+                                              // `assist-patch-files-file`, and
+                                              // nothing reads it back: the line
+                                              // is a plain block in the extra,
+                                              // which is what `.assist-extra`
+                                              // already places.
+                                              el: div([ div(text,
+                                                            { 'data-run': 'open link',
+                                                              'data-path': view.buf.path,
+                                                              'data-line': line.number }) ]) }
                                      append(el, prev.el)
                                    }
                                  })

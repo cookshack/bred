@@ -955,7 +955,9 @@ function initCmds
                            content.push(''.padEnd(24) + Math.round(total) + 'ms')
 
                            p = Pane.current()
-                           //buf = Buf.add('Timing', 'Text', divCl('bred-timing-w', content.join('\n')), p.dir)
+                           // This buffer is an editor view, not a div: the
+                           // `bred-timing-w` wrapper was never written (it is a
+                           // comment), and no rule defined it.
                            Ed.make(p,
                                    { name: 'Timing',
                                      dir: p.dir },
@@ -1626,10 +1628,14 @@ function initTest
                                             [ divCl('test_buffer-des-section light', colors(solName, clrName)),
                                               divCl('test_buffer-des-section light', colors(sol, clr)),
                                               divCl('test_buffer-des-section dark', colors(sol, clr)) ]) ]),
-           divCl('test_buffer-picker', [ divCl('test_buffer-des-h', 'Color Picker'),
-                                         div('#red;'),
-                                         div('#FF0000;'),
-                                         div('#ff0000;') ]),
+           // The color picker section: a plain block, like every other section
+           // in this buffer that carries its own rule. `test_buffer-picker` was
+           // never styled -- `test_buffer-des`, its sibling heading, is -- so the
+           // name bought nothing.
+           div([ divCl('test_buffer-des-h', 'Color Picker'),
+                 div('#red;'),
+                 div('#FF0000;'),
+                 div('#ff0000;') ]),
            divCl('test_buffer-alpha', [ div("Here's the alphabet to fill some space:"),
                                         Dom.create('hr'),
                                         alpha.map(ch => divCl('test_buffer-alpha-ch', ch)),

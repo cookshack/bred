@@ -2495,7 +2495,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "hunt",
       "title": "win-maximize, bred-timing-w, test_buffer-picker and assist-patch-files-file have no rule",
       "files": [
@@ -2504,7 +2504,9 @@
         "js/wode-lang.mjs"
       ],
       "notes": "css-hunt: one class each, no rule, no hook: win-maximize (js/win.mjs), bred-timing-w and test_buffer-picker (js/bred.mjs), assist-patch-files-file (js/wode-lang.mjs). test_buffer-picker and bred-timing-w are in test/dev scaffolding, so deleting the string may be the right answer rather than styling it.",
-      "note": "ch7 named four classes the css hunt reported with one call site each and no rule anywhere: win-maximize (js/win.mjs), bred-timing-w and test_buffer-picker (js/bred.mjs), assist-patch-files-file (js/wode-lang.mjs). All four were names with nothing behind them, so the fix was to drop them rather than style them. win-maximize duplicated the window-control group, whose two rules (.mini-icon for the box, .win-control for padding and hover) already position minimize and close; bred-timing-w existed only in a commented-out line, as the timing buffer is an Ed.make editor view, not a div; test_buffer-picker was the color-picker section of the test buffer whose heading already carries the section style; and assist-patch-files-file was a line inside .assist-extra, which does the placing. I measured each in Chromium against the real css/bred.css, css/test-buffer.css and ext/assist/assist.css: maximize control 40x40 with and without, picker section 640x45, patch line 300x19, identical padding, colour and margins. The proof exits 1 at base and 0 after, and the hunt's dead count drops 25 to 21; npm run check is clean and test/wode-lang-ini.mjs, test/wode-patch.mjs and test/wode-view.mjs pass (39). test/pane-dir-ops.mjs cannot run, but it fails identically at base with the `_onSeize` TDZ already filed as ch13, so it is not this change."
+      "note": "ch7 named four classes the css hunt reported with one call site each and no rule anywhere: win-maximize (js/win.mjs), bred-timing-w and test_buffer-picker (js/bred.mjs), assist-patch-files-file (js/wode-lang.mjs). All four were names with nothing behind them, so the fix was to drop them rather than style them. win-maximize duplicated the window-control group, whose two rules (.mini-icon for the box, .win-control for padding and hover) already position minimize and close; bred-timing-w existed only in a commented-out line, as the timing buffer is an Ed.make editor view, not a div; test_buffer-picker was the color-picker section of the test buffer whose heading already carries the section style; and assist-patch-files-file was a line inside .assist-extra, which does the placing. I measured each in Chromium against the real css/bred.css, css/test-buffer.css and ext/assist/assist.css: maximize control 40x40 with and without, picker section 640x45, patch line 300x19, identical padding, colour and margins. The proof exits 1 at base and 0 after, and the hunt's dead count drops 25 to 21; npm run check is clean and test/wode-lang-ini.mjs, test/wode-patch.mjs and test/wode-view.mjs pass (39). test/pane-dir-ops.mjs cannot run, but it fails identically at base with the `_onSeize` TDZ already filed as ch13, so it is not this change.",
+      "doneHash": "c5719efb",
+      "proof": "test -z \"$(node bin/css-hunt.mjs | grep -E '^row  (win-maximize|bred-timing-w|test_buffer-picker|assist-patch-files-file)  ')\""
     },
     {
       "id": "ch8",

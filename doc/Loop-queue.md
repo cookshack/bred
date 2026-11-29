@@ -37,6 +37,7 @@ before.
 | p136 | man | a1 | ready | a literal tab in filled text is not modelled: groff advances to the next tab stop per line, b6 pinned only the .nf form and the zero-width \t | js/man-parse.mjs, test/man-parse.mjs |
 | p148 | man | a1 | ready | \L( reads a 2-char name like \l( did; the same paren class as p133, found while grooming it | js/man-parse.mjs, test/man-parse.mjs |
 | p152 | man | a3 | ready | tableFit builds a cell even when a row has fewer data cells than ncols, so rows can be short and tableCellAt can return undefined; a renderer that assumes a full grid throws | js/man-parse.mjs, js/man-render.mjs, test/man-parse.mjs, test/man-render.mjs |
+| ch22 | core | a2 | ready | Cut.nth(n) ignores its index and returns the head of the ring, and test/cut.mjs pins that as the contract | js/cut.mjs, test/cut.mjs |
 
 ## Backlog
 
@@ -72,7 +73,6 @@ before.
 | ch16 | code | a1 | triage | updateDeepinfraCredits declares `key` and never assigns it, so `if (key)` cannot fire and DeepInfra credits never appear: `providers.data?.some(...)` computes a boolean and discards it | ext/code/code.mjs, test/code-events.mjs |
 | mh5 | man | a3 | triage | a .if/.el branch spelled with a leading \. prints as text instead of running the request; .if 1 . refuses the page | js/man-parse.mjs, test/man-parse.mjs |
 | mh6 | man | a1 | triage | a string or argument in column one forms the control line; bred prints it as prose | js/man-parse.mjs, test/man-parse.mjs |
-| ch22 | core | a2 | triage | Cut.nth(n) ignores its index and returns the head of the ring, and test/cut.mjs pins that as the contract | js/cut.mjs, test/cut.mjs |
 
 ## Done
 

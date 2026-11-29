@@ -222,8 +222,7 @@ function initHelp
     }
     return divCl('bred-help-ww',
                  divCl('bred-help-w bred-surface',
-                       [ divCl('bred-help-h'),
-                         divCl('bred-help-buf',
+                       [ divCl('bred-help-buf',
                                [ divCl('twoCol bred-help-heading',
                                        [ icon(),
                                          'Buffer Details' ]),
@@ -404,7 +403,7 @@ function initDescribeKey
       line = cmd?.source.line
       append(w,
              div('Key: '), div(wesToStr(wes)),
-             div('Command: '), divCl('describe_key-cmd bold', Cmd.canon(to)),
+             div('Command: '), divCl('bold', Cmd.canon(to)),
              div('File: '), divCl('describe_key-file', file, { 'data-run': 'open link', 'data-path': file, 'data-line': line }),
              div('Line: '), divCl('describe_key-line', line))
     }
@@ -554,8 +553,8 @@ function initDescribeCmd
     mode = cmd?.mode
     line = cmd?.source.line
     append(w,
-           div('Command: '), divCl('describe_cmd-name bold', Cmd.canon(name)),
-           div('Mode: '), divCl('describe_cmd-mode', mode?.name || 'any'),
+           div('Command: '), divCl('bold', Cmd.canon(name)),
+           div('Mode: '), div(mode?.name || 'any'),
            div('File: '), divCl('describe_cmd-file', file, { 'data-run': 'open link', 'data-path': file, 'data-line': line }),
            div('Line: '), divCl('describe_cmd-line', line))
   }
@@ -845,7 +844,7 @@ function init
       append(frag,
              divCl('mess-date', String(date.getHours()).padStart(2, ' ') + 'h' + String(date.getMinutes()).padStart(2, '0')),
              locDiv,
-             divCl('mess-type', m.type[0].toUpperCase()),
+             div(m.type[0].toUpperCase()),
              divCl('mess-text mess-' + m.type, m.text))
     }
   }

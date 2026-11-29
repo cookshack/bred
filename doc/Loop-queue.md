@@ -30,12 +30,6 @@ last two hours (not counting the loop's own commits, listed as `own` in
 before.
 
 <!-- loop:queue -->
-## Ready
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch27 | core | a1 | ready | the options list's third column is a bare auto and the name/value/type cells have no rule, so the value column is squeezed and a long name wraps the row | css/options.css, css/bred.css, test/options-css.mjs |
-
 ## Backlog
 
 | id | area | lane | status | title | files |
@@ -262,5 +256,6 @@ before.
 | ch26 | core | a2 | done:ac4e1224 | chmod accepts '+x' and silently changes nothing, and 'u=rw,go=r' throws: the parser has no bare 'who' and no '=' operator, so two of chmod's three operators are unreachable from the UI | js/main-chmod.mjs, test/main-chmod.mjs |
 | th8 | tooling | a2 | done:96d3b915 | status --json is truncated at 64KiB when piped, so the machine-readable status is unparseable | bin/loop.mjs, test/loop.mjs |
 | th9 | tooling | a2 | done:63803161 | the File menu's Save As... is permanently disabled: its data-run is derived from the display name, so it is 'save as...', which no command registers | bin/check-dispatch.mjs, test/check-dispatch.mjs, js/menu.mjs |
+| ch27 | core | a1 | done:22aefde9 | the options list's third column is a bare auto and the name/value/type cells have no rule, so the value column is squeezed and a long name wraps the row | css/options.css, css/bred.css, test/options-css.mjs |
 
 <!-- /loop:queue -->

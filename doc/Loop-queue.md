@@ -45,7 +45,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch6 | core | a1 | triage | the code-sessions family has four classes with no rule | js/dir.mjs |
 | mh1 | man | a1 | triage | man and welcome write five classes with no rule | js/man-render.mjs, js/man.mjs, js/welcome.mjs |
 | ch7 | core | a1 | triage | win-maximize, bred-timing-w, test_buffer-picker and assist-patch-files-file have no rule | js/win.mjs, js/bred.mjs, js/wode-lang.mjs |
 | ch8 | core | a1 | triage | the step extension's six classes have no rule | ext/step/step.mjs, ext/step/stepper.mjs |
@@ -231,6 +230,7 @@ before.
 | ch3 | core | a1 | done:187f0ddb | about.mjs writes five classes that nothing styles | js/about.mjs |
 | ch4 | core | a1 | done:2fe003cf | float-f-path is written in three files and has no rule | js/bred.mjs, js/dir-common.mjs, js/dir-ops.mjs |
 | ch5 | core | a1 | done:4a0db54a | browse-reload, dir-size-mil, dir-counts and bred-exts-buttons have no rule | js/browse.mjs, js/dir.mjs, js/ext.mjs |
+| ch6 | core | a1 | done:32d5c6df | the code-sessions family has four classes with no rule | js/dir.mjs |
 | lh1 | loop | a1 | done:daf3c315 | a second park of one lane cannot rename its branch: the -r<n>-aborted name is taken | bin/loop-merge.mjs, test/loop.mjs |
 | th1 | tooling | a2 | done:7af83af1 | pick --claim --n 1 truncates candidates before checking lanes, so a claimed lane hides a free one and the worker exits 2 with work queued | bin/loop.mjs, test/loop.mjs |
 | mh3 | man | a2 | done:5a716507 | an unknown .sp scale is lines, not one line: .sp 9q is nine gaps, the code draws one | js/man-parse.mjs, test/man-parse.mjs |

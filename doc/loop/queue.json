@@ -2461,13 +2461,15 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "hunt",
       "title": "the code-sessions family has four classes with no rule",
       "files": [
         "js/dir.mjs"
       ],
-      "notes": "css-hunt: code-sessions-none, code-sessions-list, code-session-entry and dir-cs-title are written by js/dir.mjs with no rule. These are the Code Sessions list in the dir buffer, whose siblings in ext/code/code.css ARE styled (code-sessions-ww, -w, -h, -id, -agent, -search). A naming collision across two files is part of the question."
+      "notes": "css-hunt: code-sessions-none, code-sessions-list, code-session-entry and dir-cs-title are written by js/dir.mjs with no rule. These are the Code Sessions list in the dir buffer, whose siblings in ext/code/code.css ARE styled (code-sessions-ww, -w, -h, -id, -agent, -search). A naming collision across two files is part of the question.",
+      "doneHash": "32d5c6df",
+      "proof": "test -z \"$(node bin/css-hunt.mjs | grep -E '^row  (code-sessions-none|code-sessions-list|code-session-entry|dir-cs-title)  ')\""
     },
     {
       "id": "mh1",

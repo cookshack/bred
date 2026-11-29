@@ -66,6 +66,7 @@ before.
 | lh4 | loop | a1 | triage | an expired lease is never reaped, so its item can never be claimed again: laneFree calls the lane free and Claims.claim then refuses on the dead file | bin/loop.mjs, test/loop.mjs |
 | th10 | tooling | a2 | triage | a triage row can never be landed by a worker: merge parks it for 'no proof command', and the only promotion path (apply) is forbidden to workers, so --triage hands out items that cannot merge | bin/loop.mjs, bin/loop-merge.mjs, test/loop.mjs |
 | th11 | tooling | a2 | triage | test/loop-stamp.mjs's hook() inherits GIT_INDEX_FILE, so a commit made with a pathspec fails its own pre-commit hook with 254 | test/loop-stamp.mjs |
+| ch27 | core | a1 | triage | the options list's third column is a bare auto and the name/value/type cells have no rule, so the value column is squeezed and a long name wraps the row | css/options.css, css/bred.css, test/options-css.mjs |
 
 ## Done
 

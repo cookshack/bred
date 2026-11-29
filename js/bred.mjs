@@ -2039,6 +2039,11 @@ function init
 export
 function initNewWindow
 () {
+  // `init()` starts with the same call, and it is what makes `Timing.start`
+  // safe: `phases` is a module-level `let` that is undefined until here, and
+  // the first `Timing.start` on this path is inside `Opt.load` below. Without
+  // it a new window threw out of its own initialiser and never started.
+  Timing.init()
   initShared()
   Opt.init()
 

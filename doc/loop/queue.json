@@ -3396,7 +3396,7 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "Cmd.get walks parentsForEm forward while Em and Cmd.getAll walk it in reverse, so a child mode with two parents runs the wrong parent's command",
       "files": [
@@ -3404,7 +3404,9 @@
         "test/cmd-parents.mjs"
       ],
       "repro": "a child mode with parentsForEm ['qr','ed'] resolves Cmd.get to qr's 'close buffer' while Em.mainGetActive and Cmd.getAll list ed's first",
-      "note": "Cmd.get walked parentsForEm from 0 upward, while Mode.getParentEms unshifts each parent's em and Cmd.getAll prepends each parent's cmds, so the last listed parent is the one Em.mainGetActive and the execute prompt search first. With two parents defining one command name, get ran the opposite parent's command from the one the stack and the listing showed. The real case is qr from/qr to, whose parentsForEm is [ 'qr', 'ed' ] and where both 'close buffer' and 'bury' exist on both modes; a probe at base returned qr's for both while the stack and getAll had ed's first. Walk the parents in reverse, matching the minors one level down (p142). Red at base: the new test/cmd-parents.mjs failed 'a' !== 'b' on both a scratch worktree at base with the lane's test file copied in (as the gate does) and in the lane before the fix; green after. test/cmd-parents.mjs, test/cmd-minors.mjs and test/cmd.mjs 29 passing, npm run check clean, suite ok at the integrated tip b2e79132."
+      "note": "Cmd.get walked parentsForEm from 0 upward, while Mode.getParentEms unshifts each parent's em and Cmd.getAll prepends each parent's cmds, so the last listed parent is the one Em.mainGetActive and the execute prompt search first. With two parents defining one command name, get ran the opposite parent's command from the one the stack and the listing showed. The real case is qr from/qr to, whose parentsForEm is [ 'qr', 'ed' ] and where both 'close buffer' and 'bury' exist on both modes; a probe at base returned qr's for both while the stack and getAll had ed's first. Walk the parents in reverse, matching the minors one level down (p142). Red at base: the new test/cmd-parents.mjs failed 'a' !== 'b' on both a scratch worktree at base with the lane's test file copied in (as the gate does) and in the lane before the fix; green after. test/cmd-parents.mjs, test/cmd-minors.mjs and test/cmd.mjs 29 passing, npm run check clean, suite ok at the integrated tip b2e79132.",
+      "doneHash": "b2e79132",
+      "proof": "npx mocha --exit test/cmd-parents.mjs"
     },
     {
       "id": "th12",

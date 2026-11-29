@@ -3226,6 +3226,20 @@
       "note": "js/common-util.mjs formatTime built its string with Intl.DateTimeFormat('UTC', {timeZone: tz}) but read the 12-hour marker from date.getHours(), the host's local hour, so the marker agreed with the printed hour only when the host clock happened to match tz. Two failing tests were added first (09:05Z in Pacific/Auckland must be ' 9:05 PM', 20:05Z in Pacific/Auckland must be ' 8:05 AM'); both failed as ' 9:05 AM'/' 8:05 PM' before the change. The fix reads hour 24 from the same timezone as the rest of the string (a local hour24 helper using hourCycle 'h23') and derives the marker from it. Measured: npx mocha --exit test/common-util.mjs is 75 passing under TZ=Pacific/Auckland, TZ=Asia/Tokyo and a SAST host, where it was 2 failing under Auckland; the full suite is green at 0e413ad3 and npm run check is clean.",
       "doneHash": "0e413ad3",
       "proof": "npx mocha --exit test/common-util.mjs"
+    },
+    {
+      "id": "ch30",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a missing comma in ext/assist/assist.css turns two retracted rules into one descendant rule: .assist-main-body.retracted and .assist-mode.retracted never hide anything",
+      "files": [
+        "ext/assist/assist.css",
+        "jst/../test/assist-css.mjs"
+      ],
+      "repro": "node -e 'split the display:none selector list on commas: the last entry is \".assist-main-body.retracted .assist-mode.retracted\" (a descendant selector), so neither .assist-main-body.retracted nor .assist-mode.retracted matches and a retracted sidebar body still renders'"
     }
   ],
   "measures": {

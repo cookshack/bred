@@ -7,7 +7,8 @@
 //   1. it is written as the class argument of a DOM helper (not a text label),
 //   2. no stylesheet in css/ or ext/*/*.css defines a rule for it,
 //   3. nothing reads it back as a hook (querySelector, closest, matches,
-//      classList), and nothing adds or removes it via Css.
+//      classList) -- in the code or in test/, which asserts on the markup a
+//      helper builds -- and nothing adds or removes it via Css.
 //
 // Rule 3 is what makes `bred-surface` fine: it has no rule by design and is only
 // a querySelector hook. Rule 1 is what makes the count honest: a naive scan
@@ -119,6 +120,12 @@ function classesDefined
 }
 
 // Classes the code reads back, or adds/removes: those are hooks, not styles.
+//
+// `test/` counts. A suite asserts on the markup a helper builds -- `querySelector
+// ('.manpage-msg')`, `('.man-unknown')`, `('.assist-subagent-name')` -- so a scan
+// of js/ and ext/ alone reports those as rows, and a filed row costs a worker a
+// turn to learn the class is read. The rule is "nothing reads it back", and a
+// test is something.
 function classesHooked
 (srcs) {
   let hooks
@@ -166,29 +173,36 @@ let sentinels
 
 sentinels = new Set([ 'startMarker' ])
 
-// The rule, as a function so the test can pin it on a planted case. `opts.selectors`
-// lets a test supply the stylesheet set instead of reading the tree.
+// The rule, as a function so the test can pin it on a planted case.
+// `opts.selectors` lets a test supply the stylesheet set instead of reading the
+// tree, and `opts.tests` supplies what test/ reads back, so a planted case need
+// not touch the filesystem.
 export
 function deadClasses
 (srcs, opts) {
-  let def, hooked, written
+  let hooks, def, written
 
   def = (opts && opts.selectors) || classesDefined()
-  hooked = classesHooked(srcs)
+  hooks = classesHooked(srcs.concat((opts && opts.tests) || []))
   written = classesWritten(srcs)
-  return [ ...written.keys() ].filter(c => (def.has(c) == 0) && (hooked.has(c) == 0) && (sentinels.has(c) == 0))
+  return [ ...written.keys() ].filter(c => (def.has(c) == 0) && (hooks.has(c) == 0) && (sentinels.has(c) == 0))
 }
 
 function hunt
 () {
-  let def, srcs, written, dead
+  let def, srcs, tests, written, dead
 
   srcs = files('js/*.mjs').concat(files('ext/*/*.mjs')).map(read)
+  // The suite is a reader too: it asserts on the markup a helper builds, so a
+  // class whose only reader is a test is read, not dead. Left out, the hunt
+  // reported man-unknown, manpage-msg and assist-subagent-name, each of which
+  // test/man-render.mjs, test/man-viewer.mjs or test/code-events.mjs queries.
+  tests = files('test/*.mjs').map(read)
   def = classesDefined()
   written = classesWritten(srcs)
   // One path to the verdict: a scan that re-implements the rule is a scan that
   // can disagree with the test that pins it.
-  dead = deadClasses(srcs, { selectors: def })
+  dead = deadClasses(srcs, { selectors: def, tests })
 
   console.log('stylesheets  ' + files('css/*.css').concat(files('ext/*/*.css')).length)
   console.log('selectors    ' + def.size)

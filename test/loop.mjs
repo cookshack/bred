@@ -1999,6 +1999,8 @@ test('file', 'derives the lane from the files, so a filing does not always take 
      withRepo(filesLane))
 test('file', 'gives each report a fresh id', withRepo(filesTwo))
 test('css hunt', 'the rule: no rule and no hook is dead', cssHuntRule)
+test('css hunt', 'a class a test reads back is not dead', cssHuntReadsTests)
+test('css hunt', 'does not file rows for classes the tests read', cssHuntRealTree)
 test('file', 'a filing is the loop\'s own commit and touches only the queue', withRepo(fileIsOurs))
 
 test('note', 'writes one paragraph onto the row', withRepo(noteWrites))
@@ -2490,6 +2492,38 @@ function cssHuntRule
   equal(Hunt.deadClasses(src, { selectors: new Set([ 'has-rule', 'styled' ]) }).join(','),
         'no-rule',
         'only a class with no rule and no hook is dead')
+}
+
+// A class whose only reader is a test is read, not dead: the suite asserts on
+// `querySelector('.man-unknown')` and `('.assist-subagent-name')`, so a hunt
+// that scans js/ and ext/ only reports both as rows. Filing one costs a worker
+// a turn and teaches the queue to distrust hunt rows -- the failure mode this
+// hunt was already corrected for once (231 -> 48 with rule 3).
+function cssHuntReadsTests
+() {
+  let src, reads
+
+  src = [ "divCl('read-by-test', 'content')",
+          "divCl('nobody-reads', 'content')" ]
+  reads = [ "w.querySelector('.read-by-test')" ]
+  equal(Hunt.deadClasses(src, { selectors: new Set(), tests: reads }).join(','),
+        'nobody-reads',
+        'a class the tests read back is not dead')
+}
+
+// And the same rule against the real deliverable: `node bin/css-hunt.mjs`
+// prints the rows a worker is asked to act on, and today three of them are
+// classes test/ reads back. Assert the *output*, because the output is what the
+// row is about.
+function cssHuntRealTree
+() {
+  let out
+
+  out = spawnSync(process.execPath, [ Path.join(dirname(loopPath), 'css-hunt.mjs') ],
+                  { cwd: join(dirname(loopPath), '..'), encoding: 'utf8' }).stdout
+  equal([ 'man-unknown', 'manpage-msg', 'assist-subagent-name' ].filter(c => out.includes('row  ' + c)).join(','),
+        '',
+        'no class a test reads back is reported:\n' + out)
 }
 
 // The rule gitEnv() states, applied to every spawn in this file: a test that

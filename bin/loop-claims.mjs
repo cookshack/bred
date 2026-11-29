@@ -63,6 +63,7 @@ function zombie
   return /^\d+ \(.*\) ([ZX]) /.test(text) ? 1 : 0
 }
 
+export
 function alive
 (pid) {
   if (pid == undefined)

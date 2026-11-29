@@ -1524,9 +1524,21 @@ function clockCmd
 
 // Two rounds at once reset the integration branch under each other, which
 // reads as a passing round that then fails with no change in between.
+// The lock, and the fact that its holder can be dead.
+//
+// `wx` alone makes the lock permanent: a merge or round killed mid-flight leaves
+// the file behind, and every later merge refuses with "a merge is already
+// running" naming a pid nobody can act on. In an unattended run that is the whole
+// rig, wedged until somebody deletes a file by hand -- which happened on the
+// ten-hour run, and cost a worker its turn to diagnose.
+//
+// So an existing lock is checked before it is refused: a holder that is not alive
+// on this host is a stale lock, and taking it over is the only useful answer. A
+// holder on another host is left alone, the same way a claim is: this cannot tell
+// whether it lives.
 function acquireRound
 (n) {
-  let meta
+  let meta, holder
 
   meta = JSON.stringify({ pid: process.pid, host: Os.hostname(), round: n, started: new Date().toISOString() })
   Fs.mkdirSync(loopDir, { recursive: true })
@@ -1541,10 +1553,21 @@ function acquireRound
     return 1
   }
   catch (e) {
-    if (e.code == 'EEXIST')
-      return 0
-    throw e
+    if ((e.code == 'EEXIST') == 0)
+      throw e
   }
+
+  holder = lockHolder()
+  if ((holder.host == Os.hostname()) && (Claims.alive(holder.pid) == 0)) {
+    // Take it over rather than unlocking-then-locking: that race would let two
+    // mergers both believe they won.
+    Fs.writeFileSync(lockPath(), meta)
+    console.error('loop: took over a stale lock from dead pid ' + holder.pid +
+                  ' since ' + holder.started)
+    return 1
+  }
+
+  return 0
 }
 
 function lockHolder

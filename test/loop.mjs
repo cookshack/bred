@@ -517,6 +517,57 @@ function roundWithPark
 
 test('round', 'one parked lane does not make the round unlandable', withRepo(roundWithPark))
 
+// A merge or round killed mid-flight leaves `round.lock` behind. `acquireRound`
+// used `wx` and never asked whether the holder was alive, so every later merge
+// refused with "a merge is already running" naming a pid nobody could act on.
+// On the ten-hour run that wedged the whole rig, because unattended means nobody
+// deletes the file by hand.
+function runWithLock
+(dir, pid) {
+  let lock, res
+
+  lock = Path.join(dir, 'wt', 'bred-loop', 'round.lock')
+  Fs.mkdirSync(Path.dirname(lock), { recursive: true })
+  Fs.writeFileSync(lock, JSON.stringify({ pid,
+                                          host: Os.hostname(),
+                                          round: 0,
+                                          started: '2026-11-29T07:53:25.972Z' }))
+  res = spawnSync('node', [ Path.join(dir, 'bin', 'loop.mjs'), 'round', '1' ],
+                  { cwd: dir,
+                    encoding: 'utf8',
+                    env: { ...gitEnv(),
+                           BRED_WORKTREE_ROOT: Path.join(dir, 'wt'),
+                           BRED_WORKSPACE: 'test1234' } })
+  return res
+}
+
+function roundTakesStaleLock
+(dir) {
+  let res
+
+  // A pid that cannot exist: the lock records its holder, and liveness is the
+  // only question that matters.
+  res = runWithLock(dir, 999999)
+  equal(res.stderr.includes('took over a stale lock'), true,
+        'a dead holder is taken over, not waited on: ' + res.stderr)
+  equal(res.stderr.includes('a round is already running'), false,
+        'and the round is not refused for it')
+}
+
+test('round', 'a lock held by a dead pid is taken over', withRepo(roundTakesStaleLock))
+
+// The other half: a live holder must still refuse, or two rounds run at once.
+function roundRefusesLiveLock
+(dir) {
+  let res
+
+  res = runWithLock(dir, process.pid)
+  equal(res.stderr.includes('a round is already running'), true,
+        'a live holder still blocks: ' + res.stderr)
+}
+
+test('round', 'a lock held by a live pid still refuses', withRepo(roundRefusesLiveLock))
+
 function provisionsLib
 (dir) {
   Fs.mkdirSync(Path.join(dir, 'lib'), { recursive: true })

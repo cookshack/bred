@@ -70,9 +70,27 @@ function scratch
   return dir
 }
 
+// The hook runs in the scratch repo, which shares nothing with the checkout
+// that launched the test -- including git's environment. A commit made with a
+// pathspec exports GIT_INDEX_FILE for the outer repo's *next-index* lock (a
+// plain commit exports the relative `.git/index`), so forwarding the test's own
+// environment makes the hook's `git status` read the outer index against the
+// scratch tree, report every file as dirty and run the full verify, which then
+// fails on a repo with no package.json. Scrubbed, the same way `git()` above
+// scrubs it, so the hook is tested rather than the caller's shell.
 function hook
 (dir) {
-  return spawnSync('sh', [ join(dir, '.husky', 'post-merge') ], { cwd: dir, encoding: 'utf8' })
+  return spawnSync('sh', [ join(dir, '.husky', 'post-merge') ],
+                   { cwd: dir, encoding: 'utf8', env: gitEnv() })
+}
+
+// Every subprocess the test starts in a scratch repo needs the same scrub as
+// `git()`: these repos have their own index, and a `GIT_*` from the caller --
+// `GIT_INDEX_FILE` in particular, which a pathspec commit exports -- points at
+// the caller's repo instead.
+function run
+(dir, cmd, args) {
+  return spawnSync(cmd, args, { cwd: dir, encoding: 'utf8', env: gitEnv() })
 }
 
 // One code commit, then a doc record that names it as the verified tip.
@@ -108,8 +126,7 @@ function stampsLoopLand
     equal(res.stdout.includes('stamped'), true)
 
     // The user's push later runs the gate: the tree is already verified.
-    res = spawnSync(join(dir, 'bin', 'pre-push-check'), [ '--full', '--quiet' ],
-                    { cwd: dir, encoding: 'utf8' })
+    res = run(dir, join(dir, 'bin', 'pre-push-check'), [ '--full', '--quiet' ])
     equal(res.status, 0, res.stderr)
     equal(res.stdout.includes('tree already verified'), true)
   }
@@ -147,8 +164,46 @@ function runsFullAfterCode
   }
 }
 
+// A commit made with a pathspec exports GIT_INDEX_FILE to the pre-commit hook
+// (a plain commit exports the relative `.git/index`), and a test helper that
+// forwards the environment it was handed passes it on. The scratch repo has its
+// own index, so the hook's `git status` reads the caller's index against the
+// scratch tree, calls the tree dirty and runs the full verify, which fails on a
+// repo with no package.json. Set on this process rather than on a spawn, because
+// that is where the leak is: the base helper reads `process.env` itself and has
+// no seam to inject through, so only a process-wide variable can pin it.
+function survivesCallersIndexFile
+() {
+  let dir, wt, save
+
+  dir = scratch()
+  save = process.env.GIT_INDEX_FILE
+  try {
+    let res
+
+    wt = dir + '-idx'
+    git(dir, [ 'worktree', 'add', '-q', wt, '-b', 'agent/idx' ])
+    encodeTip(wt)
+    git(dir, [ 'merge', '-q', '--ff-only', 'agent/idx' ])
+    process.env.GIT_INDEX_FILE = '/tmp/bred-stamp-no-such-index'
+    res = hook(dir)
+    equal(res.status, 0, res.stderr)
+    equal(Fs.existsSync(join(dir, '.pre-push.stamp')), true)
+    equal(res.stdout.includes('stamped'), true)
+  }
+  finally {
+    if (save == undefined)
+      delete process.env.GIT_INDEX_FILE
+    else
+      process.env.GIT_INDEX_FILE = save
+    Fs.rmSync(dir, { recursive: true, force: true })
+    Fs.rmSync(wt, { recursive: true, force: true })
+  }
+}
+
 test('land stamp', 'a loop land stamps the tree the round verified', stampsLoopLand)
 test('land stamp', 'a code change after the tip still runs the full verify', runsFullAfterCode)
+test('land stamp', 'the hook ignores a GIT_INDEX_FILE from the caller', survivesCallersIndexFile)
 
 let timeout
 

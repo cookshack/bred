@@ -161,6 +161,31 @@ test('history', 'prev fills the view you are looking at',
        equal(f.views[0].ed.state.doc.toString(), '', 'the other view stays empty')
      })
 
+// A parent view owns the views nested in it (buf.nest records each one on
+// parentView.nestedViews), so closing the parent has to close them: they share
+// its element, and a child left active keeps an editor alive against markup
+// close() has already removed. It is also what reopen() relies on, since it
+// reopens the same list.
+test('close', 'closing a view closes the views nested in it',
+     async () => {
+       let child, cv, parent, panes, v, gone
+
+       ({ child, parent, panes } = await nestedViews())
+       v = panes.pB.view
+       equal(parent.views.includes(v), true, 'the pane shows the parent\'s view')
+       equal((v.nestedViews || []).length, 1, 'the parent view owns a nested view')
+
+       cv = v.nestedViews[0]
+       equal(cv.buf == child, true, 'and it is the child\'s view')
+       equal(cv.active, 1, 'the nested view starts active')
+
+       gone = fileBuf('gone3.txt')
+       await setBuf(panes.pB, gone)
+
+       equal(v.active, 0, 'the parent view is closed')
+       equal(cv.active, 0, 'the nested view is closed with it')
+     })
+
 test('clear', 'clears every view',
      async () => {
        let f

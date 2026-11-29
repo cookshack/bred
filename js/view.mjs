@@ -45,7 +45,7 @@ function make
  //   lineNum }
  spec, // { ... }
  whenReady) { // (view) // called when buf ready to use
-  let v, active, ready, point, modeVars, onCloses, onRemoves, scrollbar, scrollTop, win, existing, nestedViews
+  let v, active, ready, point, modeVars, onCloses, onRemoves, scrollbar, scrollTop, win, existing
   // Keep ele content here when closed, until opened.
   // Required to preserve content when buffer out of all panes.
   // Like a stash.
@@ -132,8 +132,11 @@ function make
     }
     detachScrollbar()
     onCloses.forEach(cb => cb())
-    if (nestedViews)
-      nestedViews.forEach(nv => nv.close())
+    // The views nested in this one belong to it: buf.nest records each on
+    // this view's `nestedViews`, they share its element, and a child left
+    // active would keep an editor alive against markup removed below.
+    if (v.nestedViews)
+      v.nestedViews.forEach(nv => nv.close())
     ready = 0
     active = 0
     if (spec.ele) {
@@ -177,14 +180,14 @@ function make
         scrollEl.scrollTop = scrollTop
     }
     attachScrollbar()
-    if (nestedViews)
-      nestedViews.forEach(nv => {
-                            let paneEl, pointEl
+    if (v.nestedViews)
+      v.nestedViews.forEach(nv => {
+                              let paneEl, pointEl
 
-                            paneEl = spec.ele.querySelector('[data-bred-nested-buf-id="' + nv.buf.id + '"] .pane')
-                            pointEl = spec.ele.querySelector('[data-bred-nested-buf-id="' + nv.buf.id + '"] .bred-point')
-                            nv.reopen(paneEl, pointEl, null, null)
-                          })
+                              paneEl = spec.ele.querySelector('[data-bred-nested-buf-id="' + nv.buf.id + '"] .pane')
+                              pointEl = spec.ele.querySelector('[data-bred-nested-buf-id="' + nv.buf.id + '"] .bred-point')
+                              nv.reopen(paneEl, pointEl, null, null)
+                            })
     if (spec.mode && spec.mode.viewReopen)
       spec.mode.viewReopen(v, lineNum, whenReopenReady)
     else

@@ -2653,7 +2653,7 @@
       "area": "loop",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "the red gate cannot accept a test-only fix: it copies the lane's test file onto base, so base is green too",
       "files": [
@@ -2661,7 +2661,10 @@
         "test/loop.mjs"
       ],
       "repro": "a row whose only change is test/*.mjs always parks as 'the proof already passes at base'",
-      "notes": "p153 evidence: base ec42a3e8 with base test/em.mjs = 9 failing; same base with lane's test/em.mjs = 65 passing; the fix is entirely in the test file, which redGate checks out before running the proof. Needs an explicit merge override with a recorded reason, or a pin outside the diff's test files."
+      "notes": "p153 evidence: base ec42a3e8 with base test/em.mjs = 9 failing; same base with lane's test/em.mjs = 65 passing; the fix is entirely in the test file, which redGate checks out before running the proof. Needs an explicit merge override with a recorded reason, or a pin outside the diff's test files.",
+      "note": "The red gate checks the lane's test files out onto the base, so a row whose fix IS the test file runs the fixed file at base and the proof passes there -- p153's order-dependence bug, whose whole fix is test/em.mjs, parked on exactly that. The gate can't tell it from a pin that never failed, and from the base tree the two are identical, so the lane now has to say which it is: a `Loop-not-red: <reason>` trailer on its own commit, in the same durable place `Loop-item:` names the row from. The reason is mandatory (a bare trailer is refused) and the override is narrow -- accepted only when every file the lane changed is under test/, because a lane that also changes code is a lane the gate can see, and a green base there is still a real failure that parks. An accepted row notes 'not red at base, accepted: <reason>' in place of 'red: red', so the merge output and merges.jsonl record how it was gated. Measured in a scratch repo with three new tests in test/loop.mjs: they fail at base 29bab11c with 'the proof already passes at base: not red' and no mention of a reason, and pass after (97 passing in test/loop.mjs, npm run check clean); the merge gate itself was red at base and green after the rebase, suite ok at f2bb1f56, landed a50f2869. The carried commit 6944e146 on the a1 lane was ch12's fix, already landed as ch35 372ef402, so I reset it rather than merge a duplicate.",
+      "doneHash": "f2bb1f56",
+      "proof": "npx mocha --exit test/loop.mjs --grep \"not.red\""
     },
     {
       "id": "mh2",

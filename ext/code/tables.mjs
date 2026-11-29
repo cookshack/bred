@@ -45,6 +45,17 @@ function rowCells
   return splitCells(s)
 }
 
+// A cell's text with the escapes a bare ' | ' join would eat made safe again. The
+// pad joins cells with a plain ' | ', so a cell that holds a literal pipe (which
+// the source wrote as \|) would come back as a column break: the row would gain a
+// cell the header does not have, and the transcript would draw one table as a
+// two-column header over a three-column body. Re-escape only the pipes, leaving
+// every other escape the cell holds exactly as it was.
+function keepCell
+(cell) {
+  return cell.replace(/(^|[^\\])\|/g, '$1\\|')
+}
+
 function isDelimiter
 (line) {
   let cells
@@ -89,8 +100,10 @@ function padTableText
           cells = rowCells(row)
           if (cells.length == numCols)
             for (let c = 0; c < numCols; c++)
-              if (cells[c].length > width[c])
-                width[c] = cells[c].length
+              // The cell is widened as it will be written, which is what keeps a
+              // cell holding an escaped pipe lined up with its delimiter row.
+              if (keepCell(cells[c]).length > width[c])
+                width[c] = keepCell(cells[c]).length
         }
       for (let row of rows) {
         let lead
@@ -118,7 +131,7 @@ function padTableText
 
           cells = rowCells(row)
           if (cells.length == numCols)
-            out.push(lead + '| ' + cells.map((c, ci) => c.padEnd(width[ci])).join(' | ') + ' |')
+            out.push(lead + '| ' + cells.map((c, ci) => keepCell(c.padEnd(width[ci]))).join(' | ') + ' |')
           else
             out.push(row)
         }

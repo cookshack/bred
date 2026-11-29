@@ -319,6 +319,61 @@ test('md tables', 'updates when rows stream in',
        equal(view.contentDOM.querySelectorAll('.code-md-table tbody td').length, 4)
      })
 
+// A row's cells, counted the way the table parser counts them: a pipe is only a
+// break when it is not escaped. This is the boundary the pad must not move.
+function cellsOf
+(line) {
+  let cells, cur, i
+
+  cells = []
+  cur = ''
+  i = 0
+  while (i < line.length) {
+    let c
+
+    c = line[i]
+    if ((c == '\\') && (line[i + 1] == '|')) {
+      cur += '|'
+      i += 2
+    }
+    else if (c == '|') {
+      cells.push(cur.trim())
+      cur = ''
+      i++
+    }
+    else {
+      cur += c
+      i++
+    }
+  }
+  cells.push(cur.trim())
+  return cells.filter(cell => cell.length > 0)
+}
+
+test('md tables', 'padding keeps a cell with an escaped pipe in one column',
+     async () => {
+       let body, doc, padded, view
+
+       // A cell may hold a literal pipe as \|, which the parser reads as one
+       // cell. The pad joins cells with a bare ' | ', so if it drops the
+       // backslash the row gains a column the header does not have and the
+       // transcript draws one table as a two-column header over a three-column
+       // body.
+       doc = '| Command | Note |\n| --- | --- |\n| a \\| b | x |\n'
+       padded = padTableText(doc)
+       body = padded.split('\n')[2]
+
+       equal(cellsOf(doc.split('\n')[2]).join('|'), 'a | b|x', 'the source row has two cells')
+       equal(cellsOf(body).join('|'), 'a | b|x', 'the padded row still has two cells')
+       equal(body.includes('\\|'), true, 'the escape is still in the padded text')
+
+       view = await make(padded)
+       equal(view.contentDOM.querySelectorAll('.code-md-table td').length, 2,
+             'the body row has the header\u2019s two columns')
+       equal(view.contentDOM.querySelector('.code-md-table td')?.textContent, 'a | b',
+             'the cell draws its pipe, not a column break')
+     })
+
 test('md enter', 'Enter leaves the doc to bred, not to CM markup',
      async () => {
        let doc, view

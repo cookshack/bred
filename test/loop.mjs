@@ -1,6 +1,7 @@
 import { equal } from 'node:assert/strict'
 
 import * as Claims from '../bin/loop-claims.mjs'
+import * as Clock from '../bin/loop-clock.mjs'
 import * as RunState from '../bin/loop-run-state.mjs'
 import * as Hunt from '../bin/css-hunt.mjs'
 import * as Measure from '../bin/loop-measure.mjs'
@@ -87,7 +88,7 @@ function repo
   git(dir, [ 'config', 'commit.gpgsign', 'false' ])
   Fs.mkdirSync(Path.join(dir, 'bin'))
   names = [ 'loop.mjs', 'loop-clock.mjs', 'loop-queue.mjs', 'loop-claims.mjs', 'loop-merge.mjs',
-            'loop-measure.mjs', 'loop-run-state.mjs' ]
+            'loop-measure.mjs', 'loop-run-state.mjs', 'hours' ]
   i = 0
 
   while (i < names.length) {
@@ -2252,6 +2253,78 @@ function supervisorSettles
   equal(RunState.all(dir).filter(j => j.job == 'supervisor')[ 0 ].step, 'stopped',
         'the supervisor records that it stopped')
 }
+
+// Arming the clock was four decisions and a commit, so an agent handed "run the
+// loop for 8 hours" spent its time on them. `bin/hours N` is those four, and the
+// properties that matter are: it writes a clock the tool accepts, it does not
+// touch a byte outside the run block, and it refuses where writing would be wrong.
+function hoursArms
+(dir) {
+  let before, clock, after
+
+  loop(dir, [ 'lanes-up' ])
+  before = Fs.readFileSync(Path.join(dir, 'doc', 'loop', 'queue.json'), 'utf8')
+  Fs.writeFileSync(Path.join(dir, 'doc', 'loop', 'queue.json'), before)
+  git(dir, [ 'add', '-A' ])
+  git(dir, [ 'commit', '-qm', 'queue' ])
+
+  equal(hours(dir, [ '8' ]).code, 0, 'arming succeeds')
+  after = Fs.readFileSync(Path.join(dir, 'doc', 'loop', 'queue.json'), 'utf8')
+  clock = Clock.read(JSON.parse(after))
+  equal((clock == 0) == 0, true, 'the tool can read the clock it wrote')
+  equal(Clock.budget(clock, Date.now(), 0).canStart, 1, 'and a round may start')
+  // Eight hours of run, with the last 30 minutes reserved for finishing.
+  equal(Math.round((clock.deadline - clock.start) / 3600000), 8, 'the run is eight hours')
+  equal(Math.round((clock.deadline - clock.stopnew) / 60000), 30,
+        'new work stops 30 minutes before the deadline')
+  // The queue is 330KB of rows: arming a clock must not rewrite them.
+  equal(after.replace(/"run": \{[^}]*\}/, ''), before.replace(/"run": \{[^}]*\}/, ''),
+        'nothing outside the run block changed')
+  equal(git(dir, [ 'log', '-1', '--format=%s' ]).startsWith('loop: arm the run clock'), true,
+        'and it is committed, so a worker landing an item is not blocked by a dirty queue')
+}
+
+function hours
+(dir, argv) {
+  let res
+
+  res = spawnSync('node', [ Path.join(dir, 'bin', 'hours') ].concat(argv),
+                  { cwd: dir,
+                    encoding: 'utf8',
+                    env: { ...gitEnv(),
+                           BRED_WORKTREE_ROOT: Path.join(dir, 'wt'),
+                           BRED_WORKSPACE: 'test1234' } })
+  return { code: res.status, out: (res.stdout || '') + (res.stderr || '') }
+}
+
+test('hours', 'arms a readable clock and commits only the run block', withRepo(hoursArms))
+
+// The two places arming is wrong. A lane has its own queue, so a clock written
+// there is a clock nothing reads; and a supervisor already running keeps the
+// stopNew it started with, so re-arming only rewrites the record.
+function hoursRefuses
+(dir) {
+  let res
+
+  loop(dir, [ 'lanes-up' ])
+  res = spawnSync('node', [ Path.join(dir, 'bin', 'hours'), '8' ],
+                  { cwd: lane(dir, 1),
+                    encoding: 'utf8',
+                    env: { ...gitEnv(),
+                           BRED_WORKTREE_ROOT: Path.join(dir, 'wt'),
+                           BRED_WORKSPACE: 'test1234' } })
+  equal((res.status == 0) == 0, true, 'a lane refuses: ' + res.stderr)
+  equal((res.stderr || '').includes('main checkout'), true, 'and says where to run it')
+
+  Fs.mkdirSync(Path.join(dir, 'out', 'loop'), { recursive: true })
+  Fs.writeFileSync(Path.join(dir, 'out', 'loop', 'supervisor.json'),
+                   JSON.stringify({ job: 'supervisor',
+                                    at: new Date().toISOString(),
+                                    step: 'running' }))
+  equal((hours(dir, [ '8' ]).code == 0) == 0, true, 'a live supervisor refuses')
+}
+
+test('hours', 'refuses from a lane and while a supervisor runs', withRepo(hoursRefuses))
 
 test('loop-run', 'runs a worker, records it, and stops at --once', withRepo(supervisorSettles))
 

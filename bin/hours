@@ -1,0 +1,273 @@
+#!/usr/bin/env node
+
+// Arm the loop for N hours. One command, no decisions.
+//
+//   bin/hours 8
+//   bin/hours 8 --dry          say what it would write, change nothing
+//   bin/hours 8 --no-commit    write the clock, leave the commit to me
+//
+// It does the four things a run needs and nothing else:
+//
+//   1. refuses from a lane (the clock lives in the canonical checkout's queue),
+//   2. refuses while a supervisor is running (the supervisor reads the clock it
+//      started with, so re-arming under it changes nothing but the record),
+//   3. writes start/stopNew/deadline and `main` at the current tip,
+//   4. commits the queue, so a worker landing an item - which commits to main -
+//      does not have to cope with a dirty queue it did not write.
+//
+// The clock is the tool's, not a promise: `bin/loop.mjs clock --can-start` and
+// `bin/loop.mjs pick` refuse after stopNew, and `bin/loop-prompt.mjs` stops
+// starting workers. Arming is therefore the only thing a person has to do, and
+// it should be one word.
+//
+// Two hours of the run are not for new work: `stopNew` is `--stop-before`
+// minutes before the deadline, so the rig has time to finish the items it
+// started instead of being cut off mid-merge.
+//
+// Interface:
+//   main(argv) -> exit code
+
+import { spawnSync } from 'node:child_process'
+import Fs from 'node:fs'
+import Path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+let root, args
+
+root = Path.join(Path.dirname(fileURLToPath(import.meta.url)), '..')
+
+function flag
+(name) {
+  return args.includes(name) ? 1 : 0
+}
+
+function option
+(name, fallback) {
+  let i
+
+  i = args.indexOf(name)
+  if ((i < 0) || (args[ i + 1 ] == undefined))
+    return fallback
+  return args[ i + 1 ]
+}
+
+function say
+(text) {
+  console.log(text)
+}
+
+function die
+(text) {
+  console.error('hours: ' + text)
+  return 1
+}
+
+function git
+(...argv) {
+  let res
+
+  res = spawnSync('git', argv, { cwd: root, encoding: 'utf8' })
+  return { code: res.status, out: (res.stdout || '').trim(), err: (res.stderr || '').trim() }
+}
+
+// The same, asked about the directory the user is standing in. The distinction
+// matters: asking `cwd: root` always reports the canonical repository, so a lane
+// check written that way can never see a lane and never refuses one.
+function gitHere
+(...argv) {
+  let res
+
+  res = spawnSync('git', argv, { cwd: process.cwd(), encoding: 'utf8' })
+  return { code: res.status, out: (res.stdout || '').trim(), err: (res.stderr || '').trim() }
+}
+
+// The canonical checkout, not a lane. A lane has its own queue file, so a clock
+// written here would be a clock nothing reads.
+function inCanonical
+() {
+  let common, dir
+
+  // Both are relative to the directory being asked about, so resolve against it.
+  dir = Path.resolve(process.cwd(), gitHere('rev-parse', '--git-dir').out)
+  common = Path.resolve(process.cwd(), gitHere('rev-parse', '--git-common-dir').out)
+  return common == dir
+}
+
+// A supervisor holds a lease-like beat under out/loop. `live` is the same
+// question `status` asks, so the two cannot disagree about whether a run is up.
+function supervisorRunning
+() {
+  let file, beat, now
+
+  file = Path.join(root, 'out', 'loop', 'supervisor.json')
+  try {
+    beat = JSON.parse(Fs.readFileSync(file, 'utf8'))
+  }
+  catch {
+    return 0
+  }
+  if (beat.step == 'stopped')
+    return 0
+  now = Date.now()
+  return (now - Date.parse(beat.at)) < 300000 ? 1 : 0
+}
+
+function stamp
+(ms) {
+  return new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z')
+}
+
+function duration
+(ms) {
+  let h, m
+
+  m = Math.round(ms / 60000)
+  h = Math.floor(m / 60)
+  m = m % 60
+  return (h > 0 ? h + 'h' : '') + (m > 0 || h == 0 ? (h > 0 ? (m < 10 ? '0' + m : m) : m) + 'm' : '')
+}
+
+// Write the run block, leaving every other byte of the queue as it was.
+//
+// The file is 330KB of rows and a `JSON.parse`/`stringify` round trip happens to
+// be byte-identical here -- checked, including the non-ASCII in the notes -- but
+// this replaces only the block, so a future row that does not round trip cannot
+// be silently rewritten by arming a clock.
+function writeClock
+(text, block) {
+  let at, end, start
+
+  at = text.indexOf('"run": {')
+  if (at < 0)
+    throw new Error('no "run" block in doc/loop/queue.json')
+  start = at
+  // The block ends at the line `  },` that closes it. The new block supplies its
+  // own closing brace, so the slice resumes at the comma that follows -- keeping
+  // the original brace produced `}  },` and the parse guard below caught it.
+  end = text.indexOf('\n  },', at)
+  if (end < 0)
+    throw new Error('the "run" block is not shaped as expected')
+  return text.slice(0, start) + block + text.slice(end + 4)
+}
+
+function runBlock
+(now, hours, stopBeforeMs, main) {
+  let deadline, stopNew
+
+  deadline = now + (hours * 3600000)
+  stopNew = deadline - stopBeforeMs
+  return '"run": {\n' +
+         '    "start": "' + stamp(now) + '",\n' +
+         '    "deadline": "' + stamp(deadline) + '",\n' +
+         '    "stopNew": "' + stamp(stopNew) + '",\n' +
+         '    "state": "active",\n' +
+         '    "round": 0,\n' +
+         '    "main": "' + main + '"\n' +
+         '  }'
+}
+
+function queuePath
+() {
+  return Path.join(root, 'doc', 'loop', 'queue.json')
+}
+
+export
+function main
+(argv) {
+  let block, hours, now, queue, res, stopBefore, text, tip
+
+  args = argv || process.argv.slice(2)
+  if (flag('--help') || args.length == 0) {
+    say('usage: bin/hours N [--stop-before MIN] [--dry] [--no-commit]')
+    say('')
+    say('  Arms the loop for N hours from now. Writes the run clock in')
+    say('  doc/loop/queue.json and commits it, so the next step is just')
+    say('  `bin/loop-prompt.mjs --workers 3`.')
+    say('')
+    say('  --stop-before MIN  stop starting new work this long before the')
+    say('                     deadline (default 30)')
+    say('  --dry              print the clock, write nothing')
+    say('  --no-commit        write the clock but do not commit it')
+    return args.length == 0 ? 2 : 0
+  }
+
+  hours = Number(args[ 0 ])
+  if (Number.isFinite(hours) == 0 || hours <= 0)
+    return die('expected a number of hours, e.g. `bin/hours 8`, not "' + args[ 0 ] + '"')
+  if (hours > 48)
+    return die('refusing more than 48 hours; that is a different kind of rig')
+
+  stopBefore = Number(option('--stop-before', 30))
+  if (Number.isFinite(stopBefore) == 0 || stopBefore < 0 || (stopBefore * 60000) >= (hours * 3600000))
+    return die('--stop-before must be a non-negative number of minutes shorter than the run')
+
+  if (inCanonical() == 0)
+    return die('run this from the main checkout: the clock lives in its queue, and a ' +
+               'lane has its own copy of it')
+
+  if (supervisorRunning())
+    return die('a supervisor is already running. It stops at the stopNew it started ' +
+               'with, so re-arming now would only rewrite the record -- stop it first, ' +
+               'or let it finish.')
+
+  now = Date.now()
+  tip = git('rev-parse', '--short=8', 'HEAD').out
+  block = runBlock(now, hours, stopBefore * 60000, tip)
+  queue = queuePath()
+  text = Fs.readFileSync(queue, 'utf8')
+
+  say('start      ' + stamp(now))
+  say('stopNew    ' + stamp(now + (hours * 3600000) - (stopBefore * 60000)) +
+      '   (' + duration((hours * 3600000) - (stopBefore * 60000)) + ' of new work)')
+  say('deadline   ' + stamp(now + (hours * 3600000)))
+  say('main       ' + tip)
+
+  if (flag('--dry')) {
+    say('')
+    say('dry run    nothing written')
+    return 0
+  }
+
+  Fs.writeFileSync(queue, writeClock(text, block))
+
+  // The clock must parse before anything is committed: a corrupt queue would be
+  // committed and every worker would then fail to read the run it is in.
+  try {
+    JSON.parse(Fs.readFileSync(queue, 'utf8'))
+  }
+  catch (e) {
+    return die('the queue no longer parses after writing the clock: ' + e.message)
+  }
+
+  if (flag('--no-commit')) {
+    say('written    ' + Path.relative(root, queue) + ' (not committed)')
+    return 0
+  }
+
+  res = git('commit', '-q', '-m',
+            'loop: arm the run clock for ' + hours + ' hour' + (hours == 1 ? '' : 's') +
+            '\n\nArmed by bin/hours from ' + tip + ': new work stops ' +
+            duration(stopBefore * 60000) + ' before the deadline, so the last items',
+            '--', 'doc/loop/queue.json')
+  if (res.code)
+    return die('could not commit the clock: ' + (res.err || res.out))
+  say('committed  ' + git('log', '-1', '--format=%h %s').out)
+
+  say('')
+  say('next       bin/loop-prompt.mjs --workers 3')
+  return 0
+}
+
+function runCli
+() {
+  try {
+    process.exit(main(process.argv.slice(2)))
+  }
+  catch (e) {
+    console.error(e.stack || String(e))
+    process.exit(1)
+  }
+}
+
+if (process.argv[ 1 ] == fileURLToPath(import.meta.url))
+  runCli()

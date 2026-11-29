@@ -58,3 +58,4 @@
 {"ts":"2026-11-29T16:23:21.106Z","id":"ch31","lane":"a2","hash":"489722b8","tip":"489722b86697a93716deee309be40c6318b7514f","proof":"npx mocha --exit test/bred-new-window.mjs"}
 {"ts":"2026-11-29T16:43:16.964Z","id":"ch32","lane":"a2","hash":"165a266f","tip":"165a266f27441ef75f555e298c811154e8e16610","proof":"test -z \"$(node bin/css-hunt.mjs | grep -E '^row  light  ')\""}
 {"ts":"2026-11-29T17:12:57.293Z","id":"ch11","lane":"a1","hash":"54fcd1a8","tip":"54fcd1a81ab7d4d084a3a58774311fb56460cea8","proof":"test -z \"$(node bin/css-hunt.mjs | grep -E '^row  (ascii-col-specifier|code-option-label)  ')\""}
+{"ts":"2026-11-29T17:22:54.135Z","id":"ch33","lane":"a2","hash":"8233eb50","tip":"8233eb5054e78cad9172dee519b6c7b7e23040d1","proof":"npx mocha --exit test/tab.mjs"}

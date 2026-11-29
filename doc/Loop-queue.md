@@ -40,12 +40,6 @@ before.
 | p153 | core | a3 | next | test/em.mjs assumes a pristine Em.root, so it fails after em-seq-*.mjs in one mocha process (base: 11 failing, each file alone green) | test/em.mjs, test/em-order.mjs |
 | p154 | core | a3 | next | Cmd.getMo's parentsForEm walk is commented out, so runMo never inherits a parent mode's commands | js/cmd.mjs, test/cmd-minors.mjs |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| th12 | tooling | a1 | triage | css-hunt reads hooks from js/ and ext/ only, so a class whose only reader is a test is reported dead: its last 3 rows are false | bin/css-hunt.mjs, test/loop.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -270,6 +264,7 @@ before.
 | ch36 | code | a2 | done:1b99daf9 | padTableText turns a cell's escaped pipe into a column break, so a table row gains a cell and the transcript draws one table as two | ext/code/tables.mjs, test/code-md.mjs |
 | ch37 | core | a2 | done:3121909d | vc annotate prints the day after the commit: the date column formats with getDate() + 1, so a Jan 31 commit reads 2026-01-32 | js/vc.mjs, js/vc-common.mjs, test/vc-common.mjs |
 | ch38 | core | a3 | done:b2e79132 | Cmd.get walks parentsForEm forward while Em and Cmd.getAll walk it in reverse, so a child mode with two parents runs the wrong parent's command | js/cmd.mjs, test/cmd-parents.mjs |
+| th12 | tooling | a1 | done:6aa8dff2 | css-hunt reads hooks from js/ and ext/ only, so a class whose only reader is a test is reported dead: its last 3 rows are false | bin/css-hunt.mjs, test/loop.mjs |
 | ch39 | core | a2 | done:772c0d74 | Em.seq walks parentsForEm in the opposite order from Em.mainGetActive, so a query-replace child reports a key that runs the wrong parent's command | js/Em.mjs, test/em-seq-parents.mjs |
 | ch40 | core | a2 | done:fc52bce9 | test/opt-read.mjs misses the optional-chaining spelling of a buf opt read, so its 'every read is declared' half passes whatever the code does and hides a live undeclared read (query.model.search) | test/opt-read.mjs, ext/query/query.mjs |
 | ch41 | core | a2 | done:8143ef90 | Opt.load throws on a nested null option value: load1 treats null as an object and Object.entries(null) kills the callback, so the window never starts | js/opt.mjs, test/opt.mjs |

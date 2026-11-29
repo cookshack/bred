@@ -754,6 +754,24 @@ div.code-thought:hover {
   align-items: center;
 }
 
+/* The row's delete button. Every sibling in the row is monospace and the grid's
+   first track is `min-content`, so the ✗ has to be the same monospace glyph or
+   the column sizes itself to a different character than the two beside it. It
+   gets the same clickable/hover treatment as the buffer's search and subagent
+   buttons, and is kept out of text selection so a second click opens the row. */
+.code-sessions-del {
+  cursor: pointer;
+  font-family: var(--font-monospace);
+  color: var(--clr-nb2);
+  padding: 0 0.25rem;
+  user-select: none;
+}
+
+.code-sessions-del:hover {
+  background-color: var(--clr-bg);
+  color: var(--clr-nb3);
+}
+
 .code-sessions-id {
   font-family: var(--font-monospace);
 }

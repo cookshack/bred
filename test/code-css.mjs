@@ -1,0 +1,126 @@
+import { equal } from 'node:assert/strict'
+import Fs from 'node:fs'
+
+// The session list is a three-column grid (`code-sessions-w`), and every class
+// a row writes into it had a rule in ext/code/code.css except one:
+// `code-sessions-del`, the ✗ delete button, which ext/code/sessions.mjs writes
+// in all three of its row shapes. Its siblings in the same row
+// (`code-sessions-id`, `code-sessions-agent`, `code-sessions-snippet`) all have
+// rules, and the two other buttons in the buffer's header
+// (`code-sessions-search` and `code-sessions-subagents`) both say they are
+// clickable and give hover feedback. Without a rule the ✗ drew in the default
+// font inside a row of monospace columns, so the first (min-content) track
+// sized itself to a glyph that did not match the two columns beside it, and
+// nothing said it could be clicked.
+//
+// These tests read the stylesheet rather than the DOM because what is being
+// pinned is the declaration that makes the column part of the grid: a browser
+// is not part of the suite. The assertions are on parsed values, not on
+// substrings, so reformatting the file cannot make one pass and a rule that
+// names a property but not the value cannot either.
+
+let css, tests
+
+function test
+(group, name, cb) {
+  tests[group] = tests[group] || []
+  tests[group].push({ name, cb })
+}
+
+// Comments are stripped first: the rules this file pins carry comments of their
+// own, and a scanner that leaves one in the selector sees `.code-sessions-del`
+// as part of a comment and finds no rule at all.
+function strip
+(source) {
+  return source.replace(/\/\*[\s\S]*?\*\//g, '')
+}
+
+function selectorList
+(text) {
+  return text.split(',').map(s => s.replace(/\s+/g, ' ').trim())
+}
+
+// The declaration blocks of `selector`, in source order, so a later rule
+// overrides an earlier one exactly as the browser would. Empty when no rule
+// names it.
+function blocks
+(source, selector) {
+  let found, re, m
+
+  found = []
+  re = /([^{}]+)\{([^{}]*)\}/g
+  while ((m = re.exec(strip(source))))
+    if (selectorList(m[ 1 ]).includes(selector))
+      found.push(m[ 2 ])
+  return found
+}
+
+// The value of `prop` for `selector`, last declaration winning.
+function value
+(source, selector, prop) {
+  let decls, i
+
+  decls = blocks(source, selector).join(';')
+  i = decls.split(';').length - 1
+  while (i >= 0) {
+    let one, colon
+
+    one = decls.split(';')[ i ].trim()
+    colon = one.indexOf(':')
+    if ((colon > 0) && (one.slice(0, colon).trim() == prop))
+      return one.slice(colon + 1).trim()
+    i -= 1
+  }
+  return undefined
+}
+
+tests = {}
+css = Fs.readFileSync(new URL('../ext/code/code.css', import.meta.url), 'utf8')
+
+test('rows', 'every class a session row writes has a rule',
+     () => {
+       // The four the row writes. A class written and never styled draws as a
+       // plain glyph inside the grid instead of as a cell in it.
+       [ '.code-sessions-del',
+         '.code-sessions-id',
+         '.code-sessions-agent',
+         '.code-sessions-snippet' ].forEach(selector => {
+                                              equal(blocks(css, selector).length > 0,
+                                                    true,
+                                                    selector + ' is written by a session row and has no rule')
+                                            })
+     })
+
+test('delete', 'the delete button is a control, not a stray glyph',
+     () => {
+       // The row's other two columns are monospace and the grid's first track is
+       // `min-content`, so the ✗ has to be the same glyph family or the column
+       // sizes itself to a different character than the two beside it.
+       equal(value(css, '.code-sessions-del', 'font-family'),
+             'var(--font-monospace)',
+             'the delete button is not in the row\'s monospace font')
+       equal(value(css, '.code-sessions-del', 'cursor'),
+             'pointer',
+             'the delete button is not marked clickable')
+       equal(value(css, '.code-sessions-del', 'user-select'),
+             'none',
+             'the delete button stays selectable, so a second click selects text ' +
+             'instead of opening the row')
+       equal(value(css, '.code-sessions-del:hover', 'background-color') == undefined,
+             false,
+             'the delete button gives no hover feedback; its sibling buttons do')
+     })
+
+test('parser', 'the parser finds and misses selectors honestly',
+     () => {
+       // A parser that returned declarations for anything would make the tests
+       // above pass whatever the stylesheet says.
+       equal(blocks(css, '.no-such-class').length, 0)
+       equal(value(css, '.no-such-class', 'color'), undefined)
+       equal(value(css, '.code-sessions-w', 'color'), undefined,
+             'a rule without the property has no value for it')
+     })
+
+Object.entries(tests).forEach(group => globalThis.describe(group[ 0 ],
+                                                           () => group[ 1 ].forEach(t => globalThis.it(t.name,
+                                                                                                       t.cb))))

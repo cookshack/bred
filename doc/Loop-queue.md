@@ -55,6 +55,7 @@ before.
 | lh4 | loop | a1 | triage | an expired lease is never reaped, so its item can never be claimed again: laneFree calls the lane free and Claims.claim then refuses on the dead file | bin/loop.mjs, test/loop.mjs |
 | lh5 | loop | a1 | triage | merge's already-integrated path records the lane tip as the done hash without checking it touches the row's files, so a row closes with a hash check rejects | bin/loop.mjs, test/loop.mjs |
 | ch31 | core | a2 | triage | initNewWindow never calls Timing.init(), so a new window dies on its first Timing.start with 'Cannot read properties of undefined (reading push)' | js/bred.mjs, test/bred-new-window.mjs |
+| ch32 | core | a2 | triage | the test buffer's design sections write a 'light' class no rule defines and nothing reads | js/bred.mjs |
 
 ## Done
 

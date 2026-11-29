@@ -3269,6 +3269,19 @@
       "repro": "node -e with a fake tron and document: Bred.initNewWindow() throws TypeError: Cannot read properties of undefined (reading 'push') from js/timing.mjs:6 (Timing.start under Opt.load); the same call on a plain js/timing.mjs before Timing.init() reproduces it directly",
       "notes": "js/bred.mjs init() calls Timing.init() before Timing.start('bred.init'); initNewWindow() calls initShared() and Opt.init() but never Timing.init(), and Opt.load() is what fires the first Timing.start ('opt.load' from js/opt.mjs). So the new-window path (bred-new-window.html -> js/init-new-window.mjs -> Bred.initNewWindow) throws out of Opt.load before start0() ever runs. js/timing.mjs keeps the phases array in a module-level let, undefined until init(). Fix: call Timing.init() in initNewWindow too, and pin it with a test that runs the new-window entry in a child process.",
       "note": "js/bred.mjs had two initialisers and only one of them worked. init() for the main window begins with Timing.init(); initNewWindow(), which bred-new-window.html loads through js/init-new-window.mjs, called initShared() and Opt.init() and nothing else. js/timing.mjs keeps phases in a module-level let that is undefined until init(), and Opt.load() (js/opt.mjs) is the first Timing.start on that path, so a new window threw 'Cannot read properties of undefined (reading push)' out of its own initialiser and never reached start0(). The fix is the one line init() already has. The pin builds a child process in test/bred-new-window.mjs (no fixture file, so the item stays inside its two owned files) that imports js/bred.mjs, installs a fake tron and document, and calls Bred.initNewWindow() for real; it is a child because bred.mjs registers modes, commands and options at import time. Measured: 1 failing at base with exactly the push error, 1 passing after; non-e2e suite 2247 passing / 2 pending; npm run check clean. This was filed and fixed in one turn because every ready/triage row was on lane a1 and a1 was claimed, so pick --claim exited 2 with the rig starved -- the defect is on a2, the idle lane."
+    },
+    {
+      "id": "ch32",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "hunt",
+      "title": "the test buffer's design sections write a 'light' class no rule defines and nothing reads",
+      "files": [
+        "js/bred.mjs"
+      ],
+      "repro": "node bin/css-hunt.mjs prints 'row  light  3 site(s)'; js/bred.mjs:1625,1628,1629 pass it in divCl('test_buffer-des-section light'); css/test-buffer.css defines .test_buffer-des-section and .test_buffer-des-section.dark but no .light, and nothing reads .light as a hook -- so the name is the unstyled default, exactly the shape of ch9's four"
     }
   ],
   "measures": {

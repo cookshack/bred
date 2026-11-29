@@ -2848,7 +2848,7 @@
       "area": "man",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "a string or argument in column one forms the control line; bred prints it as prose",
       "files": [
@@ -2856,7 +2856,9 @@
         "test/man-parse.mjs"
       ],
       "repro": "with .de e printing E and .ds S .e, the line \\*S runs e in groff and bred prints '.e'; the same for \\*A\\*B (A='.', B='e') and for a body line \\$1 with the argument '.e'",
-      "note": "Landed by adopting a carried branch, not by rewriting it: adf8135b already held the whole fix on agent/bred-5924bb05-mh6 and it was correct, so I cherry-picked it onto lane a1, amended only to add the Loop-proof trailer the row could not supply (the row is triage and its proof travels on the commit), and merged. Verified red at base first: with js/man-parse.mjs checked out from main, copy mode 'a string interpolated at column one is a control line' fails with '.e' where groff prints '<E>', for the five shapes the row names (\\*S with S=.e, a nested \\*T, textual \\*A\\*B, and \\ in a definition body called as .X .e), and green after; the other two assertions in that test pin the negatives (q\\*S prints q.e, \\n[N]e prints 46e) and pass at base. Checked each shape against groff -Tutf8 -man directly before merging. The gate reported files inside the set, red, green after rebase, suite ok at d85b9d10, landed as b8dd62fe; 418 passing in test/man-parse.mjs and npm run check clean. Also inspected the a1 carry stash (001f1f5b): it is ch16's DeepInfra work, already landed on main as 6945a2b2, plus a leftover console.log('DBG') debug line and an older test shape -- nothing to take, so I dropped it rather than replaying it. One thing cost time: the integration lock was held by pid 3674805, whose merge had died, so merge refused for ~2 minutes until it took the lock over as stale."
+      "note": "Landed by adopting a carried branch, not by rewriting it: adf8135b already held the whole fix on agent/bred-5924bb05-mh6 and it was correct, so I cherry-picked it onto lane a1, amended only to add the Loop-proof trailer the row could not supply (the row is triage and its proof travels on the commit), and merged. Verified red at base first: with js/man-parse.mjs checked out from main, copy mode 'a string interpolated at column one is a control line' fails with '.e' where groff prints '<E>', for the five shapes the row names (\\*S with S=.e, a nested \\*T, textual \\*A\\*B, and \\ in a definition body called as .X .e), and green after; the other two assertions in that test pin the negatives (q\\*S prints q.e, \\n[N]e prints 46e) and pass at base. Checked each shape against groff -Tutf8 -man directly before merging. The gate reported files inside the set, red, green after rebase, suite ok at d85b9d10, landed as b8dd62fe; 418 passing in test/man-parse.mjs and npm run check clean. Also inspected the a1 carry stash (001f1f5b): it is ch16's DeepInfra work, already landed on main as 6945a2b2, plus a leftover console.log('DBG') debug line and an older test shape -- nothing to take, so I dropped it rather than replaying it. One thing cost time: the integration lock was held by pid 3674805, whose merge had died, so merge refused for ~2 minutes until it took the lock over as stale.",
+      "doneHash": "d85b9d10",
+      "proof": "npx mocha --exit test/man-parse.mjs"
     },
     {
       "id": "th4",

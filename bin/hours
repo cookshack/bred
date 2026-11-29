@@ -263,11 +263,19 @@ function main
   res = git('add', '--', 'doc/loop/queue.json')
   if (res.code)
     return die('could not stage the queue: ' + (res.err || res.out))
-  res = git('commit', '-q', '--only', '-m',
+  // Commit the index itself, with no pathspec. `--only <path>` is the other form
+  // and it misbehaved in the real checkout: it committed a tree missing 705 files
+  // while the same code in a fresh clone committed one. Whatever the cause, the
+  // index is the thing this wants to commit, so say that and let the check below
+  // verify the result rather than trusting a pathspec to narrow it.
+  staged = git('diff', '--cached', '--name-only').out.split('\n').filter(l => l.length > 0)
+  if ((staged.length == 1) == 0 || staged[ 0 ] != 'doc/loop/queue.json')
+    return die('refusing to commit: the index holds ' + staged.length + ' file(s), not just ' +
+               'the queue. Unstage them (`git reset`) and re-run.')
+  res = git('commit', '-q', '-m',
             'loop: arm the run clock for ' + hours + ' hour' + (hours == 1 ? '' : 's') +
             '\n\nArmed by bin/hours from ' + tip + ': new work stops ' +
-            duration(stopBefore * 60000) + ' before the deadline, so the last items',
-            '--', 'doc/loop/queue.json')
+            duration(stopBefore * 60000) + ' before the deadline, so the last items')
   if (res.code)
     return die('could not commit the clock: ' + (res.err || res.out))
 

@@ -71,6 +71,8 @@ before.
 | ch25 | core | a3 | triage | the ed mode's save command drops the callback the caller passes, so answering yes to "Save buffer before closing?" saves the file but leaves the buffer open | js/ed.mjs, test/ed.mjs |
 | lh3 | loop | a1 | triage | pick --claim hands out a lane whose branch is ahead of main, so the next item's merge parks on the orphan commit's files | bin/loop.mjs, test/loop.mjs |
 | lh4 | loop | a1 | triage | an expired lease is never reaped, so its item can never be claimed again: laneFree calls the lane free and Claims.claim then refuses on the dead file | bin/loop.mjs, test/loop.mjs |
+| th8 | tooling | a2 | triage | status --json is truncated at 64KiB when piped, so the machine-readable status is unparseable | bin/loop.mjs, test/loop.mjs |
+| th9 | tooling | a2 | triage | the File menu's Save As... is permanently disabled: its data-run is derived from the display name, so it is 'save as...', which no command registers | bin/check-dispatch.mjs, test/check-dispatch.mjs |
 
 ## Done
 

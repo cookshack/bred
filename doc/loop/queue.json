@@ -3062,6 +3062,35 @@
       ],
       "repro": "claim an item with --ttl 0.02, let it expire without releasing, then run pick --claim: Claims.live says the lease is dead (0), laneFree reports the lane free (no 'skip lane a1'), and then Claims.claim fails with EEXIST -> 'skip p1 lane a1: claimed', so pick exits 2 and the row is unreachable forever. Reproduced in a scratch repo (lanes-up, claim --ttl 0.02, sleep 2.5s, pick --claim) -> exit 2 with 'claimed'. Nothing reaps automatically: bin/loop-run.mjs and bin/loop-prompt.mjs never call Claims.reap, and pickClaim does not either, so doc/Loop-workers.md's 'its lease expires, reap returns the row to ready' describes a step no command runs.",
       "notes": "This is the wedge the renewal comment in bin/loop-prompt.mjs set out to fix and did not finish: stopping the renewal lets the lease expire, but the claim file stays, so claim() keeps refusing. On the live rig an expired ch26 on a2 was reported as a free lane and then refused. The supervisor reads that as exit 2, backs off, and stops the run on --idle-limit while the lanes are idle. Fix belongs in pickClaim (reap before the lane scan) or beside laneFree; may batch with lh3, which is the same admission path in the same two files."
+    },
+    {
+      "id": "th8",
+      "area": "tooling",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "status --json is truncated at 64KiB when piped, so the machine-readable status is unparseable",
+      "files": [
+        "bin/loop.mjs",
+        "test/loop.mjs"
+      ],
+      "repro": "bin/loop.mjs status --json | wc -c prints 65536 while bin/loop.mjs status --json > f writes 264085 bytes and parses; main() returns the code and the file ends with process.exit(main()), which drops the queued remainder of a single console.log write once the pipe buffer fills. Any consumer that pipes the JSON (a supervisor, an agent, jq) gets a torn document and a JSON.parse error."
+    },
+    {
+      "id": "th9",
+      "area": "tooling",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the File menu's Save As... is permanently disabled: its data-run is derived from the display name, so it is 'save as...', which no command registers",
+      "files": [
+        "bin/check-dispatch.mjs",
+        "test/check-dispatch.mjs"
+      ],
+      "repro": "js/menu.mjs's menu spec lists 'Save As...' as a plain string, and js/menu-common.mjs's item() derives data-run from the name when no cmd is given (cmd = cmd || name.toLowerCase()), so the row becomes data-run='save as...'. Cmd.canon('save as...') is 'Save As...' while js/ed.mjs registers 'save as', so menu.mjs's fill() finds no command and calls Css.disable on the entry -- the menu item can never be clicked. bin/check-dispatch.mjs does not notice because it only scans data-run string literal properties, not the items a menu spec builds. Rule: every menu spec entry must resolve to a registered command.",
+      "notes": "Found by running the bin/check-dispatch rule against the menu spec surface instead of only the static data-run literals: 1 row (Save As...), the other 33 menu entries resolve. Related: the same surface shows 'Buffer modified on disk' and 'Click to change.' in ext/rich as text label items, which are not commands; do not file those without checking the intent."
     }
   ],
   "measures": {

@@ -44,7 +44,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch16 | code | a1 | triage | updateDeepinfraCredits declares `key` and never assigns it, so `if (key)` cannot fire and DeepInfra credits never appear: `providers.data?.some(...)` computes a boolean and discards it | ext/code/code.mjs, test/code-events.mjs |
 | mh6 | man | a1 | triage | a string or argument in column one forms the control line; bred prints it as prose | js/man-parse.mjs, test/man-parse.mjs |
 | lh3 | loop | a1 | triage | pick --claim hands out a lane whose branch is ahead of main, so the next item's merge parks on the orphan commit's files | bin/loop.mjs, test/loop.mjs |
 | lh4 | loop | a1 | triage | an expired lease is never reaped, so its item can never be claimed again: laneFree calls the lane free and Claims.claim then refuses on the dead file | bin/loop.mjs, test/loop.mjs |
@@ -240,6 +239,7 @@ before.
 | th3 | tooling | a1 | done:4d48275c | pick hands out an item already recorded in doc/loop/merges.jsonl, so a landed-but-unsettled row shadows its whole file set | bin/loop-queue.mjs, bin/loop.mjs, test/loop-state.mjs |
 | ch14 | code | a2 | done:5ff4254b | nothing declares Opt 'query.key' although two files read it, so it is undefined and getOpenrouterKey() returns undefined | ext/query/query.mjs, test/opt-read.mjs |
 | ch15 | code | a2 | done:2f542099 | makeRelative treats a sibling dir as under the buffer dir: a path under /home/matt/src/bred2 or bred-backup becomes '2/...' or '-backup/...' in the transcript | ext/code/util.mjs, test/code-util.mjs |
+| ch16 | code | a1 | done:6945a2b2 | updateDeepinfraCredits declares `key` and never assigns it, so `if (key)` cannot fire and DeepInfra credits never appear: `providers.data?.some(...)` computes a boolean and discards it | ext/code/code.mjs, test/code-events.mjs |
 | ch17 | core | a2 | done:b2372f8a | updateMarks drifts every mark by one per edit: it subtracts 'end - start - 1' instead of the removed length, so an insert moves marks by length+1 and a mark inside a deleted range survives at a wrong offset | js/wode-view.mjs, test/wode-view-e2e.mjs |
 | mh5 | man | a3 | done:b9ced031 | a .if/.el branch spelled with a leading \. prints as text instead of running the request; .if 1 . refuses the page | js/man-parse.mjs, test/man-parse.mjs |
 | th4 | tooling | a2 | done:00387376 | file always files a row on lane a1, so every human/hunt filing reserves a1 and a2/a3 idle with work queued on them | bin/loop.mjs, test/loop.mjs |

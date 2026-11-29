@@ -2795,7 +2795,7 @@
       "area": "code",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "updateDeepinfraCredits declares `key` and never assigns it, so `if (key)` cannot fire and DeepInfra credits never appear: `providers.data?.some(...)` computes a boolean and discards it",
       "files": [
@@ -2803,7 +2803,9 @@
         "test/code-events.mjs"
       ],
       "repro": "read ext/code/code.mjs:154-165: 'let providers, key' then 'providers = await c.provider.list(...)' then 'providers.data?.some(p => p.id == \"deepinfra\")' whose result is discarded, then 'if (key)' -- key is never assigned on any path, so the fetch to api.deepinfra.com is unreachable and the DI credits cell stays empty. The v1 version (026d9735) assigned 'key = p.key' inside the some() callback from config.providers; the v2 port dropped that assignment but kept the guard. ProviderInfo in the vendored v2 types has no key field, so the value must come from c.credential.list() (integrationID deepinfra, value.key).",
-      "note": "updateDeepinfraCredits declared 'key', never assigned it on any path, and then tested 'if (key)': the DeepInfra branch was unreachable, so the balance cell stayed empty with no reason logged. The provider list it fetched was used as 'providers.data?.some(...)', a boolean computed and discarded. Since ProviderInfo in the vendored v2 client has no key (v1's had one inline), the key now comes from c.credential.list() -- the entry whose integrationID is 'deepinfra' and whose value is a plain key -- and a missing credential is a quiet no-op rather than an error. The carried stash on a1 was the whole fix; it needed one correction (the test's stub nested the client under 'code' instead of returning it from vars('code')) before it passed. Two tests in test/code-events.mjs, reached by exporting updateCredits: with a deepinfra key the balance is fetched and 'DI:$12.34' drawn; with only an openrouter key no request is made. At base the first test fails with 'until timeout' (the export-only variant reproduces the original defect exactly), and both pass after: npx mocha --exit test/code-events.mjs --grep credits -> 2 passing, full test/code-events.mjs -> 51 passing, and the merge gate ran the suite at 2271 passing."
+      "note": "updateDeepinfraCredits declared 'key', never assigned it on any path, and then tested 'if (key)': the DeepInfra branch was unreachable, so the balance cell stayed empty with no reason logged. The provider list it fetched was used as 'providers.data?.some(...)', a boolean computed and discarded. Since ProviderInfo in the vendored v2 client has no key (v1's had one inline), the key now comes from c.credential.list() -- the entry whose integrationID is 'deepinfra' and whose value is a plain key -- and a missing credential is a quiet no-op rather than an error. The carried stash on a1 was the whole fix; it needed one correction (the test's stub nested the client under 'code' instead of returning it from vars('code')) before it passed. Two tests in test/code-events.mjs, reached by exporting updateCredits: with a deepinfra key the balance is fetched and 'DI:$12.34' drawn; with only an openrouter key no request is made. At base the first test fails with 'until timeout' (the export-only variant reproduces the original defect exactly), and both pass after: npx mocha --exit test/code-events.mjs --grep credits -> 2 passing, full test/code-events.mjs -> 51 passing, and the merge gate ran the suite at 2271 passing.",
+      "doneHash": "6945a2b2",
+      "proof": "npx mocha --exit test/code-events.mjs --grep credits"
     },
     {
       "id": "ch17",

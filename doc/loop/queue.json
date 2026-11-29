@@ -3085,16 +3085,18 @@
       "id": "th9",
       "area": "tooling",
       "lane": "a2",
-      "type": "triage",
-      "status": "triage",
+      "type": "fix",
+      "status": "ready",
       "source": "human",
       "title": "the File menu's Save As... is permanently disabled: its data-run is derived from the display name, so it is 'save as...', which no command registers",
       "files": [
         "bin/check-dispatch.mjs",
-        "test/check-dispatch.mjs"
+        "test/check-dispatch.mjs",
+        "js/menu.mjs"
       ],
       "repro": "js/menu.mjs's menu spec lists 'Save As...' as a plain string, and js/menu-common.mjs's item() derives data-run from the name when no cmd is given (cmd = cmd || name.toLowerCase()), so the row becomes data-run='save as...'. Cmd.canon('save as...') is 'Save As...' while js/ed.mjs registers 'save as', so menu.mjs's fill() finds no command and calls Css.disable on the entry -- the menu item can never be clicked. bin/check-dispatch.mjs does not notice because it only scans data-run string literal properties, not the items a menu spec builds. Rule: every menu spec entry must resolve to a registered command.",
-      "notes": "Found by running the bin/check-dispatch rule against the menu spec surface instead of only the static data-run literals: 1 row (Save As...), the other 33 menu entries resolve. Related: the same surface shows 'Buffer modified on disk' and 'Click to change.' in ext/rich as text label items, which are not commands; do not file those without checking the intent."
+      "notes": "th9's repro was right about the cause and right about the fix but the row could not land without js/menu.mjs, so the row was widened when the merge gate parked the first commit. The rule is now mechanical in bin/check-dispatch.mjs: every entry in a menu spec's items array (and every Menu.add argument) must resolve to a registered command. An entry is checked by its cmd when it names one, by its label lowercased when it does not (MenuCommon.item does cmd = cmd || name.toLowerCase()), and a { line: 1 } separator dispatches nothing. A commented-out entry is not read, because the tree's Help menu holds one and reading it would file a row against code that is not there. The fix is js/menu.mjs's 'Save As...' row, which becomes { name: 'Save As...', cmd: 'save as' } so it resolves to the registered command. Red first: the new test's deadMenuLabel, menuCmdEntry and menuAddEntry cases returned 0 errors against the old check, and the real-tree case reported `menu entry \"Save As...\" is not a registered command (js/menu.mjs)` before the menu fix and 0 after it. Proof is the test file: at base its three new rule tests fail against the old check, and after the rebase all ten pass.",
+      "proof": "npx mocha --exit test/check-dispatch.mjs"
     },
     {
       "id": "th10",

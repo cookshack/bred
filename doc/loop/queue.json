@@ -2451,7 +2451,8 @@
         "js/dir.mjs",
         "js/ext.mjs"
       ],
-      "notes": "css-hunt: one dead class each in three modules: browse-reload (js/browse.mjs), dir-size-mil and dir-counts (js/dir.mjs), bred-exts-buttons (js/ext.mjs). Sibling classes in each module are styled."
+      "notes": "css-hunt: one dead class each in three modules: browse-reload (js/browse.mjs), dir-size-mil and dir-counts (js/dir.mjs), bred-exts-buttons (js/ext.mjs). Sibling classes in each module are styled.",
+      "note": "ch5 was a css-hunt triage row: four class names written as DOM helper class arguments with no rule in any stylesheet and no reader (no querySelector/closest/matches/classList and no Css call names them), one each in js/browse.mjs, js/dir.mjs and js/ext.mjs. None was a missing rule -- each element is already placed or coloured without it, so the names went, per the hunt's own 'a missing rule or a class that should be deleted' and matching ch3. browse-reload was a stale spelling of browse-control (a0609ca3 collapsed reload/external into browse-control but left this call site); dir-size-mil is the loud integer-millions cell while only the quiet dir-size-thou group is coloured (measured in Chromium: both cells 10px, both rgb(0,0,0), with and without the name); dir-counts is an Assist extra that already gets .assist-extra from setExtra; bred-exts-buttons is the envelope div whose button carries the button rule and whose cell is track two of .bred-exts-all's grid (rendered at 600px with a two-line name: button in column two either way). Proof 'test -z \"$(node bin/css-hunt.mjs | grep -E '^row  (browse-reload|dir-size-mil|dir-counts|bred-exts-buttons)  ')'\" exits 1 at base because the hunt prints all four rows and 0 after; the dead count drops 36 -> 32. npm run check clean, full suite 2417 passing / 2 pending, plus test/ext.mjs, test/dir-scroll.mjs, test/pane-dir-ops.mjs 45 passing. Landed 4a0db54a."
     },
     {
       "id": "ch6",

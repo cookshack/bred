@@ -2922,15 +2922,17 @@
       "id": "ch21",
       "area": "core",
       "lane": "a2",
-      "type": "triage",
-      "status": "triage",
+      "type": "fix",
+      "status": "ready",
       "source": "human",
       "title": "samples.enabled is declared and nothing ever reads it, so the 'enable samples' command toggles a switch with no effect",
       "files": [
         "ext/samples/samples.mjs",
         "test/opt-read.mjs"
       ],
-      "repro": "test/opt-read.mjs checks one direction only: every opt a getter reads is declared. Reverse it (every declared opt is read) and ext/samples/samples.mjs is the single hit: 'samples.enabled' is declared at samples.mjs:12 and the only mention is Ed.enable(u, 'samples.enabled') at :14, which writes it. Unlike ansi/zebra/ruler, samples registers no Ed.register({ make: view => view.buf.opt('samples.enabled') ... }), so the command changes a value no code acts on."
+      "repro": "test/opt-read.mjs checks one direction only: every opt a getter reads is declared. Reverse it (every declared opt is read) and ext/samples/samples.mjs is the single hit: 'samples.enabled' is declared at samples.mjs:12 and the only mention is Ed.enable(u, 'samples.enabled') at :14, which writes it. Unlike ansi/zebra/ruler, samples registers no Ed.register({ make: view => view.buf.opt('samples.enabled') ... }), so the command changes a value no code acts on.",
+      "proof": "npx mocha --exit test/opt-read.mjs --grep \"declared opt is consulted\"",
+      "notes": "Red first at HEAD: 'every declared opt is consulted, not merely written' failed with 'samples.enabled', for the stated reason: the opt was declared at samples.mjs:12 and the only other mention was Ed.enable(u, 'samples.enabled') at :14, which writes it, so 'enable samples' changed a value nothing acted on. Unlike ansi/ruler/zebra, samples registers no Ed.register, so there is nothing for the switch to enable -- the extension's job is opening a directory of code samples, which the separate 'samples' command already does. Fix removes the opt and the 'enable samples' command rather than inventing a consumer for them. The test gains the reverse half of the existing check: a name is dead when it is declared and nothing consults it, where set/opts.set count as writes and get/opt/type/toggle/onSet/opts.get count as consults. Two planted-break tests prove the half can fail."
     }
   ],
   "measures": {

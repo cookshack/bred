@@ -446,7 +446,13 @@ function vregion
       psns.push(psn)
       psn = WodePsn.make(view, psn.bep)
       psn.lineStart()
-      psn.lineNext()
+      // `lineNext` clamps at the document's last line and returns 0 without
+      // moving the bep, so there is no next line to push. Continuing pushed
+      // that same bep forever: a selection reaching the document end (a
+      // select-all) hung `indent rigidly` and `count region`, both of which
+      // read `psns`.
+      if (psn.lineNext() == 0)
+        break
       d(psn.bep)
     }
 

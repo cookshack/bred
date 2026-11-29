@@ -56,6 +56,30 @@ function viewFor
 
 tests = {}
 
+// A view whose `doc.lineAt` throws once the region loop has called it more
+// times than the document has lines. Without this a regression here does not
+// fail the test, it hangs the suite, and the merge gate reads a hang as
+// "did not finish" rather than as the wrong answer.
+function boundedDoc
+(v, maxCalls) {
+  let calls, doc, ed
+
+  doc = v.ed.state.doc
+  calls = 0
+  ed = v.ed.state
+  v.ed.state = Object.assign(Object.create(Object.getPrototypeOf(ed)), ed,
+                             { doc: Object.assign(Object.create(doc),
+                                                 { lineAt
+                                                   (pos) {
+                                                     calls += 1
+                                                     if (calls > maxCalls)
+                                                       throw new Error('lineAt called ' + calls +
+                                                                       ' times: the loop did not terminate')
+                                                     return doc.lineAt(pos)
+                                                   } }) })
+  return v
+}
+
 test('bep math', 'vlineStart gives line start',
      () => {
        let v
@@ -412,6 +436,22 @@ test('region', 'vregion getters',
        equal(reg.to, 3)
        equal(reg.chars, 3)
        equal(reg.end.bep, 3)
+     })
+
+// `psns` is one Psn per line, and its loop advances to the next line's start.
+// At the document's last line `lineNext` clamps and returns 0 without moving
+// the bep, so a selection that reaches the document end spun forever pushing
+// the same bep: `C-x Tab` (indent rigidly) and `A-=` (count region) both read
+// `region.psns` and both hung on a select-all. The bound turns the hang into an
+// assertion here instead of an unkillable mocha run.
+test('region', 'psns terminates when the selection reaches the document end',
+     () => {
+       let psns, reg, v
+
+       v = viewFor('a\nbb\nccc', 8, 0)
+       reg = Wode.vregion(boundedDoc(v, 40))
+       psns = reg.psns.map(psn => psn.bep)
+       equal(psns.join(','), '0,2,5')
      })
 
 test('movement', 'prevLine moves up keeping column',

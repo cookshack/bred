@@ -277,6 +277,14 @@ function spanWidth
   return cut < 0 ? text.length : text.length - (cut + 1)
 }
 
+// Move the column count on by `text`'s columns. A span is a piece of one input
+// line, so a font change adds to the count rather than restarting it; only a
+// real line break inside the text starts a fresh line.
+function advance
+(col, text) {
+  return text.includes('\n') ? spanWidth(text) : col + text.length
+}
+
 // Push `text` in `span`'s style and marks, so a split span keeps the font,
 // link and role it had.
 function pushStyled
@@ -307,7 +315,7 @@ function pushFilled
                   }
                   if (span.text.includes('\t') == 0) {
                     pushSpan(into, span)
-                    col = spanWidth(span.text)
+                    col = advance(col, span.text)
                     return
                   }
                   // Split so the spacing carries the tab's own style, and the
@@ -320,7 +328,7 @@ function pushFilled
                                   }
                                   if (part.length) {
                                     pushStyled(into, part, span)
-                                    col = spanWidth(part)
+                                    col = advance(col, part)
                                   }
                                 })
                 })

@@ -3452,6 +3452,25 @@ test('escapes', 'a literal tab in filled text advances to the next tab stop',
        equal(asText('.TH T 1\n.nf\nA\tB\n.fi\n'), 'A\tB\n')
      })
 
+test('escapes', 'a tab counts every span of the line, not just the last one',
+     () => {
+       // A font change splits one input line into several spans, and the tab
+       // still counts the columns the *line* has produced. Taking each span's
+       // own width as the column starts the count again at the last escape, so
+       // a bold word before a tab pushes it to the wrong stop. groff -Tutf8
+       // -man, each expectation a probe in full:
+       //
+       //   a<bold>bb then<TAB>c      -> a<bold>bb  c            (5 -> 10)
+       //   aaa<bold>bbb then<TAB>c   -> aaa<bold>bbb    c       (6 -> 10)
+       //   ab<bold>cd<>ef then<TAB>g -> ab<bold>cd<>ef    g     (8 -> 10)
+       //
+       // The third is the one that matters: with only the last span's width
+       // counted the column reads 2 and the tab stops at 5, three short.
+       equal(asText('.TH T 1\na\\fBbb\\fP\tc\n'), 'abb  c\n')
+       equal(asText('.TH T 1\naaa\\fBbbb\\fP\tc\n'), 'aaabbb    c\n')
+       equal(asText('.TH T 1\nab\\fBcd\\fPef\tg\n'), 'abcdef    g\n')
+     })
+
 test('escapes', 'a leading \\. asks for the request it names',
      () => {
        let r

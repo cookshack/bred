@@ -44,7 +44,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| lh5 | loop | a1 | triage | merge's already-integrated path records the lane tip as the done hash without checking it touches the row's files, so a row closes with a hash check rejects | bin/loop.mjs, test/loop.mjs |
 | th12 | tooling | a1 | triage | css-hunt reads hooks from js/ and ext/ only, so a class whose only reader is a test is reported dead: its last 3 rows are false | bin/css-hunt.mjs, test/loop.mjs |
 | ch42 | core | a3 | triage | runMo's two diagnostics are swapped: a mode command with no cb reports 'missing', and a missing name reports "missing cb" | js/cmd.mjs, test/cmd.mjs |
 
@@ -261,6 +260,7 @@ before.
 | th11 | tooling | a2 | done:d3a01a2f | test/loop-stamp.mjs's hook() inherits GIT_INDEX_FILE, so a commit made with a pathspec fails its own pre-commit hook with 254 | test/loop-stamp.mjs |
 | ch27 | core | a1 | done:22aefde9 | the options list's third column is a bare auto and the name/value/type cells have no rule, so the value column is squeezed and a long name wraps the row | css/options.css, css/bred.css, test/options-css.mjs |
 | ch28 | core | a3 | done:d1c084fd | Cmd.remove cannot remove a mode's command: it deletes from the global registry and a keyed-by-object bucket, never from the mode's own cmds | js/cmd.mjs, test/cmd.mjs |
+| lh5 | loop | a1 | done:a9b23f7c | merge's already-integrated path records the lane tip as the done hash without checking it touches the row's files, so a row closes with a hash check rejects | bin/loop.mjs, test/loop.mjs |
 | ch29 | core | a2 | done:0e413ad3 | formatTime's 12-hour AM/PM marker comes from the host clock, not the tz it formatted, so the suite is red on a host where UTC+9h crosses noon | js/common-util.mjs, test/common-util.mjs |
 | ch30 | core | a2 | done:a7d45526 | a missing comma in ext/assist/assist.css turns two retracted rules into one descendant rule: .assist-main-body.retracted and .assist-mode.retracted never hide anything | ext/assist/assist.css, test/assist-css.mjs |
 | ch31 | core | a2 | done:489722b8 | initNewWindow never calls Timing.init(), so a new window dies on its first Timing.start with 'Cannot read properties of undefined (reading push)' | js/bred.mjs, test/bred-new-window.mjs |

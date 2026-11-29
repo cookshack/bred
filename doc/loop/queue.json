@@ -3362,6 +3362,22 @@
         "test/code-md.mjs"
       ],
       "repro": "padTableText(\"| Command | Note |\\n| --- | --- |\\n| a \\\\| b | x |\\n\") returns \"| Command | Note |\\n| ------- | ---- |\\n| a | b   | x    |\" -- the cell \"a \\| b\" becomes the two cells \"a\" and \"b\", and the note \"x\" is pushed into a third column the header does not have. splitCells keeps the escape (\\| -> |) but then joins the pieces with plain \" | \" and drops the backslash, so the padded text no longer means what the source said. Rule: padding a table must not change its cell boundaries -- for every row, rowCells(padTableText(doc)) must equal rowCells(doc) cell-for-cell."
+    },
+    {
+      "id": "ch37",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "vc annotate prints the day after the commit: the date column formats with getDate() + 1, so a Jan 31 commit reads 2026-01-32",
+      "files": [
+        "js/vc.mjs",
+        "js/vc-common.mjs",
+        "test/vc-common.mjs"
+      ],
+      "repro": "git annotate --line-porcelain fed through js/vc.mjs's parse() builds author-time-formatted as getFullYear-getMonth+1-getDate+1; for author-time 1769860800 (2026-01-31T12:00Z) it prints '2026-01-32' where the commit day is '2026-01-31' and the column at js/vc.mjs:2680 pads to 10",
+      "notes": "Found 2026-11-29 reading js/vc.mjs end to end. The annotate view (C-x v g) shows one row per line with hash, author and date; parse() at js/vc.mjs:2570-2595 is the only place author-time-formatted is built and it adds one to getDate(), which is the day of the month, so the column reads one day late and rolls to 32/00/01 at month ends. js/vc-common.mjs already has formatDate (relative, tested by test/vc-common.mjs), so the absolute formatter belongs beside it and the test can import it there, which keeps the red pin inside the row's file set. Fix: move the formatter to vc-common as formatCommitDate and drop the +1."
     }
   ],
   "measures": {

@@ -54,7 +54,6 @@ before.
 | lh3 | loop | a1 | triage | pick --claim hands out a lane whose branch is ahead of main, so the next item's merge parks on the orphan commit's files | bin/loop.mjs, test/loop.mjs |
 | lh4 | loop | a1 | triage | an expired lease is never reaped, so its item can never be claimed again: laneFree calls the lane free and Claims.claim then refuses on the dead file | bin/loop.mjs, test/loop.mjs |
 | lh5 | loop | a1 | triage | merge's already-integrated path records the lane tip as the done hash without checking it touches the row's files, so a row closes with a hash check rejects | bin/loop.mjs, test/loop.mjs |
-| ch32 | core | a2 | triage | the test buffer's design sections write a 'light' class no rule defines and nothing reads | js/bred.mjs |
 | ch33 | core | a2 | triage | Tab.current's fallback marks the tab's content element as current, but it and tab.show() read elBar, so the fallback never makes a tab current | js/tab.mjs, test/tab.mjs |
 
 ## Done
@@ -264,5 +263,6 @@ before.
 | ch29 | core | a2 | done:0e413ad3 | formatTime's 12-hour AM/PM marker comes from the host clock, not the tz it formatted, so the suite is red on a host where UTC+9h crosses noon | js/common-util.mjs, test/common-util.mjs |
 | ch30 | core | a2 | done:a7d45526 | a missing comma in ext/assist/assist.css turns two retracted rules into one descendant rule: .assist-main-body.retracted and .assist-mode.retracted never hide anything | ext/assist/assist.css, test/assist-css.mjs |
 | ch31 | core | a2 | done:489722b8 | initNewWindow never calls Timing.init(), so a new window dies on its first Timing.start with 'Cannot read properties of undefined (reading push)' | js/bred.mjs, test/bred-new-window.mjs |
+| ch32 | core | a2 | done:165a266f | the test buffer's design sections write a 'light' class no rule defines and nothing reads | js/bred.mjs |
 
 <!-- /loop:queue -->

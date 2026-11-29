@@ -237,6 +237,39 @@ test('status', 'a doc-only commit after the record is not an unrecorded round', 
 
 test('status', 'counts the commits since the last Loop-verify trailer', withRepo(countsSince))
 
+// `status --json` is read by a machine, so a torn document is not a cosmetic
+// problem: the reader gets "Unterminated string in JSON" and no status at all.
+// The shape of the bug is a large write and an early exit -- a real queue is
+// 260KB, which no pipe buffer holds, so `main()` returns while most of the
+// document is still queued and `process.exit()` throws the rest away. The test
+// therefore has to be bigger than a pipe buffer and has to read through a pipe;
+// parsing a file proves nothing, because a file write is synchronous.
+function jsonSurvivesAPipe
+(dir) {
+  let out, q, i, parsed
+
+  // Pad well past 64KiB: one long note would do it, but a queue is many rows,
+  // and the per-row JSON is what a real queue is made of.
+  q = []
+  i = 0
+  while (i < 400) {
+    q.push(queueRow('p' + i, { status: 'done',
+                               doneHash: 'abc1234',
+                               notes: 'a note long enough to make the row real '.repeat(8) }))
+    i += 1
+  }
+  writeRowsCommitted(dir, q)
+
+  out = loop(dir, [ 'status', '--json' ])
+  equal(out.length > 65536, true, 'the fixture is bigger than a pipe buffer, got ' + out.length)
+  // The observable claim: the machine-readable status is machine-readable.
+  parsed = JSON.parse(out)
+  equal(Object.keys(parsed).includes('queue'), true)
+  equal(parsed.queue.done.length, 400)
+}
+
+test('status', 'status --json survives a pipe larger than 64KiB', withRepo(jsonSurvivesAPipe))
+
 function matchGlobs
 () {
   equal(matches('js/wode*.mjs', 'js/wode-view.mjs'), true)

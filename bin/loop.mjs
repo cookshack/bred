@@ -2254,4 +2254,11 @@ function landCmd
   return 0
 }
 
-process.exit(main())
+// `process.exit(code)` does not flush stdout: it ends the process now, and
+// whatever is still queued for a pipe is dropped. `status --json` on a real
+// queue is ~260KB, many times a pipe buffer, so the document arrived torn at
+// exactly 64KiB and every machine reader got "Unterminated string in JSON".
+// Setting `exitCode` instead lets node drain the stream and exit when it is
+// empty, with the same status. Nothing in this tool keeps the loop alive (no
+// timers, no servers), so the drain is the only outstanding work.
+process.exitCode = main()

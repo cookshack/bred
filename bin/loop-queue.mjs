@@ -217,8 +217,17 @@ function check
                             problems.push(item.id + ': done without a hash')
                           if (item.status == 'done')
                             return
-                          if (Array.isArray(item.files) == 0 || item.files.length == 0)
+                          // `files` is read defensively because a helper's
+                          // proposal or a hand-edited queue can leave it off, or
+                          // leave it as a bare string, and this scan runs before
+                          // anyone else notices. Guarding the shape and then
+                          // dereferencing it anyway is how this threw TypeError
+                          // out of `check`: a validator that dies on the queue it
+                          // was asked to validate, reporting none of the rest.
+                          if (Array.isArray(item.files) == 0 || item.files.length == 0) {
                             problems.push(item.id + ': no files')
+                            return
+                          }
                           item.files.forEach(file => {
                                                if (file.startsWith('/'))
                                                  problems.push(item.id + ': absolute file ' + file)

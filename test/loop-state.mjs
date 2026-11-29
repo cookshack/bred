@@ -311,6 +311,30 @@ test('queue', 'check names the stale-queue mistakes',
                              'p4: absolute file /abs.mjs' ])
      })
 
+// `check` is the command whose whole job is to report a broken queue, so it must
+// never be the thing that dies on one. It guards "files is not an array" and
+// then fell straight through to `item.files.forEach` in the same iteration, so a
+// row with `files` missing, null or a string threw TypeError out of the scan:
+// `bin/loop.mjs check` printed a stack trace and reported *nothing* else in the
+// queue, which is the worst possible answer from a validator.
+//
+// A hand-edited queue and a helper's proposal are both able to leave the field
+// off, and `pick` was already made defensive about exactly that shape (th5). The
+// row is reported once and the scan moves on.
+test('queue', 'check reports a row whose files is not a list instead of throwing',
+     () => {
+       let queue, problems
+
+       queue = Queue.empty()
+       queue.items = [ { id: 'p1', area: 'man', lane: 'a1', status: 'ready', title: 'p1' },
+                       { id: 'p2', area: 'man', lane: 'a1', status: 'ready', title: 'p2', files: null },
+                       { id: 'p3', area: 'man', lane: 'a1', status: 'ready', title: 'p3', files: 'a.mjs' },
+                       item('p4', [ '/abs.mjs' ]) ]
+       problems = Queue.check(queue)
+       deepEqual(problems, [ 'p1: no files', 'p2: no files', 'p3: no files',
+                             'p4: absolute file /abs.mjs' ])
+     })
+
 test('queue', 'ready lists ready items only',
      () => {
        let queue, out

@@ -2006,6 +2006,45 @@ test('note', 'writes one paragraph onto the row', withRepo(noteWrites))
 test('merge', 'gates one item, lands one fast-forward and marks the row', withRepo(mergeOneItem))
 test('merge', 'a merge settles', withRepo(mergeSettles))
 
+// `mergeOne`'s "already on <work>" branch returns before the files gate, so a
+// row could be closed by a commit that touches none of its files: the lane tip
+// is recorded as the done hash, and `check` then reports "done:<hash> does not
+// touch the item files" -- correct, but nothing in the merge path had asked.
+// A row handed a lane that is already integrated must be refused rather than
+// marked with a hash it does not own.
+function mergeAlreadyOutsideFiles
+(dir) {
+  let hash, out, rows
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\nwt/\n')
+  writeRowsCommitted(dir, [ queueRow('p1', { status: 'ready',
+                                             files: [ 'js/other.mjs' ],
+                                             proof: 'test -f js/other.mjs' }) ])
+  loop(dir, [ 'lanes-up' ])
+  // The lane's tip is a commit already on main that touches nothing the row
+  // owns. Its `Loop-item:` trailer names the row, so `pick --claim` hands the
+  // lane to it, and `mergeOne` sees it as already integrated.
+  Fs.mkdirSync(Path.join(dir, 'css'), { recursive: true })
+  Fs.writeFileSync(Path.join(dir, 'css', 'x.css'), 'x\n')
+  git(dir, [ 'add', 'css/x.css' ])
+  git(dir, [ 'commit', '-qm', 'a commit the row does not own\n\nLoop-item: p1' ])
+  hash = git(dir, [ 'rev-parse', 'HEAD' ])
+  git(lane(dir, 1), [ 'reset', '--hard', '--quiet', hash ])
+
+  loop(dir, [ 'pick', '--claim', '--n', '1' ])
+  out = loopRaw(dir, [ 'merge', 'p1', '--no-suite' ])
+  equal(out.status, 1, 'a hash that touches none of the row\'s files is refused: ' + out.out)
+  equal(out.out.includes('does not touch'), true, 'and says which rule it broke: ' + out.out)
+  rows = queueOf(dir).items
+  equal(rows.filter(i => i.id == 'p1')[ 0 ].status, 'ready', 'the row is not closed')
+  equal(out.out.includes('done:'), false, 'no done hash was recorded for it')
+  equal(loopRaw(dir, [ 'check' ]).out.includes('does not touch'), false,
+        'check sees no hash it would reject: ' + loopRaw(dir, [ 'check' ]).out)
+}
+
+test('merge', 'refuses to close a row with a hash that touches none of its files',
+     withRepo(mergeAlreadyOutsideFiles))
+
 // A worker never settles: `settle` writes the queue, and a worker sits in a lane
 // worktree, which `canonical()` refuses. `bin/loop-run.mjs` settles after every
 // worker it spawns, but the rig in use is `bin/loop-prompt.mjs`, which has no

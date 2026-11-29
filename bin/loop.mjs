@@ -1233,18 +1233,33 @@ function queueDrift
 // the commit's own diff: it must touch at least one file the row owns. A batch
 // commit touches its members' files, and an old absorbed row with no files is
 // exempt.
-function checkHash
-(item, problems, ref) {
+//
+// The same rule is asked before a merge records a hash, not only after `settle`:
+// a row with no file set is exempt there too, which is why this is one function.
+function hashOwns
+(item, hash) {
   let files
 
+  if ((item.files || []).length == 0)
+    return 1
+  try {
+    files = lines(git(root, 'show', '--name-only', '--format=', hash))
+  }
+  catch {
+    return 0
+  }
+  return files.some(f => item.files.includes(f)) ? 1 : 0
+}
+
+function checkHash
+(item, problems, ref) {
   if (ok(root, 'cat-file', '-e', item.doneHash) == 0)
     return problems.push(item.id + ': done:' + item.doneHash + ' does not exist')
   if (ok(root, 'merge-base', '--is-ancestor', item.doneHash, ref) == 0)
     return problems.push(item.id + ': done:' + item.doneHash + ' is not on ' + ref)
   if (item.files.length == 0)
     return
-  files = lines(git(root, 'show', '--name-only', '--format=', item.doneHash))
-  if (files.some(f => item.files.includes(f)) == 0)
+  if (hashOwns(item, item.doneHash) == 0)
     problems.push(item.id + ': done:' + item.doneHash + ' does not touch the item files')
 }
 
@@ -2186,6 +2201,41 @@ function mergeCmd
   }
   finally {
     Fs.rmSync(lockPath(), { force: true })
+  }
+
+  // A row can be closed by a commit that touches none of its files. That is what
+  // `check` reports afterwards -- "done:<hash> does not touch the item files" --
+  // and the merge path asked nothing, so the defect surfaced only once `settle`
+  // wrote the bad hash and the next `check` saw it.
+  //
+  // It is reachable without a bug in the gate: `mergeOne`'s "already on <work>"
+  // branch returns before the files gate (which diffs `work..lane`, empty on
+  // that path), and `logMerge` records the LANE TIP as the row's done hash, so a
+  // lane whose branch holds a commit belonging to another row -- or to no row --
+  // closes this one with it.
+  //
+  // The rule is `check`'s own, asked where a merge can still refuse: the hash
+  // must touch a file the row owns, and a row with no file set is exempt. It is
+  // asked only on the already-integrated path, because that is the one the files
+  // gate never sees: a lane that really merged was gated on `work..lane`, which
+  // is the change that lands, and its tip may be a later test-only commit. A
+  // merge that cannot name its own work is a dispatch failure, so it parks like
+  // one -- the branch stays, the claim is released, and the row stays open
+  // rather than being closed by work it never did.
+  if ((res.ok == 1) && (res.already || []).includes(id)) {
+    let laneTip
+
+    laneTip = revParse(root, 'agent/bred-' + workspace() + '-' + item.lane)
+    if ((laneTip == 0) || (hashOwns(item, laneTip) == 0)) {
+      res.ok = 0
+      // Move it out of `merged` as well as into `parked`: the line "already p1"
+      // is the record of a merge, and this one did not happen.
+      res.merged = res.merged.filter(x => (x == id) == 0)
+      res.already = (res.already || []).filter(x => (x == id) == 0)
+      res.parked.push(id)
+      res.problems.push('the lane tip ' + String(laneTip).slice(0, 8) +
+                        ' does not touch the row\'s files; the work on that branch is not this row\'s')
+    }
   }
 
   console.log('merge ' + id + '  loop/i' + id + ' from ' + res.base.slice(0, 8))

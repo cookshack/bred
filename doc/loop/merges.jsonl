@@ -64,4 +64,3 @@
 {"ts":"2026-11-29T17:42:46.476Z","id":"ch34","lane":"a2","hash":"1a8963ac","tip":"1a8963acb44f04138d96fb4e6d42c30c19a2cf92","proof":"npx mocha --exit test/prompt-mode.mjs"}
 {"ts":"2026-11-29T17:50:40.348Z","id":"ch35","lane":"a2","hash":"372ef402","tip":"372ef402f3af1e940d9a558b2d65ef5a47cc1dd5","proof":"npx mocha --exit test/code-css.mjs"}
 {"ts":"2026-11-29T18:12:28.947Z","id":"ch13","lane":"a1","hash":"1bd12b53","tip":"1bd12b532e5028398e71d7c958a391b8c0422c16","proof":"npx mocha --exit test/pane-dir-ops.mjs"}
-{"ts":"2026-11-29T18:18:53.892Z","id":"ch36","lane":"a2","hash":"4c705c8b","tip":"ac9adf1684eaa734d18197030ba1aec9800ebf56","already":1}

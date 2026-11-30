@@ -48,6 +48,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch58 | code | a3 | triage | a Tron call names a channel the matching main handler never dispatches: Tron.acmd('dir.make') resolves with {err} so code question's .then opens a buffer in a directory it never made, and Tron.cmd('browse.pass') drops the keyUp | js/main.mjs, ext/code/code.mjs, js/browse.mjs, bin/check-tron-channels.mjs, test/check-tron-channels.mjs, package.json |
+| th20 | tooling | a1 | triage | test/check-css-vars.mjs only reads css/, so a var an extension stylesheet reads and nothing defines is never reported | test/check-css-vars.mjs |
 
 ## Done
 

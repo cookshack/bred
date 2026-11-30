@@ -3927,6 +3927,19 @@
       "repro": "none: this row was never a defect. js/main-window-state.mjs:18-19 writes `maximized` unconditionally when the method exists, so an unmaximized window stores 0; js/main.mjs passes that through and `restore()` takes the bounds branch. Measured: saveWindowState after maximize then unmaximize leaves { maximized: 0 }, and a fresh fake window restored from that store has maximized 0 and the stored bounds. The filer misread `if (win.isMaximized)` as testing the value rather than the method, then read the empty field of a maximized window as evidence.",
       "notes": "RETRACTED by its filer in the same session: a false symptom, not a defect. The claim was that `store.set('maximized', ...)` is only reached when the window is maximized, but the guard is `if (win.isMaximized)`, a feature test on the method, so the set happens on every save. Writing the failing test first is what caught it: the 0-case test passed at base. Nothing about js/main-window-state.mjs is wrong; the row should never have been committed. Withdrawn the way ch56 was -- status 'next', title prefixed RETRACTED, reason in notes -- so `pick` cannot offer it. A groom can delete it.",
       "note": "ch59 was my own filing from this session, and it was false: I read `if (win.isMaximized)` in js/main-window-state.mjs as testing the value rather than the method, so I concluded 'maximized' was only ever written when the window was maximized. Writing the failing test first is what caught it -- the 0-case test passed at base. Measured directly: saveWindowState after maximize then unmaximize leaves { bounds: ..., maximized: 0 }, and a fresh fake window restored from that store through makeWindowState has maximized 0 and the stored bounds, so the round trip the row claimed was broken works. No code changed; test/window-bounds.mjs is untouched. The row is withdrawn the way ch56 was -- status next, title prefixed RETRACTED, the reason in repro and notes, committed as 986cbcf1 -- so pick cannot offer it. Check reports only ch58's own window; nothing was landed because there was no defect to fix."
+    },
+    {
+      "id": "th20",
+      "area": "tooling",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "test/check-css-vars.mjs only reads css/, so a var an extension stylesheet reads and nothing defines is never reported",
+      "files": [
+        "test/check-css-vars.mjs"
+      ],
+      "repro": "The check's 'every var a stylesheet reads is defined by a stylesheet or a theme' rule reads only the files in css/, but js/ext.mjs's loadExt (js/ext.mjs:46-54) imports each extension's <name>.css at runtime when the file exists, so ext/*/*.css is loaded too and is read by nothing. Planted probe: appending '.planted-probe-w { color: var(--not-defined-anywhere); }' to ext/code/code.css leaves the check green (2 passing); the same line in css/bred.css fails it. The rule that matters is unchanged -- a var read with no definition resolves to the property's initial value silently -- it just is not applied to 13 extension stylesheets."
     }
   ],
   "measures": {

@@ -3826,7 +3826,7 @@
       "area": "tooling",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "Mess.yell takes one argument, so the two startup calls that pass a reason drop it: on a failed init load or paths fetch the message is 'Error loading init: ' and nothing else",
       "files": [
@@ -3835,7 +3835,10 @@
         "test/check-mess-args.mjs",
         "package.json"
       ],
-      "repro": "Mess.yell is (msg) (js/mess.mjs:242), and js/bred.mjs:1952 and :1969 call Mess.yell('Error loading init: ', err.message) and Mess.yell('Err getting dirs: ', err.message). A scan of every Mess.<fn>( call in js/ and ext/ for more than one argument finds exactly these two, so a failed init.js load or a failed paths fetch reaches the user with the reason missing. Fix: join at the call sites (the house style, 'file.cp: ' + err.message), and add a check that a Mess.<fn> call takes one argument so the next one fails at the gate."
+      "repro": "Mess.yell is (msg) (js/mess.mjs:242), and js/bred.mjs:1952 and :1969 call Mess.yell('Error loading init: ', err.message) and Mess.yell('Err getting dirs: ', err.message). A scan of every Mess.<fn>( call in js/ and ext/ for more than one argument finds exactly these two, so a failed init.js load or a failed paths fetch reaches the user with the reason missing. Fix: join at the call sites (the house style, 'file.cp: ' + err.message), and add a check that a Mess.<fn> call takes one argument so the next one fails at the gate.",
+      "note": " is `yell(msg)`, and two startup calls passed it a second argument: a failed init.js load reported 'Error loading init: ' and a failed paths fetch 'Err getting dirs: ', with the reason silently dropped on the one path where a user is already reading a failure. Joined both at the call site ('...: ' + err.message), the house style that keeps mess.mjs's one-argument shape. Then the gate: bin/check-mess-args.mjs counts a Mess call's top-level arguments (string contents and comments skipped, so a comma in a message is not an argument) against the arity js/mess.mjs declares, which it reads from the module rather than assuming one -- say(msg, spec) really takes two, and a check that flagged it would be filed against itself. It names file, line, member and the dropped argument, and npm run check runs it last. The pin is deliberately two-part because the gate copies only a lane's test/ files onto base: the first test reads js/bred.mjs straight and fails at base on both calls, independent of the helper it introduces, so the red gate has a real defect rather than a missing bin/ module; the rest drive the check on scratch trees (planted over-arity, in-arity, comma-in-string, comma-in-nested-call, commented-out call, another receiver, undeclared member) and on the real tree. Measured: test/check-mess-args.mjs is 1 failing / 11 passing at base with the lane test file copied over exactly as the gate does, 12 passing after; npm run check clean; full non-e2e suite 2353 passing, 2 pending. Landed e67fde41, records 1f7a9f09.",
+      "doneHash": "e67fde41",
+      "proof": "npx mocha --exit test/check-mess-args.mjs"
     },
     {
       "id": "th18",
@@ -3870,6 +3873,20 @@
       "note": "Found reading js/main-file.mjs end to end: onModify's remove branch clamped both exclusive ends to length - 1, so file 'abcd' with remove { position: 3, length: 1 } stayed 'abcd', and removing the whole file (0,4) produced 'd' -- the final character survived every removal. ext/query/query.mjs:837's removeText tool, which hands the agent's position and length straight through, therefore reported success for deleting the last character of a file while changing nothing. Fixed by clamping an offset past the last character to length, not length - 1 (both ends are exclusive); the replace branch shares the shape but nothing sends 'replace', so it is untouched. Two pins in test/main-file.mjs using its own fakeE harness fail at base for the stated reason (abcd !== abc, abd !== ab) and pass after; test/main-file.mjs is 27 passing and npm run check is clean. Gated as ch57: files 2 inside the set, red at base, green after the rebase, suite ok at ede6f974, one fast-forward.",
       "doneHash": "ede6f974",
       "proof": "npx mocha --exit test/main-file.mjs"
+    },
+    {
+      "id": "th19",
+      "area": "tooling",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "check-dispatch covers data-run, menus and Cmd.run but not Em.on(key, 'command'), so a renamed command leaves a dead key that nothing reports",
+      "files": [
+        "bin/check-dispatch.mjs",
+        "test/check-dispatch.mjs"
+      ],
+      "repro": "267 distinct command names are bound with Em.on('<key>', '<command>') across js/ and ext/; a scan against the registered names finds none dead today, but nothing enforces it -- bin/check-dispatch.mjs scans Cmd.run/exec, data-run and menu entries only, so the next rename fails only as a warning at the moment the key is pressed"
     }
   ],
   "measures": {

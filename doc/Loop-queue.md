@@ -48,6 +48,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch60 | core | a1 | triage | js/dir-ops.mjs's file.ln callback dereferences its payload before it looks at err, so a failed symlink throws a TypeError instead of reporting the failure | js/dir-ops.mjs, test/pane-dir-ops.mjs |
+| ch61 | core | a3 | triage | js/icon.mjs's whole `if (have)` block is unreachable, so Icon.setHave changes no path and the startup 'Checking for icons...' probe can only ever say 'found' | js/icon.mjs, test/icon.mjs, js/bred.mjs |
 
 ## Done
 

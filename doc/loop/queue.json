@@ -3976,6 +3976,21 @@
         "test/pane-dir-ops.mjs"
       ],
       "repro": "Tron.cmd's reject path calls back with (err) and no payload (js/tron.mjs:49-53, and js/preload.js's ipcRenderer.invoke rejects when the main handler throws). js/dir-ops.mjs:120-125 logs data.from/data.target/data.cwd in plain statements before the 'if (err)' on line 122, so the callback dies with 'Cannot read properties of undefined (reading from)' from inside the setTimeout that was written to report the error. bin/check-tron-callbacks.mjs names this callback in its own comment as the one live instance it leaves to judgement. Reproduce: node -e with globalThis.tron.cmd rejecting and Tron.cmd('file.ln',...) uncaught -> TypeError: Cannot read properties of undefined (reading 'from')"
+    },
+    {
+      "id": "ch61",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "js/icon.mjs's whole `if (have)` block is unreachable, so Icon.setHave changes no path and the startup 'Checking for icons...' probe can only ever say 'found'",
+      "files": [
+        "js/icon.mjs",
+        "test/icon.mjs",
+        "js/bred.mjs"
+      ],
+      "repro": "Every one of the 52 names in js/icon.mjs's `if (have) { ... }` block already returned an img/*.svg earlier in path(): 8eb5bcd9 moved them above the block, and the block's names are a subset (measured: 58 names defined, 0 reachable only in the block; for all 58, path(n) is identical with setHave(1) and setHave(0)). So `have` is inert, and js/bred.mjs:1877-1887's probe -- setHave(1), stat Icon.path('javascript'), setHave(0) on failure -- now stats img/javascript.svg, which the repo always ships, so it always prints 'Checking for icons... found' and the fallback can never run. Measured against the parent: 8eb5bcd9^ gives lib/svg/devopicons/js.svg with have=1 (a path that does not exist here, so the probe said 'failed'); base gives img/javascript.svg with have=1. test/icon.mjs's 'no lib paths when have' and 'does not flip icon paths' pass precisely because the block is dead."
     }
   ],
   "measures": {

@@ -8,6 +8,7 @@ import * as DirCommon from '../js/dir-common.mjs'
 import * as DirOps from '../js/dir-ops.mjs'
 import * as Hist from '../js/hist.mjs'
 import * as Loc from '../js/loc.mjs'
+import * as Mess from '../js/mess.mjs'
 import * as Prompt from '../js/prompt.mjs'
 import * as Win from '../js/win.mjs'
 import { setupPanes, wait } from './pane-helpers.mjs'
@@ -60,7 +61,8 @@ function selectEntry
   globalThis.document.elementFromPoint = () => ({ dataset: { path: entry, name, type: 'd' } })
 }
 
-// record tron calls; opts.dirs exist as dirs, opts.nonEmpty fail non-recursive rm
+// record tron calls; opts.dirs exist as dirs, opts.nonEmpty fail non-recursive rm,
+// opts.reject names a cmd whose IPC invoke rejects (the main handler threw)
 function mockTron
 (opts) {
   let calls
@@ -71,6 +73,8 @@ function mockTron
 
                         ch = 'mock-' + calls.length
                         calls.push({ ch, name, args })
+                        if (opts.reject == name)
+                          throw new Error('Error invoking remote method cmd: handler threw')
                         return ch
                       },
                       receive: (ch, cb) => {
@@ -327,6 +331,61 @@ test('link', 'expands a tilde destination',
        finally {
          Loc.homeSet(saved)
        }
+     })
+
+// `Tron.cmd`'s reject path calls back with `(err)` and no payload (js/tron.mjs
+// lines 49-53), so a `file.ln` callback that reads `data.from` in a plain
+// statement before it looks at `err` throws a TypeError on exactly the path
+// written to report the failure -- `cb` runs inside a setTimeout, so the throw
+// escapes as an uncaught exception and the user sees nothing.
+test('link', 'reports a failed file.ln instead of throwing',
+     async () => {
+       let before, hist, pA, pB, panes, saved, yells, uncaught
+
+       uncaught = []
+       panes = setupPanes()
+       pA = panes.pA
+       pB = panes.pB
+
+       pinBuf(pA, fakeDirBuf('/other/dir'), '/other/dir')
+       pinBuf(pB, fakeDirBuf('/here'), '/here')
+       hist = Hist.make('pane-dir-ops')
+       pB.buf.vars('dir').hist = hist
+       selectEntry('/here/mydir/')
+       mockTron({ reject: 'file.ln' })
+
+       // Mocha has its own uncaughtException listener, and the throw happens in a
+       // setTimeout -- so it would be reported as a second failure for this test
+       // rather than as this assertion. Take the listeners off for the wait and
+       // put them back, so the red is one clean message.
+       saved = globalThis.process.listeners('uncaughtException')
+       globalThis.process.removeAllListeners('uncaughtException')
+       globalThis.process.on('uncaughtException', e => uncaught.push(e))
+       // Wait for the observable, not for a clock: the callback runs from a
+       // setTimeout, so a fixed sleep is a flake waiting for a loaded machine
+       // (this pin parked on the gate's first run for exactly that). Either a
+       // yell arrives or an uncaught throw is caught, and both are recorded.
+       try {
+         let deadline, stopped
+
+         before = Mess.messages().length
+         stopped = () => (uncaught.length > 0)
+                         || Mess.messages().slice(before).some(m => m.type == 'yell')
+         deadline = Date.now() + 2000
+         DirOps.link()
+         submit('mylink')
+         while ((stopped() == 0) && (Date.now() < deadline))
+           await wait(10)
+       }
+       finally {
+         globalThis.process.removeAllListeners('uncaughtException')
+         saved.forEach(fn => globalThis.process.on('uncaughtException', fn))
+       }
+
+       equal(uncaught.length, 0, 'a failed file.ln must not throw: ' + uncaught[0]?.message)
+       yells = Mess.messages().slice(before).filter(m => m.type == 'yell')
+       equal(yells.some(m => m.text.includes('file.ln: ')), true,
+             'the failure must be reported: ' + JSON.stringify(yells.map(m => m.text)))
      })
 
 // set up an unmarked copy/rename of /here/mydir in the current pane

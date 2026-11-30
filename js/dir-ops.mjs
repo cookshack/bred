@@ -117,12 +117,17 @@ function link
     absTarget = DirCommon.abs(target, dir)
     from = DirCommon.expandTilde(from)
     Tron.cmd('file.ln', [ absTarget, from ], (err, data) => {
-                                               Mess.log('file.ln:  ' + data.from + ' ⎘ ' + data.target + ' in ' + data.cwd)
-                                               Mess.log('file.ln: (' + data.absFrom + ' ⎘ ' + data.absTarget + ')')
+                                               // The reject path passes `(err)` and no payload
+                                               // (js/tron.mjs), so the report comes first: a
+                                               // failed link that logs `data.from` would throw
+                                               // from inside the setTimeout, and the failure
+                                               // would reach nobody.
                                                if (err) {
                                                  Mess.yell('file.ln: ' + err.message)
                                                  return
                                                }
+                                               Mess.log('file.ln:  ' + data.from + ' ⎘ ' + data.target + ' in ' + data.cwd)
+                                               Mess.log('file.ln: (' + data.absFrom + ' ⎘ ' + data.absTarget + ')')
                                                Mess.say(from + ' ⮜⮞ ' + target)
                                              })
   }

@@ -2281,7 +2281,7 @@ User →
                                                                       description: 'The position from where the text should be replaced, in number of characters (including newlines) from the start of the file (starting from 0).' },
                                                               to: { type: 'integer',
                                                                     description: 'The end position of where the replacement should happen, in number of characters (including newlines) from the start of the file (starting from 0).' },
-                                                              with: { type: 'string',
+                                                              text: { type: 'string',
                                                                       description: 'The new text that will go between from and to.' } },
                                                 required: [ 'type', 'from', 'to', 'text' ] } },
                           required: [ 'answer', 'subtool', 'path', 'edit' ] } },

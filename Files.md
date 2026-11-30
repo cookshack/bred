@@ -954,13 +954,6 @@ Shell command execution
 - `nextErr(nth)` - Moves to next error
 - `init()` - Initializes shell functionality
 
-### js/step.mjs
-
-Debugging/stepping functionality
-
-**Functions:**
-- `init()` - Initializes stepping functionality
-
 ### js/switch.mjs
 
 Switch/choice interface

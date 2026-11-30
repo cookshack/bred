@@ -40,12 +40,6 @@ before.
 | p153 | core | a3 | next | test/em.mjs assumes a pristine Em.root, so it fails after em-seq-*.mjs in one mocha process (base: 11 failing, each file alone green) | test/em.mjs, test/em-order.mjs |
 | p154 | core | a3 | next | Cmd.getMo's parentsForEm walk is commented out, so runMo never inherits a parent mode's commands | js/cmd.mjs, test/cmd-minors.mjs |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch47 | core | a2 | triage | doc/Globals.md documents Em.root, which nothing exports, and names files that do not export Pane.current or Area.current | doc/Globals.md, test/globals-doc.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -280,5 +274,6 @@ before.
 | ch44 | code | a2 | done:f70b0920 | session.instructions.updated is dropped; the reference client inserts a system transcript item saying the instructions changed, bred shows nothing | ext/code/event.mjs, ext/code/code.mjs, test/code-events.mjs |
 | ch45 | core | a3 | done:e4412760 | the init.js wrapper's first parameter C is always undefined: js/common-init-args.mjs lists it, but js/bred.mjs never puts it on window.bred | js/common-init-args.mjs, test/common-init-args.mjs |
 | ch46 | core | a3 | done:ad872e03 | Em.look never descends into a bound plain key when Ctrl/Alt is held: a binding on 'a' in the same map shadows nothing, but 'C-a' with only 'a' bound and no Control submap is a miss, and a Control submap that misses swallows a plain binding that Em.seq reports | js/Em.mjs, test/em.mjs |
+| ch47 | core | a2 | done:28a3637a | doc/Globals.md documents Em.root, which nothing exports, and names files that do not export Pane.current or Area.current | doc/Globals.md, test/globals-doc.mjs |
 
 <!-- /loop:queue -->

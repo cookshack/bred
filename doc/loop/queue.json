@@ -3602,14 +3602,16 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "triage",
       "title": "doc/Globals.md documents Em.root, which nothing exports, and names files that do not export Pane.current or Area.current",
       "files": [
         "doc/Globals.md",
         "test/globals-doc.mjs"
       ],
-      "repro": "a test that reads each documented symbol and checks the file its Location names exports it: Em.root is absent from js/em.mjs and js/Em.mjs, Pane.current is exported by js/Pane.mjs (not js/pane.mjs), Area.current by js/Area.mjs (not js/area.mjs)"
+      "repro": "a test that reads each documented symbol and checks the file its Location names exports it: Em.root is absent from js/em.mjs and js/Em.mjs, Pane.current is exported by js/Pane.mjs (not js/pane.mjs), Area.current by js/Area.mjs (not js/area.mjs)",
+      "doneHash": "28a3637a",
+      "proof": "npx mocha --exit test/globals-doc.mjs"
     }
   ],
   "measures": {

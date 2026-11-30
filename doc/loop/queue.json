@@ -2254,7 +2254,7 @@
     {
       "id": "p149",
       "area": "man",
-      "status": "next",
+      "status": "ready",
       "type": "fix",
       "title": "\\o(2b is accepted and silently wrong: groff overstrikes `2` and `b`, bred prints `a( y` with ok 1 and no failure",
       "lane": "a1",
@@ -2269,7 +2269,7 @@
     {
       "id": "p150",
       "area": "man",
-      "status": "next",
+      "status": "ready",
       "type": "fix",
       "title": "\\Z(2b prints its text in groff and is refused here; \\b(2b and \\D(2b print or stop the line and are refused too",
       "lane": "a1",
@@ -2338,7 +2338,7 @@
     {
       "id": "p154",
       "area": "core",
-      "status": "next",
+      "status": "ready",
       "type": "fix",
       "title": "Cmd.getMo's parentsForEm walk is commented out, so runMo never inherits a parent mode's commands",
       "lane": "a3",

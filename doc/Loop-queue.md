@@ -48,6 +48,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | th21 | tooling | a3 | triage | check-dispatch does not scan data-after/data-afteraux, which Em.handle runs as commands, so a dead after-click command is silent | bin/check-dispatch.mjs, test/check-dispatch.mjs |
+| ch60 | core | a1 | triage | js/dir-ops.mjs's file.ln callback dereferences its payload before it looks at err, so a failed symlink throws a TypeError instead of reporting the failure | js/dir-ops.mjs, test/pane-dir-ops.mjs |
 
 ## Done
 

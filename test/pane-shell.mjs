@@ -1,4 +1,6 @@
 import { equal } from 'node:assert/strict'
+import Fs from 'node:fs'
+import Path from 'node:path'
 import * as Cmd from '../js/cmd.mjs'
 import * as Css from '../js/css.mjs'
 import * as Frame from '../js/frame.mjs'
@@ -367,6 +369,42 @@ test('run', 'spawn error clears busy',
 
        await emit(panes, ch, { err: new Error('spawn failed') })
        equal(busy(buf), 0)
+     })
+
+// `Tron.on` always calls its handler as `cb(d.err, d)` (js/tron.mjs:67-73), so
+// the `err` a Shell.run handler receives IS `data.err`. The handler's first
+// block owns that case: it marks the exit bar, calls `spec.onErr`, yells the
+// reason and returns. A second block that tests `data.err` again can therefore
+// never run, and on the path it was written for it reads `err.message`, where
+// `err` is undefined because the payload, not `err`, carries the error.
+//
+// The observable pinned here: a chunk carrying err reports through spec.onErr
+// exactly once, with the payload's own error object; and the handler has no
+// second error block to fall into.
+test('run', 'a failed run is reported once, from the payload error',
+     async () => {
+       let buf, calls, ch, panes
+
+       panes = setupPanes()
+       calls = []
+       buf = await run('true', { onErr: (b, err) => calls.push(err) })
+       ch = buf.vars('Shell').ch
+       await emit(panes, ch, { err: { message: 'spawn failed' } })
+
+       equal(calls.length, 1, 'spec.onErr runs once for one error')
+       equal(calls[0]?.message, 'spawn failed', 'the caller gets the payload error')
+     })
+
+test('run', 'the handler has no second error block after err returns',
+     () => {
+       let source, start, src
+
+       src = Fs.readFileSync(Path.resolve(Path.dirname(new URL(import.meta.url).pathname), '..', 'js', 'shell.mjs'), 'utf8')
+       start = src.indexOf('handler = (err, data) =>')
+       equal(start >= 0, true, 'the Shell.run handler is where the test thinks it is')
+       source = src.slice(start, src.indexOf('\n  on()', start))
+       equal((source.match(/if \(data\.err\)/g) || []).length, 0,
+             'nothing tests data.err again after the first block returned')
      })
 
 test('run', 'rerunning reuses the buf and ignores the old channel',

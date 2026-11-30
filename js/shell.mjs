@@ -304,16 +304,6 @@ function run
 
               if (spec.onStderr && errOut)
                 spec.onStderr(errOut)
-
-              if (data.err) {
-                if (b)
-                  b.ml.set('busy', 'exit err')
-                if (spec.onErr)
-                  spec.onErr(b, err)
-                Mess.say('SC err: ' + sc + ': ' + err.message)
-                // Clean up on error condition as well
-                off()
-              }
             }
 
   on()

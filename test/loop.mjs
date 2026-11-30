@@ -1567,6 +1567,55 @@ function pickRefusesOrphanLane
 test('pick --claim', 'refuses a lane whose stranded commit belongs to no open row',
      withRepo(pickRefusesOrphanLane))
 
+// The same reservation, one step further on: the stranded commit's row was open
+// when the worker started, then landed by another path, and the worker left a
+// follow-up commit on the lane. The row is now `done`, so no pick can ever hand
+// it out again -- and the branch is kept for it, so the lane is out for the rest
+// of the run. `carry` records it and `lanes-up` keeps it; nothing clears it.
+//
+// The lane must become usable again without losing the commit: it is real work.
+// `lanes-up` parks it on an aborted branch when its owner row can no longer be
+// picked (the same park-not-reset rule every other stranded branch gets), so the
+// next worker is handed the lane at main and the commit is reachable by name.
+function lanesUpParksLaneDoneOwner
+(dir) {
+  let out, tip, parked
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\n')
+  writeRowsCommitted(dir, [ queueRow('p2', { lane: 'a1',
+                                             status: 'ready',
+                                             files: [ 'js/other.mjs' ],
+                                             proof: 'test -f js/other.mjs' }),
+                            queueRow('p1', { lane: 'a1',
+                                             status: 'done',
+                                             doneHash: 'deadbeef',
+                                             files: [ 'css/buffers.css' ],
+                                             proof: 'test -f css/buffers.css' }) ])
+  loop(dir, [ 'lanes-up' ])
+  Fs.mkdirSync(Path.join(lane(dir, 1), 'css'), { recursive: true })
+  Fs.writeFileSync(Path.join(lane(dir, 1), 'css', 'buffers.css'), 'x\n')
+  git(lane(dir, 1), [ 'add', 'css/buffers.css' ])
+  git(lane(dir, 1), [ 'commit', '-qm', 'stranded\n\nLoop-item: p1' ])
+  tip = git(lane(dir, 1), [ 'rev-parse', 'HEAD' ])
+
+  out = loop(dir, [ 'lanes-up' ])
+
+  // The branch is parked, not deleted: the commit must still be reachable by name.
+  parked = git(dir, [ 'branch', '--list', '*-aborted', '--format=%(refname:short)' ])
+  equal(parked.length > 0, true, 'the lane with the stranded commit is parked: ' + out)
+  equal(git(dir, [ 'rev-parse', parked.split('\n')[ 0 ] ]), tip,
+        'the parked branch keeps the commit: ' + out)
+  // And the lane is at main again, so the next worker can use it.
+  equal(git(lane(dir, 1), [ 'rev-parse', 'HEAD' ]), git(dir, [ 'rev-parse', 'main' ]),
+        'the lane is reset to main: ' + out)
+
+  out = loop(dir, [ 'pick', '--claim', '--n', '1' ])
+  equal(out.includes('claimed  p2'), true, 'and the lane is handed out again: ' + out)
+}
+
+test('lanes-up', 'parks a lane whose stranded commit names a row that is already done',
+     withRepo(lanesUpParksLaneDoneOwner))
+
 // `merge <id>` is `round` for one lane: the same gate, one fast-forward, and the
 // row marked with the lane's own hash.
 function mergeOneItem

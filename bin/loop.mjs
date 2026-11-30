@@ -521,9 +521,21 @@ function cleanTree
 
 // Reset to main only when that cannot lose a commit: the branch must already
 // be an ancestor of main, and the tree must be clean.
+//
+// A branch ahead of main is kept, because an unmerged commit may be the whole
+// fix. There is one shape where keeping it strands the lane for good: the commit
+// names a row that is already `done`, so no pick can ever hand the lane out
+// again (`canTake` opens only ready/triage), and `merge` refuses without a live
+// claim on that row. `carry` records the commit and this function kept the
+// branch, and no other command clears it -- the lane was out for the rest of the
+// run (th14). So park that branch the way a failed merge parks one: rename it to
+// `<branch>-r<round>-aborted` so the commit stays reachable by name, and reset
+// the lane to main so the next worker can use it. Never a plain reset: the park
+// is what keeps the work, and a rename is free of the branch another worker may
+// be reading.
 function bringUp
 (wt, br, known, lane) {
-  let merged, clean
+  let merged, clean, ahead
 
   if (known == 0)
     return
@@ -534,7 +546,40 @@ function bringUp
     return git(wt, 'reset', '--hard', '--quiet', 'main')
   if (merged)
     return console.log('a' + lane + '  kept     ' + br + '  (dirty tree; not reset)')
-  console.log('a' + lane + '  kept     ' + br + '  (unmerged commits; not reset)')
+  ahead = laneAhead(wt, br, lane)
+  if (rowDone(ahead.item) == 0)
+    return console.log('a' + lane + '  kept     ' + br + '  (unmerged commits; not reset)')
+  return parkLane(wt, br, lane, ahead.item)
+}
+
+// Whether the row a stranded commit names is already `done`, so no pick can ever
+// hand it out again (`canTake` opens only ready/triage) and `merge` refuses
+// without a live claim on it. A `next` row is not dispatchable today but may be
+// promoted to `ready`, and its commit is still the work that row needs, so it is
+// kept. An id the queue has never heard of is the orphan case `pick` refuses,
+// which has its own rule and must not silently start parking branches here.
+function rowDone
+(id) {
+  let item
+
+  item = loadQueue().items.filter(x => x.id == id)[ 0 ]
+  return (item == undefined) ? 0 : (item.status == 'done' ? 1 : 0)
+}
+
+// Park a lane whose stranded commit names a row nobody can pick again, and bring
+// the lane back to main. The branch is renamed rather than deleted, so the work
+// is still on a named branch and `status` lists it with the other aborted ones.
+function parkLane
+(wt, br, lane, item) {
+  let aborted, n
+
+  aborted = br + '-r0-aborted'
+  n = 2
+  while (revParse(root, aborted))
+    aborted = br + '-r0-aborted-' + (n += 1)
+  git(wt, 'branch', '-m', br, aborted)
+  git(wt, 'checkout', '-q', '-B', br, 'main')
+  console.log('a' + lane + '  parked   ' + br + '  (' + aborted + '; ' + item + ' is done)')
 }
 
 function queueFile

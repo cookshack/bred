@@ -45,6 +45,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch50 | core | a3 | triage | a wext opt read by make() but absent from reconfOpts changes nothing: blankLines.includeActiveLine is declared and shown in the Options page, but toggling it never reconfigures a view | ext/blank-lines/blank-lines.mjs, test/check-reconf-opts.mjs |
+| th15 | tooling | a2 | triage | RunState.all() reports out/loop/carry.json as a worker: status prints a bogus 'undefined gone NaNs' line and status --json counts one extra worker | bin/loop-run-state.mjs, test/loop.mjs |
 
 ## Done
 

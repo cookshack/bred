@@ -41,8 +41,16 @@ function cmd
                                 })
   }
 
+  // `cb` is optional: a caller that only wants the command carried out (the
+  // `browse.pass` key/char/keyUp in js/browse.mjs) passes none, and the success
+  // and receive paths already guard theirs with `if (cb)`. The reject path did
+  // not, so a failed call there turned into an unhandled rejection -- `cb is not
+  // a function` -- rather than a quiet no-op. Guard it the same way.
   globalThis.tron.cmd(name, args).then(ch => rec(ch),
-                                       err => cb(err))
+                                       err => {
+                                         if (cb)
+                                           setTimeout(() => cb(err))
+                                       })
 }
 
 // ASYNC: IPC bridge - async command

@@ -91,6 +91,28 @@ test('cmd', 'cmd reject passes err to cb',
        equal(got.message, 'no')
      })
 
+// `cmd` takes an optional callback, and its success path, its receive path and
+// `cmd1` all guard theirs with `if (cb)`. The reject path did not, so a
+// callback-less `cmd` -- `js/browse.mjs` makes one -- turned a failed IPC call
+// into an unhandled rejection instead of a no-op. The observable claim: the
+// call is quiet, and the rejection is not left dangling.
+test('cmd', 'rejects quietly when called without a callback',
+     async () => {
+       let unhandled
+
+       globalThis.tron.cmd = () => Promise.reject(new Error('no'))
+       globalThis.tron.receive = () => {}
+       unhandled = []
+       process.on('unhandledRejection', e => unhandled.push(e))
+
+       Tron.cmd('n', [])
+       await new Promise(r => setTimeout(r, 20))
+       process.removeAllListeners('unhandledRejection')
+       equal(unhandled.length, 0,
+             'a callback-less call must not reject out of the bridge: ' +
+             unhandled.map(e => e.message).join(', '))
+     })
+
 test('acmd', 'returns wrapped promise result',
      async () => {
        let got

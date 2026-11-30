@@ -3256,12 +3256,34 @@ test('escapes', 'an unterminated bracket argument ends the line',
        equal(asText('.TH T 1\nx \\F[ y\n'), 'x\n')
      })
 
-test('escapes', 'o emits the first character of its argument',
+test('escapes', 'o is a single character or a refusal',
      () => {
        let r
 
-       r = parsed('.TH T 1\na\\o\'xy\'b\n')
+       // groff -Tutf8 -man: `\o'x'` overstrikes one character with itself, so
+       // it is that character and the page renders.
+       r = parsed('.TH T 1\na\\o\'x\'b\n')
+       equal(r.ok, 1)
        equal(flat(r.doc.blocks[0].spans), 'axb')
+       // An empty overstrike prints nothing.
+       r = parsed('.TH T 1\na\\o\'\'b\n')
+       equal(r.ok, 1)
+       equal(flat(r.doc.blocks[0].spans), 'ab')
+
+       // Anything longer is an overstrike, which the text model cannot carry:
+       // groff -Tutf8 -man prints `a\o'xy'b` as `x` overstruck by `y`, one
+       // cell holding two glyphs. The old code kept the first character and
+       // silently dropped the rest (p149), so the escape is refused instead.
+       r = parsed('.TH T 1\na\\o\'xy\'b\n')
+       equal(r.ok, 0)
+       equal(r.fails[0].what, 'escape \\o')
+
+       // The paren form is not a delimiter: groff warns "normal or special
+       // character expected", then overstrikes `2` and `b`, so `x a\o(2b y`
+       // is `a2\bb\by` -- never `a( y`.
+       r = parsed('.TH T 1\nx a\\o(2b y\n')
+       equal(r.ok, 0)
+       equal(r.fails[0].what, 'escape \\o')
      })
 
 test('escapes', 'N names a character by its decimal code',

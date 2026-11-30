@@ -761,14 +761,21 @@ function expand
         continue
       }
       if (ch == 'o') {
-        let end, inner, first
+        let end, inner
 
         end = skipArg(text, at)
         inner = expandText(c, unquote(text.slice(at, end)), lineNo)
-        first = inner.slice(0, 1)
-        if (first.length)
-          pushSpan(spans, { text: first, style: cur })
         at = end
+        // `\o` overstrikes its argument: one glyph is that character and the
+        // page renders, and an empty one draws nothing. Two or more glyphs in
+        // one cell cannot be carried by the text model, so they are refused
+        // rather than keeping the first character and silently dropping the
+        // rest (p149). The paren form is not a delimiter: groff overstrikes
+        // `2` and `b` for `\o(2b`, so it lands here too.
+        if (inner.length > 1)
+          fail(c, lineNo, 'escape \\o')
+        else if (inner.length)
+          pushSpan(spans, { text: inner, style: cur })
         continue
       }
       if (ch == 'N') {

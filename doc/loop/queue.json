@@ -3858,7 +3858,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "file.modify's remove branch clamps its end to length - 1, so deleting the last character of a file removes nothing (the query extension's removeText tool)",
       "files": [
@@ -3866,7 +3866,10 @@
         "test/main-file.mjs",
         "ext/query/query.mjs"
       ],
-      "repro": "js/main-file.mjs:onModify, remove branch: 'if (to >= out.length) to = out.length - 1'. A file 'abcd', remove position 3 length 1 gives 'abcd' (nothing removed); position 4 length 1 gives 'abcd'; removing the whole file (0,4) gives 'd'. Every other end is exclusive, so the clamp must be 'to > out.length -> out.length' (or no clamp, since slice does it). ext/query/query.mjs:837's removeText passes the model's position/length straight through, so the agent's last-character deletion silently does nothing. off is also clamped to length-1, which turns an append-style removal at EOF into a no-op; assert the produced text in test/main-file.mjs's existing fakeE harness."
+      "repro": "js/main-file.mjs:onModify, remove branch: 'if (to >= out.length) to = out.length - 1'. A file 'abcd', remove position 3 length 1 gives 'abcd' (nothing removed); position 4 length 1 gives 'abcd'; removing the whole file (0,4) gives 'd'. Every other end is exclusive, so the clamp must be 'to > out.length -> out.length' (or no clamp, since slice does it). ext/query/query.mjs:837's removeText passes the model's position/length straight through, so the agent's last-character deletion silently does nothing. off is also clamped to length-1, which turns an append-style removal at EOF into a no-op; assert the produced text in test/main-file.mjs's existing fakeE harness.",
+      "note": "Found reading js/main-file.mjs end to end: onModify's remove branch clamped both exclusive ends to length - 1, so file 'abcd' with remove { position: 3, length: 1 } stayed 'abcd', and removing the whole file (0,4) produced 'd' -- the final character survived every removal. ext/query/query.mjs:837's removeText tool, which hands the agent's position and length straight through, therefore reported success for deleting the last character of a file while changing nothing. Fixed by clamping an offset past the last character to length, not length - 1 (both ends are exclusive); the replace branch shares the shape but nothing sends 'replace', so it is untouched. Two pins in test/main-file.mjs using its own fakeE harness fail at base for the stated reason (abcd !== abc, abd !== ab) and pass after; test/main-file.mjs is 27 passing and npm run check is clean. Gated as ch57: files 2 inside the set, red at base, green after the rebase, suite ok at ede6f974, one fast-forward.",
+      "doneHash": "ede6f974",
+      "proof": "npx mocha --exit test/main-file.mjs"
     }
   ],
   "measures": {

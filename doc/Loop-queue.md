@@ -48,7 +48,6 @@ before.
 |----|------|------|--------|-------|-------|
 | th17 | tooling | a3 | triage | Mess.yell takes one argument, so the two startup calls that pass a reason drop it: on a failed init load or paths fetch the message is 'Error loading init: ' and nothing else | js/bred.mjs, bin/check-mess-args.mjs, test/check-mess-args.mjs, package.json |
 | th18 | tooling | a3 | triage | js/bred.mjs reads data.exist before checking err, so a failed init.load throws out of a timeout instead of reporting the failure (adjacent to th17, same block) | js/bred.mjs, bin/check-tron-callbacks.mjs, test/check-tron-callbacks.mjs, package.json |
-| ch57 | core | a1 | triage | file.modify's remove branch clamps its end to length - 1, so deleting the last character of a file removes nothing (the query extension's removeText tool) | js/main-file.mjs, test/main-file.mjs, ext/query/query.mjs |
 
 ## Done
 
@@ -295,5 +294,6 @@ before.
 | ch52 | core | a1 | done:c6923eac | Tron.cmd called without a callback rejects into nothing: its reject path does cb(err) unguarded, unlike cmd1 and the receive path | js/tron.mjs, test/tron.mjs |
 | ch54 | core | a1 | done:d7455120 | a namespace reference names a method no module exports: Mess.throw is undefined at both of its call sites, Ed.save and Ed.use are gone, CMLint.hideTooltip is not exported by the vendored lib, so Cancelling an Agent/Model choose throws TypeError and C-x C-s on a hex buffer throws too | bin/check-namespaces.mjs, test/check-namespaces.mjs, package.json, js/ed.mjs, ext/hex/hex.mjs, ext/query/query.mjs, ext/code/code.mjs, ext/core/lint.mjs |
 | ch55 | core | a2 | done:e0243cc4 | the core measure's population names js/save.mjs, a module that has never existed, so every core record's coverage.missing is permanently non-empty | bin/core-measure.mjs, test/core-measure.mjs |
+| ch57 | core | a1 | done:ede6f974 | file.modify's remove branch clamps its end to length - 1, so deleting the last character of a file removes nothing (the query extension's removeText tool) | js/main-file.mjs, test/main-file.mjs, ext/query/query.mjs |
 
 <!-- /loop:queue -->

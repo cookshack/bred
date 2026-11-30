@@ -3680,7 +3680,7 @@
         "test/check-reconf-opts.mjs"
       ],
       "repro": "an opt a wext's make() reads must be in that wext's reconfOpts, or the opt's onSet/onSetBuf listener is never registered and the compartment is never reconfigured. Scan every register() spec and diff the opts its make reads against its reconfOpts: today it reports exactly ext/blank-lines/blank-lines.mjs missing blankLines.includeActiveLine. blankLines.includeActiveLine is Opt.declare'd, so the Options page lists it and toggling it calls Opt.set, but nothing listens; the blank-line decoration keeps the value it was built with until the view is recreated.",
-      "note": "--status"
+      "note": "Triage ch50 promoted to a fix: blankLines.includeActiveLine was declared, listed in the Options page and read by ext/blank-lines's make(), but missing from that wext's reconfOpts, so Wode.register never registered an Opt.onSet/onSetBuf listener for it and toggling the opt never re-ran make() -- the blank-line decoration kept its build-time value until the view was recreated. Added the opt to reconfOpts. New test/check-reconf-opts.mjs states the rule the hunt used (every opt a register spec's make() reads appears in that spec's reconfOpts) as a tree gate, reading all four make spellings with fixtures for each plus the negative cases that keep the count honest; a scan of ext/ reported exactly this one offender. Proof npx mocha --exit test/check-reconf-opts.mjs: red at base (1 failing, naming ext/blank-lines/blank-lines.mjs and blankLines.includeActiveLine), green after (7 passing), and the merged tip's suite and npm run check passed. Commit e0760f32, merged at 9ea27ea7."
     }
   ],
   "measures": {

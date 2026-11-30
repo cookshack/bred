@@ -28,7 +28,7 @@ function init
   wexts.push(Ed.register({ backend: 'cm',
                            make,
                            part: new CMState.Compartment,
-                           reconfOpts: [ 'blankLines.enabled' ] }))
+                           reconfOpts: [ 'blankLines.enabled', 'blankLines.includeActiveLine' ] }))
 
   wexts.push(Ed.register({ backend: 'cm',
                            make

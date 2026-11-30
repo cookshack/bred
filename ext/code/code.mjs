@@ -3232,6 +3232,21 @@ function init
                                           Ui.appendMsg(buf, 0, text, undefined, undefined, { log: 1 })
                                       }
                                     } },
+             'session.instructions': { onArrive
+                                       (buf, event) {
+                                         let p
+
+                                         p = event.properties
+                                         if (p.sessionID == buf.vars('code').sessionID) {
+                                           let files, text
+
+                                           files = (p.files || []).slice(0, 5).join(', ')
+                                           text = '📜 instructions updated' +
+                                                  (files ? ': ' + files : '') +
+                                                  (p.text ? ' -- ' + String(p.text).replace(/\s+/g, ' ').slice(0, 200) : '')
+                                           Ui.appendMsg(buf, 0, text, undefined, undefined, { log: 1 })
+                                         }
+                                       } },
              'session.compaction': { onArrive
                                      (buf, event) {
                                        let p, text

@@ -109,6 +109,17 @@ function translate
                                            text: data.text,
                                            description: data.description }))
     break
+  case 'session.instructions.updated':
+    // The reference inserts a system item naming the files whose hash moved
+    // (`Instructions updated: AGENTS.md`). A long turn can change them mid-way,
+    // so without this the transcript jumps with no explanation. It returns when
+    // there is no text to show, so a delta-only update stays silent.
+    if (data.text == undefined)
+      break
+    out.push(legacy('session.instructions', { sessionID: data.sessionID,
+                                              text: data.text,
+                                              files: Object.keys(data.delta || {}) }))
+    break
   case 'session.compaction.started':
   case 'session.compaction.ended':
   case 'session.compaction.failed':

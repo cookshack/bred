@@ -442,6 +442,44 @@ test('translate', 'compaction deltas are not drawn',
        equal(leg.length, 0)
      })
 
+// The reference client inserts a system transcript item when an instruction
+// file changes, naming the files whose hash moved. bred had no case at all, so
+// the transcript jumped with no explanation the moment instructions changed.
+test('translate', 'an instructions change keeps its text and the files that moved',
+     () => {
+       let leg
+
+       leg = Ev.translate(makeBuf(), Fake.event('session.instructions.updated',
+                                                { sessionID: 's1',
+                                                  delta: { 'AGENTS.md': 'abc', 'x.md': 0 },
+                                                  text: 'New instructions.' }))
+       equal(leg.length, 1)
+       equal(leg[0].type, 'session.instructions')
+       equal(leg[0].properties.sessionID, 's1')
+       equal(leg[0].properties.text, 'New instructions.')
+       equal(leg[0].properties.files.join(','), 'AGENTS.md,x.md')
+     })
+
+test('translate', 'an instructions change with no file names still translates',
+     () => {
+       let leg
+
+       leg = Ev.translate(makeBuf(), Fake.event('session.instructions.updated',
+                                                { sessionID: 's1', delta: {}, text: 'Updated.' }))
+       equal(leg.length, 1)
+       equal(leg[0].type, 'session.instructions')
+       equal(leg[0].properties.files.length, 0)
+     })
+
+test('translate', 'an instructions change with no text is silent',
+     () => {
+       let leg
+
+       leg = Ev.translate(makeBuf(), Fake.event('session.instructions.updated',
+                                                { sessionID: 's1', delta: { 'AGENTS.md': 'abc' } }))
+       equal(leg.length, 0, 'nothing to show, like the reference')
+     })
+
 // The measure counts every event with no legacy output as dropped, and a drop
 // is what files a triage row -- so a decision not to translate has to be
 // distinguishable from a type nobody handled. The table is that distinction,

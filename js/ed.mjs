@@ -1452,6 +1452,7 @@ function insertSlash
     Backend.selfInsert(u, we)
 }
 
+export
 function cmdSave
 (fn, // (view, cb)
  cb) { // (err)

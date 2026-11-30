@@ -2135,7 +2135,7 @@ function promptAgent
                     setAgent(buf, agent)
                     return
                   }
-                  Mess.throw('ERR: agent: ' + agent)
+                  Mess.toss('ERR: agent: ' + agent)
                 })
 }
 

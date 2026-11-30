@@ -422,10 +422,10 @@ function init
 
   function save
   () {
-    Ed.save(vsave, err => {
-                     if (err)
-                       Mess.yell(err.message)
-                   })
+    Ed.cmdSave(vsave, err => {
+                        if (err)
+                          Mess.yell(err.message)
+                      })
   }
 
   function redraw

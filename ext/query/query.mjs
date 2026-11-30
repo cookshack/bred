@@ -49,8 +49,8 @@ function title
     url = new URL(item.link)
     favi = url.protocol + '//' + url.host + '/favicon.ico'
   }
-  catch (err) {
-    Ed.use(err)
+  catch {
+    // A malformed link has no favicon; the item still renders without one.
   }
 
   if (favi)
@@ -1926,7 +1926,7 @@ function init
                                                                              Opt.set('query.model.' + type, choice)
                                                                              return
                                                                            }
-                                                                           Mess.throw('ERR: choice: ' + choice)
+                                                                           Mess.toss('ERR: choice: ' + choice)
                                                                          })
   }
 

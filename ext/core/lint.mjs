@@ -145,13 +145,31 @@ function updateListener
                                              })
 }
 
+// The vendored linter's own `hideOn` rule, which is module-local there and so
+// cannot be imported: a tooltip goes away when diagnostics are set, or when an
+// edit touches the line it points at. Passing `CMLint.hideTooltip` here named
+// nothing -- the value was `undefined`, `hoverTooltip` then skipped its
+// `options.hideOn` branch, and a stale diagnostic stayed on screen while the
+// text under it was edited.
+function hideOnLint
+(tr, tooltip) {
+  let from, to, line
+
+  from = tooltip.pos
+  to = tooltip.end || from
+  if (tr.effects.some(e => e.is(CMLint.setDiagnosticsEffect)))
+    return 1
+  line = tr.startState.doc.lineAt(from)
+  return tr.changes.touchesRange(line.from, Math.max(line.to, to)) ? 1 : 0
+}
+
 function makeLinter
 (view) {
   if (Eslint)
     return [ CMLint.linter(CMJS.esLint(new Eslint.Linter(),
                                        eslintConfigFor(view)),
                            { tooltipFilter: handleTooltipLint }),
-             CMView.hoverTooltip(maybeLintTooltip, { hideOn: CMLint.hideTooltip,
+             CMView.hoverTooltip(maybeLintTooltip, { hideOn: hideOnLint,
                                                      hideOnChange: false }),
              updateListener(view) ]
   return []

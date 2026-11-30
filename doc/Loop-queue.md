@@ -44,8 +44,8 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch48 | core | a3 | triage | Cmd.getMo's parentsForEm walk is commented out, so runMo never inherits a parent mode's commands | js/cmd.mjs, test/cmd-minors.mjs |
 | ch49 | core | a3 | triage | shell-busy has no stylesheet rule and .shell-exit-w reads an undefined --clr-busy, so a busy command bar renders exactly like an idle one; --clr-transparent is read at four sites and defined only inside a commented-out block | css/bred.css, css/exec.css, css/switch.css, test/check-css-vars.mjs |
+| th14 | tooling | a2 | triage | a lane whose stranded commit names a done row is out for the rest of the run: pick says 'unmerged commit for ch47; only that row may take it', but ch47 is done and no command clears the lane | bin/loop.mjs, test/loop.mjs |
 
 ## Done
 
@@ -282,5 +282,6 @@ before.
 | ch45 | core | a3 | done:e4412760 | the init.js wrapper's first parameter C is always undefined: js/common-init-args.mjs lists it, but js/bred.mjs never puts it on window.bred | js/common-init-args.mjs, test/common-init-args.mjs |
 | ch46 | core | a3 | done:ad872e03 | Em.look never descends into a bound plain key when Ctrl/Alt is held: a binding on 'a' in the same map shadows nothing, but 'C-a' with only 'a' bound and no Control submap is a miss, and a Control submap that misses swallows a plain binding that Em.seq reports | js/Em.mjs, test/em.mjs |
 | ch47 | core | a2 | done:28a3637a | doc/Globals.md documents Em.root, which nothing exports, and names files that do not export Pane.current or Area.current | doc/Globals.md, test/globals-doc.mjs |
+| ch48 | core | a3 | done:1b09505c | Cmd.getMo's parentsForEm walk is commented out, so runMo never inherits a parent mode's commands | js/cmd.mjs, test/cmd-minors.mjs |
 
 <!-- /loop:queue -->

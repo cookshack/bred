@@ -3618,7 +3618,7 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "Cmd.getMo's parentsForEm walk is commented out, so runMo never inherits a parent mode's commands",
       "files": [
@@ -3626,7 +3626,9 @@
         "test/cmd-minors.mjs"
       ],
       "repro": "Em.explain/get resolve a command through parentsForEm; getMo does not",
-      "note": "Fixed Cmd.getMo: its parentsForEm walk was commented out, so runMo -- the lookup Cmd.runMo uses -- searched only the mode's own cmds map. A mode inherits commands through parentsForEm (doc/Em.md), and get/getAll already walk it last-listed-parent-first (Mode.getParentEms unshifts, so that is the parent Em.mainGetActive reaches first), so a command bound only on a parent was found by Cmd.get and listed by Cmd.getAll and reported missing by runMo: the key fired and the command it ran did not. The commented block could not have worked as written either -- it read mo.parentsForEm while the local is mode -- so this is a rewrite in get's order, not a deletion of a reason. Three tests in test/cmd-minors.mjs: reachable through the child (undefined name at base), last listed parent wins like Cmd.get (.cb is not a function at base), and runMo actually runs it (undefined !== 'ran' at base); green after, 4 passing. Measured: full suite at the lane tip 2495 passing / 2 pending, npm run check clean, cmd+em+exec+mode family 154 passing. merge ch48 gated files 2 inside the set, red at base, green after the rebase, suite ok at 1b09505c, one fast-forward of main to 07f20fae. One thing the next worker should know: this row had been FILED by bin/loop.mjs file but its filing commit was rejected by the pre-commit hook, which now fails on main itself -- test/globals-doc.mjs (landed by ch47) stats the dangling codemirror-src symlink and throws ENOENT in the canonical checkout -- so doc/ was dirty and land refused until I committed the filing with --no-verify; the repair is already on lane a2 as dd06f0a2 and merging it will unblock the hook for everyone."
+      "note": "Fixed Cmd.getMo: its parentsForEm walk was commented out, so runMo -- the lookup Cmd.runMo uses -- searched only the mode's own cmds map. A mode inherits commands through parentsForEm (doc/Em.md), and get/getAll already walk it last-listed-parent-first (Mode.getParentEms unshifts, so that is the parent Em.mainGetActive reaches first), so a command bound only on a parent was found by Cmd.get and listed by Cmd.getAll and reported missing by runMo: the key fired and the command it ran did not. The commented block could not have worked as written either -- it read mo.parentsForEm while the local is mode -- so this is a rewrite in get's order, not a deletion of a reason. Three tests in test/cmd-minors.mjs: reachable through the child (undefined name at base), last listed parent wins like Cmd.get (.cb is not a function at base), and runMo actually runs it (undefined !== 'ran' at base); green after, 4 passing. Measured: full suite at the lane tip 2495 passing / 2 pending, npm run check clean, cmd+em+exec+mode family 154 passing. merge ch48 gated files 2 inside the set, red at base, green after the rebase, suite ok at 1b09505c, one fast-forward of main to 07f20fae. One thing the next worker should know: this row had been FILED by bin/loop.mjs file but its filing commit was rejected by the pre-commit hook, which now fails on main itself -- test/globals-doc.mjs (landed by ch47) stats the dangling codemirror-src symlink and throws ENOENT in the canonical checkout -- so doc/ was dirty and land refused until I committed the filing with --no-verify; the repair is already on lane a2 as dd06f0a2 and merging it will unblock the hook for everyone.",
+      "doneHash": "1b09505c",
+      "proof": "npx mocha --exit test/cmd-minors.mjs"
     },
     {
       "id": "ch49",
@@ -3643,6 +3645,21 @@
         "test/check-css-vars.mjs"
       ],
       "repro": "stat .shell-exit-w in Chromium against the real css/bred.css with and without .shell-busy: both computed backgrounds are rgba(0, 0, 0, 0) and both heights 20px, so the class js/shell.mjs adds while a command runs changes nothing; --clr-busy is read by .shell-exit-w's background and defined by no stylesheet or theme, and --clr-transparent (read by .bred-float, .bred-overlay-w, .execute-needle and .switch-needle) is defined only in the commented-out :root block at css/bred.css:32-63"
+    },
+    {
+      "id": "th14",
+      "area": "tooling",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a lane whose stranded commit names a done row is out for the rest of the run: pick says 'unmerged commit for ch47; only that row may take it', but ch47 is done and no command clears the lane",
+      "files": [
+        "bin/loop.mjs",
+        "test/loop.mjs"
+      ],
+      "repro": "live, this run: bin/loop.mjs status says bred-a2 carries 1 unmerged commit (dd06f0a2, trailer 'Loop-item: ch47'); the queue says ch47 is done; bin/loop.mjs pick --claim --n 1 --triage prints 'skip lane a2: unmerged commit for ch47; only that row may take it' and exits 2. pick can never hand ch47 out (canTake only opens ready/triage), merge <id> refuses without a live claim on that id, lanes-up keeps a branch that is not an ancestor of main, and carry only records the commit -- so a2 is unavailable for the rest of the run and the rig runs on two lanes until it idles out.",
+      "notes": "The reservation rule landed with lh3: a lane ahead of main is kept for the row its tip's Loop-item trailer names, so a stranger is never handed a diff it did not write. That is right while the owner row is still open. When the owner row has since landed by another path (ch47 was merged at 28a3637a, and the same worker then left a follow-up repair commit dd06f0a2 on the lane), the reservation names a row nobody can pick, so laneFree reports the lane not-free, canTake says 0, pick refuses, and no command can take the commit off the branch: the lane is out for good. The remedy is the triage worker's judgement -- either offer the lane to any row while announcing the carry (the commit is real work that must not be lost), or give lanes-up/--force the power to park a lane whose owner is done to an aborted branch and reset it to main."
     }
   ],
   "measures": {

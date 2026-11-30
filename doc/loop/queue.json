@@ -3968,14 +3968,17 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "js/dir-ops.mjs's file.ln callback dereferences its payload before it looks at err, so a failed symlink throws a TypeError instead of reporting the failure",
       "files": [
         "js/dir-ops.mjs",
         "test/pane-dir-ops.mjs"
       ],
-      "repro": "Tron.cmd's reject path calls back with (err) and no payload (js/tron.mjs:49-53, and js/preload.js's ipcRenderer.invoke rejects when the main handler throws). js/dir-ops.mjs:120-125 logs data.from/data.target/data.cwd in plain statements before the 'if (err)' on line 122, so the callback dies with 'Cannot read properties of undefined (reading from)' from inside the setTimeout that was written to report the error. bin/check-tron-callbacks.mjs names this callback in its own comment as the one live instance it leaves to judgement. Reproduce: node -e with globalThis.tron.cmd rejecting and Tron.cmd('file.ln',...) uncaught -> TypeError: Cannot read properties of undefined (reading 'from')"
+      "repro": "Tron.cmd's reject path calls back with (err) and no payload (js/tron.mjs:49-53, and js/preload.js's ipcRenderer.invoke rejects when the main handler throws). js/dir-ops.mjs:120-125 logs data.from/data.target/data.cwd in plain statements before the 'if (err)' on line 122, so the callback dies with 'Cannot read properties of undefined (reading from)' from inside the setTimeout that was written to report the error. bin/check-tron-callbacks.mjs names this callback in its own comment as the one live instance it leaves to judgement. Reproduce: node -e with globalThis.tron.cmd rejecting and Tron.cmd('file.ln',...) uncaught -> TypeError: Cannot read properties of undefined (reading 'from')",
+      "note": "js/dir-ops.mjs's file.ln callback logged data.from/data.target/data.cwd in plain statements before it looked at err, and Tron.cmd's reject path passes (err) with no payload (js/tron.mjs:49-53; js/preload.js's ipcRenderer.invoke rejects when the main handler throws), so a failed link died with TypeError: Cannot read properties of undefined reading 'from' from inside the setTimeout written to report it -- the user saw nothing, and the failure escaped as an uncaught throw in a timer. Moved the if (err) report ahead of the payload reads. bin/check-tron-callbacks.mjs already named this callback in its own comment as the one live 'payload read in a plain statement' it leaves to judgement, so this closes a case the check deliberately did not file. The pin drives DirOps.link through a mock whose file.ln invoke rejects and asserts both that nothing was thrown and that a 'file.ln:' yell was recorded; at base with only the test file copied in it fails with the TypeError above, green after. Two things worth recording: the first merge attempt parked because the pin used a fixed 50ms sleep and the gate's loaded machine had not delivered the callback yet, so the pin now waits for the observable (a yell or a caught throw) with a 2s ceiling rather than for a clock, and it then passed six consecutive runs. And a git stash inside a lane is repo-wide, so a stash/pop round-trip I used to check red picked up another worker's stash entry; nothing was lost -- the entry is still in the list, and only HEAD-restored conflicted files were touched -- but the red check now uses 'git show <base>:<file>' instead.",
+      "doneHash": "6461c882",
+      "proof": "npx mocha --exit test/pane-dir-ops.mjs"
     },
     {
       "id": "ch61",

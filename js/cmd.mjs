@@ -67,15 +67,21 @@ function getMo
     mode = Mode.get(modeKey)
     if (mode?.cmds && mode.cmds[name])
       return mode.cmds[name]
-    /*
-    if (mo.parentsForEm)
-      for (let i = 0; i < mo.parentsForEm.length; i++) {
+    // A mode inherits its commands through `parentsForEm`, the same way it
+    // inherits its key bindings (doc/Em.md), so `runMo` has to look there too:
+    // a command bound only on a parent was found by `get` and listed by
+    // `getAll` and missed here, so the key fired and the command `runMo` looked
+    // up did not. Last listed parent first, the order `get`, `getAll` and
+    // `Em.mainGetActive` all search in -- `Mode.getParentEms` unshifts, so that
+    // is the parent the em stack reaches first.
+    if (mode?.parentsForEm)
+      for (let i = mode.parentsForEm.length - 1; i >= 0; i--) {
         let pmo
-        pmo = Mode.get(mo.parentsForEm[i])
+
+        pmo = Mode.get(mode.parentsForEm[i])
         if (pmo?.cmds && pmo.cmds[name])
           return pmo.cmds[name]
-          }
-          */
+      }
   }
   return 0
 }

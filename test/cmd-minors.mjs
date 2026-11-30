@@ -50,6 +50,59 @@ test('Cmd.get', 'picks the same minor mode command that Cmd.getAll lists first',
        equal(Cmd.get('hunt shared cmd', buf).cb(), 'b', 'and the one Cmd.get must return')
      })
 
+// Doc/Em.md: a mode inherits its bindings through `parentsForEm`, and
+// `Mode.getParentEms` builds that list last-listed-first. Cmd.get walks the
+// parents; Cmd.getMo -- the lookup `Cmd.runMo` uses -- did not: its parent walk
+// was commented out, so a command bound only on a parent mode was found by
+// `Cmd.get` (and listed by `getAll`) and missed by `runMo`. The commented block
+// could not have worked as written either: it read `mo.parentsForEm` while the
+// local is `mode`.
+test('Cmd.getMo', 'finds a command bound only in a parent mode',
+     () => {
+       let parent
+
+       parent = Mode.add('hunt-gmo-parent', {})
+       Cmd.add('hunt gmo parent cmd', () => 'parent', parent)
+       Mode.add('hunt-gmo-child', { parentsForEm: 'hunt-gmo-parent' })
+
+       equal(Cmd.getMo('hunt gmo parent cmd', 'hunt-gmo-child')?.name, 'Hunt Gmo Parent Cmd',
+             'a parent mode command is reachable through the child')
+     })
+
+// And the order is the same one `Cmd.get`/`Cmd.getAll` use, so the command a key
+// runs and the command `runMo` looks up cannot disagree: the last listed parent
+// is searched first.
+test('Cmd.getMo', 'searches the last listed parent first, like Cmd.get',
+     () => {
+       let buf, child, pa, pb
+
+       pa = Mode.add('hunt-gmo-two-a', {})
+       pb = Mode.add('hunt-gmo-two-b', {})
+       Cmd.add('hunt gmo two cmd', () => 'a', pa)
+       Cmd.add('hunt gmo two cmd', () => 'b', pb)
+       child = Mode.add('hunt-gmo-two-child',
+                        { parentsForEm: [ 'hunt-gmo-two-a', 'hunt-gmo-two-b' ] })
+       buf = { mode: child, minors: [] }
+
+       equal(Cmd.getMo('hunt gmo two cmd', 'hunt-gmo-two-child').cb(), 'b',
+             'the same command Cmd.get returns')
+       equal(Cmd.get('hunt gmo two cmd', buf).cb(), 'b', 'which is what Cmd.get returns')
+     })
+
+// The title's claim, at the level it is observable: runMo runs the parent's
+// command.
+test('Cmd.runMo', 'runs a command inherited from a parent mode',
+     () => {
+       let got, parent
+
+       parent = Mode.add('hunt-gmo-run-parent', {})
+       Cmd.add('hunt gmo run cmd', arg => got = arg, parent)
+       Mode.add('hunt-gmo-run-child', { parentsForEm: 'hunt-gmo-run-parent' })
+
+       Cmd.runMo('hunt gmo run cmd', 'hunt-gmo-run-child', 'ran')
+       equal(got, 'ran', 'runMo runs the parent mode command')
+     })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,
                                                                                                      t.cb))))

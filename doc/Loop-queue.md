@@ -48,6 +48,7 @@ before.
 |----|------|------|--------|-------|-------|
 | th18 | tooling | a3 | triage | js/bred.mjs reads data.exist before checking err, so a failed init.load throws out of a timeout instead of reporting the failure (adjacent to th17, same block) | js/bred.mjs, bin/check-tron-callbacks.mjs, test/check-tron-callbacks.mjs, package.json |
 | th19 | tooling | a2 | triage | check-dispatch covers data-run, menus and Cmd.run but not Em.on(key, 'command'), so a renamed command leaves a dead key that nothing reports | bin/check-dispatch.mjs, test/check-dispatch.mjs |
+| ch58 | code | a3 | triage | a Tron call names a channel the matching main handler never dispatches: Tron.acmd('dir.make') resolves with {err} so code question's .then opens a buffer in a directory it never made, and Tron.cmd('browse.pass') drops the keyUp | js/main.mjs, ext/code/code.mjs, js/browse.mjs, bin/check-tron-channels.mjs, test/check-tron-channels.mjs, package.json |
 
 ## Done
 

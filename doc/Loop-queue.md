@@ -40,12 +40,6 @@ before.
 | p153 | core | a3 | next | test/em.mjs assumes a pristine Em.root, so it fails after em-seq-*.mjs in one mocha process (base: 11 failing, each file alone green) | test/em.mjs, test/em-order.mjs |
 | p154 | core | a3 | next | Cmd.getMo's parentsForEm walk is commented out, so runMo never inherits a parent mode's commands | js/cmd.mjs, test/cmd-minors.mjs |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch52 | core | a1 | triage | Tron.cmd called without a callback rejects into nothing: its reject path does cb(err) unguarded, unlike cmd1 and the receive path | js/tron.mjs, test/tron.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -288,5 +282,6 @@ before.
 | th15 | tooling | a2 | done:ad692a40 | RunState.all() reports out/loop/carry.json as a worker: status prints a bogus 'undefined gone NaNs' line and status --json counts one extra worker | bin/loop-run-state.mjs, test/loop.mjs |
 | th16 | tooling | a2 | done:47b3af90 | the supervisor's park streak is never cleared: parks interleaved with successes stop a healthy run as 'N parks in a row' | bin/loop-run.mjs, test/loop.mjs |
 | ch51 | core | a1 | done:7e9328df | Mess.d(null) and Mess.log(null) throw instead of logging: makeText's object branch calls Object.keys(null) | js/mess.mjs, test/mess.mjs |
+| ch52 | core | a1 | done:c6923eac | Tron.cmd called without a callback rejects into nothing: its reject path does cb(err) unguarded, unlike cmd1 and the receive path | js/tron.mjs, test/tron.mjs |
 
 <!-- /loop:queue -->

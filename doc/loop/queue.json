@@ -3740,7 +3740,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "Tron.cmd called without a callback rejects into nothing: its reject path does cb(err) unguarded, unlike cmd1 and the receive path",
       "files": [
@@ -3748,7 +3748,9 @@
         "test/tron.mjs"
       ],
       "repro": "Tron.cmd('n', []) with no cb and a rejected globalThis.tron.cmd gives an unhandled rejection 'cb is not a function' (the reject path calls cb(err); the receive path and cmd1 both guard with if (cb)). js/browse.mjs:317 already calls Tron.cmd('browse.pass', [id, event]) with no callback. Guard the reject path like the rest of the file, and add a test that a callback-less call that rejects does not reject.",
-      "note": "Tron.cmd's callback is optional -- js/browse.mjs makes one (Tron.cmd('browse.pass', [ id, event ])) to carry out an IPC call it wants no answer from -- and the success path, the receive path and cmd1 all guard their callback with 'if (cb)', but the reject path did not: a failed call there produced an unhandled rejection, 'cb is not a function', instead of the quiet no-op the caller asked for. Guarded the reject path the same way. Red first: the new test 'cmd :: rejects quietly when called without a callback' fails at base with 'cb is not a function, cb is not a function' (2 unhandled rejections) and passes after; test/tron.mjs 9 passing, test/browse.mjs and test/bred-new-window.mjs 10 passing, npm run check clean. Merge gate red at base / green after the rebase; suite ok at c6923eac; landed 03b70a18. No installed page or corpus measurement is involved: this is the IPC bridge, so nothing to measure."
+      "note": "Tron.cmd's callback is optional -- js/browse.mjs makes one (Tron.cmd('browse.pass', [ id, event ])) to carry out an IPC call it wants no answer from -- and the success path, the receive path and cmd1 all guard their callback with 'if (cb)', but the reject path did not: a failed call there produced an unhandled rejection, 'cb is not a function', instead of the quiet no-op the caller asked for. Guarded the reject path the same way. Red first: the new test 'cmd :: rejects quietly when called without a callback' fails at base with 'cb is not a function, cb is not a function' (2 unhandled rejections) and passes after; test/tron.mjs 9 passing, test/browse.mjs and test/bred-new-window.mjs 10 passing, npm run check clean. Merge gate red at base / green after the rebase; suite ok at c6923eac; landed 03b70a18. No installed page or corpus measurement is involved: this is the IPC bridge, so nothing to measure.",
+      "doneHash": "c6923eac",
+      "proof": "npx mocha --exit test/tron.mjs"
     }
   ],
   "measures": {

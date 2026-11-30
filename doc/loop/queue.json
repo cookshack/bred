@@ -3795,7 +3795,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "the core measure's population names js/save.mjs, a module that has never existed, so every core record's coverage.missing is permanently non-empty",
       "files": [
@@ -3803,7 +3803,9 @@
         "test/core-measure.mjs"
       ],
       "repro": "node bin/core-measure.mjs --no-flake prints coverage.missing: [\"js/save.mjs\"], and all 14 core records in doc/loop/history.jsonl carry it; ls js/save.mjs fails, and git log --all -- js/save.mjs is empty. summarise() exists to name a module the coverage summary lacks, so the one alarm it can raise ispermanently non-zero and a real disappeared module would be invisible. Drop the entry and pin it: a test that every module the measure lists exists on disk.",
-      "note": "The core measure's population named js/save.mjs, a file that has never been in this repo (the save command is cmdSave in js/ed.mjs), so summarise's one alarm -- name a module whose coverage entry is missing -- fired on every run and all 14 core records in history.jsonl carried coverage.missing [\"js/save.mjs\"]; a real disappearance would have read as that same noise. Dropped the entry and pinned the list to the disk: test/core-measure.mjs now reads the modules array out of bin/core-measure.mjs's source and asserts every path exists. The check was written red first and its own first version passed for the wrong reason -- the regex that read the list also required the last line's indentation and silently dropped the final three modules -- so it was tightened to match up to the closing bracket, then failed with 'every module the core measure lists exists: js/save.mjs'. Measured at the lane tip: node bin/core-measure.mjs --no-flake prints coverage.missing [] over 17 modules with the total unchanged (76.7% lines, 89.1% branches), so the phantom entry never contributed a count; npx mocha --exit test/core-measure.mjs is 4 passing and npm run check is clean. Gated as ch55: files 2 inside the set, red at base, green after the rebase, suite ok at e0243cc4, one fast-forward of main to f97ca81c."
+      "note": "The core measure's population named js/save.mjs, a file that has never been in this repo (the save command is cmdSave in js/ed.mjs), so summarise's one alarm -- name a module whose coverage entry is missing -- fired on every run and all 14 core records in history.jsonl carried coverage.missing [\"js/save.mjs\"]; a real disappearance would have read as that same noise. Dropped the entry and pinned the list to the disk: test/core-measure.mjs now reads the modules array out of bin/core-measure.mjs's source and asserts every path exists. The check was written red first and its own first version passed for the wrong reason -- the regex that read the list also required the last line's indentation and silently dropped the final three modules -- so it was tightened to match up to the closing bracket, then failed with 'every module the core measure lists exists: js/save.mjs'. Measured at the lane tip: node bin/core-measure.mjs --no-flake prints coverage.missing [] over 17 modules with the total unchanged (76.7% lines, 89.1% branches), so the phantom entry never contributed a count; npx mocha --exit test/core-measure.mjs is 4 passing and npm run check is clean. Gated as ch55: files 2 inside the set, red at base, green after the rebase, suite ok at e0243cc4, one fast-forward of main to f97ca81c.",
+      "doneHash": "e0243cc4",
+      "proof": "npx mocha --exit test/core-measure.mjs"
     },
     {
       "id": "ch56",

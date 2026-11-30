@@ -423,7 +423,11 @@ function seqA
       //d("found")
       return [ ...acc, binding.key ]
 
-    if (binding.to.ons) {
+    // `Em.on(seq, to)` accepts a binding whose command is missing, and Em.look
+    // reports it as a miss (test/em.mjs pins that). Read `ons` defensively: a
+    // lookup must answer a miss for such a binding, not throw out of every
+    // caller that asks for a key sequence.
+    if (binding.to?.ons) {
       let newAcc
 
       // recurse into map

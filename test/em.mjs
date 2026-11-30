@@ -598,6 +598,21 @@ test('em make', 'binding with no to logs and returns nothing',
        equal(found, undefined)
      })
 
+// The same binding, asked for its key sequence. `seqA` recursed with
+// `if (binding.to.ons)`, which read `binding.to` before checking it, so a
+// binding whose command was never supplied threw a TypeError out of Em.seq.
+// Every menu fill and the describe-key UI call it, so a lookup must answer a
+// miss there rather than crash the caller.
+test('Em.seq', 'a binding with no command does not throw',
+     () => {
+       let mo
+
+       mo = Mode.add('emtest-no-to', {})
+       mo.em.on('x', undefined)
+       equal(Em.seq('any command at all', { mode: mo }), 0)
+       Mode.remove('emtest-no-to')
+     })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,
                                                                                                      t.cb))))

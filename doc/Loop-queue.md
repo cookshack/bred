@@ -45,6 +45,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch48 | core | a3 | triage | Cmd.getMo's parentsForEm walk is commented out, so runMo never inherits a parent mode's commands | js/cmd.mjs, test/cmd-minors.mjs |
+| ch49 | core | a3 | triage | shell-busy has no stylesheet rule and .shell-exit-w reads an undefined --clr-busy, so a busy command bar renders exactly like an idle one; --clr-transparent is read at four sites and defined only inside a commented-out block | css/bred.css, css/exec.css, css/switch.css, test/check-css-vars.mjs |
 
 ## Done
 

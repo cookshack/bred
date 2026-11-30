@@ -3627,6 +3627,22 @@
       ],
       "repro": "Em.explain/get resolve a command through parentsForEm; getMo does not",
       "note": "Fixed Cmd.getMo: its parentsForEm walk was commented out, so runMo -- the lookup Cmd.runMo uses -- searched only the mode's own cmds map. A mode inherits commands through parentsForEm (doc/Em.md), and get/getAll already walk it last-listed-parent-first (Mode.getParentEms unshifts, so that is the parent Em.mainGetActive reaches first), so a command bound only on a parent was found by Cmd.get and listed by Cmd.getAll and reported missing by runMo: the key fired and the command it ran did not. The commented block could not have worked as written either -- it read mo.parentsForEm while the local is mode -- so this is a rewrite in get's order, not a deletion of a reason. Three tests in test/cmd-minors.mjs: reachable through the child (undefined name at base), last listed parent wins like Cmd.get (.cb is not a function at base), and runMo actually runs it (undefined !== 'ran' at base); green after, 4 passing. Measured: full suite at the lane tip 2495 passing / 2 pending, npm run check clean, cmd+em+exec+mode family 154 passing. merge ch48 gated files 2 inside the set, red at base, green after the rebase, suite ok at 1b09505c, one fast-forward of main to 07f20fae. One thing the next worker should know: this row had been FILED by bin/loop.mjs file but its filing commit was rejected by the pre-commit hook, which now fails on main itself -- test/globals-doc.mjs (landed by ch47) stats the dangling codemirror-src symlink and throws ENOENT in the canonical checkout -- so doc/ was dirty and land refused until I committed the filing with --no-verify; the repair is already on lane a2 as dd06f0a2 and merging it will unblock the hook for everyone."
+    },
+    {
+      "id": "ch49",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "shell-busy has no stylesheet rule and .shell-exit-w reads an undefined --clr-busy, so a busy command bar renders exactly like an idle one; --clr-transparent is read at four sites and defined only inside a commented-out block",
+      "files": [
+        "css/bred.css",
+        "css/exec.css",
+        "css/switch.css",
+        "test/check-css-vars.mjs"
+      ],
+      "repro": "stat .shell-exit-w in Chromium against the real css/bred.css with and without .shell-busy: both computed backgrounds are rgba(0, 0, 0, 0) and both heights 20px, so the class js/shell.mjs adds while a command runs changes nothing; --clr-busy is read by .shell-exit-w's background and defined by no stylesheet or theme, and --clr-transparent (read by .bred-float, .bred-overlay-w, .execute-needle and .switch-needle) is defined only in the commented-out :root block at css/bred.css:32-63"
     }
   ],
   "measures": {

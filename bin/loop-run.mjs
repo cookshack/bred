@@ -303,6 +303,7 @@ function afterExit
   if (r.code == 0) {
     state.idle = 0
     state.fails = 0
+    state.parks = 0
     if (settle() == 0)
       state.fails += 1
     return 0
@@ -311,6 +312,7 @@ function afterExit
   if (r.code == 2) {
     state.idle += 1
     state.fails = 0
+    state.parks = 0
     RunState.log(root, { event: 'idle', worker: r.n, consecutive: state.idle })
     if (state.idle >= num('--idle-limit', 5)) {
       let b, why
@@ -333,10 +335,13 @@ function afterExit
   // parks stop a run that is doing fine, which is what happened on the first
   // real run: two parks in a row out of three, with 38 minutes still to run.
   //
-  // It is not a success either: nothing landed, so it must not clear the streak
-  // or trigger a settle that would find no merge. It gets its own counter and
-  // its own higher bound, and the backoff is the same as a failure's because
-  // whatever blocked it is usually still there.
+  // It is not a success either: nothing landed, so it must not clear the failure
+  // streak or trigger a settle that would find no merge. It gets its own counter
+  // and its own higher bound, and the backoff is the same as a failure's because
+  // whatever blocked it is usually still there. The bound is "parks in a row", so
+  // every other exit (a success, an empty queue, a failure) clears it -- it was
+  // never cleared, and a run that parked occasionally stopped with "3 parks in a
+  // row" while a success had broken every streak.
   if (parked(r.n) == 1) {
     state.parks += 1
     state.idle = 0
@@ -352,6 +357,7 @@ function afterExit
 
   state.fails += 1
   state.idle = 0
+  state.parks = 0
   tail(workerLog(r.n), 3).forEach(l => say('           ' + l))
   RunState.log(root, { event: 'fail',
                        worker: r.n,

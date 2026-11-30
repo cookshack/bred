@@ -2681,6 +2681,37 @@ function supervisorParkIsNotAFailure
 test('loop-run', 'counts a park as a park, not as a failure',
      withRepo(supervisorParkIsNotAFailure))
 
+// The bound is "N parks in a row", so any exit that is not a park breaks the
+// streak. `state.parks` was incremented on a park and never cleared, unlike
+// `state.fails` (cleared by a success) and `state.idle` -- so a worker that
+// alternates park and success stopped the supervisor with "3 parks in a row"
+// while every streak had been broken by the success between them. The shape is a
+// long run where an item occasionally parks, not an edge case.
+function supervisorParkStreakResets
+(dir) {
+  let cmd, file, out, parks, stops
+
+  file = Path.join(dir, 'calls.txt')
+  cmd = 'echo x >> ' + file + '; n=$(wc -l < ' + file + '); ' +
+        'if [ "$n" -gt 8 ]; then exit 2; fi; ' +
+        'if [ $((n % 2)) -eq 1 ]; then echo "parked   p1"; exit 1; fi; ' +
+        'exit 0'
+  out = supervisor(dir, [ '--workers', '1', '--park-limit', '3', '--idle-limit', '2',
+                          '--fail-limit', '1', '--backoff', '0', '--cmd', cmd ])
+  parks = supervisorLog(dir).filter(e => e.event == 'park')
+  stops = supervisorLog(dir).filter(e => e.event == 'stop')
+
+  equal(out.code, 0, out.out)
+  equal(parks.length, 4, 'four parks, each after a success: ' + out.out)
+  equal(parks.map(e => e.consecutive).join(','), '1,1,1,1',
+        'a success clears the park streak: ' + JSON.stringify(parks))
+  equal(stops[ 0 ].why.includes('stayed empty'), true,
+        'the stop is the empty queue, not a park bound: ' + stops[ 0 ].why)
+}
+
+test('loop-run', 'a successful worker clears the park streak',
+     withRepo(supervisorParkStreakResets))
+
 test('loop-run', 'leaves a stopped record, not a stale alive one',
      withRepo(supervisorStoppedRecord))
 

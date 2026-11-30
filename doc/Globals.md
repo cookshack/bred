@@ -22,7 +22,7 @@ win.selection       // window.getSelection()
 
 **Shared state**: `Win.shared().win.wins[]` - array of all windows
 
-**Location**: `js/win.mjs:347`
+**Location**: `js/win.mjs:432`
 
 ### `Pane.current(frame)`
 
@@ -36,7 +36,7 @@ p.focus()           // focus this pane
 p.setBuf(b)         // change buffer
 ```
 
-**Location**: `js/pane.mjs:27`
+**Location**: `js/Pane.mjs:16` (re-export of `js/pane-util.mjs`)
 
 ### `Buf.shared()`
 
@@ -62,17 +62,19 @@ Win.shared().buf = {
 
 **Location**: `js/buf.mjs:21`
 
-### `Em.root`
+### `Em.get('Global')`
 
-The global root event map. All key bindings ultimately inherit from here.
+The global root event map. All key bindings ultimately inherit from here. It is
+stored, not exported: `js/Em.mjs` keeps `root` private and hands it out by name,
+which is how the tree reaches it everywhere (`Em.get('Global')` in the tests).
 
 ```javascript
-Em.root             // global event map
-Em.root.ons         // global key bindings
-Em.root.otherwise   // fallback for unbound keys
+Em.get('Global')            // global event map
+Em.get('Global').ons        // global key bindings
+Em.get('Global').otherwise  // fallback for unbound keys
 ```
 
-**Location**: `js/em.mjs:23`
+**Location**: `js/Em.mjs:30`
 
 ### `Area.current(win)`
 
@@ -85,7 +87,7 @@ a.el                // DOM element
 a.show()            // make current
 ```
 
-**Location**: `js/area.mjs:114`
+**Location**: `js/Area.mjs:12`
 
 ## Global Event Listeners
 
@@ -94,77 +96,83 @@ Set up in `bred.html` or during app initialization:
 ### Keyboard Events
 
 ```javascript
-document.keydown → onKeydown()
-document.keyup → onKeyup()
+globalThis.onkeydown → handleKeyDown() // View.current(), then Em.handle()
 ```
 
-Routes through `Em.handle()` to find and execute commands.
+Routes through `Em.handle()` to find and execute commands. There is no keyup
+handler, and no `onKeydown` global: the handler is assigned to `onkeydown` in
+`js/bred.mjs:initHandlers`.
 
 ### Mouse Events
 
 ```javascript
-document.click → onClick()           // primary button
-document.auxclick → onAuxClick()     // middle/wheel button
-document.contextmenu → onContextMenu() // right button
+globalThis.onclick → handleClick()        // primary button, handleMouse('click')
+globalThis.onauxclick → handleClick()     // middle button, handleMouse('click.aux')
+globalThis.oncontextmenu → handleMouse('context')
+globalThis.onwheel → handleWheel()        // zoom with Ctrl
+globalThis.onpaste → handleClick()
 ```
 
 ### Window Events
 
 ```javascript
-window.resize → onResize()           // layout recalc
-window.blur → onBlur()               // lost focus
-window.focus → onFocus()             // gained focus
+win.on('resize') → hover.resize()    // main process, js/main.mjs
+win.on('blur') → log                 // main process
+win.on('focus') → log                // main process
 ```
 
-### Clipboard Watcher (main.mjs)
+### Clipboard Watcher (main process)
 
-Monitors system clipboard for external changes:
+Monitors the system clipboard for external changes:
 
 ```javascript
-// In main.mjs:watchClip()
-setInterval(checkClipboard, 1000)
+// In js/main.mjs:watchClip()
+setInterval(check, 1 * 1000)
 ```
 
-Sends `clip.new` event to renderer when clipboard changes.
+Sends `clip.new` event to renderer when clipboard changes (`js/cut.mjs` reads it).
 
 ## Initialization Order
 
-From `bred.mjs:initPackages`:
+From `js/bred.mjs:initPackages`, after `Opt.init()` in `Bred.init`:
 
 ```
-Opt → Scroll → Hist → Area → Cmd → Em → Win → Buf → Frame → Pane
-→ Lsp → Ed → ViewMode → Dir → Cut → Exec → Shell → Apt → Vc
-→ About → Prompt → Open → Switch → Tab → Ext → Place → OptUi
+Scroll → Hist → Area → Cmd → Em → Win → Buf → Frame → Pane
+→ View → Lsp → Ed → ViewMode → Dir → Cut → Exec → Shell → Apt → Vc
+→ About → Prompt → Open → Switch → Compare → Tab → Ext → Place → OptUi
 ```
 
 Each module calls `init()` which sets up its portion of global state.
 
 ## Shared Data Structure
 
+`window.bred._shared()` returns one plain object created by
+`js/bred.mjs:initShared`; each package stores its slice on it during `init()`:
+
 ```javascript
-globalThis.bred = {
-  _shared() {
-    return {
-      win: { wins: [], id: 1 },
-      buf: { buffers: [], ring: [], id: 1 }
-    }
-  }
-}
+globalThis.bred._shared()
+// {
+//   win: { wins: [], id: 1 },              // Win.init
+//   buf: { buffers: [], ring: [], id: 1 }  // Buf.init
+// }
 ```
 
-- `Win.shared()` returns `globalThis.bred._shared().win`
-- `Buf.shared()` returns `globalThis.bred._shared().buf`
+- `Win.shared()` returns `globalThis.bred._shared()`, which already reads
+  `.win`
+- `Buf.shared()` returns `Win.shared().buf`
 
 ## Per-Window State
 
-Each window stores state on its Electron BrowserWindow:
+The main process keeps its own `win.bred` bag on each BrowserWindow (the renderer
+has the separate `window.bred` above):
 
 ```javascript
 win.bred = {
-  hover: { ... },      // hover popup
-  wins: [],            // all windows (shared)
+  hover: { ... },      // hover popup (js/main.mjs, js/main-hover.mjs)
 }
 ```
+
+The window list is shared through `Win.shared().win.wins`, not through this bag.
 
 ## Global Properties on Window
 
@@ -173,6 +181,10 @@ window.bredWin           // current Win
 window.bred._shared()    // shared state accessor
 window.tron              // IPC bridge
 ```
+
+`window.bred` also holds the package modules themselves (`Area`, `Buf`, `Cmd`,
+`Em`, ...), assigned in `js/bred.mjs:initPackages`; that is what `window.bred.Cmd`
+and the other injected init.js names resolve to.
 
 ## Related Files
 
@@ -184,4 +196,4 @@ window.tron              // IPC bridge
 | `js/em.mjs` | Event map system |
 | `js/area.mjs` | Area container |
 | `bred.html` | DOM event listener setup |
-| `main.mjs` | Main process IPC handlers |
+| `js/main.mjs` | Main process IPC handlers |

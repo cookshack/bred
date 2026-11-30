@@ -143,6 +143,11 @@ function absentPaths
 
 // The doc and every js module it can name, read once. Whether a non-module path
 // exists is asked of the filesystem: an HTML entry file is not in the map.
+//
+// The walk is name-first and tolerant: the tree keeps provisioned symlinks whose
+// target need not be mounted in every checkout (`codemirror-src` points at
+// `../codemirror`), and a stat on one throws ENOENT. A file this cannot read is
+// simply not part of the surface.
 function surface
 () {
   let doc, files
@@ -162,12 +167,19 @@ function surface
         Fs.readdirSync(dir).forEach(name => {
                                       let p
 
+                                      if (name.endsWith('.mjs') == 0)
+                                        return
                                       p = Path.join(dir, name)
-                                      if (Fs.statSync(p).isFile() && name.endsWith('.mjs')) {
-                                        let rel
+                                      try {
+                                        if (Fs.statSync(p).isFile()) {
+                                          let rel
 
-                                        rel = Path.relative(root, p).split(Path.sep).join('/')
-                                        files[ rel ] = Fs.readFileSync(p, 'utf8')
+                                          rel = Path.relative(root, p).split(Path.sep).join('/')
+                                          files[ rel ] = Fs.readFileSync(p, 'utf8')
+                                        }
+                                      }
+                                      catch {
+                                        // a dangling symlink or an unreadable file is not this page's surface
                                       }
                                     })
       i += 1

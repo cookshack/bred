@@ -4027,6 +4027,20 @@
       ],
       "repro": "Tron.on always calls its callback as cb(d.err, d) (js/tron.mjs:67-73), so in Shell.run's handler the first argument IS data.err. The 'if (err)' block (js/shell.mjs:241) sets busy to 'exit err', calls spec.onErr(b, err), yells and returns, so the 'if (data.err)' block at :308 can never be reached; and that block, were it reached, calls spec.onErr(b, err) and says err.message while err is undefined there (it reads data.err only). The reachable failure path is the first one, which is fine; the second is dead code that duplicates it with the wrong variable. Reproduce: send a shell chunk {err:{message:'x'}} to a live Shell.run channel; only the first block runs (measured: one spec.onErr call, yell 'Shell.run: x'), and the :308 block never logs its 'SC err:' say.",
       "notes": "Found by a module read while pick --triage had nothing ready. Not a user-visible bug today: the first branch handles the failure correctly, so the symptom is that a whole branch of the error path is dead and its message read is wrong if it ever ran. The fix is to delete the :308 block (the first one owns data.err), or fold the two into one; a red test should assert that a chunk carrying err invokes spec.onErr exactly once and says the yellow message once, which fails only if the dead block is made reachable by a future edit -- so triage should decide whether the check (grep for a Tron.on handler testing data.err after err) is the pin instead."
+    },
+    {
+      "id": "ch64",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "query's modifyFile schema declares the replacement as `with` but file.modify reads `text`, so a schema-conforming replace silently deletes the range",
+      "files": [
+        "ext/query/query.mjs",
+        "test/query-subtool.mjs"
+      ],
+      "repro": "measured against js/main-file.mjs's onModify: a file 'abcd' with the schema's own edit { type: 'replace', from: 2, to: 3, with: 'X' } (the property the schema declares, and the model is constrained to it by response_format strict json_schema) yields 'abd' -- the replaced range is deleted and the message reports success. The handler reads edits[i].text (the schema for insertText/removeText spells its payload text, so the replace branch copied that name); the schema around it says with, and required lists 'text' which the properties do not declare, so the schema contradicts itself. query has no test file, so nothing pins the contract; the same 'with' vs 'text' pair is what ext/query/query.mjs:2284 hands the model and js/main-file.mjs:348 reads."
     }
   ],
   "measures": {

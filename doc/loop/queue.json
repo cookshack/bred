@@ -3882,7 +3882,7 @@
       "area": "tooling",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "check-dispatch covers data-run, menus and Cmd.run but not Em.on(key, 'command'), so a renamed command leaves a dead key that nothing reports",
       "files": [
@@ -3890,7 +3890,9 @@
         "test/check-dispatch.mjs"
       ],
       "repro": "267 distinct command names are bound with Em.on('<key>', '<command>') across js/ and ext/; a scan against the registered names finds none dead today, but nothing enforces it -- bin/check-dispatch.mjs scans Cmd.run/exec, data-run and menu entries only, so the next rename fails only as a warning at the moment the key is pressed",
-      "note": "bin/check-dispatch.mjs guarded Cmd.run, 'data-run' and menu entries; the fourth way the UI names a command, Em.on(key, 'command'), was unguarded, and a renamed command there is a dead key that reports only when pressed. Added a fourth rule with the same narrow contract as the other three: a bound name must be registered somewhere (Mode.add already registers <mode> mode for the toggles). 267 distinct Em.on names are bound across js/ and ext/ and none are dead at this tip, so the deliverable is that it stays zero and the next rename fails at the gate naming the key: 'Em.on \"Savee\" is not a registered command (js/a.mjs on C-x C-t)'. emBindings reads the second argument, so the String.fromCharCode(i) loops that bind every printable key are checked like literals. Measured: with only the lane's test file on base, 3 of 4 new tests fail for the stated reason; 13 passing after; node bin/check-dispatch.mjs exits 0; npm run check clean; full suite 2365 passing, 2 pending."
+      "note": "bin/check-dispatch.mjs guarded Cmd.run, 'data-run' and menu entries; the fourth way the UI names a command, Em.on(key, 'command'), was unguarded, and a renamed command there is a dead key that reports only when pressed. Added a fourth rule with the same narrow contract as the other three: a bound name must be registered somewhere (Mode.add already registers <mode> mode for the toggles). 267 distinct Em.on names are bound across js/ and ext/ and none are dead at this tip, so the deliverable is that it stays zero and the next rename fails at the gate naming the key: 'Em.on \"Savee\" is not a registered command (js/a.mjs on C-x C-t)'. emBindings reads the second argument, so the String.fromCharCode(i) loops that bind every printable key are checked like literals. Measured: with only the lane's test file on base, 3 of 4 new tests fail for the stated reason; 13 passing after; node bin/check-dispatch.mjs exits 0; npm run check clean; full suite 2365 passing, 2 pending.",
+      "doneHash": "aeccd5d9",
+      "proof": "npx mocha --exit test/check-dispatch.mjs"
     },
     {
       "id": "ch58",

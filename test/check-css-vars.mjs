@@ -27,6 +27,12 @@ import * as ThemeLight from '../js/theme-solarized-light.mjs'
 // theme is the definition for most of them and the `:root` block only for the
 // rest.
 //
+// "Every stylesheet" is not just css/: js/ext.mjs's `loadExt` imports each
+// extension's own `<name>.css` at runtime when the file exists, so `ext/*/*.css`
+// is loaded exactly like css/*.css and has the same silent failure. Reading only
+// css/ left those sheets unread, and a planted `var(--not-defined-anywhere)` in
+// ext/code/code.css passed this check.
+//
 // A second rule is specific and is the one with a visible consequence: a class
 // js/shell.mjs adds while a command runs must have a rule, or it changes nothing.
 
@@ -50,15 +56,33 @@ function strip
   return source.replace(/\/\*[\s\S]*?\*\//g, '')
 }
 
+// The stylesheets the app actually loads: css/*.css by js/style.mjs's `initCss`,
+// and ext/<name>/<name>.css by js/ext.mjs's `loadExt`, which imports an
+// extension's own sheet at runtime when the file exists. Both are keyed by their
+// path from the repository, because a name is not unique across the two trees
+// and a reader needs to know which sheet to fix.
 function sheets
 () {
-  let out, names
+  let out
 
   out = {}
-  names = Fs.readdirSync(Path.join(root, 'css')).filter(f => f.endsWith('.css'))
-  names.forEach(f => {
-                  out[ f ] = strip(Fs.readFileSync(Path.join(root, 'css', f), 'utf8'))
-                })
+  Fs.readdirSync(Path.join(root, 'css'))
+    .filter(f => f.endsWith('.css'))
+    .forEach(f => {
+               out[ 'css/' + f ] = strip(Fs.readFileSync(Path.join(root, 'css', f), 'utf8'))
+             })
+  Fs.readdirSync(Path.join(root, 'ext'))
+    .filter(d => Fs.statSync(Path.join(root, 'ext', d)).isDirectory())
+    .forEach(d => {
+               let f
+
+               // `loadExt` names the sheet after the extension, so a sheet at
+               // any other path in the directory is never loaded and is not
+               // this rule's to read.
+               f = Path.join('ext', d, d + '.css')
+               if (Fs.existsSync(Path.join(root, f)))
+                 out[ f ] = strip(Fs.readFileSync(Path.join(root, f), 'utf8'))
+             })
   return out
 }
 
@@ -152,6 +176,24 @@ test('vars', 'every var a stylesheet reads is defined by a stylesheet or a theme
        equal(undef.length, 0, 'these vars are read and nothing defines them: ' + undef.join(', '))
      })
 
+// The rule's population, which is what the row was about: reading only css/ made
+// the check green over a planted `var(--not-defined-anywhere)` in an extension
+// sheet. The test asserts the scan covers both trees rather than trusting the
+// count -- a count that only sees one tree still reads 0 and still passes.
+test('vars', 'reads the stylesheets the app loads, css/ and every ext sheet',
+     () => {
+       let all
+
+       all = sheets()
+       equal(Object.keys(all).some(f => f.startsWith('css/')), true,
+             'reads no stylesheet from css/')
+       equal(Object.keys(all).includes('ext/code/code.css'), true,
+             'an extension stylesheet the app loads is not read')
+       equal(Object.keys(all).every(f => (f.startsWith('css/') || /^ext\/[^/]+\/[^/]+\.css$/.test(f))),
+             true,
+             'reads a path the app never loads: ' + Object.keys(all).join(', '))
+     })
+
 // The specific consequence: js/shell.mjs makes the bar busy by adding the class,
 // and the bar is `.shell-exit-w`. Without a rule the class cannot draw anything,
 // and the row that filed this said the busy and idle bars measure identically.
@@ -159,7 +201,7 @@ test('vars', 'the class that marks a shell bar busy has a rule that changes it',
      () => {
        let css, busy, base
 
-       css = sheets()[ 'bred.css' ]
+       css = sheets()[ 'css/bred.css' ]
        busy = rulesFor(css, 'shell-busy')
        base = rulesFor(css, 'shell-exit-w')
        equal(busy.length > 0, true, 'no stylesheet rule selects .shell-busy')

@@ -40,6 +40,12 @@ before.
 | p153 | core | a3 | next | test/em.mjs assumes a pristine Em.root, so it fails after em-seq-*.mjs in one mocha process (base: 11 failing, each file alone green) | test/em.mjs, test/em-order.mjs |
 | p154 | core | a3 | next | Cmd.getMo's parentsForEm walk is commented out, so runMo never inherits a parent mode's commands | js/cmd.mjs, test/cmd-minors.mjs |
 
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch48 | core | a3 | triage | Cmd.getMo's parentsForEm walk is commented out, so runMo never inherits a parent mode's commands | js/cmd.mjs, test/cmd-minors.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

@@ -48,8 +48,8 @@ root = process.env.LOOP_ROOT || Path.join(Path.dirname(fileURLToPath(import.meta
 // contract and it is in the repository, so this points at it rather than
 // becoming a second, staler copy.
 message = 'You are one worker on the Bred loop. Read doc/Loop-prompt.md and follow it exactly: ' +
-          'take one item with `bin/loop.mjs pick --claim --n 1 --triage`, do it, merge it, note it, ' +
-          'then exit 0. Do not start a second item.'
+          'take one item with `bin/loop.mjs pick --claim --n 1 --ttl 720 --triage`, do it, merge it, ' +
+          'note it, then exit 0. Do not start a second item.'
 
 function flag
 (name) {

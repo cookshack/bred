@@ -32,7 +32,13 @@ on it.
 
     Then:
 
-        bin/loop.mjs pick --claim --n 1 --ttl 60 --triage
+        bin/loop.mjs pick --claim --n 1 --ttl 720 --triage
+
+    The ttl is 12 hours on purpose. A lane on a slow model can run for hours, and
+    a lease past its expiry reads as dead even while its worker is alive
+    (`Claims.live` checks `expires` after the pid), so a shorter ttl lets the lane
+    be handed to a second worker mid-item. A *crashed* worker is caught at once by
+    the pid check whatever the ttl says, so a long ttl costs nothing.
 
     It prints the worktree, the branch, the files you own and the proof. Work ONLY
     in that worktree and ONLY those files; the merge gate diffs your commit

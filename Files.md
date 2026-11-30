@@ -820,6 +820,7 @@ Icon management
 - `alt(name)` - Gets icon alt text
 - `mode(name)` - Gets mode icon
 - `modePath(name)` - Gets mode icon path
+- `setHave(yes)` - Prefer the all-the-icons tree README.md symlinks, or the shipped `img/`
 
 ### js/lsp.mjs
 

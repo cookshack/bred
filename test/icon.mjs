@@ -26,45 +26,65 @@ imgNames = [ 'arrow-down', 'arrow-left', 'arrow-right', 'arrow-up',
              'robot', 'rust', 'save', 'save_edit', 'search', 'sh', 'stop',
              'tex', 'text', 'trash', 'tree', 'x', 'zig' ]
 
-// `have` used to be a feature test: js/bred.mjs's `start1` set it to 1, stat'ed
-// Icon.path('javascript'), and set it to 0 when the stat failed, so the icons
-// could fall back to letters. 8eb5bcd9 moved every name the `if (have)` block
-// answered to an `img/*.svg` return above the block, and the block then named a
-// subset of names already answered: it could never be reached, so `setHave`
-// changed no path and the probe stat'ed img/javascript.svg, which this
-// repository always ships -- it could only ever print "found".
+// README.md's "Optional: Install Icons" symlinks lib/svg to all-the-icons.el, a
+// richer set that js/bred.mjs's `start1` probes for at startup. The probe sets
+// `have`, and Icon.path prefers lib/svg/* while it is set, falling through to the
+// img/* icons this repository ships when it is not.
 //
-// So both halves were removed. This pins the removal: a setter that changes
-// nothing is not a feature test, and a startup check that cannot fail is not a
-// check. `test/icon.mjs` used to assert the dead behaviour ("does not flip icon
-// paths", "no lib paths when have") because the bug was mistaken for the design,
-// so a `setHave` coming back is the thing to catch here.
-test('setHave', 'is gone, because it changed no path',
+// 8eb5bcd9 moved the img/* returns above the `if (have)` block, which made the
+// block unreachable and the probe stat img/javascript.svg -- a file the repo
+// always ships -- so the probe could only ever print "found". 38c5371e read that
+// as dead code and removed both halves, which took the symlinked icons away from
+// anyone who had followed the README. These pin the contract instead.
+test('setHave', '0 falls back to the img icons that are shipped',
      () => {
-       equal(Icon.setHave, undefined,
-             '`have` answered nothing once 8eb5bcd9 moved its names above the block; ' +
-             'a setter that changes no path reads as a feature test and is not one')
+       Icon.setHave(0)
+       equal(Icon.path('javascript'), 'img/javascript.svg')
      })
 
-test('path', 'img for every icon',
+test('setHave', '1 prefers the all-the-icons tree the README symlinks',
+     () => {
+       Icon.setHave(1)
+       equal(Icon.path('javascript'), 'lib/svg/devopicons/js.svg')
+       Icon.setHave(0)
+     })
+
+test('setHave', 'leaves the special icons alone',
+     () => {
+       Icon.setHave(1)
+       equal(Icon.path('bred'), 'img/bred.svg')
+       equal(Icon.path('thinking.active'), 'img/thinking-active.svg')
+       equal(Icon.path('blank'), 'img/blank.svg')
+       Icon.setHave(0)
+     })
+
+test('path', 'img for every icon without the symlink',
      () => {
        let ok
 
+       Icon.setHave(0)
        ok = imgNames.filter(name => Icon.path(name) == 'img/' + name + '.svg')
        equal(ok.length, imgNames.length)
      })
 
-// Every icon the module answers has to name a file that exists. The `have` block
-// answered lib/svg/*, a tree this repository does not ship, so those paths
-// resolved to nothing and 8eb5bcd9 replaced them; this keeps the next one from
-// being written and shipped.
+// Every icon the module answers has to name a file that exists -- that is the
+// property the 8eb5bcd9 regression violated. Checked for the shipped tree, and
+// for the symlinked one only when it is actually present.
 test('path', 'every named icon is a file that exists',
      () => {
        let missing, root
 
        root = Path.resolve(Path.dirname(Url.fileURLToPath(import.meta.url)), '..')
+       Icon.setHave(0)
        missing = imgNames.filter(name => Fs.existsSync(Path.join(root, Icon.path(name))) == 0)
        equal(missing.length, 0, 'these answer a path that does not exist: ' + missing.join(', '))
+
+       Icon.setHave(1)
+       if (Fs.existsSync(Path.join(root, 'lib/svg')))
+         missing = imgNames.filter(name => Fs.existsSync(Path.join(root, Icon.path(name))) == 0)
+       Icon.setHave(0)
+       equal(missing.length, 0, 'these answer a lib/svg path that does not exist: ' +
+                                missing.join(', '))
      })
 
 test('path', 'preferred img names',

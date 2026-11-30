@@ -1874,6 +1874,20 @@ function start1
   Loc.profileSet(data.profile)
 
   Ed.initCTags()
+  // README.md's "Optional: Install Icons" symlinks lib/svg to all-the-icons.el,
+  // and Icon.path prefers those richer icons while `have` is set. Probe one and
+  // fall back to the img/* icons this repository ships when the symlink is absent.
+  Icon.setHave(1)
+  Mess.say('Checking for icons...')
+  Tron.cmd('file.stat', Icon.path('javascript'), err => {
+                                                   if (err) {
+                                                     Mess.log(err.message)
+                                                     Mess.say('Checking for icons... failed, will use img icons')
+                                                     Icon.setHave(0)
+                                                   }
+                                                   else
+                                                     Mess.say('Checking for icons... found')
+                                                 })
 
   d('initCss')
   Style.initCss(Mess.yell)

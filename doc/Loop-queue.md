@@ -47,7 +47,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch61 | core | a3 | triage | js/icon.mjs's whole `if (have)` block is unreachable, so Icon.setHave changes no path and the startup 'Checking for icons...' probe can only ever say 'found' | js/icon.mjs, test/icon.mjs, js/bred.mjs |
 | ch62 | core | a1 | triage | js/main-files.mjs's onLines throws out of the files.lines reply when an LSP file has fewer lines than the caller's range: it maps every fromRange through one CMState text instead of guarding the line number | js/main-files.mjs, test/main-files.mjs |
 
 ## Done
@@ -303,5 +302,6 @@ before.
 | th20 | tooling | a1 | done:b7af87a0 | test/check-css-vars.mjs only reads css/, so a var an extension stylesheet reads and nothing defines is never reported | test/check-css-vars.mjs |
 | th21 | tooling | a3 | done:a4c9e353 | check-dispatch does not scan data-after/data-afteraux, which Em.handle runs as commands, so a dead after-click command is silent | bin/check-dispatch.mjs, test/check-dispatch.mjs |
 | ch60 | core | a1 | done:6461c882 | js/dir-ops.mjs's file.ln callback dereferences its payload before it looks at err, so a failed symlink throws a TypeError instead of reporting the failure | js/dir-ops.mjs, test/pane-dir-ops.mjs |
+| ch61 | core | a3 | done:38c5371e | js/icon.mjs's whole `if (have)` block is unreachable, so Icon.setHave changes no path and the startup 'Checking for icons...' probe can only ever say 'found' | js/icon.mjs, test/icon.mjs, js/bred.mjs |
 
 <!-- /loop:queue -->

@@ -49,6 +49,7 @@ before.
 |----|------|------|--------|-------|-------|
 | ch63 | core | a3 | triage | js/shell.mjs's Shell.run reports a failed run from an undefined err: the handler tests err first and returns, so the later 'if (data.err)' branch can never run, and both would message err.message from the wrong variable | js/shell.mjs, test/pane-shell.mjs |
 | ch64 | core | a2 | triage | query's modifyFile schema declares the replacement as `with` but file.modify reads `text`, so a schema-conforming replace silently deletes the range | ext/query/query.mjs, test/query-subtool.mjs |
+| th22 | tooling | a1 | triage | two dispatcher channels are named by nothing: `net.fingerprint` and `profile.save` are dead branches in js/main.mjs, so the check that every channel has a caller cannot exist yet | bin/check-tron-channels.mjs, test/check-tron-channels.mjs, js/main.mjs |
 
 ## Done
 

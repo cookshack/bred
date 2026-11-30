@@ -4044,6 +4044,21 @@
         "test/query-subtool.mjs"
       ],
       "repro": "measured against js/main-file.mjs's onModify: a file 'abcd' with the schema's own edit { type: 'replace', from: 2, to: 3, with: 'X' } (the property the schema declares, and the model is constrained to it by response_format strict json_schema) yields 'abd' -- the replaced range is deleted and the message reports success. The handler reads edits[i].text (the schema for insertText/removeText spells its payload text, so the replace branch copied that name); the schema around it says with, and required lists 'text' which the properties do not declare, so the schema contradicts itself. query has no test file, so nothing pins the contract; the same 'with' vs 'text' pair is what ext/query/query.mjs:2284 hands the model and js/main-file.mjs:348 reads."
+    },
+    {
+      "id": "th22",
+      "area": "tooling",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "two dispatcher channels are named by nothing: `net.fingerprint` and `profile.save` are dead branches in js/main.mjs, so the check that every channel has a caller cannot exist yet",
+      "files": [
+        "bin/check-tron-channels.mjs",
+        "test/check-tron-channels.mjs",
+        "js/main.mjs"
+      ],
+      "repro": "measured: the two dispatch tables in js/main.mjs are onAcmd (27 channels) and onCmdCh (48); every literal Tron.cmd/cmd1/acmd channel in js/, ext/, bin/ and test/ names one of them except two channels that nothing names at all -- net.fingerprint (js/main.mjs:284, which returns NetWatch.fingerprint() and is the only reader of that export) and profile.save (js/main.mjs:374, commented 'profile.set but many' and superseded by profile.set). Both are the same class of defect bin/check-tron-channels.mjs guards from the other side (a call naming a channel its table does not dispatch): a channel in the table that no call site names is a branch no test and no user can reach, and it is why NetWatch.fingerprint keeps an export and a test (test/main-net.mjs) that production never calls. The only non-literal call sites are js/dir-ops.mjs:541 and :585, both proven to name dir.rm/file.rm, so neither can build either channel."
     }
   ],
   "measures": {

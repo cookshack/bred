@@ -47,8 +47,8 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| th22 | tooling | a1 | triage | two dispatcher channels are named by nothing: `net.fingerprint` and `profile.save` are dead branches in js/main.mjs, so the check that every channel has a caller cannot exist yet | bin/check-tron-channels.mjs, test/check-tron-channels.mjs, js/main.mjs |
 | ch65 | core | a3 | triage | doc/Dependencies.md's Init Order is a hand-copied list that has drifted from js/bred.mjs: it names Opt, which initPackages does not call (Opt.init runs earlier, in Bred.init), and omits View and Compare, which it does | doc/Dependencies.md, test/dependencies-doc.mjs |
+| ch66 | core | a2 | triage | an extension's free() leaves its global commands live: disabling it unregisters the mode but not the command, so the command still runs against nothing | ext/assist/assist.mjs, ext/hex/hex.mjs, ext/rich/rich.mjs, ext/search-files/search-files.mjs, ext/spell/spell.mjs, ext/step/step.mjs, ext/query/query.mjs |
 
 ## Done
 
@@ -307,5 +307,6 @@ before.
 | ch62 | core | a1 | done:96225fc6 | js/main-files.mjs's onLines throws out of the files.lines reply when an LSP file has fewer lines than the caller's range: it maps every fromRange through one CMState text instead of guarding the line number | js/main-files.mjs, test/main-files.mjs |
 | ch63 | core | a3 | done:2c041a02 | js/shell.mjs's Shell.run reports a failed run from an undefined err: the handler tests err first and returns, so the later 'if (data.err)' branch can never run, and both would message err.message from the wrong variable | js/shell.mjs, test/pane-shell.mjs |
 | ch64 | core | a2 | done:42de4b0d | query's modifyFile schema declares the replacement as `with` but file.modify reads `text`, so a schema-conforming replace silently deletes the range | ext/query/query.mjs, test/query-subtool.mjs |
+| th22 | tooling | a1 | done:66b21c9f | two dispatcher channels are named by nothing: `net.fingerprint` and `profile.save` are dead branches in js/main.mjs, so the check that every channel has a caller cannot exist yet | bin/check-tron-channels.mjs, test/check-tron-channels.mjs, js/main.mjs |
 
 <!-- /loop:queue -->

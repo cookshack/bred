@@ -123,6 +123,42 @@ function auxDataRun
 
 test('dispatch', 'the alternate-click attribute is checked too', auxDataRun)
 
+// `data-after`/`data-afteraux` are the fourth way the code dispatches a
+// command: `Em.originalHandle` runs `Cmd.run(run.after, ...)` immediately after
+// the `data-run` command (`weRun` reads `targets[i].dataset.after`), and
+// `data-afteraux` after `data-runaux`. Both name a command exactly as
+// `data-run` does, so a renamed one is the same silent dead click -- but the
+// scan read only `data-run(?:aux)?`, so neither was checked. The tree uses
+// them: `MenuCommon.item` writes `'data-after': 'close menu'` and js/man.mjs
+// writes `'data-after': 'man suggestion'`.
+function deadDataAfter
+() {
+  let errors
+
+  errors = checkNames({ 'js/a.mjs': "Cmd.add('save', () => 0)\n" +
+                                    "Cmd.add('close menu', () => 0)\n" +
+                                    "let x = { 'data-run': 'save', 'data-after': 'close menu' }\n" +
+                                    "let y = { 'data-run': 'save', 'data-after': 'close menuu' }\n" })
+  equal(errors.length, 1, 'only the misspelling')
+  equal(errors[ 0 ].includes('"Close Menuu"'), true, 'names the value')
+  equal(errors[ 0 ].includes('js/a.mjs'), true, 'names the file')
+}
+
+test('dispatch', 'a data-after value with no command is reported', deadDataAfter)
+
+// The aux spelling has its own attribute, read by the same handling.
+function deadDataAfterAux
+() {
+  let errors
+
+  errors = checkNames({ 'js/a.mjs': "Cmd.add('open link', () => 0)\n" +
+                                    "let x = { 'data-runaux': 'open link', 'data-afteraux': 'open lnkk' }\n" })
+  equal(errors.length, 1)
+  equal(errors[ 0 ].includes('"Open Lnkk"'), true)
+}
+
+test('dispatch', 'a data-afteraux value with no command is reported', deadDataAfterAux)
+
 // A menu spec entry dispatches a command derived from its own label when it does
 // not name one, so the label `Save As...` asks for the command `save as...`,
 // while `js/ed.mjs` registers `save as`. The literal scan above cannot see it:

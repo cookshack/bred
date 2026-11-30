@@ -7,7 +7,9 @@
 // All three exist because the failure is silent. `Cmd.get` returns nothing for
 // an unknown name and `Cmd.run` only warns, so a renamed command is a dead
 // click or a dead key that no test notices. A `data-run` value with no command
-// is the same defect one layer out.
+// is the same defect one layer out -- and `data-after`/`data-afteraux` name a
+// command exactly the same way, since `Em.originalHandle` runs them with
+// `Cmd.run` after the `data-run` command and after `data-runaux` respectively.
 //
 // A key bound with `Em.on(key, 'command')` is that defect in its worst form:
 // the click at least reaches `Cmd.run` and warns, while a dead key reports only
@@ -132,10 +134,27 @@ function readOne
   text = Fs.readFileSync(Path.join(root, file), 'utf8')
   collectInto(res.registered, text, /Cmd\.add\(\s*'([^']+)'/g, file)
   collectInto(res.runNames, text, /Cmd\.(?:run|exec)\(\s*'([^']+)'/g, file)
-  collectInto(res.dataRun, text, /'data-run(?:aux)?':\s*'([^']+)'/g, file)
+  // `data-after` and `data-afteraux` are commands too: `Em.originalHandle` runs
+  // them with `Cmd.run` right after the `data-run` command and the
+  // `data-runaux` one. Reading only `data-run(?:aux)?` left a renamed after
+  // command unchecked, which is the same silent dead click as a dead data-run.
+  // The attribute is kept with the file so the message can name which one to fix.
+  collectData(res.dataRun, text, file)
   emBindings(text).forEach(b => addName(res.emNames, canon(b.cmd), file, b.key))
   modeCommands(text).forEach(name => addName(res.registered, name, file))
   menuEntries(text).forEach(name => addName(res.menuNames, canon(name), file))
+}
+
+// The four attributes whose value is a command name: `data-run`/`data-runaux`
+// on the click, and `data-after`/`data-afteraux` on the command that runs after
+// it. The attribute is stored beside the file so a failure names the one to fix.
+function collectData
+(map, text, file) {
+  let m, re
+
+  re = /'(data-(?:run|after)(?:aux)?)':\s*'([^']+)'/g
+  while ((m = re.exec(text)))
+    addName(map, canon(m[ 2 ]), file + ' as ' + m[ 1 ])
 }
 
 // `Em.on(key, 'command')` is the third way the code dispatches a command, and
@@ -403,7 +422,7 @@ function check
   res.dataRun.forEach((where, name) => {
                         if (res.registered.has(name))
                           return
-                        errors.push('data-run "' + name + '" is not a registered command (' +
+                        errors.push('data-run/after "' + name + '" is not a registered command (' +
                                     where.join(', ') + ')')
                       })
   res.menuNames.forEach((where, name) => {

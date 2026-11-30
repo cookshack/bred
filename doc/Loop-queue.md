@@ -48,6 +48,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch61 | core | a3 | triage | js/icon.mjs's whole `if (have)` block is unreachable, so Icon.setHave changes no path and the startup 'Checking for icons...' probe can only ever say 'found' | js/icon.mjs, test/icon.mjs, js/bred.mjs |
+| ch62 | core | a1 | triage | js/main-files.mjs's onLines throws out of the files.lines reply when an LSP file has fewer lines than the caller's range: it maps every fromRange through one CMState text instead of guarding the line number | js/main-files.mjs, test/main-files.mjs |
 
 ## Done
 

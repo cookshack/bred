@@ -47,7 +47,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch64 | core | a2 | triage | query's modifyFile schema declares the replacement as `with` but file.modify reads `text`, so a schema-conforming replace silently deletes the range | ext/query/query.mjs, test/query-subtool.mjs |
 | th22 | tooling | a1 | triage | two dispatcher channels are named by nothing: `net.fingerprint` and `profile.save` are dead branches in js/main.mjs, so the check that every channel has a caller cannot exist yet | bin/check-tron-channels.mjs, test/check-tron-channels.mjs, js/main.mjs |
 
 ## Done
@@ -306,5 +305,6 @@ before.
 | ch61 | core | a3 | done:38c5371e | js/icon.mjs's whole `if (have)` block is unreachable, so Icon.setHave changes no path and the startup 'Checking for icons...' probe can only ever say 'found' | js/icon.mjs, test/icon.mjs, js/bred.mjs |
 | ch62 | core | a1 | done:96225fc6 | js/main-files.mjs's onLines throws out of the files.lines reply when an LSP file has fewer lines than the caller's range: it maps every fromRange through one CMState text instead of guarding the line number | js/main-files.mjs, test/main-files.mjs |
 | ch63 | core | a3 | done:2c041a02 | js/shell.mjs's Shell.run reports a failed run from an undefined err: the handler tests err first and returns, so the later 'if (data.err)' branch can never run, and both would message err.message from the wrong variable | js/shell.mjs, test/pane-shell.mjs |
+| ch64 | core | a2 | done:42de4b0d | query's modifyFile schema declares the replacement as `with` but file.modify reads `text`, so a schema-conforming replace silently deletes the range | ext/query/query.mjs, test/query-subtool.mjs |
 
 <!-- /loop:queue -->

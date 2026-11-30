@@ -4038,7 +4038,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "query's modifyFile schema declares the replacement as `with` but file.modify reads `text`, so a schema-conforming replace silently deletes the range",
       "files": [
@@ -4046,7 +4046,9 @@
         "test/query-subtool.mjs"
       ],
       "repro": "measured against js/main-file.mjs's onModify: a file 'abcd' with the schema's own edit { type: 'replace', from: 2, to: 3, with: 'X' } (the property the schema declares, and the model is constrained to it by response_format strict json_schema) yields 'abd' -- the replaced range is deleted and the message reports success. The handler reads edits[i].text (the schema for insertText/removeText spells its payload text, so the replace branch copied that name); the schema around it says with, and required lists 'text' which the properties do not declare, so the schema contradicts itself. query has no test file, so nothing pins the contract; the same 'with' vs 'text' pair is what ext/query/query.mjs:2284 hands the model and js/main-file.mjs:348 reads.",
-      "note": "The modifyFile subtool's edit schema declared its replacement as `with` while its own `required` listed `text`, a name no property defined. Since that schema is sent with strict json_schema, a conforming model could not send the field at all; one that sent `with` had it ignored by js/main-file.mjs's replace branch, which writes `edits[i].text`, so the range was deleted and the subtool still reported success (abcd replace 2..3 with X -> abd). Renamed the schema field to `text`, matching the handler and the sibling insertText/writeFile payloads, which is the one-line fix; query had no test file. Added test/query-subtool.mjs: a scanner over every schema object in ext/query with a properties and a sibling required reports a required name the properties omit (red at base: 'line 2278 text'), and a direct MainFile.onModify call asserts abcd -> abXd rather than abd, with planted-break cases for both pins. Proof npx mocha --exit test/query-subtool.mjs (5 passing); full lane suite 2551 passing, 2 pending; npm run check clean."
+      "note": "The modifyFile subtool's edit schema declared its replacement as `with` while its own `required` listed `text`, a name no property defined. Since that schema is sent with strict json_schema, a conforming model could not send the field at all; one that sent `with` had it ignored by js/main-file.mjs's replace branch, which writes `edits[i].text`, so the range was deleted and the subtool still reported success (abcd replace 2..3 with X -> abd). Renamed the schema field to `text`, matching the handler and the sibling insertText/writeFile payloads, which is the one-line fix; query had no test file. Added test/query-subtool.mjs: a scanner over every schema object in ext/query with a properties and a sibling required reports a required name the properties omit (red at base: 'line 2278 text'), and a direct MainFile.onModify call asserts abcd -> abXd rather than abd, with planted-break cases for both pins. Proof npx mocha --exit test/query-subtool.mjs (5 passing); full lane suite 2551 passing, 2 pending; npm run check clean.",
+      "doneHash": "42de4b0d",
+      "proof": "npx mocha --exit test/query-subtool.mjs"
     },
     {
       "id": "th22",

@@ -3772,7 +3772,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "a namespace reference names a method no module exports: Mess.throw is undefined at both of its call sites, Ed.save and Ed.use are gone, CMLint.hideTooltip is not exported by the vendored lib, so Cancelling an Agent/Model choose throws TypeError and C-x C-s on a hex buffer throws too",
       "files": [
@@ -3785,7 +3785,10 @@
         "ext/code/code.mjs",
         "ext/core/lint.mjs"
       ],
-      "repro": "A 'Ns.member' reference in js/, ext/ or bin/ must name a member the imported module exports; eslint's no-undef cannot see a member, so a rename or a move leaves the call site live and the call undefined. Measured on this tree: Mess.throw (ext/code/code.mjs:2138, ext/query/query.mjs:1929) is not exported by js/mess.mjs -- the intent was Mess.toss -- and it is the null branch of Prompt.choose, so cancelling a Choose dialog throws 'TypeError: Mess.throw is not a function' instead of reporting; Ed.save (ext/hex/hex.mjs:424) is not exported by js/ed.mjs (the function is cmdSave), so C-x C-s on a hex buffer throws the same TypeError; Ed.use (ext/query/query.mjs:51) is not exported (it was U.use) and throws while building a search result's title; CMLint.hideTooltip (ext/core/lint.mjs:152) is not exported by lib/@codemirror/lint.js, so the lint hover's hideOn is undefined. 0 such references after the fix."
+      "repro": "A 'Ns.member' reference in js/, ext/ or bin/ must name a member the imported module exports; eslint's no-undef cannot see a member, so a rename or a move leaves the call site live and the call undefined. Measured on this tree: Mess.throw (ext/code/code.mjs:2138, ext/query/query.mjs:1929) is not exported by js/mess.mjs -- the intent was Mess.toss -- and it is the null branch of Prompt.choose, so cancelling a Choose dialog throws 'TypeError: Mess.throw is not a function' instead of reporting; Ed.save (ext/hex/hex.mjs:424) is not exported by js/ed.mjs (the function is cmdSave), so C-x C-s on a hex buffer throws the same TypeError; Ed.use (ext/query/query.mjs:51) is not exported (it was U.use) and throws while building a search result's title; CMLint.hideTooltip (ext/core/lint.mjs:152) is not exported by lib/@codemirror/lint.js, so the lint hover's hideOn is undefined. 0 such references after the fix.",
+      "note": "A 'Ns.member' reference names a member the imported module exports, and nothing checked it: eslint's no-undef cannot, because the namespace is defined and the member is a property read. Five were live and two threw at the moment their branch ran. Mess.throw, in the two null branches of Prompt.choose, was renamed to Mess.toss by 9f4a1f9c and missed there, so cancelling an Agent or model dialog threw TypeError instead of reporting; Ed.save was renamed to cmdSave and un-exported by c87aeadd, so C-x C-s on a hex buffer threw too (exported cmdSave, and the hex call site uses it); Ed.use never existed (it was U.use) and the catch was swallowing a malformed search link, now an empty catch that says so; CMLint.hideTooltip is a module-local in the vendored lib, so hoverTooltip's hideOn was undefined and a stale diagnostic tooltip outlived the edit under it (the rule is restated in the caller against the exported setDiagnosticsEffect). The guard is bin/check-namespaces.mjs in check-dispatch's shape -- enumerate the surface, diff it, name file, line and member, exit non-zero -- and npm run check runs it. Proof npx mocha --exit test/check-namespaces.mjs is red at base (4 offenders, 'the real tree is clean' fails) and green after (8 passing); npm run check clean; full non-e2e suite 2340 passing, 2 pending; landed as d7455120, main 056c3014.",
+      "doneHash": "d7455120",
+      "proof": "npx mocha --exit test/check-namespaces.mjs"
     },
     {
       "id": "ch55",

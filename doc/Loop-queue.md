@@ -45,7 +45,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch54 | core | a1 | triage | a namespace reference names a method no module exports: Mess.throw is undefined at both of its call sites, Ed.save and Ed.use are gone, CMLint.hideTooltip is not exported by the vendored lib, so Cancelling an Agent/Model choose throws TypeError and C-x C-s on a hex buffer throws too | bin/check-namespaces.mjs, test/check-namespaces.mjs, package.json, js/ed.mjs, ext/hex/hex.mjs, ext/query/query.mjs, ext/code/code.mjs, ext/core/lint.mjs |
 | ch55 | core | a2 | triage | the core measure's population names js/save.mjs, a module that has never existed, so every core record's coverage.missing is permanently non-empty | bin/core-measure.mjs, test/core-measure.mjs |
 
 ## Done
@@ -291,5 +290,6 @@ before.
 | th16 | tooling | a2 | done:47b3af90 | the supervisor's park streak is never cleared: parks interleaved with successes stop a healthy run as 'N parks in a row' | bin/loop-run.mjs, test/loop.mjs |
 | ch51 | core | a1 | done:7e9328df | Mess.d(null) and Mess.log(null) throw instead of logging: makeText's object branch calls Object.keys(null) | js/mess.mjs, test/mess.mjs |
 | ch52 | core | a1 | done:c6923eac | Tron.cmd called without a callback rejects into nothing: its reject path does cb(err) unguarded, unlike cmd1 and the receive path | js/tron.mjs, test/tron.mjs |
+| ch54 | core | a1 | done:d7455120 | a namespace reference names a method no module exports: Mess.throw is undefined at both of its call sites, Ed.save and Ed.use are gone, CMLint.hideTooltip is not exported by the vendored lib, so Cancelling an Agent/Model choose throws TypeError and C-x C-s on a hex buffer throws too | bin/check-namespaces.mjs, test/check-namespaces.mjs, package.json, js/ed.mjs, ext/hex/hex.mjs, ext/query/query.mjs, ext/code/code.mjs, ext/core/lint.mjs |
 
 <!-- /loop:queue -->

@@ -40,13 +40,13 @@ before.
 | p153 | core | a3 | next | test/em.mjs assumes a pristine Em.root, so it fails after em-seq-*.mjs in one mocha process (base: 11 failing, each file alone green) | test/em.mjs, test/em-order.mjs |
 | p154 | core | a3 | next | Cmd.getMo's parentsForEm walk is commented out, so runMo never inherits a parent mode's commands | js/cmd.mjs, test/cmd-minors.mjs |
 | ch53 | core | a2 | next | the welcome page's Recent commands list is always empty: js/welcome.mjs indexes the command history with Hist.at(-i), which is plain array indexing, so every item is undefined | js/welcome.mjs, test/welcome.mjs |
+| ch56 | core | a1 | next | RETRACTED: test probe filed by mistake, not a symptom -- the filer was checking whether `loop file` worked, then withdrew it. Do not pick. | js/css.mjs |
 
 ## Triage
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch55 | core | a2 | triage | the core measure's population names js/save.mjs, a module that has never existed, so every core record's coverage.missing is permanently non-empty | bin/core-measure.mjs, test/core-measure.mjs |
-| ch56 | core | a1 | triage | test probe: is file usable right now | js/css.mjs |
 
 ## Done
 

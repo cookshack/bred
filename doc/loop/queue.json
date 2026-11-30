@@ -3810,13 +3810,14 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "next",
       "source": "human",
-      "title": "test probe: is file usable right now",
+      "title": "RETRACTED: test probe filed by mistake, not a symptom -- the filer was checking whether `loop file` worked, then withdrew it. Do not pick.",
       "files": [
         "js/css.mjs"
       ],
-      "repro": "probe"
+      "repro": "none: this row was never a defect. `bin/css-hunt.mjs` reports 0 dead classes at 8a300b1d, and no code change was ever proposed for it.",
+      "notes": "RETRACTED by its filer in the same session: a probe row, not a symptom. Nothing about js/css.mjs is wrong; the row was created only to confirm `bin/loop.mjs file` accepted input, and it should never have been committed. Withdrawn so no worker spends a turn on it. `pick` never takes `next`, so this is inert once withdrawn; a groom can delete it."
     }
   ],
   "measures": {

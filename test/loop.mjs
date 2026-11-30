@@ -2225,8 +2225,27 @@ function runStateLog
   equal(RunState.lines(dir, 1).map(e => e.event).join(','), 'merge', 'the tail is the newest')
 }
 
+// `out/loop/` is shared by two kinds of file: job records, written by `beat` and
+// read back as "every job record", and `carry.json`, which is a lane-keyed map
+// (`{ a1: { kind, ref, tip } }`) with no `job` field at all. `all()` parsed every
+// `*.json`, so the carry map came back as a job with `job == undefined` -- a
+// phantom worker in `status` and one extra in `status --json`'s count. Returns
+// only records that name their job.
+function runStateSkipsCarry
+(dir) {
+  let jobs
+
+  RunState.beat(dir, 'worker-1', { item: 'p1', step: 'working' })
+  Fs.writeFileSync(Path.join(dir, 'out', 'loop', 'carry.json'),
+                   JSON.stringify({ a1: { kind: 'commit', ref: 'lane', tip: 'deadbeef' } }) + '\n')
+  jobs = RunState.all(dir)
+  equal(jobs.length, 1, 'carry.json is not a job record')
+  equal(jobs.filter(j => j.job == undefined).length, 0, 'every record names its job')
+}
+
 test('run state', 'lives in the repo so another container can read it', withRepo(runStateLivesInRepo))
 test('run state', 'skips a torn record', withRepo(runStateIgnoresTorn))
+test('run state', 'skips a lane-keyed map such as carry.json', withRepo(runStateSkipsCarry))
 test('run state', 'a worker is live by heartbeat age, not by pid', withRepo(runStateStaleness))
 test('run state', 'the log appends and reads back oldest first', withRepo(runStateLog))
 test('queue writes', 'refuse to run from a lane worktree', withRepo(queueWritesRefuseLane))

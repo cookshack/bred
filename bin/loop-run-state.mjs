@@ -12,6 +12,9 @@
 // append-only log. Claims stay in the worktree root because a lease is a
 // per-container question (it names a pid), and `pick` reads them there.
 //
+// `out/loop/` also holds `carry.json`, a lane-keyed map rather than a job
+// record; `all()` skips anything that does not name a `job`.
+//
 // Interface:
 //   put(job, extra)        write out/loop/<job>.json atomically
 //   beat(job, extra)       put() with a fresh timestamp -- the liveness signal
@@ -79,6 +82,11 @@ function del
   }
 }
 
+// Every job record under out/loop/. Not every `*.json` there is one: `carry.json`
+// is a lane-keyed map (see `carryPath` in bin/loop.mjs) whose values are
+// `{ kind, ref, tip }`. Read as a job it has no `job`, `at` or `step`, so it
+// reaches `status` as a phantom worker named `undefined` and inflates the count.
+// A record that does not name its job is not a job record.
 export
 function all
 (repo) {
@@ -90,7 +98,11 @@ function all
                                         if ((f.endsWith('.json') == 0) || f.endsWith('.tmp'))
                                           return
                                         try {
-                                          out.push(JSON.parse(Fs.readFileSync(Path.join(dir(repo), f), 'utf8')))
+                                          let rec
+
+                                          rec = JSON.parse(Fs.readFileSync(Path.join(dir(repo), f), 'utf8'))
+                                          if (rec && ((rec.job == undefined) == 0))
+                                            out.push(rec)
                                         }
                                         catch {
                                         // A torn record is not a reason to fail a status call.

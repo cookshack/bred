@@ -1949,7 +1949,7 @@ function start3
                                 if (data.exist == 0)
                                   Mess.say("Loading init: missing, that's OK")
                                 else if (err)
-                                  Mess.yell('Error loading init: ', err.message)
+                                  Mess.yell('Error loading init: ' + err.message)
 
                                 Mess.yell('Ready!')
                               })
@@ -1966,7 +1966,7 @@ function start0
 
   Tron.cmd1('paths', [], (err, paths) => {
                            if (err) {
-                             Mess.yell('Err getting dirs: ', err.message)
+                             Mess.yell('Err getting dirs: ' + err.message)
                              return
                            }
 

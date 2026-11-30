@@ -45,6 +45,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch43 | core | a2 | triage | Css.remove/toggle/has treat a multi-class name as one class, so a space-separated remove throws InvalidCharacterError and takes nothing off | js/css.mjs, test/dom-css.mjs |
+| th13 | tooling | a1 | triage | two js/*.mjs modules are never loaded: js/step.mjs is a stale copy of ext/step left by a rename, and js/worker.mjs imports a path that no longer resolves | bin/check-orphans.mjs, test/check-orphans.mjs, js/step.mjs, js/worker.mjs, Files.md |
 
 ## Done
 

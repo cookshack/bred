@@ -3522,6 +3522,23 @@
       ],
       "repro": "Css.add(el, 'a b'); Css.remove(el, 'a b') throws InvalidCharacterError and both classes stay; Css.has(el, 'a b') is always false because classList.contains never matches a name with a space. add() has always split the name. Led by toggle, which therefore re-adds instead of removing.",
       "note": "Css.remove and Css.has now split a space-separated class name the way Css.add always has: one names() helper in js/css.mjs builds the class list, add and remove pass it to classList as separate arguments, and has asks contains() about every class in it. Before, remove('a b') handed the whole string to classList.remove, which threw InvalidCharacterError in a real DOM and removed nothing, and has('a b') asked classList.contains('a b'), which is never true -- so toggle, built from them, re-added instead of removing. Pinned in test/dom-css.mjs with three cases (remove, has, toggle on 'a b'/'x y'); all three are red at base for the stated reason (remove 'true !== false', has 'false !== true', toggle '1 !== 0') and green after, within the row's own proof plus the full suite: npx mocha --exit is 2471 passing, 2 pending, npm run check clean."
+    },
+    {
+      "id": "th13",
+      "area": "tooling",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "two js/*.mjs modules are never loaded: js/step.mjs is a stale copy of ext/step left by a rename, and js/worker.mjs imports a path that no longer resolves",
+      "files": [
+        "bin/check-orphans.mjs",
+        "test/check-orphans.mjs",
+        "js/step.mjs",
+        "js/worker.mjs",
+        "Files.md"
+      ],
+      "repro": "Nothing imports js/step.mjs or js/worker.mjs and no HTML script tag names them, so neither ever runs; step.mjs's view URL points at step.html and preload.js in the app root, which moved to ext/step/ in aeba3fcf, and worker.mjs's import of ../lib/ace-linters/service-manager has no extension so it throws ERR_MODULE_NOT_FOUND if anything did load it. A rule of 'a js/*.mjs module must be named by an import, a script tag, or a literal path' finds exactly these two in 131 modules."
     }
   ],
   "measures": {

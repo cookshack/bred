@@ -3917,14 +3917,15 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "next",
       "source": "human",
-      "title": "saveWindowState never clears 'maximized', so a window closed unmaximized reopens maximized for the rest of the profile's life",
+      "title": "RETRACTED: the filed symptom was false -- saveWindowState does clear 'maximized' on unmaximize, and the window reopens unmaximized. Do not pick.",
       "files": [
         "js/main-window-state.mjs",
         "test/window-bounds.mjs"
       ],
-      "repro": "js/main-window-state.mjs:18-19 writes store 'maximized' only when win.isMaximized() is truthy, and nothing ever writes 0 back. js/main.mjs:603-618 passes stores.state.get('maximized') straight to makeWindowState, so once a window is ever maximized the key stays 1: unmaximize it, close it (main.mjs's close handler calls windowState.saveNow()), and the next start calls win.maximize() again. test/window-bounds.mjs's 'stores normal bounds and maximized state' only covers the 1 case, so the pin for the 0 case does not exist"
+      "repro": "none: this row was never a defect. js/main-window-state.mjs:18-19 writes `maximized` unconditionally when the method exists, so an unmaximized window stores 0; js/main.mjs passes that through and `restore()` takes the bounds branch. Measured: saveWindowState after maximize then unmaximize leaves { maximized: 0 }, and a fresh fake window restored from that store has maximized 0 and the stored bounds. The filer misread `if (win.isMaximized)` as testing the value rather than the method, then read the empty field of a maximized window as evidence.",
+      "notes": "RETRACTED by its filer in the same session: a false symptom, not a defect. The claim was that `store.set('maximized', ...)` is only reached when the window is maximized, but the guard is `if (win.isMaximized)`, a feature test on the method, so the set happens on every save. Writing the failing test first is what caught it: the 0-case test passed at base. Nothing about js/main-window-state.mjs is wrong; the row should never have been committed. Withdrawn the way ch56 was -- status 'next', title prefixed RETRACTED, reason in notes -- so `pick` cannot offer it. A groom can delete it."
     }
   ],
   "measures": {

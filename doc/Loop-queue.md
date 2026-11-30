@@ -46,6 +46,7 @@ before.
 |----|------|------|--------|-------|-------|
 | th15 | tooling | a2 | triage | RunState.all() reports out/loop/carry.json as a worker: status prints a bogus 'undefined gone NaNs' line and status --json counts one extra worker | bin/loop-run-state.mjs, test/loop.mjs |
 | th16 | tooling | a2 | triage | the supervisor's park streak is never cleared: parks interleaved with successes stop a healthy run as 'N parks in a row' | bin/loop-run.mjs, test/loop.mjs |
+| ch51 | core | a1 | triage | Mess.d(null) and Mess.log(null) throw instead of logging: makeText's object branch calls Object.keys(null) | js/mess.mjs, test/mess.mjs |
 
 ## Done
 

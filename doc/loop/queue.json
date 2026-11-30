@@ -3711,6 +3711,20 @@
         "test/loop.mjs"
       ],
       "repro": "bin/loop-run.mjs --workers 1 --park-limit 3 --cmd 'a worker that alternates park and success' stops after 3 parks with '3 parks in a row', though every streak was broken by the success between them. state.parks is incremented on a park and never reset, unlike state.fails ('a successful worker clears the failure streak') and state.idle."
+    },
+    {
+      "id": "ch51",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "Mess.d(null) and Mess.log(null) throw instead of logging: makeText's object branch calls Object.keys(null)",
+      "files": [
+        "js/mess.mjs",
+        "test/mess.mjs"
+      ],
+      "repro": "node -e \"import('./js/mess.mjs').then(m=>m.d(null))\" throws 'Cannot convert undefined or null to object': d()/log() are the debug instruments the project tells agents to use for any value, and typeof null == 'object' sends it into the key-walk. A null logged from a failing read crashes the caller instead of recording it. Fix: render null/undefined as their own text before the object branch."
     }
   ],
   "measures": {

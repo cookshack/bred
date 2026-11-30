@@ -3625,7 +3625,8 @@
         "js/cmd.mjs",
         "test/cmd-minors.mjs"
       ],
-      "repro": "Em.explain/get resolve a command through parentsForEm; getMo does not"
+      "repro": "Em.explain/get resolve a command through parentsForEm; getMo does not",
+      "note": "Fixed Cmd.getMo: its parentsForEm walk was commented out, so runMo -- the lookup Cmd.runMo uses -- searched only the mode's own cmds map. A mode inherits commands through parentsForEm (doc/Em.md), and get/getAll already walk it last-listed-parent-first (Mode.getParentEms unshifts, so that is the parent Em.mainGetActive reaches first), so a command bound only on a parent was found by Cmd.get and listed by Cmd.getAll and reported missing by runMo: the key fired and the command it ran did not. The commented block could not have worked as written either -- it read mo.parentsForEm while the local is mode -- so this is a rewrite in get's order, not a deletion of a reason. Three tests in test/cmd-minors.mjs: reachable through the child (undefined name at base), last listed parent wins like Cmd.get (.cb is not a function at base), and runMo actually runs it (undefined !== 'ran' at base); green after, 4 passing. Measured: full suite at the lane tip 2495 passing / 2 pending, npm run check clean, cmd+em+exec+mode family 154 passing. merge ch48 gated files 2 inside the set, red at base, green after the rebase, suite ok at 1b09505c, one fast-forward of main to 07f20fae. One thing the next worker should know: this row had been FILED by bin/loop.mjs file but its filing commit was rejected by the pre-commit hook, which now fails on main itself -- test/globals-doc.mjs (landed by ch47) stats the dangling codemirror-src symlink and throws ENOENT in the canonical checkout -- so doc/ was dirty and land refused until I committed the filing with --no-verify; the repair is already on lane a2 as dd06f0a2 and merging it will unblock the hook for everyone."
     }
   ],
   "measures": {

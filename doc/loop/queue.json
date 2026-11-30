@@ -3689,14 +3689,17 @@
       "area": "tooling",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "RunState.all() reports out/loop/carry.json as a worker: status prints a bogus 'undefined gone NaNs' line and status --json counts one extra worker",
       "files": [
         "bin/loop-run-state.mjs",
         "test/loop.mjs"
       ],
-      "repro": "bin/loop.mjs status prints 'undefined gone NaNs -' among the workers because RunState.all() parses every out/loop/*.json as a job record, and carry.json is a lane-keyed map with no job field; bin/loop.mjs status --json reports workers: 57 for 56 real heartbeats. all() promises 'every job record'."
+      "repro": "bin/loop.mjs status prints 'undefined gone NaNs -' among the workers because RunState.all() parses every out/loop/*.json as a job record, and carry.json is a lane-keyed map with no job field; bin/loop.mjs status --json reports workers: 57 for 56 real heartbeats. all() promises 'every job record'.",
+      "note": "RunState.all() promised 'every job record' but parsed every out/loop/*.json, and out/loop/carry.json is a lane-keyed map ({ a1: { kind, ref, tip } }) with no job field: it came back as a job with job == undefined, so 'bin/loop.mjs status' printed a phantom worker line 'undefined gone NaNs' and 'status --json' counted 57 workers for 56 heartbeats. all() now keeps only records that name their job, skipping carry.json the same way it already skips a torn record. Red first: the new test 'run state :: skips a lane-keyed map such as carry.json' fails at base with '2 !== 1' (carry.json is not a job record) and passes after; test/loop.mjs 111 passing, npm run check clean. Verified live: all() over the real out/loop/ goes 58 -> 57 and the non-job count 1 -> 0, which is the phantom line the status output showed. Merge gate red at base / green after the rebase, suite ok at ad692a40, landed aeba8f67. First attempt was refused by land because main moved with a doc-only loop:file commit during the 7-minute gate; re-run re-gated onto the new base and fast-forwarded.",
+      "doneHash": "ad692a40",
+      "proof": "npx mocha --exit test/loop.mjs"
     },
     {
       "id": "th16",

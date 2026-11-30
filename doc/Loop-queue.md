@@ -41,6 +41,12 @@ before.
 | p154 | core | a3 | next | Cmd.getMo's parentsForEm walk is commented out, so runMo never inherits a parent mode's commands | js/cmd.mjs, test/cmd-minors.mjs |
 | ch53 | core | a2 | next | the welcome page's Recent commands list is always empty: js/welcome.mjs indexes the command history with Hist.at(-i), which is plain array indexing, so every item is undefined | js/welcome.mjs, test/welcome.mjs |
 
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch54 | core | a1 | triage | a namespace reference names a method no module exports: Mess.throw is undefined at both of its call sites, Ed.save and Ed.use are gone, CMLint.hideTooltip is not exported by the vendored lib, so Cancelling an Agent/Model choose throws TypeError and C-x C-s on a hex buffer throws too | bin/check-namespaces.mjs, test/check-namespaces.mjs, package.json, js/ed.mjs, ext/hex/hex.mjs, ext/query/query.mjs, ext/code/code.mjs, ext/core/lint.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

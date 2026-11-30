@@ -3766,6 +3766,26 @@
       ],
       "repro": "with Cmd.hist items ['Open File','Bury','Open File'] and both commands registered, the welcome page renders no recent commands at all: hist.at(-1) is undefined because Hist's at is i => items[i] and the loop runs i=1..length",
       "notes": "RETRACTED by its filer, same session: a false row. js/welcome.mjs does `hist = Cmd.hist.items` and then `hist.at(-i)`, and `items` is the history ARRAY, so `Array.prototype.at(-1)` is the newest item -- the loop is correct. The probe that \"proved\" the bug called `Cmd.hist.at(-i)` on the Hist OBJECT (whose `at` is plain indexing); it did not run the real code. Do not re-file this."
+    },
+    {
+      "id": "ch54",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a namespace reference names a method no module exports: Mess.throw is undefined at both of its call sites, Ed.save and Ed.use are gone, CMLint.hideTooltip is not exported by the vendored lib, so Cancelling an Agent/Model choose throws TypeError and C-x C-s on a hex buffer throws too",
+      "files": [
+        "bin/check-namespaces.mjs",
+        "test/check-namespaces.mjs",
+        "package.json",
+        "js/ed.mjs",
+        "ext/hex/hex.mjs",
+        "ext/query/query.mjs",
+        "ext/code/code.mjs",
+        "ext/core/lint.mjs"
+      ],
+      "repro": "A 'Ns.member' reference in js/, ext/ or bin/ must name a member the imported module exports; eslint's no-undef cannot see a member, so a rename or a move leaves the call site live and the call undefined. Measured on this tree: Mess.throw (ext/code/code.mjs:2138, ext/query/query.mjs:1929) is not exported by js/mess.mjs -- the intent was Mess.toss -- and it is the null branch of Prompt.choose, so cancelling a Choose dialog throws 'TypeError: Mess.throw is not a function' instead of reporting; Ed.save (ext/hex/hex.mjs:424) is not exported by js/ed.mjs (the function is cmdSave), so C-x C-s on a hex buffer throws the same TypeError; Ed.use (ext/query/query.mjs:51) is not exported (it was U.use) and throws while building a search result's title; CMLint.hideTooltip (ext/core/lint.mjs:152) is not exported by lib/@codemirror/lint.js, so the lint hover's hideOn is undefined. 0 such references after the fix."
     }
   ],
   "measures": {

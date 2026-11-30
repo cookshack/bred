@@ -45,7 +45,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | th16 | tooling | a2 | triage | the supervisor's park streak is never cleared: parks interleaved with successes stop a healthy run as 'N parks in a row' | bin/loop-run.mjs, test/loop.mjs |
-| ch51 | core | a1 | triage | Mess.d(null) and Mess.log(null) throw instead of logging: makeText's object branch calls Object.keys(null) | js/mess.mjs, test/mess.mjs |
+| ch52 | core | a1 | triage | Tron.cmd called without a callback rejects into nothing: its reject path does cb(err) unguarded, unlike cmd1 and the receive path | js/tron.mjs, test/tron.mjs |
 
 ## Done
 
@@ -287,5 +287,6 @@ before.
 | th14 | tooling | a2 | done:286f7cff | a lane whose stranded commit names a done row is out for the rest of the run: pick says 'unmerged commit for ch47; only that row may take it', but ch47 is done and no command clears the lane | bin/loop.mjs, test/loop.mjs |
 | ch50 | core | a3 | done:e0760f32 | a wext opt read by make() but absent from reconfOpts changes nothing: blankLines.includeActiveLine is declared and shown in the Options page, but toggling it never reconfigures a view | ext/blank-lines/blank-lines.mjs, test/check-reconf-opts.mjs |
 | th15 | tooling | a2 | done:ad692a40 | RunState.all() reports out/loop/carry.json as a worker: status prints a bogus 'undefined gone NaNs' line and status --json counts one extra worker | bin/loop-run-state.mjs, test/loop.mjs |
+| ch51 | core | a1 | done:7e9328df | Mess.d(null) and Mess.log(null) throw instead of logging: makeText's object branch calls Object.keys(null) | js/mess.mjs, test/mess.mjs |
 
 <!-- /loop:queue -->

@@ -3720,7 +3720,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "Mess.d(null) and Mess.log(null) throw instead of logging: makeText's object branch calls Object.keys(null)",
       "files": [
@@ -3728,7 +3728,23 @@
         "test/mess.mjs"
       ],
       "repro": "node -e \"import('./js/mess.mjs').then(m=>m.d(null))\" throws 'Cannot convert undefined or null to object': d()/log() are the debug instruments the project tells agents to use for any value, and typeof null == 'object' sends it into the key-walk. A null logged from a failing read crashes the caller instead of recording it. Fix: render null/undefined as their own text before the object branch.",
-      "note": "Mess.d(null) and Mess.log(null) threw: makeText tested `typeof ex == \"object\"`, which null satisfies, then called Object.keys(null). Logging a null -- the value a failing read has, which is exactly when a debug instrument is reached for -- crashed the caller instead of recording it. Added a null/undefined branch before the object walk that returns String(ex), so null renders as `null` and undefined as `undefined` rather than the latter only working by accident. test/mess.mjs pins both: red at base with \"Cannot convert undefined or null to object\" from js/mess.mjs makeText, green after (9 passing); the merged tip suite and npm run check passed. Commit 7e9328df, merged at 824c91a1."
+      "note": "Mess.d(null) and Mess.log(null) threw: makeText tested `typeof ex == \"object\"`, which null satisfies, then called Object.keys(null). Logging a null -- the value a failing read has, which is exactly when a debug instrument is reached for -- crashed the caller instead of recording it. Added a null/undefined branch before the object walk that returns String(ex), so null renders as `null` and undefined as `undefined` rather than the latter only working by accident. test/mess.mjs pins both: red at base with \"Cannot convert undefined or null to object\" from js/mess.mjs makeText, green after (9 passing); the merged tip suite and npm run check passed. Commit 7e9328df, merged at 824c91a1.",
+      "doneHash": "7e9328df",
+      "proof": "npx mocha --exit test/mess.mjs"
+    },
+    {
+      "id": "ch52",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "Tron.cmd called without a callback rejects into nothing: its reject path does cb(err) unguarded, unlike cmd1 and the receive path",
+      "files": [
+        "js/tron.mjs",
+        "test/tron.mjs"
+      ],
+      "repro": "Tron.cmd('n', []) with no cb and a rejected globalThis.tron.cmd gives an unhandled rejection 'cb is not a function' (the reject path calls cb(err); the receive path and cmd1 both guard with if (cb)). js/browse.mjs:317 already calls Tron.cmd('browse.pass', [id, event]) with no callback. Guard the reject path like the rest of the file, and add a test that a callback-less call that rejects does not reject."
     }
   ],
   "measures": {

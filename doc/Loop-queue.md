@@ -48,6 +48,7 @@ before.
 |----|------|------|--------|-------|-------|
 | ch55 | core | a2 | triage | the core measure's population names js/save.mjs, a module that has never existed, so every core record's coverage.missing is permanently non-empty | bin/core-measure.mjs, test/core-measure.mjs |
 | th17 | tooling | a3 | triage | Mess.yell takes one argument, so the two startup calls that pass a reason drop it: on a failed init load or paths fetch the message is 'Error loading init: ' and nothing else | js/bred.mjs, bin/check-mess-args.mjs, test/check-mess-args.mjs, package.json |
+| th18 | tooling | a3 | triage | js/bred.mjs reads data.exist before checking err, so a failed init.load throws out of a timeout instead of reporting the failure (adjacent to th17, same block) | js/bred.mjs, bin/check-tron-callbacks.mjs, test/check-tron-callbacks.mjs, package.json |
 
 ## Done
 

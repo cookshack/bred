@@ -3834,6 +3834,22 @@
         "package.json"
       ],
       "repro": "Mess.yell is (msg) (js/mess.mjs:242), and js/bred.mjs:1952 and :1969 call Mess.yell('Error loading init: ', err.message) and Mess.yell('Err getting dirs: ', err.message). A scan of every Mess.<fn>( call in js/ and ext/ for more than one argument finds exactly these two, so a failed init.js load or a failed paths fetch reaches the user with the reason missing. Fix: join at the call sites (the house style, 'file.cp: ' + err.message), and add a check that a Mess.<fn> call takes one argument so the next one fails at the gate."
+    },
+    {
+      "id": "th18",
+      "area": "tooling",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "js/bred.mjs reads data.exist before checking err, so a failed init.load throws out of a timeout instead of reporting the failure (adjacent to th17, same block)",
+      "files": [
+        "js/bred.mjs",
+        "bin/check-tron-callbacks.mjs",
+        "test/check-tron-callbacks.mjs",
+        "package.json"
+      ],
+      "repro": "js/bred.mjs:1948-1954: Tron.cmd('init.load', [], (err, data) => { if (data.exist == 0) ... else if (err) Mess.yell('Error loading init: ', err.message) }). Tron.cmd's reject path (js/tron.mjs:49-53) calls cb(err) with no data, so on an IPC failure data is undefined and data.exist throws TypeError 'Cannot read properties of undefined (reading exist)' inside the setTimeout, i.e. the one path written to report the failure crashes instead. Proven by running the callback shape with (err) only: throws. The err check must come first and the exist test must guard data (data?.exist). A check that a Tron.cmd callback tests err before its payload would catch this and any next one; th17's Mess.yell fix does not cover it."
     }
   ],
   "measures": {

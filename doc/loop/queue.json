@@ -3513,7 +3513,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "Css.remove/toggle/has treat a multi-class name as one class, so a space-separated remove throws InvalidCharacterError and takes nothing off",
       "files": [
@@ -3521,7 +3521,9 @@
         "test/dom-css.mjs"
       ],
       "repro": "Css.add(el, 'a b'); Css.remove(el, 'a b') throws InvalidCharacterError and both classes stay; Css.has(el, 'a b') is always false because classList.contains never matches a name with a space. add() has always split the name. Led by toggle, which therefore re-adds instead of removing.",
-      "note": "Css.remove and Css.has now split a space-separated class name the way Css.add always has: one names() helper in js/css.mjs builds the class list, add and remove pass it to classList as separate arguments, and has asks contains() about every class in it. Before, remove('a b') handed the whole string to classList.remove, which threw InvalidCharacterError in a real DOM and removed nothing, and has('a b') asked classList.contains('a b'), which is never true -- so toggle, built from them, re-added instead of removing. Pinned in test/dom-css.mjs with three cases (remove, has, toggle on 'a b'/'x y'); all three are red at base for the stated reason (remove 'true !== false', has 'false !== true', toggle '1 !== 0') and green after, within the row's own proof plus the full suite: npx mocha --exit is 2471 passing, 2 pending, npm run check clean."
+      "note": "Css.remove and Css.has now split a space-separated class name the way Css.add always has: one names() helper in js/css.mjs builds the class list, add and remove pass it to classList as separate arguments, and has asks contains() about every class in it. Before, remove('a b') handed the whole string to classList.remove, which threw InvalidCharacterError in a real DOM and removed nothing, and has('a b') asked classList.contains('a b'), which is never true -- so toggle, built from them, re-added instead of removing. Pinned in test/dom-css.mjs with three cases (remove, has, toggle on 'a b'/'x y'); all three are red at base for the stated reason (remove 'true !== false', has 'false !== true', toggle '1 !== 0') and green after, within the row's own proof plus the full suite: npx mocha --exit is 2471 passing, 2 pending, npm run check clean.",
+      "doneHash": "f8d30e5c",
+      "proof": "npx mocha --exit test/dom-css.mjs"
     },
     {
       "id": "th13",

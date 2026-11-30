@@ -3799,7 +3799,7 @@
         "bin/core-measure.mjs",
         "test/core-measure.mjs"
       ],
-      "repro": "node bin/core-measure.mjs --no-flake prints coverage.missing: [\"js/save.mjs\"], and all 14 core records in doc/loop/history.jsonl carry it; ls js/save.mjs fails, and git log --all -- js/save.mjs is empty. summarise() exists to name a module the coverage summary lacks, so the one alarm it can raise is永远 non-zero and a real disappeared module would be invisible. Drop the entry and pin it: a test that every module the measure lists exists on disk."
+      "repro": "node bin/core-measure.mjs --no-flake prints coverage.missing: [\"js/save.mjs\"], and all 14 core records in doc/loop/history.jsonl carry it; ls js/save.mjs fails, and git log --all -- js/save.mjs is empty. summarise() exists to name a module the coverage summary lacks, so the one alarm it can raise ispermanently non-zero and a real disappeared module would be invisible. Drop the entry and pin it: a test that every module the measure lists exists on disk."
     }
   ],
   "measures": {

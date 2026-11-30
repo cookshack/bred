@@ -3899,7 +3899,7 @@
       "area": "code",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "a Tron call names a channel the matching main handler never dispatches: Tron.acmd('dir.make') resolves with {err} so code question's .then opens a buffer in a directory it never made, and Tron.cmd('browse.pass') drops the keyUp",
       "files": [
@@ -3910,7 +3910,9 @@
         "test/check-tron-channels.mjs",
         "package.json"
       ],
-      "repro": "js/main.mjs dispatches two separate tables: onAcmd for Tron.acmd and onCmdCh for Tron.cmd/cmd1. Nothing checks that a call site names a channel its own table dispatches. Today Tron.acmd('dir.make', [dir]) (ext/code/code.mjs:2375) names a channel onAcmd does not have, so it resolves {err: onAcmd: Missing: dir.make} instead of rejecting, and .then(() => code(0, dir)) runs anyway -- the directory under ~/tmp/question is never created and nothing says so. Tron.cmd('browse.pass', [id, event]) for keyUp (js/browse.mjs:317) names a channel onCmdCh does not have (only onAcmd has it), so the keyUp never reaches the page while keyDown and char do. Fix both call sites and add a check that every literal Tron.cmd/cmd1/acmd name in js/ and ext/ appears in the table its variant uses."
+      "repro": "js/main.mjs dispatches two separate tables: onAcmd for Tron.acmd and onCmdCh for Tron.cmd/cmd1. Nothing checks that a call site names a channel its own table dispatches. Today Tron.acmd('dir.make', [dir]) (ext/code/code.mjs:2375) names a channel onAcmd does not have, so it resolves {err: onAcmd: Missing: dir.make} instead of rejecting, and .then(() => code(0, dir)) runs anyway -- the directory under ~/tmp/question is never created and nothing says so. Tron.cmd('browse.pass', [id, event]) for keyUp (js/browse.mjs:317) names a channel onCmdCh does not have (only onAcmd has it), so the keyUp never reaches the page while keyDown and char do. Fix both call sites and add a check that every literal Tron.cmd/cmd1/acmd name in js/ and ext/ appears in the table its variant uses.",
+      "doneHash": "fc3ae9b3",
+      "proof": "npx mocha --exit test/check-tron-channels.mjs"
     },
     {
       "id": "ch59",

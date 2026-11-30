@@ -47,7 +47,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch58 | code | a3 | triage | a Tron call names a channel the matching main handler never dispatches: Tron.acmd('dir.make') resolves with {err} so code question's .then opens a buffer in a directory it never made, and Tron.cmd('browse.pass') drops the keyUp | js/main.mjs, ext/code/code.mjs, js/browse.mjs, bin/check-tron-channels.mjs, test/check-tron-channels.mjs, package.json |
 | th20 | tooling | a1 | triage | test/check-css-vars.mjs only reads css/, so a var an extension stylesheet reads and nothing defines is never reported | test/check-css-vars.mjs |
 
 ## Done
@@ -299,5 +298,6 @@ before.
 | th18 | tooling | a3 | done:baff6e2d | js/bred.mjs reads data.exist before checking err, so a failed init.load throws out of a timeout instead of reporting the failure (adjacent to th17, same block) | js/bred.mjs, bin/check-tron-callbacks.mjs, test/check-tron-callbacks.mjs, package.json |
 | ch57 | core | a1 | done:ede6f974 | file.modify's remove branch clamps its end to length - 1, so deleting the last character of a file removes nothing (the query extension's removeText tool) | js/main-file.mjs, test/main-file.mjs, ext/query/query.mjs |
 | th19 | tooling | a2 | done:aeccd5d9 | check-dispatch covers data-run, menus and Cmd.run but not Em.on(key, 'command'), so a renamed command leaves a dead key that nothing reports | bin/check-dispatch.mjs, test/check-dispatch.mjs |
+| ch58 | code | a3 | done:fc3ae9b3 | a Tron call names a channel the matching main handler never dispatches: Tron.acmd('dir.make') resolves with {err} so code question's .then opens a buffer in a directory it never made, and Tron.cmd('browse.pass') drops the keyUp | js/main.mjs, ext/code/code.mjs, js/browse.mjs, bin/check-tron-channels.mjs, test/check-tron-channels.mjs, package.json |
 
 <!-- /loop:queue -->

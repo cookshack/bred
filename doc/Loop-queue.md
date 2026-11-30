@@ -46,7 +46,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| th18 | tooling | a3 | triage | js/bred.mjs reads data.exist before checking err, so a failed init.load throws out of a timeout instead of reporting the failure (adjacent to th17, same block) | js/bred.mjs, bin/check-tron-callbacks.mjs, test/check-tron-callbacks.mjs, package.json |
 | th19 | tooling | a2 | triage | check-dispatch covers data-run, menus and Cmd.run but not Em.on(key, 'command'), so a renamed command leaves a dead key that nothing reports | bin/check-dispatch.mjs, test/check-dispatch.mjs |
 | ch58 | code | a3 | triage | a Tron call names a channel the matching main handler never dispatches: Tron.acmd('dir.make') resolves with {err} so code question's .then opens a buffer in a directory it never made, and Tron.cmd('browse.pass') drops the keyUp | js/main.mjs, ext/code/code.mjs, js/browse.mjs, bin/check-tron-channels.mjs, test/check-tron-channels.mjs, package.json |
 
@@ -296,6 +295,7 @@ before.
 | ch54 | core | a1 | done:d7455120 | a namespace reference names a method no module exports: Mess.throw is undefined at both of its call sites, Ed.save and Ed.use are gone, CMLint.hideTooltip is not exported by the vendored lib, so Cancelling an Agent/Model choose throws TypeError and C-x C-s on a hex buffer throws too | bin/check-namespaces.mjs, test/check-namespaces.mjs, package.json, js/ed.mjs, ext/hex/hex.mjs, ext/query/query.mjs, ext/code/code.mjs, ext/core/lint.mjs |
 | ch55 | core | a2 | done:e0243cc4 | the core measure's population names js/save.mjs, a module that has never existed, so every core record's coverage.missing is permanently non-empty | bin/core-measure.mjs, test/core-measure.mjs |
 | th17 | tooling | a3 | done:e67fde41 | Mess.yell takes one argument, so the two startup calls that pass a reason drop it: on a failed init load or paths fetch the message is 'Error loading init: ' and nothing else | js/bred.mjs, bin/check-mess-args.mjs, test/check-mess-args.mjs, package.json |
+| th18 | tooling | a3 | done:baff6e2d | js/bred.mjs reads data.exist before checking err, so a failed init.load throws out of a timeout instead of reporting the failure (adjacent to th17, same block) | js/bred.mjs, bin/check-tron-callbacks.mjs, test/check-tron-callbacks.mjs, package.json |
 | ch57 | core | a1 | done:ede6f974 | file.modify's remove branch clamps its end to length - 1, so deleting the last character of a file removes nothing (the query extension's removeText tool) | js/main-file.mjs, test/main-file.mjs, ext/query/query.mjs |
 
 <!-- /loop:queue -->

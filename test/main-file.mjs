@@ -305,6 +305,26 @@ test('onPatch', 'relative path errors',
        equal(got.err.message, 'Path must be absolute')
      })
 
+test('onModify', 'removes the last character of a file',
+     async () => {
+       let got, path
+
+       path = tmpFile('a.txt', 'abcd')
+       got = await send(MainFile.onModify, [ path, [ { type: 'remove', position: 3, length: 1 } ] ])
+       equal(got.err, undefined)
+       equal(Fs.readFileSync(path, 'utf8'), 'abc')
+     })
+
+test('onModify', 'removes through the end of a file',
+     async () => {
+       let got, path
+
+       path = tmpFile('a.txt', 'abcd')
+       got = await send(MainFile.onModify, [ path, [ { type: 'remove', position: 2, length: 9 } ] ])
+       equal(got.err, undefined)
+       equal(Fs.readFileSync(path, 'utf8'), 'ab')
+     })
+
 test('onSaveTmp', 'writes temp file',
      async () => {
        let got

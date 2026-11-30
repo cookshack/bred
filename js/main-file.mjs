@@ -310,11 +310,20 @@ function onModify
                                         e.sender.send(ch, errMsg('Error in length field of edit ' + i))
                                         return
                                       }
-                                      if (off >= out.length)
-                                        off = out.length - 1
+                                      // Both ends are exclusive: an offset
+                                      // at the end is past the last character,
+                                      // not the last character. Clamping a
+                                      // remove to `length - 1` kept the final
+                                      // character and, when the range reached
+                                      // the end, kept it too -- so removing the
+                                      // last character of a file removed
+                                      // nothing (the query extension's
+                                      // `removeText` tool sends exactly that).
+                                      if (off > out.length)
+                                        off = out.length
                                       to = off + len
-                                      if (to >= out.length)
-                                        to = out.length - 1
+                                      if (to > out.length)
+                                        to = out.length
                                       out = out.slice(0, off) + out.slice(to)
                                     }
                                     else if (edits[i].type == 'replace') {

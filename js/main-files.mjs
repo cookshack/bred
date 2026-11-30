@@ -24,9 +24,18 @@ function onLines
                     file.err = { message: err.message }
                   }
                   if (text)
-                    file.fromRanges.forEach(range => {
-                                              range.line = text.line(range.start.line + 1)
-                                            })
+                    // A range comes from the LSP, whose index can be a version
+                    // behind the file read here, so a stale one points past the
+                    // end and `text.line()` throws. That is one range's problem:
+                    // drop it, keep the ones that still map, and never let the
+                    // throw answer the whole request -- `wrapOn` turns it into an
+                    // error reply and the callers list renders nothing.
+                    file.fromRanges = file.fromRanges.filter(range => {
+                                                               if ((range.start.line + 1) > text.lines)
+                                                                 return 0
+                                                               range.line = text.line(range.start.line + 1)
+                                                               return 1
+                                                             })
                 })
 
   e.sender.send(ch, files)

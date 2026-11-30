@@ -48,6 +48,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | th20 | tooling | a1 | triage | test/check-css-vars.mjs only reads css/, so a var an extension stylesheet reads and nothing defines is never reported | test/check-css-vars.mjs |
+| th21 | tooling | a3 | triage | check-dispatch does not scan data-after/data-afteraux, which Em.handle runs as commands, so a dead after-click command is silent | bin/check-dispatch.mjs, test/check-dispatch.mjs |
 
 ## Done
 

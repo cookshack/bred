@@ -3943,6 +3943,20 @@
       ],
       "repro": "The check's 'every var a stylesheet reads is defined by a stylesheet or a theme' rule reads only the files in css/, but js/ext.mjs's loadExt (js/ext.mjs:46-54) imports each extension's <name>.css at runtime when the file exists, so ext/*/*.css is loaded too and is read by nothing. Planted probe: appending '.planted-probe-w { color: var(--not-defined-anywhere); }' to ext/code/code.css leaves the check green (2 passing); the same line in css/bred.css fails it. The rule that matters is unchanged -- a var read with no definition resolves to the property's initial value silently -- it just is not applied to 13 extension stylesheets.",
       "note": "test/check-css-vars.mjs's sheets() now reads the extension stylesheets the app actually loads, not just css/. js/ext.mjs's loadExt imports each ext/<name>/<name>.css at runtime when the file exists, so those were loaded with the same silent failure this rule exists to catch -- a var() read with no definition resolves to the property's initial value and the rule draws nothing -- and nothing checked them. Planted probe: '.planted-probe-w { color: var(--not-defined-anywhere); }' appended to ext/code/code.css left the check green (2 passing); with the scan widened it fails naming --not-defined-anywhere, while the same line in css/bred.css has always failed it. Every sheet is now keyed by its path from the repository (bred.css is not unique across the two trees) and the busy-bar test follows the key. A population test pins the scan to both trees rather than trusting a count, because a count that only sees one tree still reads 0 and still passes. Measured: 3 passing, 0 undefined vars over 33 sheets (20 css/, 13 ext/); npm run check clean; suite ok at b7af87a0; landed main -> 0b5fcb98."
+    },
+    {
+      "id": "th21",
+      "area": "tooling",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "check-dispatch does not scan data-after/data-afteraux, which Em.handle runs as commands, so a dead after-click command is silent",
+      "files": [
+        "bin/check-dispatch.mjs",
+        "test/check-dispatch.mjs"
+      ],
+      "repro": "js/Em.mjs's weRun() reads targets[i].dataset.after and Cmd.run(run.after, ...) runs it after the data-run command (and dataset.afteraux after data-runaux); Em.menu-common writes 'data-after': 'close menu' and js/man.mjs 'data-after': 'man suggestion'. bin/check-dispatch.mjs's dataRun scan is /'data-run(?:aux)?':\\s*'([^']+)'/, so neither attribute is read and a renamed after command is never reported. Planted probe: { 'data-run': 'save', 'data-after': 'savee' } in a scratch js/a.mjs leaves check() at 0 errors."
     }
   ],
   "measures": {

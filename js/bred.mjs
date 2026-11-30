@@ -1946,10 +1946,14 @@ function start3
     Mess.say('Loading init...')
     d('loading init')
     Tron.cmd('init.load', [], (err, data) => {
-                                if (data.exist == 0)
-                                  Mess.say("Loading init: missing, that's OK")
-                                else if (err)
+                                // err first: Tron.cmd's reject path calls back
+                                // with no payload, so `data.exist` here was a
+                                // TypeError on the one path that reports a
+                                // failed load (bin/check-tron-callbacks.mjs).
+                                if (err)
                                   Mess.yell('Error loading init: ' + err.message)
+                                else if (data?.exist == 0)
+                                  Mess.say("Loading init: missing, that's OK")
 
                                 Mess.yell('Ready!')
                               })

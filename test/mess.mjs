@@ -127,6 +127,26 @@ test('text', 'a nested object falls back to its type, not to nothing',
        equal(Mess.messages().at(-1).text, '{ a: 1, inner: <object> }')
      })
 
+// `d()`/`log()` are the debug instruments the project tells agents to reach
+// for with any value, and a failing read is exactly when the value is null. The
+// object branch ran `Object.keys(null)`, so logging it threw from inside the
+// logger instead of recording it.
+test('text', 'null renders as its own text instead of throwing',
+     () => {
+       clear()
+       Mess.log(null, spec)
+       equal(Mess.messages().at(-1).text, 'null')
+       Mess.d(null)
+       equal(Mess.messages().at(-1).text, 'null')
+     })
+
+test('text', 'undefined renders as its own text too',
+     () => {
+       clear()
+       Mess.log(undefined, spec)
+       equal(Mess.messages().at(-1).text, 'undefined')
+     })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,
                                                                                                      t.cb))))

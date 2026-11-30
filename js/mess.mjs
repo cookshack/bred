@@ -122,6 +122,14 @@ function push
     if ((typeof ex == 'string') || ex instanceof String)
       return ex
 
+    // `typeof null == 'object'`, so a null logged on purpose -- the value a
+    // failing read has -- fell into the key-walk below and `Object.keys(null)`
+    // threw from inside the logger, which is the opposite of what a debug
+    // instrument may do. `undefined` only escaped by accident, because its
+    // typeof is not 'object' and the fallback returned that word.
+    if (ex == null)
+      return String(ex)
+
     t = simple(ex)
     if (t)
       return t

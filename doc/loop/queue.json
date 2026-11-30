@@ -3697,6 +3697,20 @@
         "test/loop.mjs"
       ],
       "repro": "bin/loop.mjs status prints 'undefined gone NaNs -' among the workers because RunState.all() parses every out/loop/*.json as a job record, and carry.json is a lane-keyed map with no job field; bin/loop.mjs status --json reports workers: 57 for 56 real heartbeats. all() promises 'every job record'."
+    },
+    {
+      "id": "th16",
+      "area": "tooling",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the supervisor's park streak is never cleared: parks interleaved with successes stop a healthy run as 'N parks in a row'",
+      "files": [
+        "bin/loop-run.mjs",
+        "test/loop.mjs"
+      ],
+      "repro": "bin/loop-run.mjs --workers 1 --park-limit 3 --cmd 'a worker that alternates park and success' stops after 3 parks with '3 parks in a row', though every streak was broken by the success between them. state.parks is incremented on a park and never reset, unlike state.fails ('a successful worker clears the failure streak') and state.idle."
     }
   ],
   "measures": {

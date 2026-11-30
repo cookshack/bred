@@ -3539,6 +3539,35 @@
         "Files.md"
       ],
       "repro": "Nothing imports js/step.mjs or js/worker.mjs and no HTML script tag names them, so neither ever runs; step.mjs's view URL points at step.html and preload.js in the app root, which moved to ext/step/ in aeba3fcf, and worker.mjs's import of ../lib/ace-linters/service-manager has no extension so it throws ERR_MODULE_NOT_FOUND if anything did load it. A rule of 'a js/*.mjs module must be named by an import, a script tag, or a literal path' finds exactly these two in 131 modules."
+    },
+    {
+      "id": "ch44",
+      "area": "code",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "hunt",
+      "title": "session.instructions.updated is dropped; the reference client inserts a system transcript item saying the instructions changed, bred shows nothing",
+      "files": [
+        "ext/code/event.mjs",
+        "ext/code/code.mjs",
+        "test/code-events.mjs"
+      ],
+      "repro": "Ext.seen via node: Ev.translate(buf, { type: 'session.instructions.updated', data: { sessionID: 's1', delta: { 'AGENTS.md': 'abc' }, text: 'New instructions.' } }) returns []; the reference client's shared-events case inserts { type: 'system', text, description: 'Instructions updated: AGENTS.md' }. No case in ext/code/event.mjs, and grep instructions outside lib/opencode finds nothing."
+    },
+    {
+      "id": "ch45",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the init.js wrapper's first parameter C is always undefined: js/common-init-args.mjs lists it, but js/bred.mjs never puts it on window.bred",
+      "files": [
+        "js/common-init-args.mjs",
+        "test/common-init-args.mjs"
+      ],
+      "repro": "js/main.mjs builds the init.js wrapper from InitArgs.call(), which reads window.bred.<name> for every name in js/common-init-args.mjs's args list, and that list starts with 'C'. js/bred.mjs assigns window.bred (and globalThis.bred) from a literal that has Cmd, Dom, Ed, ... Win but no C, and nothing else ever assigns window.bred.C -- so init.js's first injected name is undefined, while ext/core/lint.mjs declares C as a real global for init.js so a reference to it lints clean. 'git grep -n \"bred\\.C\\\\b\"' matches only test/common-init-args.mjs."
     }
   ],
   "measures": {

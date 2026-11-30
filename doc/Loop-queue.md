@@ -45,6 +45,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | th14 | tooling | a2 | triage | a lane whose stranded commit names a done row is out for the rest of the run: pick says 'unmerged commit for ch47; only that row may take it', but ch47 is done and no command clears the lane | bin/loop.mjs, test/loop.mjs |
+| ch50 | core | a3 | triage | a wext opt read by make() but absent from reconfOpts changes nothing: blankLines.includeActiveLine is declared and shown in the Options page, but toggling it never reconfigures a view | ext/blank-lines/blank-lines.mjs, test/check-reconf-opts.mjs |
 
 ## Done
 

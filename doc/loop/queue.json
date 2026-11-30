@@ -3663,6 +3663,20 @@
       ],
       "repro": "live, this run: bin/loop.mjs status says bred-a2 carries 1 unmerged commit (dd06f0a2, trailer 'Loop-item: ch47'); the queue says ch47 is done; bin/loop.mjs pick --claim --n 1 --triage prints 'skip lane a2: unmerged commit for ch47; only that row may take it' and exits 2. pick can never hand ch47 out (canTake only opens ready/triage), merge <id> refuses without a live claim on that id, lanes-up keeps a branch that is not an ancestor of main, and carry only records the commit -- so a2 is unavailable for the rest of the run and the rig runs on two lanes until it idles out.",
       "notes": "The reservation rule landed with lh3: a lane ahead of main is kept for the row its tip's Loop-item trailer names, so a stranger is never handed a diff it did not write. That is right while the owner row is still open. When the owner row has since landed by another path (ch47 was merged at 28a3637a, and the same worker then left a follow-up repair commit dd06f0a2 on the lane), the reservation names a row nobody can pick, so laneFree reports the lane not-free, canTake says 0, pick refuses, and no command can take the commit off the branch: the lane is out for good. The remedy is the triage worker's judgement -- either offer the lane to any row while announcing the carry (the commit is real work that must not be lost), or give lanes-up/--force the power to park a lane whose owner is done to an aborted branch and reset it to main."
+    },
+    {
+      "id": "ch50",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "hunt",
+      "title": "a wext opt read by make() but absent from reconfOpts changes nothing: blankLines.includeActiveLine is declared and shown in the Options page, but toggling it never reconfigures a view",
+      "files": [
+        "ext/blank-lines/blank-lines.mjs",
+        "test/check-reconf-opts.mjs"
+      ],
+      "repro": "an opt a wext's make() reads must be in that wext's reconfOpts, or the opt's onSet/onSetBuf listener is never registered and the compartment is never reconfigured. Scan every register() spec and diff the opts its make reads against its reconfOpts: today it reports exactly ext/blank-lines/blank-lines.mjs missing blankLines.includeActiveLine. blankLines.includeActiveLine is Opt.declare'd, so the Options page lists it and toggling it calls Opt.set, but nothing listens; the blank-line decoration keeps the value it was built with until the view is recreated."
     }
   ],
   "measures": {

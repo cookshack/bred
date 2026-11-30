@@ -46,6 +46,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch55 | core | a2 | triage | the core measure's population names js/save.mjs, a module that has never existed, so every core record's coverage.missing is permanently non-empty | bin/core-measure.mjs, test/core-measure.mjs |
+| ch56 | core | a1 | triage | test probe: is file usable right now | js/css.mjs |
 
 ## Done
 

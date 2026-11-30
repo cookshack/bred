@@ -92,3 +92,4 @@
 {"ts":"2026-11-30T03:16:33.279Z","id":"ch50","lane":"a3","hash":"e0760f32","tip":"e0760f329de9b80ca04e71a73068ca40471034a8","proof":"npx mocha --exit test/check-reconf-opts.mjs"}
 {"ts":"2026-11-30T03:43:12.265Z","id":"th15","lane":"a2","hash":"ad692a40","tip":"ad692a40138624d86bfddb48546feb5687306f2f","proof":"npx mocha --exit test/loop.mjs"}
 {"ts":"2026-11-30T03:46:37.089Z","id":"ch51","lane":"a1","hash":"7e9328df","tip":"7e9328dff27582d44acb094880df96007fe0bea0","proof":"npx mocha --exit test/mess.mjs"}
+{"ts":"2026-11-30T03:52:36.419Z","id":"th16","lane":"a2","hash":"47b3af90","tip":"47b3af9006c44ab08f60723a4d84627c040aa21f","proof":"npx mocha --exit test/loop.mjs -g \"loop-run\""}

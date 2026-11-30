@@ -145,7 +145,7 @@ async function acmdOnCmdChannel
   let errors
 
   errors = await checkTree({ 'js/main.mjs': mainSource([ 'dir.get' ], [ 'dir.make' ]),
-                             'ext/x/x.mjs': "Tron.acmd('dir.make', [ dir ])\n" })
+                             'ext/x/x.mjs': "Tron.acmd('dir.make', [ dir ])\nTron.acmd('dir.get', [])\n" })
   equal(errors.length, 1, 'one acmd call on a cmd channel')
   equal(errors[ 0 ].includes('ext/x/x.mjs'), true, 'names the file')
   equal(errors[ 0 ].includes(':1'), true, 'names the line')
@@ -160,7 +160,7 @@ async function cmdOnAcmdChannel
   let errors
 
   errors = await checkTree({ 'js/main.mjs': mainSource([ 'browse.pass' ], [ 'dir.get' ]),
-                             'js/browse.mjs': "Tron.cmd('browse.pass', [ id, event ])\n" })
+                             'js/browse.mjs': "Tron.cmd('browse.pass', [ id, event ])\nTron.cmd('dir.get', [], err => {})\n" })
   equal(errors.length, 1, 'one cmd call on an acmd channel')
   equal(errors[ 0 ].includes('onCmdCh'), true, 'names the table that lacks it')
 }
@@ -174,7 +174,7 @@ async function cmd1ReadsTheCmdTable
   let errors
 
   errors = await checkTree({ 'js/main.mjs': mainSource([ 'dir.get' ], [ 'file.stat' ]),
-                             'js/b.mjs': "Tron.cmd1('file.stat', path, err => {})\n" })
+                             'js/b.mjs': "Tron.cmd1('file.stat', path, err => {})\nTron.acmd('dir.get', [])\n" })
   equal(errors.length, 0, 'cmd1 reads the cmd table')
 }
 
@@ -196,13 +196,14 @@ test('channels', 'a channel both tables dispatch is not reported', channelInBoth
 
 // A name built at run time cannot be judged from the source, and filing it would
 // teach the queue to distrust this check. `js/dir-ops.mjs` does exactly this.
+// Both candidates are named, so it is not an unnamed channel either.
 async function dynamicChannelIsSkipped
 () {
   let errors
 
   errors = await checkTree({ 'js/main.mjs': mainSource([], [ 'dir.rm', 'file.rm' ]),
                              'js/dir-ops.mjs': "Tron.cmd(dir ? 'dir.rm' : 'file.rm', [ p ], err => {})\n" })
-  equal(errors.length, 0, 'a computed channel name is skipped')
+  equal(errors.length, 0, 'a computed channel name is skipped, and names both candidates')
 }
 
 test('channels', 'a channel name built at run time is skipped', dynamicChannelIsSkipped)
@@ -213,7 +214,8 @@ async function mainIsNotACallSite
 () {
   let errors
 
-  errors = await checkTree({ 'js/main.mjs': mainSource([ 'dir.make' ], []) })
+  errors = await checkTree({ 'js/main.mjs': mainSource([ 'dir.make' ], []),
+                             'js/b.mjs': "Tron.acmd('dir.make', [ d ])\n" })
   equal(errors.length, 0, 'js/main.mjs names channels, it does not call them')
 }
 
@@ -226,7 +228,7 @@ async function commented
   let errors
 
   errors = await checkTree({ 'js/main.mjs': mainSource([], [ 'dir.get' ]),
-                             'js/b.mjs': "// Tron.cmd('gone.channel', [], err => {})\n" })
+                             'js/b.mjs': "// Tron.cmd('gone.channel', [], err => {})\nTron.cmd('dir.get', [], err => {})\n" })
   equal(errors.length, 0, 'a commented-out call is not checked')
 }
 
@@ -264,6 +266,56 @@ async function unreadableTableThrows
 }
 
 test('channels', 'a dispatch table it cannot read is an error', unreadableTableThrows)
+
+// The other half of the rule, and the defect this row was filed for: a channel
+// in the table that no call site names is a branch no test and no user can
+// reach. `net.fingerprint` returns `NetWatch.fingerprint()`, and the renderer
+// never asks for it -- it learns about the network over `net.change`, which the
+// watcher sends. `profile.save` was superseded by `profile.set` and its own
+// comment says so. Reported as a broken pair: a channel with no caller and a
+// `return X()` whose only reader is that channel.
+async function unnamedChannel
+() {
+  let errors
+
+  errors = await checkTree({ 'js/main.mjs': mainSource([ 'net.fingerprint' ], [ 'dir.get' ]),
+                             'js/b.mjs': "Tron.cmd('dir.get', [], err => {})\n" })
+  equal(errors.length, 1, 'one channel no call site names')
+  equal(errors[ 0 ].includes('net.fingerprint'), true, 'names the channel')
+  equal(errors[ 0 ].includes('onAcmd'), true, 'names the table it sits in')
+  equal(errors[ 0 ].includes('no call site'), true, 'says what is wrong: ' + errors[ 0 ])
+}
+
+test('channels', 'a channel no call site names is reported', unnamedChannel)
+
+// A name a call site does build is live, however it is spelled, and a channel in
+// both tables is named once.
+async function namedChannelIsLive
+() {
+  let errors
+
+  errors = await checkTree({ 'js/main.mjs': mainSource([ 'dir.make' ], [ 'dir.make' ]),
+                             'js/b.mjs': "Tron.acmd('dir.make', [ d ])\n" })
+  equal(errors.length, 0, 'a named channel is not reported, in either table')
+}
+
+test('channels', 'a channel a call site names is not reported', namedChannelIsLive)
+
+// The rule reads `js/` and `ext/` only, which is where a call site lives. A
+// name in `test/` or `bin/` is a fixture or a check, not a caller, and counting
+// it would hide exactly the channel this row is about -- test/main-net.mjs reads
+// the fingerprint directly, so a naive scan over every `.mjs` would see
+// `net.fingerprint` as live.
+async function testDirIsNotACaller
+() {
+  let errors
+
+  errors = await checkTree({ 'js/main.mjs': mainSource([], [ 'profile.save' ]),
+                             'test/main-net.mjs': "Tron.acmd('profile.save', [])\n" })
+  equal(errors.length, 1, 'a name only test/ writes is not a caller')
+}
+
+test('channels', 'test/ and bin/ are not call sites', testDirIsNotACaller)
 
 // The check must be clean on the tree it ships in, as the other two are.
 async function realTree

@@ -281,9 +281,6 @@ async function onAcmd
     return {}
   }
 
-  if (name == 'net.fingerprint')
-    return NetWatch.fingerprint()
-
   if (name == 'browse.back')
     return Browse.onBack(e, args)
 
@@ -370,9 +367,6 @@ function onCmdCh
 
   if (name == 'profile.load')
     return wrapOn(e, ch, args, Profile.onLoad)
-
-  if (name == 'profile.save') // profile.set but many
-    return Profile.onSave(e, ch, args)
 
   if (name == 'profile.set')
     return Profile.onSet(e, args[0], args[1], args[2])

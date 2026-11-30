@@ -170,6 +170,54 @@ function callsOf
   return out
 }
 
+// Every channel a file mentions at a `Tron.<variant>(...)` call site: the string
+// literals inside the call's own parentheses, not just the first. A name built
+// at run time (`Tron.cmd(dir ? 'dir.rm' : 'file.rm', ...)` in js/dir-ops.mjs)
+// cannot be judged, and the mismatch rule skips it, but for "does anything name
+// this channel" the call site does name both candidates -- reporting them as
+// unused would be a false row, and filing those is what teaches the queue to
+// distrust a check.
+export
+function namesOf
+(text) {
+  let out, body, re
+
+  out = new Set()
+  body = commentsOut(text)
+  re = /\bTron\s*\.\s*(?:cmd1|cmd|acmd)\s*\(/g
+  while ((re.exec(body))) {
+    let at, depth, quote, start
+
+    at = re.lastIndex
+    depth = 1
+    quote = ''
+    start = 0
+    while ((at < body.length) && (depth > 0)) {
+      let ch
+
+      ch = body[ at ]
+      if (quote) {
+        if (ch == '\\')
+          at += 1
+        else if (ch == quote) {
+          out.add(body.slice(start, at))
+          quote = ''
+        }
+      }
+      else if ((ch == "'") || (ch == '"')) {
+        quote = ch
+        start = at + 1
+      }
+      else if (ch == '(')
+        depth += 1
+      else if (ch == ')')
+        depth -= 1
+      at += 1
+    }
+  }
+  return out
+}
+
 // The calls in one file whose channel its own table does not dispatch.
 export
 function scanText
@@ -226,14 +274,16 @@ function collect
 }
 
 // The offending calls, as one line each, naming the file, the line, the variant,
-// the channel and the table it is missing from.
+// the channel and the table it is missing from, plus the channels no call site
+// names at all.
 export
 function check
 (root) {
-  let tables, errors
+  let tables, errors, named
 
   tables = tablesOf(Fs.readFileSync(Path.join(root, 'js', 'main.mjs'), 'utf8'))
   errors = []
+  named = new Set()
   for (let file of collect(root)) {
     // The dispatcher names the channels; it does not call them.
     if (file == 'js/main.mjs')
@@ -242,7 +292,21 @@ function check
       errors.push(file + ':' + hit.line + ': Tron.' + hit.variant + "('" + hit.channel +
                   "') but '" + hit.channel + "' is not a channel " + hit.table +
                   ' dispatches (js/main.mjs)')
+    namesOf(Fs.readFileSync(Path.join(root, file), 'utf8')).forEach(channel => named.add(channel))
   }
+  // The other half of the rule. A channel in the table that nothing names is a
+  // branch no user and no test can reach, and the failure is silent: it looks
+  // like a feature and the code behind it looks live. `net.fingerprint` is the
+  // shape this was written for -- `NetWatch.fingerprint()` has a test of its
+  // own in test/main-net.mjs, so a scan that counted `test/` would call the
+  // channel live while the renderer only ever learns about the network over
+  // `net.change`, which the watcher sends. Only `js/` and `ext/` are call sites.
+  for (let table of [ 'acmd', 'cmd' ])
+    for (let channel of tables[ table ])
+      if (named.has(channel) == 0)
+        errors.push("'" + channel + "' is a channel " +
+                    ((table == 'acmd') ? 'onAcmd' : 'onCmdCh') +
+                    ' dispatches, but no call site in js/ or ext/ names it (js/main.mjs)')
   return errors
 }
 

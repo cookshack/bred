@@ -1,4 +1,8 @@
 import { equal } from 'node:assert/strict'
+import Fs from 'node:fs'
+import Path from 'node:path'
+import Url from 'node:url'
+
 import * as Icon from '../js/icon.mjs'
 
 let tests
@@ -9,18 +13,10 @@ function test
   tests[group].push({ name, cb })
 }
 
-let haveNames, imgNames
+let imgNames
 
 tests = {}
 
-haveNames = [ 'arrow-down', 'arrow-left', 'arrow-right', 'arrow-up',
-              'binary', 'browse', 'c_cpp', 'chat', 'clipboard', 'close',
-              'config', 'css', 'dark', 'diagnostic', 'dir', 'docker',
-              'dom', 'elisp', 'external', 'handwave', 'help', 'html',
-              'javascript', 'json', 'light', 'lisp', 'list', 'log',
-              'manpage', 'markdown', 'patch', 'perl', 'python', 'refresh',
-              'robot', 'rust', 'save', 'save_edit', 'search', 'sh', 'stop',
-              'tex', 'text', 'trash', 'tree', 'x', 'zig' ]
 imgNames = [ 'arrow-down', 'arrow-left', 'arrow-right', 'arrow-up',
              'binary', 'browse', 'c_cpp', 'chat', 'clipboard', 'close',
              'config', 'css', 'dark', 'diagnostic', 'dir', 'docker',
@@ -30,12 +26,24 @@ imgNames = [ 'arrow-down', 'arrow-left', 'arrow-right', 'arrow-up',
              'robot', 'rust', 'save', 'save_edit', 'search', 'sh', 'stop',
              'tex', 'text', 'trash', 'tree', 'x', 'zig' ]
 
-test('setHave', 'does not flip icon paths',
+// `have` used to be a feature test: js/bred.mjs's `start1` set it to 1, stat'ed
+// Icon.path('javascript'), and set it to 0 when the stat failed, so the icons
+// could fall back to letters. 8eb5bcd9 moved every name the `if (have)` block
+// answered to an `img/*.svg` return above the block, and the block then named a
+// subset of names already answered: it could never be reached, so `setHave`
+// changed no path and the probe stat'ed img/javascript.svg, which this
+// repository always ships -- it could only ever print "found".
+//
+// So both halves were removed. This pins the removal: a setter that changes
+// nothing is not a feature test, and a startup check that cannot fail is not a
+// check. `test/icon.mjs` used to assert the dead behaviour ("does not flip icon
+// paths", "no lib paths when have") because the bug was mistaken for the design,
+// so a `setHave` coming back is the thing to catch here.
+test('setHave', 'is gone, because it changed no path',
      () => {
-       Icon.setHave(1)
-       equal(Icon.path('arrow-up'), 'img/arrow-up.svg')
-       Icon.setHave(0)
-       equal(Icon.path('arrow-up'), 'img/arrow-up.svg')
+       equal(Icon.setHave, undefined,
+             '`have` answered nothing once 8eb5bcd9 moved its names above the block; ' +
+             'a setter that changes no path reads as a feature test and is not one')
      })
 
 test('path', 'img for every icon',
@@ -46,32 +54,25 @@ test('path', 'img for every icon',
        equal(ok.length, imgNames.length)
      })
 
-test('path', 'img chosen even when have',
+// Every icon the module answers has to name a file that exists. The `have` block
+// answered lib/svg/*, a tree this repository does not ship, so those paths
+// resolved to nothing and 8eb5bcd9 replaced them; this keeps the next one from
+// being written and shipped.
+test('path', 'every named icon is a file that exists',
      () => {
-       let ok
+       let missing, root
 
-       Icon.setHave(1)
-       ok = haveNames.filter(name => Icon.path(name).startsWith('img/'))
-       equal(ok.length, haveNames.length)
+       root = Path.resolve(Path.dirname(Url.fileURLToPath(import.meta.url)), '..')
+       missing = imgNames.filter(name => Fs.existsSync(Path.join(root, Icon.path(name))) == 0)
+       equal(missing.length, 0, 'these answer a path that does not exist: ' + missing.join(', '))
      })
 
-test('path', 'no lib paths when have',
+test('path', 'preferred img names',
      () => {
-       let ok
-
-       Icon.setHave(1)
-       ok = haveNames.filter(name => Icon.path(name).startsWith('lib/'))
-       equal(ok.length, 0)
-     })
-
-test('path', 'preferred img names ignore have',
-     () => {
-       Icon.setHave(1)
        equal(Icon.path('menu'), 'img/menu.svg')
        equal(Icon.path('shell'), 'img/shell.svg')
        equal(Icon.path('welcome'), 'img/welcome.svg')
        equal(Icon.path('assist'), 'img/assist.svg')
-       Icon.setHave(0)
      })
 
 test('path', 'special names',

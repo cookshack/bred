@@ -1826,8 +1826,6 @@ function initDivMode
 
 function start1
 (data) {
-  let path
-
   Timing.start('bred.start1')
   d('start1')
 
@@ -1838,6 +1836,8 @@ function start1
                     })
 
   Tron.on('socket-open-file', (err, fileData) => {
+                                let path
+
                                 path = fileData.path
                                 d('📥 socket-open-file: ' + path)
                                 Pane.open(path, 1, view => {
@@ -1874,18 +1874,6 @@ function start1
   Loc.profileSet(data.profile)
 
   Ed.initCTags()
-  Icon.setHave(1)
-  path = Icon.path('javascript')
-  Mess.say('Checking for icons...')
-  Tron.cmd('file.stat', path, err => {
-                                if (err) {
-                                  Mess.log(err.message)
-                                  Mess.say('Checking for icons... failed, will use letters')
-                                  Icon.setHave(0)
-                                }
-                                else
-                                  Mess.say('Checking for icons... found')
-                              })
 
   d('initCss')
   Style.initCss(Mess.yell)

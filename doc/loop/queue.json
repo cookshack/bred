@@ -3547,7 +3547,7 @@
       "area": "code",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "hunt",
       "title": "session.instructions.updated is dropped; the reference client inserts a system transcript item saying the instructions changed, bred shows nothing",
       "files": [
@@ -3555,7 +3555,10 @@
         "ext/code/code.mjs",
         "test/code-events.mjs"
       ],
-      "repro": "Ext.seen via node: Ev.translate(buf, { type: 'session.instructions.updated', data: { sessionID: 's1', delta: { 'AGENTS.md': 'abc' }, text: 'New instructions.' } }) returns []; the reference client's shared-events case inserts { type: 'system', text, description: 'Instructions updated: AGENTS.md' }. No case in ext/code/event.mjs, and grep instructions outside lib/opencode finds nothing."
+      "repro": "Ext.seen via node: Ev.translate(buf, { type: 'session.instructions.updated', data: { sessionID: 's1', delta: { 'AGENTS.md': 'abc' }, text: 'New instructions.' } }) returns []; the reference client's shared-events case inserts { type: 'system', text, description: 'Instructions updated: AGENTS.md' }. No case in ext/code/event.mjs, and grep instructions outside lib/opencode finds nothing.",
+      "note": "session.instructions.updated now translates to a session.instructions legacy event and draws a log line in the transcript, instead of being dropped. The reference client inserts a system item naming the files whose hash moved ('Instructions updated: AGENTS.md') and bred had no case in translate() and no handler, so the transcript jumped when instructions changed mid-session. Translation carries the text and the changed file names; a delta with no text translates to nothing, matching the reference's early return. The handler draws '📜 instructions updated: <files> -- <text>' as a log line like session.synthetic and session.compaction. Pinned in test/code-events.mjs with three translate cases: 'an instructions change keeps its text and the files that moved' and 'with no file names still translates' were red at base (leg.length 0 !== 1) and are green after; 'with no text is silent' pins the early return. proof npx mocha --exit test/code-events.mjs is 54 passing; full suite npx mocha --exit is 2474 passing, 2 pending; npm run check clean.",
+      "doneHash": "f70b0920",
+      "proof": "npx mocha --exit test/code-events.mjs"
     },
     {
       "id": "ch45",

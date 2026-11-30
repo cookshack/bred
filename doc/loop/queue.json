@@ -3786,6 +3786,20 @@
         "ext/core/lint.mjs"
       ],
       "repro": "A 'Ns.member' reference in js/, ext/ or bin/ must name a member the imported module exports; eslint's no-undef cannot see a member, so a rename or a move leaves the call site live and the call undefined. Measured on this tree: Mess.throw (ext/code/code.mjs:2138, ext/query/query.mjs:1929) is not exported by js/mess.mjs -- the intent was Mess.toss -- and it is the null branch of Prompt.choose, so cancelling a Choose dialog throws 'TypeError: Mess.throw is not a function' instead of reporting; Ed.save (ext/hex/hex.mjs:424) is not exported by js/ed.mjs (the function is cmdSave), so C-x C-s on a hex buffer throws the same TypeError; Ed.use (ext/query/query.mjs:51) is not exported (it was U.use) and throws while building a search result's title; CMLint.hideTooltip (ext/core/lint.mjs:152) is not exported by lib/@codemirror/lint.js, so the lint hover's hideOn is undefined. 0 such references after the fix."
+    },
+    {
+      "id": "ch55",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the core measure's population names js/save.mjs, a module that has never existed, so every core record's coverage.missing is permanently non-empty",
+      "files": [
+        "bin/core-measure.mjs",
+        "test/core-measure.mjs"
+      ],
+      "repro": "node bin/core-measure.mjs --no-flake prints coverage.missing: [\"js/save.mjs\"], and all 14 core records in doc/loop/history.jsonl carry it; ls js/save.mjs fails, and git log --all -- js/save.mjs is empty. summarise() exists to name a module the coverage summary lacks, so the one alarm it can raise is永远 non-zero and a real disappeared module would be invisible. Drop the entry and pin it: a test that every module the measure lists exists on disk."
     }
   ],
   "measures": {

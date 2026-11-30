@@ -45,6 +45,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch45 | core | a3 | triage | the init.js wrapper's first parameter C is always undefined: js/common-init-args.mjs lists it, but js/bred.mjs never puts it on window.bred | js/common-init-args.mjs, test/common-init-args.mjs |
+| ch46 | core | a3 | triage | Em.look never descends into a bound plain key when Ctrl/Alt is held: a binding on 'a' in the same map shadows nothing, but 'C-a' with only 'a' bound and no Control submap is a miss, and a Control submap that misses swallows a plain binding that Em.seq reports | js/Em.mjs, test/em.mjs |
 
 ## Done
 

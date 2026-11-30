@@ -44,7 +44,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| th14 | tooling | a2 | triage | a lane whose stranded commit names a done row is out for the rest of the run: pick says 'unmerged commit for ch47; only that row may take it', but ch47 is done and no command clears the lane | bin/loop.mjs, test/loop.mjs |
 | ch50 | core | a3 | triage | a wext opt read by make() but absent from reconfOpts changes nothing: blankLines.includeActiveLine is declared and shown in the Options page, but toggling it never reconfigures a view | ext/blank-lines/blank-lines.mjs, test/check-reconf-opts.mjs |
 
 ## Done
@@ -284,5 +283,6 @@ before.
 | ch47 | core | a2 | done:28a3637a | doc/Globals.md documents Em.root, which nothing exports, and names files that do not export Pane.current or Area.current | doc/Globals.md, test/globals-doc.mjs |
 | ch48 | core | a3 | done:1b09505c | Cmd.getMo's parentsForEm walk is commented out, so runMo never inherits a parent mode's commands | js/cmd.mjs, test/cmd-minors.mjs |
 | ch49 | core | a3 | done:64ed35c6 | shell-busy has no stylesheet rule and .shell-exit-w reads an undefined --clr-busy, so a busy command bar renders exactly like an idle one; --clr-transparent is read at four sites and defined only inside a commented-out block | css/bred.css, css/exec.css, css/switch.css, test/check-css-vars.mjs |
+| th14 | tooling | a2 | done:286f7cff | a lane whose stranded commit names a done row is out for the rest of the run: pick says 'unmerged commit for ch47; only that row may take it', but ch47 is done and no command clears the lane | bin/loop.mjs, test/loop.mjs |
 
 <!-- /loop:queue -->

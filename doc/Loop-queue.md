@@ -47,6 +47,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch55 | core | a2 | triage | the core measure's population names js/save.mjs, a module that has never existed, so every core record's coverage.missing is permanently non-empty | bin/core-measure.mjs, test/core-measure.mjs |
+| th17 | tooling | a3 | triage | Mess.yell takes one argument, so the two startup calls that pass a reason drop it: on a failed init load or paths fetch the message is 'Error loading init: ' and nothing else | js/bred.mjs, bin/check-mess-args.mjs, test/check-mess-args.mjs, package.json |
 
 ## Done
 

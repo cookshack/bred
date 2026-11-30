@@ -3585,7 +3585,7 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "Em.look never descends into a bound plain key when Ctrl/Alt is held: a binding on 'a' in the same map shadows nothing, but 'C-a' with only 'a' bound and no Control submap is a miss, and a Control submap that misses swallows a plain binding that Em.seq reports",
       "files": [
@@ -3593,7 +3593,9 @@
         "test/em.mjs"
       ],
       "repro": "In one map bind 'a' -> 'child plain a' and nothing else, then look up Ctrl+a: Em.look returns no command, because kb=to.ons['Control'] is undefined so descend stays 1 but then kb=to.ons[k] -> to.ons['a'] is never reached (in the ctrl branch descend is only cleared when the Control binding exists and is not a map), and with a Control submap present ctrl+a resolves to the submap's otherwise even though Em.seq('child plain a') still reports 'a'. Neither is what doc/Em.md step 2 ('lookup the key directly') describes.",
-      "note": "The row's stated repro did NOT reproduce: with only 'a' bound, Ctrl+a is correctly a miss, and a Control submap's own otherwise winning is what round 69 made deliberate (c199a505), so 'lookup the key directly' and 'reach otherwise' both still hold. I proved that before touching anything and fixed a real, reachable defect in the same owned function instead: Em.seq threw TypeError \"Cannot read properties of undefined (reading 'ons')\" whenever any active map held a binding with no command, because seqA recursed with if (binding.to.ons), which reads binding.to before checking it -- a state test/em.mjs already pins (Em.look logs 'kb missing to' and returns nothing). Every menu fill and the describe-key UI call Em.seq, so one placeholder binding crashed the lookup. Now reads binding.to?.ons: a missing command is a miss. New test in test/em.mjs ('Em.seq: a binding with no command does not throw') registers x with no command on a mode's own em and asks for another command; it fails at base with that TypeError and passes after. Measured: test/em.mjs 58 passing/1 failing at base -> 59 passing with the fix; the em family is green in isolation (em 58, em-otherwise 8, em-seq-minor 2, em-seq-parents 2, em-seq-space 4); npm run check clean. The 9-file em+em-seq suite still shows the pre-existing p153 order-dependence on main (9 failing before and after, unchanged)."
+      "note": "The row's stated repro did NOT reproduce: with only 'a' bound, Ctrl+a is correctly a miss, and a Control submap's own otherwise winning is what round 69 made deliberate (c199a505), so 'lookup the key directly' and 'reach otherwise' both still hold. I proved that before touching anything and fixed a real, reachable defect in the same owned function instead: Em.seq threw TypeError \"Cannot read properties of undefined (reading 'ons')\" whenever any active map held a binding with no command, because seqA recursed with if (binding.to.ons), which reads binding.to before checking it -- a state test/em.mjs already pins (Em.look logs 'kb missing to' and returns nothing). Every menu fill and the describe-key UI call Em.seq, so one placeholder binding crashed the lookup. Now reads binding.to?.ons: a missing command is a miss. New test in test/em.mjs ('Em.seq: a binding with no command does not throw') registers x with no command on a mode's own em and asks for another command; it fails at base with that TypeError and passes after. Measured: test/em.mjs 58 passing/1 failing at base -> 59 passing with the fix; the em family is green in isolation (em 58, em-otherwise 8, em-seq-minor 2, em-seq-parents 2, em-seq-space 4); npm run check clean. The 9-file em+em-seq suite still shows the pre-existing p153 order-dependence on main (9 failing before and after, unchanged).",
+      "doneHash": "ad872e03",
+      "proof": "npx mocha --exit test/em.mjs"
     },
     {
       "id": "ch47",

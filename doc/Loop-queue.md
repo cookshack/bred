@@ -44,7 +44,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch46 | core | a3 | triage | Em.look never descends into a bound plain key when Ctrl/Alt is held: a binding on 'a' in the same map shadows nothing, but 'C-a' with only 'a' bound and no Control submap is a miss, and a Control submap that misses swallows a plain binding that Em.seq reports | js/Em.mjs, test/em.mjs |
 | ch47 | core | a2 | triage | doc/Globals.md documents Em.root, which nothing exports, and names files that do not export Pane.current or Area.current | doc/Globals.md, test/globals-doc.mjs |
 
 ## Done
@@ -280,5 +279,6 @@ before.
 | th13 | tooling | a1 | done:519919e6 | two js/*.mjs modules are never loaded: js/step.mjs is a stale copy of ext/step left by a rename, and js/worker.mjs imports a path that no longer resolves | bin/check-orphans.mjs, test/check-orphans.mjs, js/step.mjs, js/worker.mjs, Files.md |
 | ch44 | code | a2 | done:f70b0920 | session.instructions.updated is dropped; the reference client inserts a system transcript item saying the instructions changed, bred shows nothing | ext/code/event.mjs, ext/code/code.mjs, test/code-events.mjs |
 | ch45 | core | a3 | done:e4412760 | the init.js wrapper's first parameter C is always undefined: js/common-init-args.mjs lists it, but js/bred.mjs never puts it on window.bred | js/common-init-args.mjs, test/common-init-args.mjs |
+| ch46 | core | a3 | done:ad872e03 | Em.look never descends into a bound plain key when Ctrl/Alt is held: a binding on 'a' in the same map shadows nothing, but 'C-a' with only 'a' bound and no Control submap is a miss, and a Control submap that misses swallows a plain binding that Em.seq reports | js/Em.mjs, test/em.mjs |
 
 <!-- /loop:queue -->

@@ -3751,6 +3751,20 @@
       "note": "Tron.cmd's callback is optional -- js/browse.mjs makes one (Tron.cmd('browse.pass', [ id, event ])) to carry out an IPC call it wants no answer from -- and the success path, the receive path and cmd1 all guard their callback with 'if (cb)', but the reject path did not: a failed call there produced an unhandled rejection, 'cb is not a function', instead of the quiet no-op the caller asked for. Guarded the reject path the same way. Red first: the new test 'cmd :: rejects quietly when called without a callback' fails at base with 'cb is not a function, cb is not a function' (2 unhandled rejections) and passes after; test/tron.mjs 9 passing, test/browse.mjs and test/bred-new-window.mjs 10 passing, npm run check clean. Merge gate red at base / green after the rebase; suite ok at c6923eac; landed 03b70a18. No installed page or corpus measurement is involved: this is the IPC bridge, so nothing to measure.",
       "doneHash": "c6923eac",
       "proof": "npx mocha --exit test/tron.mjs"
+    },
+    {
+      "id": "ch53",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the welcome page's Recent commands list is always empty: js/welcome.mjs indexes the command history with Hist.at(-i), which is plain array indexing, so every item is undefined",
+      "files": [
+        "js/welcome.mjs",
+        "test/welcome.mjs"
+      ],
+      "repro": "with Cmd.hist items ['Open File','Bury','Open File'] and both commands registered, the welcome page renders no recent commands at all: hist.at(-1) is undefined because Hist's at is i => items[i] and the loop runs i=1..length"
     }
   ],
   "measures": {

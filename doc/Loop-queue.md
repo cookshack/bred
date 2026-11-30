@@ -39,12 +39,7 @@ before.
 | p150 | man | a1 | next | \Z(2b prints its text in groff and is refused here; \b(2b and \D(2b print or stop the line and are refused too | js/man-parse.mjs, test/man-parse.mjs |
 | p153 | core | a3 | next | test/em.mjs assumes a pristine Em.root, so it fails after em-seq-*.mjs in one mocha process (base: 11 failing, each file alone green) | test/em.mjs, test/em-order.mjs |
 | p154 | core | a3 | next | Cmd.getMo's parentsForEm walk is commented out, so runMo never inherits a parent mode's commands | js/cmd.mjs, test/cmd-minors.mjs |
-
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch53 | core | a2 | triage | the welcome page's Recent commands list is always empty: js/welcome.mjs indexes the command history with Hist.at(-i), which is plain array indexing, so every item is undefined | js/welcome.mjs, test/welcome.mjs |
+| ch53 | core | a2 | next | the welcome page's Recent commands list is always empty: js/welcome.mjs indexes the command history with Hist.at(-i), which is plain array indexing, so every item is undefined | js/welcome.mjs, test/welcome.mjs |
 
 ## Done
 

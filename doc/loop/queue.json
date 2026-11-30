@@ -3757,14 +3757,15 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "next",
       "source": "human",
       "title": "the welcome page's Recent commands list is always empty: js/welcome.mjs indexes the command history with Hist.at(-i), which is plain array indexing, so every item is undefined",
       "files": [
         "js/welcome.mjs",
         "test/welcome.mjs"
       ],
-      "repro": "with Cmd.hist items ['Open File','Bury','Open File'] and both commands registered, the welcome page renders no recent commands at all: hist.at(-1) is undefined because Hist's at is i => items[i] and the loop runs i=1..length"
+      "repro": "with Cmd.hist items ['Open File','Bury','Open File'] and both commands registered, the welcome page renders no recent commands at all: hist.at(-1) is undefined because Hist's at is i => items[i] and the loop runs i=1..length",
+      "notes": "RETRACTED by its filer, same session: a false row. js/welcome.mjs does `hist = Cmd.hist.items` and then `hist.at(-i)`, and `items` is the history ARRAY, so `Array.prototype.at(-1)` is the newest item -- the loop is correct. The probe that \"proved\" the bug called `Cmd.hist.at(-i)` on the Hist OBJECT (whose `at` is plain indexing); it did not run the real code. Do not re-file this."
     }
   ],
   "measures": {

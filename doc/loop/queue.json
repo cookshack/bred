@@ -3727,7 +3727,8 @@
         "js/mess.mjs",
         "test/mess.mjs"
       ],
-      "repro": "node -e \"import('./js/mess.mjs').then(m=>m.d(null))\" throws 'Cannot convert undefined or null to object': d()/log() are the debug instruments the project tells agents to use for any value, and typeof null == 'object' sends it into the key-walk. A null logged from a failing read crashes the caller instead of recording it. Fix: render null/undefined as their own text before the object branch."
+      "repro": "node -e \"import('./js/mess.mjs').then(m=>m.d(null))\" throws 'Cannot convert undefined or null to object': d()/log() are the debug instruments the project tells agents to use for any value, and typeof null == 'object' sends it into the key-walk. A null logged from a failing read crashes the caller instead of recording it. Fix: render null/undefined as their own text before the object branch.",
+      "note": "Mess.d(null) and Mess.log(null) threw: makeText tested `typeof ex == \"object\"`, which null satisfies, then called Object.keys(null). Logging a null -- the value a failing read has, which is exactly when a debug instrument is reached for -- crashed the caller instead of recording it. Added a null/undefined branch before the object walk that returns String(ex), so null renders as `null` and undefined as `undefined` rather than the latter only working by accident. test/mess.mjs pins both: red at base with \"Cannot convert undefined or null to object\" from js/mess.mjs makeText, green after (9 passing); the merged tip suite and npm run check passed. Commit 7e9328df, merged at 824c91a1."
     }
   ],
   "measures": {

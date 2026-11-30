@@ -1,0 +1,292 @@
+import { equal } from 'node:assert/strict'
+import Fs from 'node:fs'
+import Os from 'node:os'
+import Path from 'node:path'
+import Url from 'node:url'
+
+// The check's own gate, in the shape test/check-tron-callbacks.mjs's is: a
+// planted break is caught and named, and the real tree is clean. A check that
+// only ever prints nothing is not evidence of anything.
+//
+// `bin/check-tron-channels.mjs` is loaded lazily, inside the tests that need it.
+// The merge gate checks a lane's tests out onto base, so at base that module does
+// not exist yet -- a static import would fail the whole file at load, and the red
+// run would report "module not found" instead of the defect. The first tests
+// below read the two call sites straight from the source for that reason: they
+// are the ones that fail at base, and they fail on the defect the row is about.
+
+let tests
+
+tests = {}
+
+function test
+(group, name, cb) {
+  tests[group] = tests[group] || []
+  tests[group].push({ name, cb })
+}
+
+function scratch
+(files) {
+  let dir
+
+  dir = Fs.mkdtempSync(Path.join(Os.tmpdir(), 'bred-tron-ch-'))
+  Object.keys(files).forEach(name => writeOne(dir, name, files[ name ]))
+  return dir
+}
+
+function writeOne
+(dir, name, text) {
+  let p
+
+  p = Path.join(dir, name)
+  Fs.mkdirSync(Path.dirname(p), { recursive: true })
+  Fs.writeFileSync(p, text)
+}
+
+// A `js/main.mjs` carrying only the two tables the rule reads, in the dispatch
+// shape of the real one: an `if (name == 'x')` per channel inside each function,
+// and the functions closed by a `}` in the first column.
+function mainSource
+(acmd, cmd) {
+  let body
+
+  body = names => names.map(n => "  if (name == '" + n + "')\n    return {}\n").join('')
+  return 'async function onAcmd\n(e, name, args) {\n' +
+         body(acmd) +
+         "  d('onAcmd: missing: ' + name)\n\n  return { err: {} }\n}\n\n" +
+         'function onCmdCh\n(ch, e, name, args) {\n' +
+         body(cmd) +
+         "  setTimeout(() => e.sender.send(ch, { err: { message: 'bogus cmd' } }))\n  return ch\n}\n"
+}
+
+async function checkTree
+(files) {
+  let dir, errors, mod
+
+  mod = await import('../bin/check-tron-channels.mjs')
+  dir = scratch(files)
+  try {
+    errors = mod.check(dir)
+  }
+  finally {
+    Fs.rmSync(dir, { recursive: true, force: true })
+  }
+  return errors
+}
+
+function root
+() {
+  return Path.resolve(Path.dirname(Url.fileURLToPath(import.meta.url)), '..')
+}
+
+function readRel
+(rel) {
+  return Fs.readFileSync(Path.join(root(), rel), 'utf8')
+}
+
+// The lines of a file that call `Tron.<variant>('<channel>'`, on the live line
+// only: the tree documents these call sites in comments next to the code, and a
+// note naming a channel is not a call to it.
+function callLines
+(lines, variant, channel) {
+  let re, out
+
+  re = new RegExp('Tron\\s*\\.\\s*' + variant + '\\s*\\(\\s*\'[^\']*\'')
+  out = []
+  lines.forEach((line, i) => {
+                  if (re.test(line.replace(/\/\/[^\n]*/, '')) && (line.includes("'" + channel + "'")))
+                    out.push(i)
+                })
+  return out
+}
+
+// The defect this row was filed for, read straight from the source: a channel
+// that `Tron.acmd` calls but that only `onCmdCh` dispatches, and the reverse.
+// These two pins are independent of the check they introduce, so they are red at
+// base on the call sites themselves: this asserts the fixed spelling (the cmd
+// table, and the path rather than a list), which base does not have.
+function codeQuestionUsesAcmdChannel
+() {
+  let lines, live
+
+  lines = readRel('ext/code/code.mjs').split('\n')
+  live = lines.filter(line => /Tron\s*\.\s*(?:a)?cmd\s*\(\s*'dir\.make'/.test(line.replace(/\/\/[^\n]*/, '')))
+  equal(live.length, 1, 'code question still makes its directory: ' + JSON.stringify(live))
+  equal(/Tron\s*\.\s*cmd\s*\(\s*'dir\.make'/.test(live[ 0 ]), true,
+        'code question makes its directory over the table that dispatches dir.make')
+  equal(/Tron\s*\.\s*acmd/.test(live[ 0 ]), false,
+        'and not over Tron.acmd, which resolves instead of rejecting: ' + live[ 0 ].trim())
+}
+
+test('channels', 'code question makes its directory over the table that dispatches dir.make',
+     codeQuestionUsesAcmdChannel)
+
+function browsePassUsesOneVariant
+() {
+  let lines, cmd, acmd
+
+  lines = readRel('js/browse.mjs').split('\n')
+  cmd = callLines(lines, 'cmd', 'browse.pass')
+  acmd = callLines(lines, 'acmd', 'browse.pass')
+  equal(acmd.length > 0, true, 'browse.pass is still sent over Tron.acmd')
+  equal(cmd.length, 0,
+        'every browse.pass event is sent over one variant, not cmd for the keyUp and acmd for the rest: ' +
+        JSON.stringify(cmd))
+}
+
+test('channels', 'browse.pass is sent over one variant, not two',
+     browsePassUsesOneVariant)
+
+// The bug the check exists for: a channel that only the other table dispatches
+// is a resolved `{ err }` (acmd) or a `bogus cmd` reply (cmd), and nothing says
+// so -- the call looks like every other call in the tree.
+async function acmdOnCmdChannel
+() {
+  let errors
+
+  errors = await checkTree({ 'js/main.mjs': mainSource([ 'dir.get' ], [ 'dir.make' ]),
+                             'ext/x/x.mjs': "Tron.acmd('dir.make', [ dir ])\n" })
+  equal(errors.length, 1, 'one acmd call on a cmd channel')
+  equal(errors[ 0 ].includes('ext/x/x.mjs'), true, 'names the file')
+  equal(errors[ 0 ].includes(':1'), true, 'names the line')
+  equal(errors[ 0 ].includes('dir.make'), true, 'names the channel')
+  equal(errors[ 0 ].includes('onAcmd'), true, 'names the table that lacks it')
+}
+
+test('channels', 'an acmd call on a cmd-only channel is reported', acmdOnCmdChannel)
+
+async function cmdOnAcmdChannel
+() {
+  let errors
+
+  errors = await checkTree({ 'js/main.mjs': mainSource([ 'browse.pass' ], [ 'dir.get' ]),
+                             'js/browse.mjs': "Tron.cmd('browse.pass', [ id, event ])\n" })
+  equal(errors.length, 1, 'one cmd call on an acmd channel')
+  equal(errors[ 0 ].includes('onCmdCh'), true, 'names the table that lacks it')
+}
+
+test('channels', 'a cmd call on an acmd-only channel is reported', cmdOnAcmdChannel)
+
+// `cmd1` is the same table as `cmd`: it differs in how the reply is routed, not
+// in which channels exist.
+async function cmd1ReadsTheCmdTable
+() {
+  let errors
+
+  errors = await checkTree({ 'js/main.mjs': mainSource([ 'dir.get' ], [ 'file.stat' ]),
+                             'js/b.mjs': "Tron.cmd1('file.stat', path, err => {})\n" })
+  equal(errors.length, 0, 'cmd1 reads the cmd table')
+}
+
+test('channels', 'cmd1 is checked against the cmd table', cmd1ReadsTheCmdTable)
+
+// A channel both tables answer is fine either way, and the tree does have those
+// (`browse.pass` was an acmd channel and `browse.open` is a cmd one, but a name
+// may appear in both).
+async function channelInBothTables
+() {
+  let errors
+
+  errors = await checkTree({ 'js/main.mjs': mainSource([ 'dir.make' ], [ 'dir.make' ]),
+                             'js/b.mjs': "Tron.acmd('dir.make', [ d ])\nTron.cmd('dir.make', [ d ])\n" })
+  equal(errors.length, 0, 'a channel either table dispatches is not reported')
+}
+
+test('channels', 'a channel both tables dispatch is not reported', channelInBothTables)
+
+// A name built at run time cannot be judged from the source, and filing it would
+// teach the queue to distrust this check. `js/dir-ops.mjs` does exactly this.
+async function dynamicChannelIsSkipped
+() {
+  let errors
+
+  errors = await checkTree({ 'js/main.mjs': mainSource([], [ 'dir.rm', 'file.rm' ]),
+                             'js/dir-ops.mjs': "Tron.cmd(dir ? 'dir.rm' : 'file.rm', [ p ], err => {})\n" })
+  equal(errors.length, 0, 'a computed channel name is skipped')
+}
+
+test('channels', 'a channel name built at run time is skipped', dynamicChannelIsSkipped)
+
+// The dispatcher names the channels, so reading it as a call site would report
+// every one of them.
+async function mainIsNotACallSite
+() {
+  let errors
+
+  errors = await checkTree({ 'js/main.mjs': mainSource([ 'dir.make' ], []) })
+  equal(errors.length, 0, 'js/main.mjs names channels, it does not call them')
+}
+
+test('channels', 'the dispatcher is not read as a call site', mainIsNotACallSite)
+
+// A commented-out call is not live, and the tree documents these next to the
+// code: the note in js/main.mjs names `browse.pass` in prose.
+async function commented
+() {
+  let errors
+
+  errors = await checkTree({ 'js/main.mjs': mainSource([], [ 'dir.get' ]),
+                             'js/b.mjs': "// Tron.cmd('gone.channel', [], err => {})\n" })
+  equal(errors.length, 0, 'a commented-out call is not checked')
+}
+
+test('channels', 'a commented-out call is not checked', commented)
+
+// The scan has to see the tree it is about, or "clean" means nothing.
+async function scanSeesTheTree
+() {
+  let mod, files
+
+  mod = await import('../bin/check-tron-channels.mjs')
+  files = mod.collect(root())
+  equal(files.includes('js/main.mjs'), true, 'js/ is scanned')
+  equal(files.includes('ext/code/code.mjs'), true, 'ext/ is scanned')
+  equal(files.some(f => f.includes('node_modules')), false, 'vendored code is not')
+}
+
+test('channels', 'the scan reads js/ and ext/', scanSeesTheTree)
+
+// A table this cannot read must be an error rather than a clean tree: an empty
+// set reports nothing, and `main.mjs` is the one file the rule trusts.
+async function unreadableTableThrows
+() {
+  let mod, threw
+
+  mod = await import('../bin/check-tron-channels.mjs')
+  threw = 0
+  try {
+    mod.tablesOf('function nothing() {}\n')
+  }
+  catch {
+    threw = 1
+  }
+  equal(threw, 1, 'a missing dispatch table is an error, not a pass')
+}
+
+test('channels', 'a dispatch table it cannot read is an error', unreadableTableThrows)
+
+// The check must be clean on the tree it ships in, as the other two are.
+async function realTree
+() {
+  let mod
+
+  mod = await import('../bin/check-tron-channels.mjs')
+  equal(mod.check(root()).length, 0, 'run node bin/check-tron-channels.mjs for details')
+}
+
+test('channels', 'the real tree is clean', realTree)
+
+Object.entries(tests).forEach(oneGroup)
+
+function oneGroup
+(group) {
+  let body
+
+  body = () => group[ 1 ].forEach(oneTest)
+  globalThis.describe(group[ 0 ], body)
+}
+
+function oneTest
+(t) {
+  globalThis.it(t.name, t.cb)
+}

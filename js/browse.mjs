@@ -309,12 +309,16 @@ function initBrowse
 
     event = makeEventFromWe(we)
     id = view.vars('browse').id ?? Mess.toss('Missing id')
+    // One variant for all three events: `onPass` needs no reply, so it is an
+    // `onAcmd` channel, and `keyUp` used to be sent over `Tron.cmd` -- a table
+    // that does not dispatch `browse.pass` -- so the page got keyDown and char
+    // and never the keyUp.
     Tron.acmd('browse.pass', [ id, event ])
     if (event.type == 'keyDown') {
       event.type = 'char'
       Tron.acmd('browse.pass', [ id, event ])
       event.type = 'keyUp'
-      Tron.cmd('browse.pass', [ id, event ])
+      Tron.acmd('browse.pass', [ id, event ])
     }
   }
 

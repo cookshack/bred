@@ -1,0 +1,268 @@
+#!/usr/bin/env node
+
+// `js/main.mjs` dispatches two separate tables: `onAcmd` serves `Tron.acmd` and
+// `onCmdCh` serves `Tron.cmd`/`Tron.cmd1`. A call site that names a channel the
+// other table owns is not reported by anything, and the failure is silent in two
+// different ways:
+//
+//   ext/code/code.mjs  Tron.acmd('dir.make', [ dir ])
+//                      `dir.make` is an onCmdCh channel, so onAcmd answers
+//                      `{ err: 'onAcmd: Missing: dir.make' }` -- a resolved
+//                      value, not a rejection -- and the `.then(() => code(...))`
+//                      after it runs anyway, opening a buffer for a directory
+//                      that was never made.
+//
+//   js/browse.mjs      Tron.cmd('browse.pass', [ id, event ])
+//                      `browse.pass` is an onAcmd channel (it needs no reply),
+//                      so onCmdCh sends its `bogus cmd` reply and the keyUp
+//                      never reaches the page, while the keyDown and char
+//                      events before it do.
+//
+// The rule is one sentence: **a literal `Tron.cmd`/`Tron.cmd1`/`Tron.acmd`
+// channel name in `js/` or `ext/` must appear in the table its variant reads**.
+// The tables are read from `js/main.mjs` itself, so they cannot drift from the
+// dispatcher: `name == 'x'` inside `onAcmd` is an acmd channel, and inside
+// `onCmdCh` it is a cmd/cmd1 one.
+//
+// The rule is deliberately narrow, the way bin/check-dispatch.mjs's is. A name
+// built at run time (`Tron.cmd(dir ? 'dir.rm' : 'file.rm', ...)` in
+// js/dir-ops.mjs) is not a literal and is skipped, and so is a call in a
+// comment. It says nothing about a channel that exists and does the wrong thing.
+//
+// This is a `check`, not a `hunt`: its deliverable is "still zero". It files
+// nothing when it passes. See doc/Loop-workers.md's "hunt versus check".
+
+import Fs from 'node:fs'
+import Path from 'node:path'
+import Url from 'node:url'
+
+// `text` with comment bodies blanked to spaces and newlines kept, so every
+// offset still means what it did in the original.
+export
+function commentsOut
+(text) {
+  let out, i, quote
+
+  out = text.split('')
+  i = 0
+  quote = ''
+  while (i < text.length) {
+    let ch, next
+
+    ch = text[ i ]
+    next = text[ i + 1 ]
+    if (quote) {
+      if (ch == '\\')
+        i += 1
+      else if (ch == quote)
+        quote = ''
+      i += 1
+      continue
+    }
+    if ((ch == "'") || (ch == '"') || (ch == '`')) {
+      quote = ch
+      i += 1
+      continue
+    }
+    if ((ch == '/') && (next == '/')) {
+      while ((i < text.length) && ((text[ i ] == '\n') == 0)) {
+        out[ i ] = ' '
+        i += 1
+      }
+      continue
+    }
+    if ((ch == '/') && (next == '*')) {
+      out[ i ] = ' '
+      out[ i + 1 ] = ' '
+      i += 2
+      while ((i < text.length) && (((text[ i ] == '*') && (text[ i + 1 ] == '/')) == 0)) {
+        if ((text[ i ] == '\n') == 0)
+          out[ i ] = ' '
+        i += 1
+      }
+      if (i < text.length) {
+        out[ i ] = ' '
+        out[ i + 1 ] = ' '
+      }
+      i += 2
+      continue
+    }
+    i += 1
+  }
+  return out.join('')
+}
+
+// The body of the top-level function whose declaration contains `from`, up to
+// the `}` in the first column that closes it. `main.mjs` writes its top-level
+// functions that way, which is what lets this read a table without a parser.
+export
+function bodyOf
+(text, from) {
+  let start, end
+
+  start = text.indexOf(from)
+  if (start < 0)
+    return ''
+  end = /^}/m.exec(text.slice(start))
+  return text.slice(start, (end == undefined) ? text.length : start + end.index)
+}
+
+// The two dispatch tables, as sets of channel names. An empty set is an error,
+// not a clean tree: it means the marker this reads them by has moved, and a
+// check that cannot see its own surface must not report success.
+export
+function tablesOf
+(text) {
+  let out, body, re, m
+
+  out = { acmd: new Set(), cmd: new Set() }
+  body = bodyOf(text, 'async function onAcmd')
+  if (body.length == 0) {
+    body = bodyOf(text, 'function onAcmd')
+    if (body.length == 0)
+      throw new Error('bin/check-tron-channels.mjs: cannot find onAcmd in js/main.mjs')
+  }
+  re = /name\s*==\s*'([^']+)'/g
+  while ((m = re.exec(body)))
+    out.acmd.add(m[ 1 ])
+
+  body = bodyOf(text, 'function onCmdCh')
+  if (body.length == 0)
+    throw new Error('bin/check-tron-channels.mjs: cannot find onCmdCh in js/main.mjs')
+  re = /name\s*==\s*'([^']+)'/g
+  while ((m = re.exec(body)))
+    out.cmd.add(m[ 1 ])
+
+  return out
+}
+
+// The variant a `Tron.x(...)` call reads, as the table's key: `cmd1` reports
+// through `cmd`, so both are `cmd`.
+export
+function tableOf
+(variant) {
+  return (variant == 'acmd') ? 'acmd' : 'cmd'
+}
+
+// Every literal channel a file calls, as `{ line, variant, channel }`, in source
+// order. A name built at run time is skipped: it cannot be judged from the
+// source, and filing it would teach the queue to distrust this check.
+export
+function callsOf
+(text) {
+  let out, body, re, m
+
+  out = []
+  body = commentsOut(text)
+  re = /\bTron\s*\.\s*(cmd1|cmd|acmd)\s*\(\s*(['"])/g
+  while ((m = re.exec(body))) {
+    let rest, name
+
+    // A comment was blanked above, so the match itself is live code.
+    rest = body.slice(re.lastIndex)
+    name = /^([^'"\\\n]*)/.exec(rest)[ 0 ]
+    if (name.length == 0)
+      continue
+    out.push({ line: body.slice(0, m.index).split('\n').length,
+               variant: m[ 1 ],
+               channel: name })
+  }
+  return out
+}
+
+// The calls in one file whose channel its own table does not dispatch.
+export
+function scanText
+(text, tables) {
+  let out
+
+  out = []
+  callsOf(text).forEach(call => {
+                          let key
+
+                          key = tableOf(call.variant)
+                          if (tables[ key ].has(call.channel))
+                            return
+                          out.push({ line: call.line,
+                                     variant: call.variant,
+                                     channel: call.channel,
+                                     table: (key == 'acmd') ? 'onAcmd' : 'onCmdCh' })
+                        })
+  return out
+}
+
+function walk
+(dir, out, skip) {
+  let names, name
+
+  if (Fs.existsSync(dir) == 0)
+    return
+  names = Fs.readdirSync(dir)
+  for (name of names) {
+    let path
+
+    path = Path.join(dir, name)
+    if (Fs.statSync(path).isDirectory()) {
+      if (skip.includes(name) || name.startsWith('.'))
+        continue
+      walk(path, out, skip)
+      continue
+    }
+    if ([ '.mjs', '.js' ].some(e => name.endsWith(e)))
+      out.push(path)
+  }
+}
+
+// Every file the rule reads, relative to `root`.
+export
+function collect
+(root) {
+  let files
+
+  files = []
+  walk(Path.join(root, 'js'), files, [ 'lib', 'node_modules' ])
+  walk(Path.join(root, 'ext'), files, [ 'lib', 'node_modules' ])
+  return files.map(f => Path.relative(root, f))
+}
+
+// The offending calls, as one line each, naming the file, the line, the variant,
+// the channel and the table it is missing from.
+export
+function check
+(root) {
+  let tables, errors
+
+  tables = tablesOf(Fs.readFileSync(Path.join(root, 'js', 'main.mjs'), 'utf8'))
+  errors = []
+  for (let file of collect(root)) {
+    // The dispatcher names the channels; it does not call them.
+    if (file == 'js/main.mjs')
+      continue
+    for (let hit of scanText(Fs.readFileSync(Path.join(root, file), 'utf8'), tables))
+      errors.push(file + ':' + hit.line + ': Tron.' + hit.variant + "('" + hit.channel +
+                  "') but '" + hit.channel + "' is not a channel " + hit.table +
+                  ' dispatches (js/main.mjs)')
+  }
+  return errors
+}
+
+function main
+() {
+  let errors, root
+
+  root = Path.resolve(Path.dirname(Url.fileURLToPath(import.meta.url)), '..')
+  try {
+    errors = check(root)
+  }
+  catch (e) {
+    console.error('tron-channels: ' + e.message)
+    return 1
+  }
+  if (errors.length == 0)
+    return 0
+  errors.forEach(e => console.error('tron-channels: ' + e))
+  return 1
+}
+
+if (process.argv[1] && (Path.resolve(process.argv[1]) == Url.fileURLToPath(import.meta.url)))
+  process.exit(main())

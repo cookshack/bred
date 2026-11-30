@@ -2372,8 +2372,18 @@ function codeQuestion
   let dir
 
   dir = Loc.make('~/tmp/question').expand()
-  Tron.acmd('dir.make', [ dir ]).then(() => code(0, dir))
-    .catch(err => Mess.yell('code question: ' + err.message))
+  // `dir.make` is an `onCmdCh` channel (js/main.mjs), so it has to be reached
+  // over `Tron.cmd`, and `Dir.onMake` takes the path itself rather than a list.
+  // Through `Tron.acmd` it stayed an onAcmd miss, which resolves with `{ err }`
+  // instead of rejecting: the callback below ran anyway and opened a buffer in a
+  // directory that was never made.
+  Tron.cmd('dir.make', dir, err => {
+                              if (err) {
+                                Mess.yell('code question: ' + err.message)
+                                return
+                              }
+                              code(0, dir)
+                            })
 }
 
 function applyNav

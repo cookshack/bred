@@ -1,13 +1,17 @@
 #!/usr/bin/env node
 
-// Two mechanical invariants over the UI's dispatch surface, in the shape
+// Three mechanical invariants over the UI's dispatch surface, in the shape
 // bin/check-layering.mjs established: enumerate the surface, diff it, print
 // the offending value and its file, exit non-zero on the first real break.
 //
-// Both exist because the failure is silent. `Cmd.get` returns nothing for an
-// unknown name and `Cmd.run` only warns, so a renamed command is a dead click
-// or a dead key that no test notices. A `data-run` value with no command is the
-// same defect one layer out.
+// All three exist because the failure is silent. `Cmd.get` returns nothing for
+// an unknown name and `Cmd.run` only warns, so a renamed command is a dead
+// click or a dead key that no test notices. A `data-run` value with no command
+// is the same defect one layer out.
+//
+// A key bound with `Em.on(key, 'command')` is that defect in its worst form:
+// the click at least reaches `Cmd.run` and warns, while a dead key reports only
+// once, at the moment somebody presses it.
 //
 // A menu spec entry is that defect one layer further out again: the row is
 // built from a label, and `MenuCommon.item` derives the command from the label
@@ -112,7 +116,11 @@ function scan
 (root, files) {
   let res
 
-  res = { registered: new Map(), runNames: new Map(), dataRun: new Map(), menuNames: new Map() }
+  res = { registered: new Map(),
+          runNames: new Map(),
+          dataRun: new Map(),
+          menuNames: new Map(),
+          emNames: new Map() }
   files.forEach(file => readOne(res, root, file))
   return res
 }
@@ -125,8 +133,30 @@ function readOne
   collectInto(res.registered, text, /Cmd\.add\(\s*'([^']+)'/g, file)
   collectInto(res.runNames, text, /Cmd\.(?:run|exec)\(\s*'([^']+)'/g, file)
   collectInto(res.dataRun, text, /'data-run(?:aux)?':\s*'([^']+)'/g, file)
+  emBindings(text).forEach(b => addName(res.emNames, canon(b.cmd), file, b.key))
   modeCommands(text).forEach(name => addName(res.registered, name, file))
   menuEntries(text).forEach(name => addName(res.menuNames, canon(name), file))
+}
+
+// `Em.on(key, 'command')` is the third way the code dispatches a command, and
+// the one that fails worst: `Cmd.run` only warns and a `data-run` is a dead
+// click, but a key bound to a renamed command is reported once, at the moment
+// the key is pressed. The mode argument is deliberately ignored -- it is an
+// expression as often as a literal, and deciding which of a mode's commands a
+// bare string resolves to is a judgement this check does not make. A name
+// registered anywhere is not this rule's to call dead.
+function emBindings
+(text) {
+  let out, re, m
+
+  out = []
+  // The sequence is usually a literal, but `String.fromCharCode(i)` is the
+  // tree's way of binding every printable key, so the second argument is what
+  // identifies a binding either way.
+  re = /Em\.on\(\s*(('[^']*'|"[^"]*"|[A-Za-z_$][\w$]*\([^)]*\)))\s*,\s*'([^']+)'/g
+  while ((m = re.exec(text)))
+    out.push({ key: m[ 2 ].replace(/^['"]|['"]$/g, '') || m[ 1 ], cmd: m[ 3 ] })
+  return out
 }
 
 // A menu entry names the command it dispatches either with `cmd` or, when it
@@ -328,14 +358,20 @@ function property
   return m == undefined ? undefined : m[ 2 ]
 }
 
+// `key` is only for a binding, where the reader needs to know which key does
+// nothing: the map's values are message fragments, and every other caller's is
+// just the file.
 function addName
-(map, name, file) {
+(map, name, file, key) {
+  let frag
+
   if (name.length == 0)
     return
   if (map.has(name) == 0)
     map.set(name, [])
-  if (map.get(name).includes(file) == 0)
-    map.get(name).push(file)
+  frag = key ? file + " on '" + key + "'" : file
+  if (map.get(name).includes(frag) == 0)
+    map.get(name).push(frag)
 }
 
 function collectInto
@@ -376,6 +412,12 @@ function check
                           errors.push('menu entry "' + name + '" is not a registered command (' +
                                       where.join(', ') + ')')
                         })
+  res.emNames.forEach((where, name) => {
+                        if (res.registered.has(name))
+                          return
+                        errors.push('Em.on "' + name + '" is not a registered command (' +
+                                    where.join(', ') + ')')
+                      })
 
   return errors
 }

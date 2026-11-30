@@ -193,6 +193,54 @@ function menuAddEntry
 
 test('dispatch', 'a Menu.add entry is checked by the same rule', menuAddEntry)
 
+// `Em.on(key, 'command')` is the third way the code dispatches a command, and
+// the one that fails worst: `Cmd.run` at least warns, `data-run` is a dead
+// click, but a key bound to a renamed command is reported only once, at the
+// moment the key is pressed. The rule is the same narrow one the other two use
+// -- the name must be registered *somewhere*, which is what catches a rename --
+// and it deliberately does not try to decide which mode a bare string resolves
+// for: the binding's mode argument is an expression as often as a literal.
+function deadEmBinding
+() {
+  let errors
+
+  errors = checkNames({ 'js/a.mjs': "Cmd.add('save', () => 0)\n" +
+                                    "Em.on('C-x C-s', 'save')\n" +
+                                    "Em.on('C-x C-t', 'savee')\n" })
+  equal(errors.length, 1, 'one dead binding')
+  equal(errors[ 0 ].includes('"Savee"'), true, 'names the command')
+  equal(errors[ 0 ].includes('js/a.mjs'), true, 'names the file')
+}
+
+test('dispatch', 'an Em.on command with no command is reported with its file', deadEmBinding)
+
+// Named after the binding, so the reader knows the key that will do nothing.
+function deadEmBindingNamesKey
+() {
+  let errors
+
+  errors = checkNames({ 'js/a.mjs': "Em.on('C-x C-t', 'savee')\n" })
+  equal(errors[ 0 ].includes('C-x C-t'), true, 'names the key')
+}
+
+test('dispatch', 'a dead Em.on binding names the key that is dead', deadEmBindingNamesKey)
+
+// A binding to a mode's toggle command is not dead: `Mode.add` registers
+// `<mode> mode` without a literal `Cmd.add` call site, and a check that ignored
+// that would report every one of them.
+function emModeBinding
+() {
+  let errors
+
+  errors = checkNames({ 'js/a.mjs': "Mode.add('buffers', {})\n" +
+                                    "Em.on('C-x b', 'buffers mode')\n" +
+                                    "Em.on('C-x h', 'buffers modee')\n" })
+  equal(errors.length, 1, 'only the misspelling')
+  equal(errors[ 0 ].includes('"Buffers Modee"'), true)
+}
+
+test('dispatch', 'an Em.on binding to a mode command is not dead', emModeBinding)
+
 // The check must be clean on the tree it ships in, as layering's is: without
 // this the menu rule could be dead and nothing would notice.
 function realTree

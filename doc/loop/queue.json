@@ -4003,7 +4003,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "js/main-files.mjs's onLines throws out of the files.lines reply when an LSP file has fewer lines than the caller's range: it maps every fromRange through one CMState text instead of guarding the line number",
       "files": [
@@ -4011,7 +4011,9 @@
         "test/main-files.mjs"
       ],
       "repro": "Tron.cmd('files.lines', callers) loads each caller's file into a fresh CMState.EditorState and does text.line(range.start.line + 1) for every fromRange; a stale LSP caller whose range is past the end of its file makes text.line throw 'Invalid line number N in M-line document' from inside Files.onLines, so wrapOn sends an err reply for the whole request and the Assist callers list renders nothing. Measured: a two-line file with a range at line 40 throws; a missing file is reported per-file via file.err instead.",
-      "note": "Files.onLines (js/main-files.mjs) mapped every call-hierarchy caller range through one CMState text and did text.line(range.start.line + 1) unguarded, so a stale LSP range past the end of the file threw 'Invalid line number N in M-line document' out of the handler; wrapOn turned that into an error reply for the whole files.lines request and the Assist callers list rendered nothing, including for the callers whose ranges did map. The fix filters out a range whose start line is past text.lines and keeps the ones that still map; the range is dropped rather than left without a line because the consumer (ext/assist/assist.mjs) dereferences fr.line.text for every range it is given. The module had no test file at all: added test/main-files.mjs, which pins the fill, the stale range, the last real line staying kept, and a missing file being reported per-file so the other files still fill. Measured: red at base a2a2ccb8 with only the lane's test copied in (1 failing, RangeError from inside onLines at js/main-files.mjs:28), green after (4 passing); full non-e2e suite at the lane tip 2387 passing, 2 pending; npm run check clean; merge ch62 gated files 2 inside the set, red at base, green after the rebase, suite ok at 96225fc6, one fast-forward of main to 1c811ed2."
+      "note": "Files.onLines (js/main-files.mjs) mapped every call-hierarchy caller range through one CMState text and did text.line(range.start.line + 1) unguarded, so a stale LSP range past the end of the file threw 'Invalid line number N in M-line document' out of the handler; wrapOn turned that into an error reply for the whole files.lines request and the Assist callers list rendered nothing, including for the callers whose ranges did map. The fix filters out a range whose start line is past text.lines and keeps the ones that still map; the range is dropped rather than left without a line because the consumer (ext/assist/assist.mjs) dereferences fr.line.text for every range it is given. The module had no test file at all: added test/main-files.mjs, which pins the fill, the stale range, the last real line staying kept, and a missing file being reported per-file so the other files still fill. Measured: red at base a2a2ccb8 with only the lane's test copied in (1 failing, RangeError from inside onLines at js/main-files.mjs:28), green after (4 passing); full non-e2e suite at the lane tip 2387 passing, 2 pending; npm run check clean; merge ch62 gated files 2 inside the set, red at base, green after the rebase, suite ok at 96225fc6, one fast-forward of main to 1c811ed2.",
+      "doneHash": "96225fc6",
+      "proof": "npx mocha --exit test/main-files.mjs"
     },
     {
       "id": "ch63",

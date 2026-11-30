@@ -47,7 +47,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch62 | core | a1 | triage | js/main-files.mjs's onLines throws out of the files.lines reply when an LSP file has fewer lines than the caller's range: it maps every fromRange through one CMState text instead of guarding the line number | js/main-files.mjs, test/main-files.mjs |
 | ch63 | core | a3 | triage | js/shell.mjs's Shell.run reports a failed run from an undefined err: the handler tests err first and returns, so the later 'if (data.err)' branch can never run, and both would message err.message from the wrong variable | js/shell.mjs, test/pane-shell.mjs |
 | ch64 | core | a2 | triage | query's modifyFile schema declares the replacement as `with` but file.modify reads `text`, so a schema-conforming replace silently deletes the range | ext/query/query.mjs, test/query-subtool.mjs |
 
@@ -305,5 +304,6 @@ before.
 | th21 | tooling | a3 | done:a4c9e353 | check-dispatch does not scan data-after/data-afteraux, which Em.handle runs as commands, so a dead after-click command is silent | bin/check-dispatch.mjs, test/check-dispatch.mjs |
 | ch60 | core | a1 | done:6461c882 | js/dir-ops.mjs's file.ln callback dereferences its payload before it looks at err, so a failed symlink throws a TypeError instead of reporting the failure | js/dir-ops.mjs, test/pane-dir-ops.mjs |
 | ch61 | core | a3 | done:38c5371e | js/icon.mjs's whole `if (have)` block is unreachable, so Icon.setHave changes no path and the startup 'Checking for icons...' probe can only ever say 'found' | js/icon.mjs, test/icon.mjs, js/bred.mjs |
+| ch62 | core | a1 | done:96225fc6 | js/main-files.mjs's onLines throws out of the files.lines reply when an LSP file has fewer lines than the caller's range: it maps every fromRange through one CMState text instead of guarding the line number | js/main-files.mjs, test/main-files.mjs |
 
 <!-- /loop:queue -->

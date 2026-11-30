@@ -48,6 +48,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch62 | core | a1 | triage | js/main-files.mjs's onLines throws out of the files.lines reply when an LSP file has fewer lines than the caller's range: it maps every fromRange through one CMState text instead of guarding the line number | js/main-files.mjs, test/main-files.mjs |
+| ch63 | core | a3 | triage | js/shell.mjs's Shell.run reports a failed run from an undefined err: the handler tests err first and returns, so the later 'if (data.err)' branch can never run, and both would message err.message from the wrong variable | js/shell.mjs, test/pane-shell.mjs |
 
 ## Done
 

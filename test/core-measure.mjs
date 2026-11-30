@@ -1,4 +1,7 @@
 import { equal } from 'node:assert/strict'
+import Fs from 'node:fs'
+import Path from 'node:path'
+import Url from 'node:url'
 
 import { countFlake, summarise } from '../bin/core-measure.mjs'
 
@@ -6,9 +9,11 @@ import { countFlake, summarise } from '../bin/core-measure.mjs'
 // two minutes: picking the core modules out of a c8 summary, and counting a
 // flake batch. A measure that is wrong is worse than no measure.
 
-let tests
+let tests, root
 
 tests = {}
+
+root = Path.dirname(Path.dirname(Url.fileURLToPath(import.meta.url)))
 
 function test
 (group, name, cb) {
@@ -27,6 +32,24 @@ summary = { total: { lines: { covered: 1, total: 1 }, branches: { covered: 1, to
                                 branches: { covered: 1, total: 2 } },
             '/x/js/man.mjs': { lines: { covered: 0, total: 100 },
                                branches: { covered: 0, total: 100 } } }
+
+// The population the measure declares, read from its own source. Importing the
+// list would need the script to export it, and the check is about what the
+// script names rather than about anything it computes: the list is a literal
+// array of quoted paths, so the same regex the file is written in reads it.
+function population
+() {
+  let text, m, list
+
+  text = Fs.readFileSync(Path.join(root, 'bin', 'core-measure.mjs'), 'utf8')
+  // Up to the `]` that closes the list, and no further: a non-greedy match that
+  // also demanded the last line's indentation silently dropped that line, which
+  // is how this check first passed while naming none of the last three modules.
+  m = /\nmodules = \[([^\]]*)\]/.exec(text)
+  equal(m == null, false, 'bin/core-measure.mjs still declares a `modules` array')
+  list = m[ 1 ].match(/'([^']+)'/g) || []
+  return list.map(s => s.slice(1, -1))
+}
 
 function picksAndSums
 () {
@@ -65,9 +88,26 @@ function countsFlake
   equal(res.timeouts, 1)
 }
 
+// `summarise` names a module whose coverage entry is missing, which is the alarm
+// that catches a module that stopped being loaded. That alarm is worthless if
+// the population itself names a file that does not exist: it then reports the
+// same missing module on every run, so a real disappearance looks like the
+// background noise. `js/save.mjs` was that entry -- the file has never been in
+// this repository, and all fourteen core records in history.jsonl name it.
+function everyNamedModuleExists
+() {
+  let names, absent
+
+  names = population()
+  equal(names.length > 0, true, 'the modules list was read: ' + names.join(' '))
+  absent = names.filter(n => Fs.existsSync(Path.join(root, n)) == 0)
+  equal(absent.length, 0, 'every module the core measure lists exists: ' + absent.join(', '))
+}
+
 test('coverage', 'the core modules are picked out and their counts summed', picksAndSums)
 test('coverage', 'a module the summary does not have is named', namesWhatItDidNotFind)
 test('flake', 'runs, failures and timeouts are counted', countsFlake)
+test('population', 'every module the measure lists exists on disk', everyNamedModuleExists)
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,

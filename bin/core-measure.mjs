@@ -25,10 +25,18 @@ root = Path.dirname(Path.dirname(Url.fileURLToPath(import.meta.url)))
 
 // The model, not the app: no DOM, no IPC, no man page. A file that reads or
 // renders belongs to another area's measure.
+//
+// Every path here has to exist. `summarise` names a module whose coverage entry
+// is missing, and that alarm is what catches a module that stopped being
+// loaded, so a name that is not a file makes the alarm fire on every run and a
+// real disappearance reads as noise. `js/save.mjs` was that name: the save
+// command lives in js/ed.mjs's `cmdSave`, the file has never been in this
+// repository, and all fourteen core records in history.jsonl carried it in
+// `coverage.missing`. test/core-measure.mjs holds the list to the disk.
 modules = [ 'js/Buf.mjs', 'js/buf.mjs', 'js/view.mjs', 'js/pane.mjs', 'js/Pane.mjs',
             'js/frame.mjs', 'js/area.mjs', 'js/Area.mjs', 'js/em.mjs', 'js/Em.mjs',
             'js/mode.mjs', 'js/cmd.mjs', 'js/hist.mjs', 'js/point.mjs', 'js/pos.mjs',
-            'js/scroll.mjs', 'js/save.mjs', 'js/loc.mjs' ]
+            'js/scroll.mjs', 'js/loc.mjs' ]
 
 tests = 'the fast suite (e2e excluded)'
 

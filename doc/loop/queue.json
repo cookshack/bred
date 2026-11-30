@@ -3530,7 +3530,7 @@
       "area": "tooling",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "two js/*.mjs modules are never loaded: js/step.mjs is a stale copy of ext/step left by a rename, and js/worker.mjs imports a path that no longer resolves",
       "files": [
@@ -3540,7 +3540,10 @@
         "js/worker.mjs",
         "Files.md"
       ],
-      "repro": "Nothing imports js/step.mjs or js/worker.mjs and no HTML script tag names them, so neither ever runs; step.mjs's view URL points at step.html and preload.js in the app root, which moved to ext/step/ in aeba3fcf, and worker.mjs's import of ../lib/ace-linters/service-manager has no extension so it throws ERR_MODULE_NOT_FOUND if anything did load it. A rule of 'a js/*.mjs module must be named by an import, a script tag, or a literal path' finds exactly these two in 131 modules."
+      "repro": "Nothing imports js/step.mjs or js/worker.mjs and no HTML script tag names them, so neither ever runs; step.mjs's view URL points at step.html and preload.js in the app root, which moved to ext/step/ in aeba3fcf, and worker.mjs's import of ../lib/ace-linters/service-manager has no extension so it throws ERR_MODULE_NOT_FOUND if anything did load it. A rule of 'a js/*.mjs module must be named by an import, a script tag, or a literal path' finds exactly these two in 131 modules.",
+      "note": "Deleted js/step.mjs and js/worker.mjs, the only two modules under js/ that nothing named, and added test/check-orphans.mjs so the next one cannot sit there. The rule is one sentence: a js/*.mjs module must be named by something that loads it, meaning a relative import from js/, ext/, bin/ or test/, a script tag in bred.html or bred-new-window.html, or package.json's main. A bare 'js/name.mjs' string literal is not a loader -- bin/core-measure.mjs lists thirteen modules to measure and the loop's tests name files as fixtures, so reading those as loaders would have called a dead module live, and that negative case has its own fixture because it is what made the count honest. js/step.mjs was a stale copy of the step extension left behind when aeba3fcf moved it to ext/step/: it still built its view from step.html and preload.js in the app root, and both moved with the extension, so it was broken as well as dead. js/worker.mjs imported ../lib/ace-linters/service-manager with no extension, which is ERR_MODULE_NOT_FOUND if anything loaded it; ace-linters has not been loaded since the import in js/bred.mjs was commented out. Files.md loses its js/step.mjs entry. Measured: at base f1e42ace with only this lane's test file copied in, as the gate does, the proof is 9 passing / 1 failing and the failure names both modules ('js/step.mjs: no import, script tag or `main` names it, so it never runs'), which is red for the stated reason; after the fix it is 10 passing, and at the landed tip d2a0e9a8 the full suite is 2478 passing / 2 pending with npm run check clean. The check lives in the test rather than bin/ on purpose: the red gate copies only a lane's test/ files onto base, so a bin/check-orphans.mjs the test imported would have failed at base with ERR_MODULE_NOT_FOUND instead of naming the two modules -- red for the wrong reason.",
+      "doneHash": "519919e6",
+      "proof": "npx mocha --exit test/check-orphans.mjs"
     },
     {
       "id": "ch44",

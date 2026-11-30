@@ -44,7 +44,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| th13 | tooling | a1 | triage | two js/*.mjs modules are never loaded: js/step.mjs is a stale copy of ext/step left by a rename, and js/worker.mjs imports a path that no longer resolves | bin/check-orphans.mjs, test/check-orphans.mjs, js/step.mjs, js/worker.mjs, Files.md |
 | ch45 | core | a3 | triage | the init.js wrapper's first parameter C is always undefined: js/common-init-args.mjs lists it, but js/bred.mjs never puts it on window.bred | js/common-init-args.mjs, test/common-init-args.mjs |
 
 ## Done
@@ -277,6 +276,7 @@ before.
 | ch41 | core | a2 | done:8143ef90 | Opt.load throws on a nested null option value: load1 treats null as an object and Object.entries(null) kills the callback, so the window never starts | js/opt.mjs, test/opt.mjs |
 | ch42 | core | a3 | done:c88c1774 | runMo's two diagnostics are swapped: a mode command with no cb reports 'missing', and a missing name reports "missing cb" | js/cmd.mjs, test/cmd.mjs |
 | ch43 | core | a2 | done:f8d30e5c | Css.remove/toggle/has treat a multi-class name as one class, so a space-separated remove throws InvalidCharacterError and takes nothing off | js/css.mjs, test/dom-css.mjs |
+| th13 | tooling | a1 | done:519919e6 | two js/*.mjs modules are never loaded: js/step.mjs is a stale copy of ext/step left by a rename, and js/worker.mjs imports a path that no longer resolves | bin/check-orphans.mjs, test/check-orphans.mjs, js/step.mjs, js/worker.mjs, Files.md |
 | ch44 | code | a2 | done:f70b0920 | session.instructions.updated is dropped; the reference client inserts a system transcript item saying the instructions changed, bred shows nothing | ext/code/event.mjs, ext/code/code.mjs, test/code-events.mjs |
 
 <!-- /loop:queue -->

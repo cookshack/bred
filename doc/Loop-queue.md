@@ -48,6 +48,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | th22 | tooling | a1 | triage | two dispatcher channels are named by nothing: `net.fingerprint` and `profile.save` are dead branches in js/main.mjs, so the check that every channel has a caller cannot exist yet | bin/check-tron-channels.mjs, test/check-tron-channels.mjs, js/main.mjs |
+| ch65 | core | a3 | triage | doc/Dependencies.md's Init Order is a hand-copied list that has drifted from js/bred.mjs: it names Opt, which initPackages does not call (Opt.init runs earlier, in Bred.init), and omits View and Compare, which it does | doc/Dependencies.md, test/dependencies-doc.mjs |
 
 ## Done
 

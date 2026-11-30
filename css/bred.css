@@ -75,6 +75,13 @@
   --clr-active-line: var(--clr-point-current);
   --opacity-active-line: 0.3;
 
+  /* Named here rather than in the theme because it is a second meaning of
+     `--clr-fill-aux-light`, not an independent colour. `--clr-transparent` was
+     only ever declared in the commented-out block above, so every rule that
+     reads it (eg `.bred-float`) was resolving it to nothing. */
+  --clr-transparent: rgba(0, 0, 0, 0);
+  --clr-busy: var(--clr-fill-aux-light);
+
   --display-active-line: flex;
 
   --z-context: 200;
@@ -2047,11 +2054,19 @@ div.cm-line.cm-activeLine::after {
 .shell-exit-w {
   padding: 0.25rem;
   padding-bottom: 0;
-  background: var(--clr-busy);
   font-size: 0.9rem;
   display: flex;
   align-items: center;
   column-gap: 0.75rem;
+}
+
+/* js/shell.mjs's `markBusy` adds this class while a command runs and `setExit`
+   / `setErr` remove it, so it is the only thing that is supposed to tell a
+   running bar from a finished one. The background used to live on
+   `.shell-exit-w`, which is always present, so the class changed nothing and a
+   busy bar looked exactly like an idle one. */
+.shell-busy {
+  background: var(--clr-busy);
 }
 
 .shell-exit-status {

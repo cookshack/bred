@@ -3911,6 +3911,20 @@
         "package.json"
       ],
       "repro": "js/main.mjs dispatches two separate tables: onAcmd for Tron.acmd and onCmdCh for Tron.cmd/cmd1. Nothing checks that a call site names a channel its own table dispatches. Today Tron.acmd('dir.make', [dir]) (ext/code/code.mjs:2375) names a channel onAcmd does not have, so it resolves {err: onAcmd: Missing: dir.make} instead of rejecting, and .then(() => code(0, dir)) runs anyway -- the directory under ~/tmp/question is never created and nothing says so. Tron.cmd('browse.pass', [id, event]) for keyUp (js/browse.mjs:317) names a channel onCmdCh does not have (only onAcmd has it), so the keyUp never reaches the page while keyDown and char do. Fix both call sites and add a check that every literal Tron.cmd/cmd1/acmd name in js/ and ext/ appears in the table its variant uses."
+    },
+    {
+      "id": "ch59",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "saveWindowState never clears 'maximized', so a window closed unmaximized reopens maximized for the rest of the profile's life",
+      "files": [
+        "js/main-window-state.mjs",
+        "test/window-bounds.mjs"
+      ],
+      "repro": "js/main-window-state.mjs:18-19 writes store 'maximized' only when win.isMaximized() is truthy, and nothing ever writes 0 back. js/main.mjs:603-618 passes stores.state.get('maximized') straight to makeWindowState, so once a window is ever maximized the key stays 1: unmaximize it, close it (main.mjs's close handler calls windowState.saveNow()), and the next start calls win.maximize() again. test/window-bounds.mjs's 'stores normal bounds and maximized state' only covers the 1 case, so the pin for the 0 case does not exist"
     }
   ],
   "measures": {

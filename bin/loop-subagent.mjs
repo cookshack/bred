@@ -26,6 +26,7 @@
 //
 // Interface:
 //   spawn(opts)   -> { sessionID, ended, text, agent, model }
+//   start(opts)   -> { sessionID, agent, model }   create a child, do not watch
 //   client(opts)  -> an opencode client for the running server
 //   parent(opts)  -> this chat's session id, or 0
 //   childPrefix   -> the line a new child's prompt starts with
@@ -103,6 +104,38 @@ async function spec
   return { agent: opts.agent || 'build',
            model: modelRef(opts.model) || p.model || undefined,
            dir: p.location?.directory }
+}
+
+// Create a child of this chat and return at once, without watching it. For a
+// caller that supervises the child itself: the loop rig tracks a worker by its
+// pid and its heartbeat, and `spawn` would both wait for the child and interrupt
+// it at `timeoutMs` -- ten minutes by default. A lane on a slow model runs for
+// hours, so watching it here would kill every worker it created.
+//
+// The child is still a real child: `parentID` is set, so bred adopts it as a
+// lane (`Subagent.adopt`, ext/code/subagent.mjs) and it gets a tab and a sidebar
+// row. That is the whole reason this exists: a bare `opencode run` is a top-level
+// session, and nothing can tell one of those from any other in the shared store.
+export
+async function start
+(opts) {
+  let c, ready, s
+
+  opts = opts || {}
+  opts.parent = parent(opts)
+  if (opts.parent == 0)
+    return { sessionID: 0, why: 'no parent' }
+  c = opts.client || client(opts)
+  ready = await spec(c, opts)
+  opts.dir = opts.dir || ready.dir || process.cwd()
+  s = await c.session.create({ location: { directory: opts.dir },
+                               title: opts.title || 'subsession',
+                               parentID: opts.parent,
+                               agent: ready.agent,
+                               model: ready.model })
+  if ((opts.prompt == undefined) == 0)
+    await c.session.prompt({ sessionID: s.id, text: childPrefix + opts.prompt })
+  return { sessionID: s.id, agent: ready.agent, model: ready.model }
 }
 
 // Read a child's events until its turn ends, calling `onText` with its streamed

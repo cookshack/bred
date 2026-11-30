@@ -36,6 +36,7 @@ import { fileURLToPath } from 'node:url'
 
 import * as Clock from './loop-clock.mjs'
 import * as RunState from './loop-run-state.mjs'
+import * as Child from './loop-subagent.mjs'
 
 let root, args, state, message
 
@@ -77,6 +78,43 @@ function num
 function say
 (text) {
   console.log(text)
+}
+
+// The session the workers are children of. `--parent` wins, then this process's
+// own `OPENCODE_SESSION_ID`, which is set when the supervisor is started from a
+// Code buffer -- that is what makes a worker a lane in that buffer's UI. Zero
+// means none: the rig still runs, the workers are just top-level sessions.
+function parentSession
+() {
+  let id
+
+  id = option('--parent', process.env.OPENCODE_SESSION_ID)
+  return ((id == undefined) || (id == 0) || (String(id).length == 0)) ? 0 : id
+}
+
+// Create the child session a worker will join, or 0 when there is no parent (or
+// no server to talk to). Never throws: a rig that cannot reach the server should
+// run its workers as top-level sessions rather than not run at all.
+async function openSession
+(n) {
+  let parent, res
+
+  parent = parentSession()
+  if (parent == 0)
+    return { sessionID: 0, why: 'no parent session' }
+  try {
+    res = await Child.start({ parent,
+                              title: 'Loop worker ' + n,
+                              agent: option('--agent', 'build'),
+                              model: model(),
+                              dir: root })
+  }
+  catch (err) {
+    return { sessionID: 0, why: err.message }
+  }
+  if (res.sessionID == 0)
+    return { sessionID: 0, why: res.why || 'no session' }
+  return { sessionID: res.sessionID }
 }
 
 // The supervisor runs `settle` after every worker, and `settle` refuses outside
@@ -187,7 +225,7 @@ function model
 // the worker does. Without it a killed worker holds its lane and its item for
 // the full ttl, and an unattended rig reads that as "busy" for an hour.
 function spawnWorker
-(n) {
+(n, session) {
   let file, out, env, cmd, argv
 
   file = workerLog(n)
@@ -200,8 +238,9 @@ function spawnWorker
                'run',
                '--auto',
                '--agent', option('--agent', 'build'),
-               '--model', model(),
-               message ]
+               '--model', model() ]
+             .concat(session ? [ '--session', session ] : [])
+             .concat([ message ])
            : [ 'sh', '-c', cmd ]
 
   return spawn('sh',
@@ -248,7 +287,7 @@ function beat
 
 function runOne
 (n) {
-  let child, started, finish
+  let started, finish
 
   finish = (code, how) => {
              if (state.running[ n ] == undefined)
@@ -261,19 +300,41 @@ function runOne
            }
 
   started = Date.now()
-  child = spawnWorker(n)
-  state.running[ n ] = { child, started }
-  // The worker's pid, where `pick` can find it. Not an env var: the pid does not
-  // exist until after the fork, so it cannot be in the environment the fork was
-  // given. `pick` reads this file through `LOOP_WORKER` and puts the pid in its
-  // claim, which is what makes a killed worker's lease die with it rather than
-  // holding its lane for the rest of the ttl.
-  if (child.pid)
-    Fs.writeFileSync(Path.join(RunState.dir(root), 'worker-' + n + '.pid'), String(child.pid) + '\n')
-  RunState.beat(root, 'worker-' + n, { step: 'working', since: new Date(started).toISOString() })
-  RunState.log(root, { event: 'spawn', worker: n })
-  beat()
+  // The session is created before the worker so it can join it instead of
+  // making a top-level one. `openSession` answers 0 when there is no parent to
+  // attach to, and then the worker runs exactly as it did before.
+  openSession(n).then(open => begin(n, open, started, finish))
+}
 
+// Start worker `n`'s subprocess now that its session exists. Split out of
+// `runOne` because creating the session is asynchronous and this codebase
+// indents a `.then` callback's body to the arrow rather than the statement.
+function begin
+(n, open, started, finish) {
+  let child
+
+  if (state.running[ n ] == undefined)
+    return
+  child = spawnWorker(n, open.sessionID)
+  state.running[ n ] = { child, started }
+  RunState.beat(root, 'worker-' + n,
+                { step: open.sessionID ? 'working' : 'working (no session)',
+                  sessionID: open.sessionID || undefined,
+                  since: new Date(started).toISOString() })
+  RunState.log(root, { event: 'spawn', worker: n, sessionID: open.sessionID || undefined })
+  if (open.sessionID == 0)
+    say('worker ' + n + '  no child session (' + open.why + '); running top-level')
+  // The worker's pid, where `pick` can find it. The pid only exists after the
+  // fork, so it cannot be in the environment the fork was given: `pick` reads
+  // this file through `LOOP_WORKER` and puts the pid in its claim, which is what
+  // makes a killed worker's lease die with it rather than holding its lane.
+  if (child.pid) {
+    let pidFile
+
+    pidFile = Path.join(RunState.dir(root), 'worker-' + n + '.pid')
+    Fs.writeFileSync(pidFile, String(child.pid) + '\n')
+  }
+  beat()
   child.on('error', err => {
                       say('worker ' + n + '  cannot start: ' + err.message)
                       finish(1, 'error')
@@ -389,6 +450,7 @@ function stop
 (why) {
   say('stop       ' + why)
   RunState.log(root, { event: 'stop', why })
+  state.why = why
   state.stopping = 1
   return 0
 }
@@ -525,7 +587,8 @@ async function main
   args = argv || process.argv.slice(2)
   if (flag('--help')) {
     console.log('usage: bin/loop-run.mjs [--workers N] [--once] [--model ID] [--cmd CMD] ' +
-                '[--backoff SEC] [--idle-limit N] [--fail-limit N] [--park-limit N]')
+                '[--parent SESSION] [--agent NAME] [--backoff SEC] ' +
+                '[--idle-limit N] [--fail-limit N] [--park-limit N]')
     return 0
   }
 
@@ -533,6 +596,7 @@ async function main
             exits: [],
             waiters: [],
             stopping: 0,
+            why: '',
             workers: num('--workers', 3),
             idle: 0,
             fails: 0,
@@ -581,7 +645,7 @@ async function main
   }
 
   say('stopped    ' + state.rounds + ' worker(s) run')
-  RunState.log(root, { event: 'stopped', rounds: state.rounds })
+  RunState.log(root, { event: 'stopped', rounds: state.rounds, why: state.why || '(end of run)' })
   RunState.beat(root, 'supervisor',
                 { workers: state.workers, running: 0, step: 'stopped', rounds: state.rounds })
   return 0

@@ -819,6 +819,15 @@ div.code-thought:hover {
   white-space: nowrap;
 }
 
+/* The cap notice, shown only when the list stopped short of the whole store.
+   It spans the grid like a snippet so it does not sit in the id column. */
+.code-sessions-more {
+  grid-column: 1 / -1;
+  color: var(--clr-text-light);
+  font-size: 0.85em;
+  padding: 0.25rem 0;
+}
+
 .code-question-item {
   background: var(--clr-fill);
   padding: 0.5rem;

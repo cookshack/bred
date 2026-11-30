@@ -1,12 +1,10 @@
 import * as Server from './main-code-server.mjs'
 import * as Config from './main-code-config.mjs'
 import * as Mounts from './main-code-mounts.mjs'
-import Database from 'better-sqlite3'
-import Path from 'node:path'
+import * as Search from './main-code-search.mjs'
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import { d } from './main-log.mjs'
-import { resolveDataDir } from './main-oc-data.mjs'
 
 let servers
 
@@ -90,34 +88,8 @@ export
 function onSearchSessions
 (e, args) {
   let [ dir, search ] = args
-  let dataDir, db, rows, tbl
 
-  dataDir = resolveDataDir(dir)
-  db = new Database(Path.join(dataDir, 'opencode.db'))
-
-  try {
-    db.prepare('SELECT 1 FROM session_v2 LIMIT 1')
-    tbl = 'session_v2'
-  }
-  catch {
-    tbl = 'session'
-  }
-
-  rows = db.prepare(`
-    SELECT s.id, s.title, s.directory, s.time_created, s.parent_id, s.agent, s.metadata,
-           (SELECT m2.data FROM session_message m2
-            WHERE m2.session_id = s.id AND m2.data LIKE ?
-            LIMIT 1) as snippet_source
-    FROM ${tbl} s
-    WHERE s.title LIKE ?
-       OR EXISTS (SELECT 1 FROM session_message m
-                  WHERE m.session_id = s.id AND m.data LIKE ?)
-    ORDER BY s.time_created DESC
-    LIMIT 50
-  `).all('%' + search + '%', '%' + search + '%', '%' + search + '%')
-
-  db.close()
-  return rows
+  return Search.search(dir, search)
 }
 
 function getGoatKey

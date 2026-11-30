@@ -354,7 +354,10 @@ async function spawnDocker
   name = containerName(spec.bufferID)
   workingDir = spec.workingDir
   workingDir || U.toss('workingDir required')
-  (workingDir.at(0) == '/') || U.toss('workingDir must be absolute: ' + workingDir)
+  // An `if`, not `||`: a line starting with `(` continues the statement above,
+  // so the guard line became part of the previous expression and never ran.
+  if ((workingDir.at(0) == '/') == 0)
+    U.toss('workingDir must be absolute: ' + workingDir)
   config = spec.config || {}
   dockerTimeout = 10000
   healthTimeout = spec.timeout || 30000

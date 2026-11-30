@@ -106,6 +106,109 @@ async function fetchMessages
   return { data, dropped: more }
 }
 
+// The list is capped rather than paged by a click. A 5000-message transcript is
+// slow to open, but a session row is cheap: the loop rig's 444 sessions at one
+// directory are 300 KB and a few hundred milliseconds in all, so the newest
+// thousand is room to grow and still cannot hang the buffer. `dropped` says the
+// cap was hit, so the list says so instead of looking complete.
+export
+function maxSessions
+() {
+  return 1000
+}
+
+// The server serves 50 sessions when a request names no size, and a directory
+// busy enough to matter (the loop makes one root plus dozens of workers a
+// round) has hundreds, so one request is only ever the newest slice. Walk the
+// cursor to read them all, stopping at the cap.
+export
+async function fetchSessions
+(c, opts, limit) {
+  let cursor, data, guard, more
+
+  limit = limit || maxSessions()
+  data = []
+  more = 0
+  guard = 0
+  while (1) {
+    let params, res
+
+    params = { ...opts, limit: Math.min(200, limit - data.length) }
+    // The order and the filters travel inside the cursor, so a later page asks
+    // only for the cursor and the size it wants.
+    if (cursor)
+      params = { cursor, limit: params.limit }
+    res = await c.session.list(params)
+    if ((res.data || []).length == 0)
+      break
+    data = data.concat(res.data)
+    cursor = res.cursor?.next
+    guard++
+    if ((cursor == null) || (guard >= 200))
+      break
+    if (data.length >= limit) {
+      // Another page exists, so there are more sessions than are shown.
+      more = 1
+      break
+    }
+  }
+  data = data.slice(0, limit)
+  return { data, dropped: more }
+}
+
+// The query for the list, not the filter after it. Children outnumber roots by
+// design (a loop round is one root and dozens of workers), so the newest page
+// of everything is mostly subagents: with them hidden the older roots were
+// never even requested. Ask the server for roots instead.
+export
+function listOpts
+(dir, showSubagents) {
+  let opts
+
+  opts = { directory: dir }
+  if (showSubagents == 0)
+    opts.parentID = null
+  return opts
+}
+
+// The last row of a list that stopped at its cap, so a short list is never
+// mistaken for a complete one. It spans the grid, like a search snippet.
+export
+function moreRow
+(n, what) {
+  return divCl('code-sessions-more', '… newest ' + n + ' ' + what + ' shown')
+}
+
+// One list row is not one element: it is the three cells the grid lays out
+// (✗, id, title), and a search hit adds a snippet cell after them. They are
+// siblings, so a row starts at a ✗ and ends where the next ✗ begins. Removing
+// by a fixed offset left the snippet behind after a delete from a search
+// result. The clicked cell can be the id or the title as well as the ✗, so the
+// row is found from whichever one was clicked.
+export
+function rowElements
+(w, el) {
+  let all, at, end, i, start
+
+  all = [ ...w.children ]
+  at = all.indexOf(el)
+  if (at < 0)
+    return []
+  start = at
+  for (i = at; i >= 0; i--)
+    if (all[i].classList?.contains('code-sessions-del')) {
+      start = i
+      break
+    }
+  end = all.length
+  for (i = start + 1; i < all.length; i++)
+    if (all[i].classList?.contains('code-sessions-del')) {
+      end = i
+      break
+    }
+  return all.slice(start, end)
+}
+
 // Sessions reopened from history store subagent calls as `task` (live events
 // call the tool `subagent`). Return { callID, sessionID } for each child
 // session so its transcript can be loaded too.
@@ -409,21 +512,13 @@ function init
     w.innerHTML = 'Fetching...'
 
     Comm.ensureClient(view.buf)
-      .then(c => {
-              let opts
-
-              opts = { directory: Util.apiDir(view.buf) }
-              return c.session.list(opts)
-            })
+      .then(c => fetchSessions(c, listOpts(Util.apiDir(view.buf), showSubagents)))
       .then(sessions => {
               let rows
 
               w.innerHTML = ''
               d({ sessions })
-              rows = sessions.data || []
-              if (showSubagents == 0)
-                rows = rows.filter(s => s.parentID == null)
-              rows = groupByParent(rows)
+              rows = groupByParent(sessions.data || [])
               updateCount(view, rows.length)
               append(w,
                      rows.map(r => {
@@ -443,6 +538,8 @@ function init
                                                  'data-session-time': s.time?.created }),
                                          sessionTitle(s.parentID, s.agent, (s.title || ('New session - ' + new Date(s.time?.created || Date.now()).toISOString())).split('\n')[0], r.depth) ]
                               }))
+              if (sessions.dropped)
+                append(w, moreRow(rows.length, showSubagents ? 'sessions' : 'root sessions'))
             })
 
     if (cb)
@@ -522,13 +619,14 @@ function init
     }
 
     Tron.acmd('code.searchSessions', [ buf.dir, phrase ])
-      .then(rows => {
-              let el
+      .then(res => {
+              let el, rows
 
               w.innerHTML = ''
+              rows = res.rows || []
               el = buf.anyView(1)?.eleOrReserved?.querySelector('.edMl-file')
               if (el)
-                el.innerText = 'Search: ' + rows.length + ' results'
+                el.innerText = 'Search: ' + rows.length + (res.dropped ? '+' : '') + ' results'
 
               append(w,
                      rows.map(s => {
@@ -567,6 +665,8 @@ function init
                                          sessionTitle(s.parent_id, s.agent, (s.title || '').split('\n')[0]),
                                          divCl('code-sessions-snippet', snippet) ]
                               }))
+              if (res.dropped)
+                append(w, moreRow(rows.length, 'matches'))
             })
   }
 
@@ -742,12 +842,9 @@ function init
                                                                w = view.eleOrReserved?.querySelector('.code-sessions-w')
                                                                el = w?.querySelector('[data-session-id="' + sessionID + '"]')
                                                                if (el) {
-                                                                 let i, n
+                                                                 let n
 
-                                                                 i = [ ...w.children ].indexOf(el)
-                                                                 w.children[i + 2]?.remove()
-                                                                 w.children[i + 1]?.remove()
-                                                                 w.children[i].remove()
+                                                                 rowElements(w, el).forEach(rowEl => rowEl.remove())
                                                                  n = w.querySelectorAll('.code-sessions-id').length
                                                                  updateCount(view, n)
                                                                }

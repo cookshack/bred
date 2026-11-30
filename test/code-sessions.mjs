@@ -231,6 +231,178 @@ test('fetchMessages', 'never sends an order with a cursor',
              'each later page walks the cursor')
      })
 
+// A stub session store that serves `total` sessions, `page` at a time when one
+// is named, and hands out a cursor, the way the real one does. With `rootsOnly`
+// it also serves the parentID=null view, so a test can see which query the list
+// asked for.
+function fakeSessions
+(total, rootsOnly) {
+  let calls, all
+
+  function list
+  (params) {
+    let limit, rows, start
+
+    calls.push({ ...params })
+    limit = params.limit || 50
+    rows = (params.parentID == null) ? all.filter(s => s.parentID == null) : all
+    start = params.cursor ? Number(params.cursor) : 0
+    return { data: rows.slice(start, start + limit),
+             cursor: (start + limit) < rows.length ? { next: String(start + limit) } : {} }
+  }
+
+  calls = []
+  all = []
+  for (let i = 0; i < total; i++)
+    all.push({ id: 'ses_' + (total - 1 - i),
+               parentID: (rootsOnly && (i % 3)) ? 'ses_parent' : undefined,
+               title: 's' + (total - 1 - i),
+               time: { created: total - 1 - i } })
+
+  return { calls: () => calls,
+           c: { session: { list: async params => list(params) } } }
+}
+
+// The server serves 50 rows when no size is named, and a directory with the
+// loop rig in it has hundreds, so the list has to ask for more and follow the
+// cursor. A single page was the whole bug: nine of those fifty were roots.
+test('fetchSessions', 'reads past the first page',
+     async () => {
+       let fake, out
+
+       fake = fakeSessions(444)
+       out = await Sessions.fetchSessions(fake.c, { directory: '/w' })
+       equal(out.data.length, 444, 'every session is handed back, not the first 50')
+       equal(out.dropped, 0, 'and nothing was left behind')
+     })
+
+test('fetchSessions', 'asks for a page larger than the server default',
+     async () => {
+       let fake
+
+       fake = fakeSessions(444)
+       await Sessions.fetchSessions(fake.c, { directory: '/w' })
+       equal(fake.calls()[0].limit, 200, 'the first request names its own size')
+       equal(fake.calls()[0].limit > 50, true, 'which is more than the 50 a bare request gets')
+     })
+
+test('fetchSessions', 'stops at the cap and says so',
+     async () => {
+       let fake, out
+
+       fake = fakeSessions(5000)
+       out = await Sessions.fetchSessions(fake.c, { directory: '/w' }, 400)
+       equal(out.data.length, 400, 'capped')
+       equal(out.dropped, 1, 'and knows there is more')
+     })
+
+test('fetchSessions', 'a store under the cap drops nothing',
+     async () => {
+       let fake, out
+
+       fake = fakeSessions(97)
+       out = await Sessions.fetchSessions(fake.c, { directory: '/w' })
+       equal(out.data.length, 97)
+       equal(out.dropped, 0, 'the cursor ran out exactly at the cap')
+     })
+
+test('fetchSessions', 'an empty store is fine',
+     async () => {
+       let fake, out
+
+       fake = fakeSessions(0)
+       out = await Sessions.fetchSessions(fake.c, { directory: '/w' })
+       equal(out.data.length, 0)
+       equal(out.dropped, 0)
+     })
+
+test('fetchSessions', 'later pages carry only the cursor',
+     async () => {
+       let fake
+
+       // The filters travel inside the cursor, so resending them buys nothing;
+       // a page asks for the cursor and the size it wants.
+       fake = fakeSessions(500)
+       await Sessions.fetchSessions(fake.c, { directory: '/w', parentID: null })
+       equal(fake.calls()[0].directory, '/w')
+       equal(fake.calls()[0].parentID, null, 'the first page carries the filter')
+       equal(fake.calls().slice(1).every(c => c.cursor && ('directory' in c) == false && ('parentID' in c) == false),
+             true,
+             'later pages walk only the cursor')
+     })
+
+// Subagents outnumber roots, so the newest fifty rows at a busy directory are
+// mostly workers: filtering after the fetch showed nine roots out of 95. When
+// they are hidden the server filters, so the page is roots.
+test('listOpts', 'hides subagents at the server, not after the fact',
+     () => {
+       equal(Sessions.listOpts('/w', 0).parentID, null,
+             'children are not requested when subagents are hidden')
+       equal('parentID' in Sessions.listOpts('/w', 1), false,
+             'children are requested when subagents are shown')
+       equal(Sessions.listOpts('/w', 0).directory, '/w')
+     })
+
+test('maxSessions', 'is generous enough for a busy loop directory',
+     () => {
+       // 444 sessions at ~/src/bred; 50 was the server default that truncated,
+       // so the cap has to be well clear of a rig's day, not just above it.
+       equal(Sessions.maxSessions() > 500, true)
+     })
+
+test('moreRow', 'names what was cut',
+     () => {
+       let el
+
+       el = Sessions.moreRow(1000, 'root sessions')
+       equal(el.className, 'code-sessions-more')
+       equal(el.textContent, '… newest 1000 root sessions shown')
+     })
+
+// A search hit's row has four cells, not three. Deleting by a fixed three
+// children left the snippet behind, under the next session.
+test('rowElements', 'takes a whole list row',
+     () => {
+       let el, w
+
+       w = globalThis.document.createElement('div')
+       w.innerHTML = '<div class="code-sessions-del"></div><div class="code-sessions-id"></div><div class="code-sessions-title"></div>'
+              + '<div class="code-sessions-del"></div><div class="code-sessions-id"></div><div class="code-sessions-title"></div>'
+       el = w.querySelector('.code-sessions-id')
+       equal(Sessions.rowElements(w, el).length, 3, 'a three-cell row is three elements')
+     })
+
+test('rowElements', 'takes the snippet of a search hit too',
+     () => {
+       let el, w
+
+       w = globalThis.document.createElement('div')
+       w.innerHTML = '<div class="code-sessions-del"></div><div class="code-sessions-id"></div><div class="code-sessions-title"></div><div class="code-sessions-snippet"></div>'
+              + '<div class="code-sessions-del"></div><div class="code-sessions-id"></div><div class="code-sessions-title"></div><div class="code-sessions-snippet"></div>'
+       el = w.querySelector('.code-sessions-id')
+       equal(Sessions.rowElements(w, el).length, 4, 'the snippet belongs to the hit above it')
+       equal(Sessions.rowElements(w, el).at(-1).className, 'code-sessions-snippet')
+     })
+
+test('rowElements', 'stops at the end of the list',
+     () => {
+       let el, w
+
+       w = globalThis.document.createElement('div')
+       w.innerHTML = '<div class="code-sessions-del"></div><div class="code-sessions-id"></div><div class="code-sessions-title"></div>'
+       el = w.querySelector('.code-sessions-id')
+       equal(Sessions.rowElements(w, el).length, 3)
+     })
+
+test('rowElements', 'a stale element is nothing',
+     () => {
+       let el, w
+
+       w = globalThis.document.createElement('div')
+       el = globalThis.document.createElement('div')
+       equal(Sessions.rowElements(w, el).length, 0)
+     })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,
                                                                                                      t.cb))))

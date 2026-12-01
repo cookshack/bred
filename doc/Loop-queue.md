@@ -44,7 +44,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch69 | code | a2 | triage | the word on a lane's line in the transcript is dressed by no rule: code-msg-tab-link is written on the Task:/Subsession: span and no stylesheet defines it, so the link the word is does not look like one | ext/code/code.css, test/code-css.mjs |
 | ch70 | code | a1 | triage | code-msg-tab-link is a dead class: the word already reads as a link through data-run, so the name goes rather than gaining a rule | ext/code/ui.mjs |
 | th25 | tooling | a3 | triage | a worker in a fresh container can never pick: nothing provisions the lane worktrees, so pick --claim skips a1-a3 as 'no worktree at' and exits 2 while the queue holds ready work | bin/loop.mjs, test/loop.mjs |
 
@@ -315,5 +314,6 @@ before.
 | th23 | tooling | a1 | done:927ae488b87a12890f7092b0e264e42fca87d0a1 | bin/loop.mjs's git() keeps spawnSync's 1 MB maxBuffer, so a commit through note/file/apply dies with ENOBUFS when the pre-commit hook prints its mode list | bin/loop.mjs, test/loop.mjs |
 | th24 | tooling | a1 | done:0aa2f8376a90376b1f1e27c815e330aa4078e82b | lane provisioning dies on a dangling symlink in lib/: copyMissing lstat's it as a non-directory, copies it, and ENOENT aborts lanes-up for the whole workspace | bin/loop-merge.mjs, test/loop.mjs |
 | ch68 | code | a3 | done:e4be7232b070c42f8a298f72d3076c32d198dc7e | the word on a lane's line in the transcript is a link that opens nothing | ext/code/code.mjs, test/code-prompt-e2e.mjs |
+| ch69 | code | a2 | done:055be1c2 | the word on a lane's line in the transcript is dressed by no rule: code-msg-tab-link is written on the Task:/Subsession: span and no stylesheet defines it, so the link the word is does not look like one | ext/code/code.css, test/code-css.mjs |
 
 <!-- /loop:queue -->

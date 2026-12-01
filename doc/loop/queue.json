@@ -4181,14 +4181,17 @@
       "area": "code",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "the word on a lane's line in the transcript is dressed by no rule: code-msg-tab-link is written on the Task:/Subsession: span and no stylesheet defines it, so the link the word is does not look like one",
       "files": [
         "ext/code/code.css",
         "test/code-css.mjs"
       ],
-      "repro": "node bin/css-hunt.mjs reports one dead class, code-msg-tab-link, written once at ext/code/ui.mjs:931 on the lane's word span; the tab head's link back to Main (.code-out-main-link) is underlined with cursor:pointer while this word draws as plain accent text, and the class is written even when the lane has no data-run (a lane still at the tool-part stage has no child session), so an unqualified rule would dress a word that opens nothing"
+      "repro": "node bin/css-hunt.mjs reports one dead class, code-msg-tab-link, written once at ext/code/ui.mjs:931 on the lane's word span; the tab head's link back to Main (.code-out-main-link) is underlined with cursor:pointer while this word draws as plain accent text, and the class is written even when the lane has no data-run (a lane still at the tool-part stage has no child session), so an unqualified rule would dress a word that opens nothing",
+      "note": "ch69 was filed as a dead class whose word 'does not look like a link', and the measured answer is half the report: the dress was already there, by specificity rather than by a rule. Rendering the real css/bred.css + ext/code/code.css pair in Chromium with the solarized-light palette, the word span with data-run computes rgb(0,43,54) and cursor pointer -- the emphasis colour and pointer the tab head's Main link gets -- while the same span on a lane with no child session computes rgb(133,153,0), the subagent accent, and no pointer, which is right because that word opens nothing. So code-msg-tab-link is dead but not a missing dress; deleting it would need ext/code/ui.mjs, which is ch70. What landed here instead is the qualified rule the row's repro asks for, .code-msg-tab-link[data-run] { color: var(--clr-emph) }, named rather than inherited: the word's own .code-msg-subagent-task accent is one specificity step behind bred.css's span[data-run], so making that accent more specific would turn the word back into plain accent text while it still opened a tab, with nothing to notice. Red at base: the new lane test found 0 blocks for the qualified selector (false !== true); after, 4 passing in test/code-css.mjs and npm run check clean. node bin/css-hunt.mjs now reports written 536, dead 0, so the last CSS row is closed; the pre-commit hook it shares with the other workers held the canonical doc tree dirty for about a minute, which the merge's land refused until it cleared.",
+      "doneHash": "055be1c2",
+      "proof": "npx mocha --exit test/code-css.mjs"
     },
     {
       "id": "ch70",

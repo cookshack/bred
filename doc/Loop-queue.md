@@ -54,7 +54,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| th33 | tooling | a2 | triage | css-hunt reports a class read back through a selector argument as dead: ch98 moved bred-welcome-recent-files into repaint(selector), so the hunt's only finding is a false row | bin/css-hunt.mjs, test/css-hunt.mjs |
 | th34 | tooling | a1 | triage | loop-run dies with a raw EACCES stack when it cannot write its run log, instead of naming the file the way hours does | bin/loop-run.mjs, bin/loop-run-state.mjs, test/loop.mjs |
 
 ## Done
@@ -360,5 +359,6 @@ before.
 | ch99 | core | a3 | done:fcc2e255 | a merged line cut is not written back to the system clipboard | js/cut.mjs, test/cut.mjs |
 | ch100 | code | a2 | done:1699cd92 | the Code Sessions list stays on 'Fetching...' when the session store cannot be read | ext/code/sessions.mjs, test/code-sessions.mjs |
 | th32 | tooling | a1 | done:fe8ae8f8 | a failing pre-commit hook blocks a queue write: file/note/apply/settle/retract leave doc/loop/queue.json staged, and the row then lands in an unrelated commit | bin/loop.mjs, test/loop.mjs |
+| th33 | tooling | a2 | done:044f00c3 | css-hunt reports a class read back through a selector argument as dead: ch98 moved bred-welcome-recent-files into repaint(selector), so the hunt's only finding is a false row | bin/css-hunt.mjs, test/css-hunt.mjs |
 
 <!-- /loop:queue -->

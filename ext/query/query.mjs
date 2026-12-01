@@ -72,7 +72,14 @@ function srch
                      })
   }
 
+  // The search has already happened, so a failed save is reported, not
+  // retried. The rejection used to be dropped, which reached the window as an
+  // unhandled rejection and left the search out of the history with nothing
+  // said about why. console.warn, not Mess.warn, for the reason js/hist.mjs and
+  // js/recent.mjs report the same profile failures that way: an unwritable
+  // profile db is not fatal.
   Tron.acmd('profile.hist.add', [ query, { type: 'search' } ])
+    .catch(err => console.warn('Error saving search history: ' + err.message))
   fetch('https://www.googleapis.com/customsearch/v1'
         + '?cx=' + Opt.get('query.google.cx')
         + '&key=' + Opt.get('query.google.key')
@@ -1727,6 +1734,9 @@ function init
 
   function suggest
   (under, query, placeholder) {
+    // A suggest read that cannot be answered leaves the prompt with no
+    // suggestions, which is the same as finding none; only the reason is lost,
+    // and this runs on every keystroke, so it is a warning and not a yell.
     Tron.acmd('profile.hist.suggest', [ query ])
       .then(data => {
               let frag
@@ -1750,6 +1760,7 @@ function init
               append(under, frag)
               Css.enable(under)
             })
+      .catch(err => console.warn('Error reading search history: ' + err.message))
   }
 
   function divMl

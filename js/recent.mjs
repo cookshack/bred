@@ -47,6 +47,10 @@ function get
 
   if (dirs) {
     Tron.acmd('profile.hist.get').then(data => {
+                                         // `SELECT * FROM urls;` has no ORDER BY, so the rows
+                                         // arrive in rowid (creation) order. Sort here, as the
+                                         // xbel branch below does, so Recent is newest first.
+                                         data = [ ...data ].sort((r1, r2) => r2.last - r1.last)
                                          if (cb)
                                            cb(null, data)
                                        })

@@ -161,3 +161,4 @@
 {"ts":"2026-12-01T23:33:03.348Z","id":"th35","lane":"a2","hash":"f3205519","tip":"f3205519aa8b2a71df9280037451295f76d677c9","proof":"npx mocha --exit test/loop.mjs --grep \"does not file onto a lane\""}
 {"ts":"2026-12-01T23:41:52.107Z","id":"ch107","lane":"a2","hash":"36f80122","tip":"36f80122c7062ccedbf3dc3060e32467d4c10920","proof":"npx mocha --exit test/main-dir.mjs"}
 {"ts":"2026-12-01T23:46:41.241Z","id":"ch105","lane":"a1","hash":"e19d7736","tip":"e19d7736c2386815bfc2caadf796c3bbf0de21a6","proof":"npx mocha --exit test/buf-make.mjs --grep \"last buffer\""}
+{"ts":"2026-12-01T23:50:53.556Z","id":"ch108","lane":"a2","hash":"4097ff96","tip":"4097ff96f1a3f72cb7234042b745e03642498b29","proof":"npx mocha --exit test/main-dir.mjs --grep \"cannot be stat\""}

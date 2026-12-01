@@ -2270,7 +2270,7 @@
     {
       "id": "p150",
       "area": "man",
-      "status": "ready",
+      "status": "done",
       "type": "fix",
       "title": "\\Z(2b prints its text in groff and is refused here; \\b(2b and \\D(2b print or stop the line and are refused too",
       "lane": "a1",
@@ -2280,7 +2280,9 @@
       ],
       "proof": "npx mocha --exit test/man-parse.mjs",
       "notes": "Found by p133's groom helper 2026-11-25; three escapes of the same paren class, so one row. groff -Tutf8 -man: `x a\\Z(2b y` prints `x a2b y` with no warning (the `(` is the ignored single-character argument, like `\\v(`/`\\S(`); `x a\\b(2b y` prints `x ab`; `x a\\D(2b y` prints just `x a` (the paren consumes the rest of the argument). bred refuses all three (`escape \\Z`/`\\b`/`\\D`). `\\D'...'` is a drawing command and must stay refused; the paren forms are not. Needs a red test per escape, so next.",
-      "source": "lane"
+      "source": "lane",
+      "note": "p150's three escapes of the same paren class are now settled: \\Z( and \\D( recover the paren form exactly as groff prints it (x a\\Z(2b y is x a2b y; x a\\D(2b y is x a, the line stopping at the escape because the paren cannot start a drawing command), while \\b( stays refused because groff lays the rest of the line out as a multi-row box, which p117 already ruled the text model cannot carry. Measured against groff -Tutf8 -man for each form; the two new tests were red at base on 'escape \\Z' and 'escape \\D' and green after, npm test is 2621 passing, npm run check clean.",
+      "doneHash": "b3c1ef80"
     },
     {
       "id": "p151",

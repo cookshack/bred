@@ -4594,7 +4594,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "an extension whose init() throws is registered as loaded, leaves an unhandled rejection, and never says why",
       "files": [
@@ -4602,7 +4602,10 @@
         "test/ext-load.mjs",
         "test/fixtures/ext-bad/*"
       ],
-      "repro": "load an extension whose init() throws: Ext.load(dir, 'bad', cb) logs 'Loading extension bad JS...' and then nothing. The half-initialised module is registered (Ext.get('bad') returns it), the load callback never runs -- so bred.mjs:1935's assist hook would never open the sidebar -- and the only trace is an unhandled rejection in the window console. Probed at 9ca109e7 with a throw in init(): 'UNHANDLED REJECTION: boom: init failed', Ext.get(bad) = the module, cb called = 0."
+      "repro": "load an extension whose init() throws: Ext.load(dir, 'bad', cb) logs 'Loading extension bad JS...' and then nothing. The half-initialised module is registered (Ext.get('bad') returns it), the load callback never runs -- so bred.mjs:1935's assist hook would never open the sidebar -- and the only trace is an unhandled rejection in the window console. Probed at 9ca109e7 with a throw in init(): 'UNHANDLED REJECTION: boom: init failed', Ext.get(bad) = the module, cb called = 0.",
+      "doneHash": "7e38ef95",
+      "proof": "npx mocha --exit test/ext-load.mjs",
+      "note": "A failed extension init no longer loads the extension: js/ext.mjs's onLoad now catches the throw, takes the module back out through the same unload path an explicit remove uses (its free, then every command its partial init added), reports the reason with Mess.yell, and leaves the caller's callback alone because it means 'loaded, carry on' (bred's assist hook is one). The throw used to escape the import's success handler, so the reason arrived as an unhandled rejection and the module stayed registered. Measured with a new test/ext-load.mjs over two fixture extensions in test/fixtures/ext-bad: at base the 'bad' test is red for the stated reason (Ext.get('bad') answers the module, its command is still registered, no yell, and the rejection is recorded), after the fix it is green and a 'good' fixture still registers, keeps its command and calls the callback; the merge gate reported files 4 inside the set, red at base, green after the rebase, suite ok at 7e38ef95, landed 7be40230. Two things worth knowing for the next worker: the test must not call Ext.init/Cmd.init/Em.init at load (the first version did, and it wiped test/em.mjs's root bindings, 8 failures, because every test file is loaded before any test runs; js/ext.mjs now exposes _internals.reset so a test can have a registry without init), and the 5 watch-test failures seen while checking were the container's spent inotify, fixed by ch89 before this landed. Also seen, not filed: Mode.add('Exts', { viewInit }) logs 'specify both of viewCopy and viewInit' at every Ext.init, so the Exts mode has a viewInit and no viewCopy."
     },
     {
       "id": "ch89",

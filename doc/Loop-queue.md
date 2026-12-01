@@ -45,7 +45,6 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch70 | code | a1 | triage | code-msg-tab-link is a dead class: the word already reads as a link through data-run, so the name goes rather than gaining a rule | ext/code/ui.mjs |
-| ch71 | core | a2 | triage | the editor theme asks fg() for two tokens no rule defines, so those parts of the syntax get no colour | js/theme-solarized.js, js/wode-theme.mjs, test/check-css-vars.mjs |
 | ch72 | core | a2 | triage | welcome page's Recent dirs and links are the oldest visits, not the newest: profile.hist.get has no ORDER BY and Recent.get passes the rows straight through | js/recent.mjs, test/recent.mjs |
 | ch73 | core | a2 | triage | the editor theme asks fg() for two tokens no rule defines, so those parts of the syntax get no colour | js/theme-solarized.js, js/wode-theme.mjs, test/check-css-vars.mjs |
 | th27 | tooling | a1 | triage | a row retracted in its own note is still offered by pick --triage and keeps its lane reserved to it | bin/loop.mjs, test/loop.mjs |
@@ -320,6 +319,7 @@ before.
 | ch69 | code | a2 | done:055be1c2 | the word on a lane's line in the transcript is dressed by no rule: code-msg-tab-link is written on the Task:/Subsession: span and no stylesheet defines it, so the link the word is does not look like one | ext/code/code.css, test/code-css.mjs |
 | th25 | tooling | a3 | done:850224f7 | a worker in a fresh container can never pick: nothing provisions the lane worktrees, so pick --claim skips a1-a3 as 'no worktree at' and exits 2 while the queue holds ready work | bin/loop.mjs, test/loop.mjs |
 | th26 | tooling | a3 | done:7fa12984 | carry names the lane's first open row, not the commit's Loop-item trailer, so a parked commit is announced as the wrong item | bin/loop.mjs, test/loop.mjs |
+| ch71 | core | a2 | done:af633c5f | the editor theme asks fg() for two tokens no rule defines, so those parts of the syntax get no colour | js/theme-solarized.js, js/wode-theme.mjs, test/check-css-vars.mjs |
 | ch74 | core | a3 | done:c67a7bd8 | three exported functions have no caller anywhere, one of them misspelled, and nothing notices a fourth | js/wode.mjs, js/vc.mjs |
 
 <!-- /loop:queue -->

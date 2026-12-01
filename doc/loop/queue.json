@@ -4246,7 +4246,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "the editor theme asks fg() for two tokens no rule defines, so those parts of the syntax get no colour",
       "files": [
@@ -4255,7 +4255,9 @@
         "test/check-css-vars.mjs"
       ],
       "repro": "node --input-type=module -e \"import {theme} from './js/theme-solarized-dark.mjs'; console.log(theme.fg('attribute.name'), theme.fg('text'))\" prints 'undefined undefined'; js/wode-theme.mjs's themeStyles reads both, so tags.attributeName gets no colour and the default text entry falls back rather than naming a rule",
-      "note": "ch71 was real, and it was two different token bugs. `copy('attribute.name', meanings.syntax3)` passed a colour where copy's second argument is the alias token, so `fixup` found no rule to copy from and left the rule with no foreground: `fg('attribute.name')` was undefined in both themes, and `tags.attributeName` drew in the editor's default colour instead of syntax3's violet. `themeStyles` also asked for `fg('text')`, which names a meanings entry; the rule carrying it is the empty token, so `variableName` had no colour of its own either. Fixed by copying from the `attribute` rule (same colour, and it follows that rule if it moves) and asking for `fg('')`, the spelling the link line already uses. The pin is in test/check-css-vars.mjs: it reads every token `Theme.fg('...')` names in js/wode-theme.mjs and requires each theme to resolve it, and it fails at base with 'solarized-light defines no colour for: attribute.name, text'. Proof `npx mocha --exit test/check-css-vars.mjs`: 3 passing 1 failing at base, 4 passing after; fast suite 2466 passing, 2 pending; `npm run check` clean. Measured after: fg gives #6c71c4 for attribute.name and #93a1a1 (dark) / #586e75 (light) for the base rule. The merge took five attempts: two gated green and then died at the settle commit with 'Command failed: git commit -qm loop: settle 1 merge' -- the pre-commit hook's minute-long suite overlapping another worker's queue commit in the same checkout -- and two were refused by the integration lock held by th26/ch74."
+      "note": "ch71 was real, and it was two different token bugs. `copy('attribute.name', meanings.syntax3)` passed a colour where copy's second argument is the alias token, so `fixup` found no rule to copy from and left the rule with no foreground: `fg('attribute.name')` was undefined in both themes, and `tags.attributeName` drew in the editor's default colour instead of syntax3's violet. `themeStyles` also asked for `fg('text')`, which names a meanings entry; the rule carrying it is the empty token, so `variableName` had no colour of its own either. Fixed by copying from the `attribute` rule (same colour, and it follows that rule if it moves) and asking for `fg('')`, the spelling the link line already uses. The pin is in test/check-css-vars.mjs: it reads every token `Theme.fg('...')` names in js/wode-theme.mjs and requires each theme to resolve it, and it fails at base with 'solarized-light defines no colour for: attribute.name, text'. Proof `npx mocha --exit test/check-css-vars.mjs`: 3 passing 1 failing at base, 4 passing after; fast suite 2466 passing, 2 pending; `npm run check` clean. Measured after: fg gives #6c71c4 for attribute.name and #93a1a1 (dark) / #586e75 (light) for the base rule. The merge took five attempts: two gated green and then died at the settle commit with 'Command failed: git commit -qm loop: settle 1 merge' -- the pre-commit hook's minute-long suite overlapping another worker's queue commit in the same checkout -- and two were refused by the integration lock held by th26/ch74.",
+      "doneHash": "af633c5f",
+      "proof": "npx mocha --exit test/check-css-vars.mjs"
     },
     {
       "id": "ch72",

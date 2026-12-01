@@ -2322,7 +2322,7 @@ test('subagent', 'reopened session replays child output into its tab',
 // subsessions, so the lane and its output come back with the session.
 test('subagent', 'reopened session replays a subsession that no call named',
      async () => {
-       let buf, box, infos, kids, main, messages, panes, w
+       let buf, box, infos, kids, link, main, messages, panes, w
 
        ({ panes, buf } = await setup())
        buf.vars('code').sessionID = 'main'
@@ -2354,6 +2354,18 @@ test('subagent', 'reopened session replays a subsession that no call named',
              'the lane leaves its line in the main transcript, as it does live')
        equal(main.textContent.includes('started three workers'), true,
              'and the parent transcript is still there')
+
+       // The word on the lane's line is the link that opens it. A click resolves
+       // the command through the buffer at the pointer and then calls it with the
+       // *universal argument* -- so the link has to name the buffer it was drawn
+       // for, or the command cannot tell which buffer to switch.
+       link = main.querySelector('.code-msg-subagent-task')
+       equal(link.dataset.run, 'code lane tab', 'the word is the link to the lane')
+       equal(+link.dataset.bufid, buf.id, 'and it names the buffer it was drawn in')
+       equal(link.dataset.sessionid, 'kid1', 'and the lane it opens')
+
+       Cmd.run('code lane tab', buf, 1, { e: { target: link } })
+       equal(panes.pB.view.vars('code').tab, 'kid1', 'clicking it opens that lane\'s tab')
      })
 
 test('tabs', 'm goes back to Main from a lane tab',

@@ -2032,31 +2032,30 @@ function selectSubagent
 // head's Main link, the word on a lane's line in the transcript, and the `m`
 // key -- so it is one command rather than a handler per caller.
 //
-// The view is chosen the way `selectSubagent` chooses it when the sidebar row
-// names one: by id when the caller has it (the link carries the buffer it was
-// drawn for), else the one showing this buffer. A row of the sidebar names both,
-// which is what keeps two views of one buffer from switching each other.
+// Nothing here can take a buffer: `Cmd.run` hands a callback the universal
+// argument, never the buffer it resolved the command through. A link that knows
+// which buffer it was drawn for says so in `data-bufid`; the key, which has none,
+// acts on whatever pane has focus.
 export
 function laneTab
 (buf, we) {
   let row, sessionID, view
 
+  // Named on the element, so a link drawn in one code buffer cannot switch a
+  // different one that happens to be under the pointer.
   row = we?.e?.target?.closest?.('[data-run="code lane tab"]')
   if (row) {
     buf = Buf.find(b => b.id == +row.dataset.bufid)
     sessionID = row.dataset.sessionid || 0
+    if (buf == null)
+      return
   }
   else
-    // The key: whatever tab this buffer is showing is the one to leave, and
-    // whatever view has focus is the one to leave it in.
     sessionID = 0
-  if (buf == null)
-    return
-  view = (row?.dataset.viewid ? buf.views.find(v => v.vid == +row.dataset.viewid) : 0)
-         || paneView(buf)
+  view = paneView(buf)
   if (view == null)
     return
-  Ui.setTab(buf, view, sessionID)
+  Ui.setTab(view.buf, view, sessionID)
 }
 
 // The view of `buf` a bare command acts on: the focused pane's when it shows
@@ -3244,7 +3243,7 @@ function init
                       if (sessionId)
                         getSubagentIds(buf).set(sessionId, 1)
                       Subagent.ensure(buf, sessionId, part)
-                      Ui.appendToolMsg(buf, part.callID, Ui.subagentLabel(part), 0)
+                      Ui.appendToolMsg(buf, part.callID, Ui.subagentLabel(buf, part), 0)
                     },
                         onComplete
                         (buf, part) {
@@ -3260,7 +3259,7 @@ function init
                       // transcript only says the call started and finished. A
                       // background call has finished *starting* the lane, so its
                       // line keeps saying the lane is still going.
-                      label = sub ? Ui.subagentLaneLabel(sub) : Ui.subagentLabel(part)
+                      label = sub ? Ui.subagentLaneLabel(sub, buf) : Ui.subagentLabel(buf, part)
                       Ui.appendToolMsg(buf, part.callID, label, 0)
                     },
                         onErr
@@ -3268,7 +3267,7 @@ function init
                       let sub
 
                       sub = Subagent.finish(buf, part, 'error')
-                      Ui.appendToolMsg(buf, part.callID, sub ? Ui.subagentLaneLabel(sub) : Ui.subagentLabel(part), 0)
+                      Ui.appendToolMsg(buf, part.callID, sub ? Ui.subagentLaneLabel(sub, buf) : Ui.subagentLabel(buf, part), 0)
                     } } }
 
   events = { 'session.idle': { onArrive

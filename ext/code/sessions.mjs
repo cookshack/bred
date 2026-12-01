@@ -457,7 +457,7 @@ function renderHistory
       sub = Subagent.finish(buf, content, content.state?.status == 'error' ? 'error' : 'done')
       // The line is drawn after the lane's own state is known, so a stored lane
       // shows its end mark rather than a running one.
-      Ui.appendToolMsg(buf, content.id, sub ? Ui.subagentLaneLabel(sub) : Ui.subagentLabel(content), 0)
+      Ui.appendToolMsg(buf, content.id, sub ? Ui.subagentLaneLabel(sub, buf) : Ui.subagentLabel(buf, content), 0)
       renderChild(childID)
       return
     }

@@ -43,7 +43,7 @@ function redrawCall
 (buf, sub) {
   if ((sub.callID || sub.adopted) == 0)
     return
-  Ui.updateToolLabel(buf, sub.callID || sub.sessionID, Ui.subagentLaneLabel(sub))
+  Ui.updateToolLabel(buf, sub.callID || sub.sessionID, Ui.subagentLaneLabel(sub, buf))
 }
 
 // Set a lane's state, and redraw the two places it is shown: its tab head and
@@ -136,7 +136,7 @@ function adopt
   // worker look like it had never run. The key is the session id: there is no
   // call id, and something stable is needed for `updateToolLabel` to rewrite the
   // mark when the lane ends.
-  Ui.appendToolMsg(buf, sessionID, Ui.subagentLaneLabel(sub), 0)
+  Ui.appendToolMsg(buf, sessionID, Ui.subagentLaneLabel(sub, buf), 0)
   buf.vars('code').callSessions = buf.vars('code').callSessions || {}
   buf.vars('code').callSessions[ sessionID ] = buf.vars('code').sessionID
   // Nothing to draw when there is no view yet, and `repaint` needs the command

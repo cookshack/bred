@@ -956,8 +956,8 @@ function appendServerLog
 // italic, and a mono glyph drawn obliquely reads as slanted.
 export
 function subagentLabel
-(part) {
-  return subagentLaneLabel(Util.subagentLane(part))
+(buf, part) {
+  return subagentLaneLabel(Util.subagentLane(part), buf)
 }
 
 // The same label for a lane that is no longer a live part, so a lane that ends
@@ -969,27 +969,29 @@ function subagentLabel
 // has this one as its parent, so it reads `Subsession:`. Without that word the
 // two look identical in the transcript, which is exactly how a script-created
 // lane was mistaken for a called one.
+//
 // The word itself is the link to the lane's tab, the way the tab's head carries
 // a link back to Main: clicking `Subsession` here opens that lane, so the line
 // the lane leaves in the transcript is also the way to read it.
 //
-// `sessionID` is the lane's own and is what the click switches to; it is passed
-// separately from the lane because a label is built for lanes that are only a
-// tool part (no lane registered yet), and it comes from the same place the tab
-// key does.
+// The link names the buffer it was drawn for, the way a sidebar row does. A click
+// resolves its command with the buffer at the pointer, and resolves the *command*
+// through that buffer's mode -- so a line drawn in one code buffer must not rely
+// on whichever buffer happens to be under the pointer.
 export
 function subagentLaneLabel
-(lane) {
-  let sessionID, title, word
+(lane, buf) {
+  let link, sessionID, title, word
 
   word = Util.laneWord(lane)
   sessionID = lane.sessionID || ''
   title = Util.subagentTitle(lane.desc, lane.agent, word)
-  return [ span(word, 'code-msg-subagent-task code-msg-tab-link',
-                sessionID ? { 'data-run': 'code lane tab',
-                              'data-sessionid': sessionID,
-                              'title': 'Open this lane' }
-                          : {}),
+  link = (sessionID && buf) ? { 'data-run': 'code lane tab',
+                                'data-sessionid': sessionID,
+                                'data-bufid': buf.id,
+                                title: 'Open this lane' }
+                            : {}
+  return [ span(word, 'code-msg-subagent-task code-msg-tab-link', link),
            // `subagentTitle` is `<word>: <desc> (<agent> agent)`; drop the word,
            // keeping the colon, which the span above does not draw.
            title.slice(word.length) + ' ',

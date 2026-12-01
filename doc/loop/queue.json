@@ -4996,6 +4996,22 @@
       "note": "js/switch.mjs: the inline ring reorder compared b.name, so two buffers with the same name both matched and both were filtered out; the last match was pushed back, which could be the twin rather than the buffer the prompt opened from, leaving the current buffer unreachable. Extracted ringOrder(all, old), which moves the current buffer to the end by id and returns a copy. test/switch.mjs covers the same-named twin in both ring positions, an absent current buffer, a missing oldBuf, and caller-ring immutability; the new seam did not exist at base, and the old filter was run on [cur, twin] and returned only the twin. Proof: npx mocha test/switch.mjs (7 passing); full suite 2787 passing, npm run check clean.",
       "doneHash": "4b1e437c",
       "proof": "npx mocha test/switch.mjs"
+    },
+    {
+      "id": "ch105",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "closing the only buffer leaves a dead buffer in its pane: remove() reads the ring after splicing, so the fallback is undefined and setBuf keeps the buffer it just removed",
+      "files": [
+        "js/buf.mjs",
+        "js/pane.mjs",
+        "js/Pane.mjs",
+        "test/buf-make.mjs"
+      ],
+      "repro": "start bred so the Welcome buffer is the only ring buffer, press C-x k: buf.remove() deletes it from shared().buffers and the ring, BufCommon.top() then answers undefined (the length==1 guard is already past), and Pane.forEach's setBuf(undefined) returns early through the 'if (b2)' guard, so the pane keeps the removed buffer -- its tab still shows Welcome, but Buf.find and the switch prompt no longer see it. Rule: removing a buffer must leave every pane that showed it on a live buffer: the next in the ring, or the empty boot buffer Pane.add already falls back to when the ring is empty. Proof: npx mocha --exit test/buf-make.mjs --grep 'last buffer' (red at base: the pane still holds the removed buffer)."
     }
   ],
   "measures": {

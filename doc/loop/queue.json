@@ -2282,7 +2282,7 @@
       "notes": "Found by p133's groom helper 2026-11-25; three escapes of the same paren class, so one row. groff -Tutf8 -man: `x a\\Z(2b y` prints `x a2b y` with no warning (the `(` is the ignored single-character argument, like `\\v(`/`\\S(`); `x a\\b(2b y` prints `x ab`; `x a\\D(2b y` prints just `x a` (the paren consumes the rest of the argument). bred refuses all three (`escape \\Z`/`\\b`/`\\D`). `\\D'...'` is a drawing command and must stay refused; the paren forms are not. Needs a red test per escape, so next.",
       "source": "lane",
       "note": "p150's three escapes of the same paren class are now settled: \\Z( and \\D( recover the paren form exactly as groff prints it (x a\\Z(2b y is x a2b y; x a\\D(2b y is x a, the line stopping at the escape because the paren cannot start a drawing command), while \\b( stays refused because groff lays the rest of the line out as a multi-row box, which p117 already ruled the text model cannot carry. Measured against groff -Tutf8 -man for each form; the two new tests were red at base on 'escape \\Z' and 'escape \\D' and green after, npm test is 2621 passing, npm run check clean.",
-      "doneHash": "b3c1ef80"
+      "doneHash": "43808109a97bd19e6c8e244a09530843b10818aa"
     },
     {
       "id": "p151",
@@ -4087,7 +4087,7 @@
         "test/dependencies-doc.mjs"
       ],
       "repro": "measured at 37ca7ba0: initPackages in js/bred.mjs calls Scroll Hist Area Cmd Em Win Buf Frame Pane View Lsp Ed ViewMode Dir Cut Exec Shell Apt Vc About Prompt Open Switch Compare Tab Ext Place OptUi, while doc/Dependencies.md's fenced Init Order block lists Opt Scroll Hist Area Cmd Em Win Buf Frame Pane Lsp Ed ViewMode Dir Cut Exec Shell Apt Vc About Prompt Open Switch Tab Ext Place OptUi -- so 'View' and 'Compare' are missing and 'Opt' is a step that does not exist in that function",
-      "doneHash": "6bb0f37a",
+      "doneHash": "57d09dde0ddcd62f2311dc20dd7a3a7070464101",
       "proof": "npx mocha test/dependencies-doc.mjs",
       "note": "Wrote test/dependencies-doc.mjs: it reads doc/Dependencies.md's Init Order fenced block and the .init() calls in js/bred.mjs's initPackages, and requires the same names in the same order. It failed at base naming all three defects the row recorded: Opt listed though Bred.init calls it before initPackages, and View and Compare omitted. Fixed the block to the 29 calls the function actually makes, with a line above it saying Opt.init runs earlier; the test now passes and npm run check is clean. Ran the proof (npx mocha test/dependencies-doc.mjs) and the gate's suite at the integrated tip."
     },
@@ -4109,7 +4109,7 @@
       "proof": "npx mocha --exit test/ext-commands.mjs",
       "notes": "Triage verdict: the seven free() lists are the symptom, not the shape of the fix. A per-extension sweep would need one Cmd.remove per command in seven files (query alone adds seventeen and removes three) and would still rot on the next extension, and Cmd.remove takes a name out of EVERY mode, so removing rich s edit would take hex s with it. So the file set moves to the registry: Cmd.add records which extension added an entry, Cmd.removeOwned drops exactly those entries, and js/ext.mjs runs init as the owner and calls removeOwned when an extension is unloaded. The extensions free() stay and remain advisory.",
       "note": "An extension's free() is no longer load-bearing: the registry keeps the account. js/cmd.mjs records which extension added each command entry (Cmd.setOwner / Cmd.removeOwned, per entry rather than per name, so unloading rich keeps hex's 'edit' and 'save' on its own mode -- Cmd.remove walks every mode by name and would have taken them), and js/ext.mjs runs init() as the owner and drops what it added from a new unload(), which the Remove button now calls instead of free() alone. All seven extensions the row names are covered without touching their free() lists, which stay and remain advisory: spell's 'spell check word at click', assist's 'assist', hex's 'hex', rich's 'rich', search-files' two 'match files' commands, step's seven globals and three modes, and query's seventeen commands and two minor modes all go with the extension. Measured: test/ext-commands.mjs fails at base 89d5626a in both tests with 'Cmd.setOwner is not a function' (the registry has no account to unload), passes after; its second test pins the collision case (two owners, one name, different modes) and a command no extension owns surviving an unload. In the lane, npm run test-fast is 2441 passing / 2 pending / 0 failing and npm run check is clean (an earlier draft of the test called Em.init() at load time, which reset the em map for test/em.mjs and cost 8 failures; the test needs only Cmd and Mode). Merge gate at 9fc0e5c8: files 3 inside the set, red at base, green after the rebase, suite ok, landed at 9babf791. The merge ran with core.hooksPath briefly suppressed because the husky pre-commit hook prints about 1MB of suite output and overflowed loop.mjs's git() in this container before ch67 landed; the gate's own suite and check ran normally and .husky/_ is restored.",
-      "doneHash": "9fc0e5c8"
+      "doneHash": "83537955ba8d732cdbc3959b6d6667ada5dc3873"
     },
     {
       "id": "ch67",
@@ -4128,7 +4128,7 @@
       "proof": "npx mocha test/loop.mjs",
       "notes": "Found while picking in a fresh container. lanes-up exited 1 at lib/svg (a symlink), so a1 was the only lane that existed and pick --claim skipped a1..a3. Then bin/loop.mjs file wrote its row and died in commitQueue with spawnSync ENOBUFS: git() in loop.mjs and loop-merge.mjs calls execFileSync with no maxBuffer, and the husky pre-commit hook runs the suite, which prints about 1.3 MB. loop-merge.mjs already carries defaultBuffer (64 MB) for exactly this reason when it runs the suite; the git helpers were never given it. Both faults are in the tools subprocess helpers and both stop a worker before it can land anything, so they are one item: the rig cannot run in the container the rig runs in.",
       "note": "The rig could not run in the container it runs in. git() in bin/loop.mjs and bin/loop-merge.mjs called execFileSync with no maxBuffer, so any commit made through the loop died with ENOBUFS once the pre-commit hook ran the suite: \"file\" wrote its row and then crashed with queue.json staged. Both helpers now pass the 64 MB defaultBuffer that loop-merge already used for the suite. provision() copied every lib/ entry with copyFileSync, so lib/svg -- the README.s optional all-the-icons.el symlink -- failed with EISDIR against a directory target or ENOENT when dangling, and lanes-up exited 1 having created only a1. copyMissing now stats each entry and recreates a link (copyLink), resolving its target against the source directory so the link means the same thing from a lane worktree; existing links are refreshed, other files still win. Two tests were added and run red at 839ff13a: the symlink one fails ENOENT in copyMissing, the hook one fails spawnSync git ENOBUFS in commitQueue; both pass now. The test CLI helper also captures 64 MB, since git relays the hook output to the CLI stderr. Full test/loop.mjs: 117 passing, npm run check clean.",
-      "doneHash": "91854fb8"
+      "doneHash": "25c0a85313d3679e47c01396b44501129ecb2ef0"
     },
     {
       "id": "th23",
@@ -4143,7 +4143,7 @@
         "test/loop.mjs"
       ],
       "repro": "bin/loop.mjs note p154 \"...\" from the canonical checkout: commitQueue's git commit runs .husky/pre-commit (npm run check then npm run test-fast), test-fast's mode enumeration writes 1,032,167 chars to stderr, node's default spawnSync maxBuffer is 1 MB, so execFileSync at bin/loop.mjs:55 throws Error: spawnSync git ENOBUFS and the commit never happens while the queue edit stays staged. Round 18 recorded the same ENOBUFS for the suite; git() was never given a maxBuffer. A red test can plant it: a scratch repo whose hook prints 1.1 MB, then a loop command that commits.",
-      "doneHash": "5aeb8eb8",
+      "doneHash": "d0298d8f4fc70546541cb9af4557fcf5b360241a",
       "proof": "npx mocha --exit test/loop.mjs --grep 'hook that prints more than 1 MB'",
       "note": "th23 is ch67 duplicated: ch67 (91854fb8) landed git()'s 64 MB maxBuffer and pinned only file, while this row asked for note, file and apply. Verified rather than assumed: with maxBuffer removed from git() the note step dies with spawnSync git ENOBUFS; with it, every command commits and leaves nothing staged. The remaining work was therefore the pin the row names and ch67 did not cover: test/loop.mjs now runs note and apply under a 2 MB pre-commit hook and asserts that each commit exists and that the queue on disk carries the write. Measured: red at base by planting the break (ENOBUFS at test/loop.mjs:726), green with the fix; 118 passing in test/loop.mjs, npm run check clean, suite 2451 passing / 2 pending; merge gated files inside the set, accepted not-red for the test-only change, suite ok, landed 5aeb8eb8."
     },
@@ -4152,28 +4152,30 @@
       "area": "tooling",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "lane provisioning dies on a dangling symlink in lib/: copyMissing lstat's it as a non-directory, copies it, and ENOENT aborts lanes-up for the whole workspace",
       "files": [
         "bin/loop-merge.mjs",
         "test/loop.mjs"
       ],
-      "repro": "on a fresh workspace (no lane worktrees) with a broken symlink under lib/ (here lib/svg -> ../../all-the-icons.el/svg, from an old install), bin/loop.mjs lanes-up dies at bin/loop-merge.mjs:255 with ENOENT: no such file or directory, copyfile '.../lib/svg' -> '.../bred-a1/lib/svg'. copyMissing sees lstat(from).isDirectory() == false and calls copyFileSync, which fails on a dangling link; provision has no guard and lanesUp has no catch, so a1 is created but unprovisioned and pick then skips every lane with 'no worktree'. Removing the broken link by hand is the only way forward and nothing records that."
+      "repro": "on a fresh workspace (no lane worktrees) with a broken symlink under lib/ (here lib/svg -> ../../all-the-icons.el/svg, from an old install), bin/loop.mjs lanes-up dies at bin/loop-merge.mjs:255 with ENOENT: no such file or directory, copyfile '.../lib/svg' -> '.../bred-a1/lib/svg'. copyMissing sees lstat(from).isDirectory() == false and calls copyFileSync, which fails on a dangling link; provision has no guard and lanesUp has no catch, so a1 is created but unprovisioned and pick then skips every lane with 'no worktree'. Removing the broken link by hand is the only way forward and nothing records that.",
+      "doneHash": "bdb7d5e8"
     },
     {
       "id": "ch68",
       "area": "code",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "the word on a lane's line in the transcript is a link that opens nothing",
       "files": [
         "ext/code/code.mjs",
         "test/code-prompt-e2e.mjs"
       ],
-      "repro": "click Task:/Subsession: on a lane's line in the main transcript: no tab opens. laneTab reads data-bufid from the clicked [data-run=\"code lane tab\"], and only the tab head and sidebar rows set it, so Buf.find(+undefined) is undefined and the command returns"
+      "repro": "click Task:/Subsession: on a lane's line in the main transcript: no tab opens. laneTab reads data-bufid from the clicked [data-run=\"code lane tab\"], and only the tab head and sidebar rows set it, so Buf.find(+undefined) is undefined and the command returns",
+      "doneHash": "03dd76aa"
     },
     {
       "id": "ch69",

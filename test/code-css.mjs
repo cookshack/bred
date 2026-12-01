@@ -111,6 +111,31 @@ test('delete', 'the delete button is a control, not a stray glyph',
              'the delete button gives no hover feedback; its sibling buttons do')
      })
 
+test('lane', 'the lane word is dressed only when it opens the lane',
+     () => {
+       // The word in front of a lane's line in the transcript (`Task:` /
+       // `Subsession:`) is the link to that lane's tab, and it carries
+       // `code-msg-tab-link` whether or not there is a lane to open: `ui.mjs`
+       // builds the span with no attributes when a lane still has no session id,
+       // and that span opens nothing. So the dress is qualified on the
+       // `data-run` a link carries, and a rule on the class alone would dress a
+       // word that is not one.
+       equal(blocks(css, '.code-msg-tab-link').length, 0,
+             'a rule on code-msg-tab-link alone dresses the word of a lane that ' +
+             'opens nothing')
+       equal(blocks(css, '.code-msg-tab-link[data-run]').length > 0, true,
+             'the word that opens a lane\'s tab has no rule, so the link it is ' +
+             'reads as the plain accent text beside it')
+       // Named rather than inherited from bred.css's `span[data-run]`, because
+       // the word's own `.code-msg-subagent-task` accent is one specificity step
+       // behind the generic rule: make that accent more specific and the word
+       // goes on opening a tab while reading as the plain accent text beside it,
+       // with no browser and no test noticing.
+       equal(value(css, '.code-msg-tab-link[data-run]', 'color'),
+             'var(--clr-emph)',
+             'the lane word that opens a tab is not emphasised as the link it is')
+     })
+
 test('parser', 'the parser finds and misses selectors honestly',
      () => {
        // A parser that returned declarations for anything would make the tests

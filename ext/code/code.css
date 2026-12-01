@@ -418,6 +418,23 @@ div.code-thought:hover {
   font-style: normal;
 }
 
+/* The word in front of a lane's line is also the link to that lane's tab, and
+   `code-msg-tab-link` is written on the span whether or not there is a lane to
+   open: a lane still at the tool-part stage has no child session, so its span
+   carries no `data-run` and opens nothing. The dress is therefore qualified on
+   the attribute a link carries, or it would dress a word that is not one.
+
+   It names the emphasis rather than leaving the class to bred.css's
+   `span[data-run]`: the accent above is one specificity step behind the generic
+   rule and would take the emphasis back if it were ever made more specific, and
+   the class would then open a tab while reading as the plain accent text beside
+   it. Measured in Chromium, the two states are #002b36 for the link and #859900
+   for the word that opens nothing; that is unchanged by this rule, which is the
+   point -- it pins the dress the class already had by accident of specificity. */
+.code-msg-tab-link[data-run] {
+  color: var(--clr-emph);
+}
+
 /* The lane's state mark. The call line is italic, and an oblique mono glyph
    (a slanted hourglass) looks broken, so the mark stands upright. */
 .code-msg-mark {

@@ -4223,6 +4223,20 @@
       "note": "A worker's container has its own worktree root (bin/codesh mints a fresh workspace per container) and nothing in the worker rig runs lanes-up: the supervisor spawns and settles, the prompt only names pick. So pick --claim in such a container skipped a1-a3 as 'no worktree at' and exited 2 while the queue held ready work; this run's own workers hit it, and one ran lanes-up by hand to get moving. pick --claim now provisions a lane whose worktree is missing, using the same per-lane step lanes-up uses (branch, bringUp, provision), split out as laneUp; a peer creating the lane at the same moment is tolerated, and the free/dirty question after it decides. Measured: a new test in test/loop.mjs starts from a repo with no lane worktree, a ready row and no lanes-up, and fails at base with 'loop: nothing available: no ready item' (exit 2); after the change it is green, the lane exists at main and the item is claimed. test/loop.mjs 120 passing; npm run check clean; the merge gate saw red at base and green after the rebase, suite ok at 850224f7.",
       "doneHash": "850224f7",
       "proof": "npx mocha --exit test/loop.mjs"
+    },
+    {
+      "id": "th26",
+      "area": "tooling",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "lane",
+      "title": "carry names the lane's first open row, not the commit's Loop-item trailer, so a parked commit is announced as the wrong item",
+      "files": [
+        "bin/loop.mjs",
+        "test/loop.mjs"
+      ],
+      "repro": "on a lane whose tip carries 'Loop-item: ch70' while the first open row on that lane is ch56 (a 'next' row), 'bin/loop.mjs carry --lane a1' printed 'carry a1 commit ch56 ac83c43d'; the next worker is told to adopt ch56's work. laneAhead already reads the trailer for this question, but carryOne calls itemForLane(n) instead, which takes the lane's first unfinished queue row"
     }
   ],
   "measures": {

@@ -45,6 +45,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch70 | code | a1 | triage | code-msg-tab-link is a dead class: the word already reads as a link through data-run, so the name goes rather than gaining a rule | ext/code/ui.mjs |
+| th26 | tooling | a3 | triage | carry names the lane's first open row, not the commit's Loop-item trailer, so a parked commit is announced as the wrong item | bin/loop.mjs, test/loop.mjs |
 
 ## Done
 

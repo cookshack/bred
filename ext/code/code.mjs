@@ -408,12 +408,6 @@ function ynRespond
                                   await c.permission.reply({ sessionID,
                                                              requestID: id,
                                                              decision: response })
-                                  Util.eachCodeW(buf, (view, w) => {
-                                                        let el
-
-                                                        el = w.querySelector('.code-msg-permission[data-permissionid="' + id + '"]')
-                                                        el?.remove()
-                                                      })
                                 }
                                 catch (err) {
                                   d('CO permission respond error: ' + err.message)
@@ -422,10 +416,43 @@ function ynRespond
                                          d('CO permission Comm.ensureClient error: ' + err.message)
                                        })
 
-  buf.vars('code').permissions = buf.vars('code').permissions.slice(1)
-  if (buf.vars('code').permissions.length)
-    // Ask about the next one.
+  // Drop it by id, not by position: the queue is the same one the server's
+  // replies prune, so by the time a reply here settles the head may be another
+  // request. The reply is what the user asked for, so the local queue goes even
+  // if the server reports it already settled (NotFound).
+  dropPermission(buf, id)
+}
+
+// Forget a request the server no longer has. `permission.replied` is published
+// for requests bred did not answer -- rejecting one settles every other pending
+// ask, an always-allow the ones that become allowed, and a close rejects them
+// all -- so the queued request must go or promptBlocked blocks the prompt
+// forever and a reply for it fails with NotFound.
+function dropPermission
+(buf, id) {
+  let perms, wasHead
+
+  perms = buf.vars('code').permissions || []
+  wasHead = (perms.length > 0) && (perms[0].id == id)
+  buf.vars('code').permissions = perms.filter(p => p.id == id ? 0 : 1)
+  Util.eachCodeW(buf, (view, w) => {
+                        let el
+
+                        el = w.querySelector('.code-msg-permission[data-permissionid="' + id + '"]')
+                        el?.remove()
+                      })
+  // Only the head was on screen; a later request never drew one, so it must not
+  // append the next twice when the head is already showing.
+  if (wasHead && buf.vars('code').permissions.length)
     appendPermission(buf, buf.vars('code').permissions[0])
+}
+
+// Exported so a test can assert the state the prompt is blocked on.
+export
+function permissionReplied
+(buf, id) {
+  d('CO permission replied: ' + id)
+  dropPermission(buf, id)
 }
 
 // whether the buf's input prompt is showing
@@ -3352,6 +3379,11 @@ function init
                                      (buf, event) {
                                        if (Util.isSessionMatch(buf, event.properties.sessionID))
                                          handlePermissionUpdated(buf, event)
+                                     } },
+             'permission.replied': { onArrive
+                                     (buf, event) {
+                                       if (Util.isSessionMatch(buf, event.properties.sessionID))
+                                         permissionReplied(buf, event.properties.id)
                                      } },
              'question.asked': { onArrive
                                  (buf, event) {

@@ -176,6 +176,15 @@ function translate
   case 'permission.asked':
     out.push(legacy('permission.asked', { id: data.id, sessionID: data.sessionID, permission: data.action, type: data.action, resources: data.resources, patterns: data.resources, always: data.save || [], save: data.save, metadata: data.metadata, callID: data.metadata?.callID, tool: { callID: data.metadata?.callID } }))
     break
+  case 'permission.replied':
+    // The server settles requests bred did not answer: rejecting one settles
+    // every other pending ask in the session, an always-allow settles the rest
+    // that become allowed, and a server close rejects them all. Without this
+    // the request stays queued and promptBlocked reports a permission check
+    // pending for good, and a reply for it fails with NotFound. The request is
+    // `requestID`; `id` on the envelope is the event's own id.
+    out.push(legacy('permission.replied', { id: data.requestID, sessionID: data.sessionID, reply: data.reply }))
+    break
   case 'form.created':
     out.push(legacy('question.asked', { id: data.form.id, sessionID: data.form.sessionID, questions: fieldQuestions(data.form), tool: { callID: data.form.metadata?.callID } }))
     break

@@ -643,6 +643,61 @@ test('translate', 'permission.asked carries the action as permission',
        equal(leg[0].properties.permission, 'edit')
      })
 
+// The server settles requests bred did not answer: a reject settles every
+// other pending ask in the session, an always-allow the ones that become
+// allowed, and a close rejects them all. The reference client removes the
+// request on this event, so bred must too or its queue keeps a request the
+// server no longer has.
+test('translate', 'permission.replied carries the request id, not the event id',
+     () => {
+       let buf, leg
+
+       buf = makeBuf()
+       leg = Ev.translate(buf, Fake.event('permission.replied', { sessionID: 's1',
+                                                                  requestID: 'per1',
+                                                                  reply: 'reject' }))
+       equal(leg.length, 1)
+       equal(leg[0].type, 'permission.replied')
+       equal(leg[0].properties.id, 'per1')
+       equal(leg[0].properties.sessionID, 's1')
+       equal(leg[0].properties.reply, 'reject')
+     })
+
+test('permissions', 'a request the server settles is dropped and the prompt unblocks',
+     () => {
+       let buf, state
+
+       buf = makeBuf()
+       state = buf.vars('code')
+       state.sessionID = 's1'
+       state.provider = 'prov'
+       state.model = 'mod'
+       state.permissions = [ { id: 'per1', sessionID: 's1', req: { id: 'per1' } },
+                             { id: 'per2', sessionID: 's1', req: { id: 'per2' } } ]
+       equal(Util.promptBlocked(buf), 'Permission check pending')
+
+       Code.permissionReplied(buf, 'per1')
+       equal(state.permissions.length, 1, 'the settled request is gone')
+       equal(state.permissions[0].id, 'per2', 'the queue keeps its order')
+       equal(Util.promptBlocked(buf), 'Permission check pending', 'the other ask still blocks')
+
+       Code.permissionReplied(buf, 'per2')
+       equal(state.permissions.length, 0)
+       equal(Util.promptBlocked(buf), undefined, 'nothing is left blocking the prompt')
+     })
+
+test('permissions', 'a reply for a request that is already gone changes nothing',
+     () => {
+       let buf, state
+
+       buf = makeBuf()
+       state = buf.vars('code')
+       state.permissions = [ { id: 'per1', sessionID: 's1', req: { id: 'per1' } } ]
+       Code.permissionReplied(buf, 'other')
+       equal(state.permissions.length, 1, 'an unknown id removes nothing')
+       equal(state.permissions[0].id, 'per1')
+     })
+
 test('translate', 'form.created maps fields to questions',
      () => {
        let buf, leg

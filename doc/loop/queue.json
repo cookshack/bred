@@ -4754,7 +4754,8 @@
         "test/main-code-search.mjs",
         "ext/code/sessions.mjs"
       ],
-      "repro": "with the session store unreadable (truncated to garbage, or mode 000), search() throws instead of answering: HOME=/tmp/fh node -e \"import('./js/main-code-search.mjs').then(s=>s.search('/w','x'))\" prints 'corrupt threw: file is not a database', and with the file chmod 000 'SQLITE_CANTOPEN unable to open database file'; onAcmd turns that into a rejected ipcRenderer.invoke, and ext/code/sessions.mjs:706 keeps no rejection handler, so the pane stays on 'Searching...' forever and the result label never appears"
+      "repro": "with the session store unreadable (truncated to garbage, or mode 000), search() throws instead of answering: HOME=/tmp/fh node -e \"import('./js/main-code-search.mjs').then(s=>s.search('/w','x'))\" prints 'corrupt threw: file is not a database', and with the file chmod 000 'SQLITE_CANTOPEN unable to open database file'; onAcmd turns that into a rejected ipcRenderer.invoke, and ext/code/sessions.mjs:706 keeps no rejection handler, so the pane stays on 'Searching...' forever and the result label never appears",
+      "note": "A Code Sessions search whose store cannot be read now answers instead of throwing: js/main-code-search.mjs wraps open and query, returning { rows: [], dropped: 0, error } for a truncated store (\"file is not a database\") and for one that will not open (SQLITE_CANTOPEN), where before both escaped and turned into a rejected IPC invoke; ext/code/sessions.mjs draws that answer -- 'Search failed: <reason>' in the file label and a line in the pane -- from the same place it draws rows, and handles an IPC rejection the same way, so the pane can no longer sit on 'Searching...' with no result label. showSearchResults moved out of init and is exported so a DOM harness can see the pane, and search takes an optional store base so the test uses a temporary tree; the caller is unchanged. Measured: test/main-code-search.mjs 15 passing with three new tests (corrupt store answered not thrown, rejected search leaves the spinner and says why, a result still draws its rows and count) -- at base the first answered with no error and the other two had no export to call; npm test 2731 passing / 7 pending on the lane, npm run check clean, and the merge gate's suite and check at the integrated tip."
     },
     {
       "id": "ch97",
@@ -4786,6 +4787,20 @@
         "test/welcome.mjs"
       ],
       "repro": "start with no ~/.local/share/recently-used.xbel, or any failing profile.hist.get: the Recent files/dirs/links sections keep the 'Loading...' child the page is built with, because each error branch logs and returns without clearing it -- the page looks like a read still in progress for the life of the window"
+    },
+    {
+      "id": "ch99",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a merged line cut is not written back to the system clipboard",
+      "files": [
+        "js/cut.mjs",
+        "test/cut.mjs"
+      ],
+      "repro": "cut a line with two consecutive Cut Line runs: Bred's own ring holds both lines, but the CLIPBOARD was written only for the first, so a paste outside Bred gets one line where insert cut gives two"
     }
   ],
   "measures": {

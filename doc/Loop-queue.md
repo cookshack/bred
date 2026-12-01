@@ -46,7 +46,6 @@ before.
 |----|------|------|--------|-------|-------|
 | ch70 | code | a1 | triage | code-msg-tab-link is a dead class: the word already reads as a link through data-run, so the name goes rather than gaining a rule | ext/code/ui.mjs |
 | ch73 | core | a2 | triage | the editor theme asks fg() for two tokens no rule defines, so those parts of the syntax get no colour | js/theme-solarized.js, js/wode-theme.mjs, test/check-css-vars.mjs |
-| th27 | tooling | a1 | triage | a row retracted in its own note is still offered by pick --triage and keeps its lane reserved to it | bin/loop.mjs, test/loop.mjs |
 | ch77 | core | a3 | triage | Hist.init() throws on a profile.prompt.load response with no prompts, so the window reports an unhandled rejection and loads no prompt history | js/hist.mjs, test/hist.mjs |
 
 ## Done
@@ -322,6 +321,7 @@ before.
 | ch71 | core | a2 | done:af633c5f | the editor theme asks fg() for two tokens no rule defines, so those parts of the syntax get no colour | js/theme-solarized.js, js/wode-theme.mjs, test/check-css-vars.mjs |
 | ch72 | core | a2 | done:db40af2f | welcome page's Recent dirs and links are the oldest visits, not the newest: profile.hist.get has no ORDER BY and Recent.get passes the rows straight through | js/recent.mjs, test/recent.mjs |
 | ch74 | core | a3 | done:c67a7bd8 | three exported functions have no caller anywhere, one of them misspelled, and nothing notices a fourth | js/wode.mjs, js/vc.mjs |
+| th27 | tooling | a1 | done:86535c15 | a row retracted in its own note is still offered by pick --triage and keeps its lane reserved to it | bin/loop.mjs, test/loop.mjs |
 | ch75 | core | a3 | done:41467cfe | the dir listing's sort-by-name does nothing: fill() calls co.sort() on file objects, so every comparison stringifies to '[object Object]' and the order never changes | js/dir.mjs, test/dir-sort.mjs |
 | ch76 | core | a2 | done:7aca1a6f | the welcome page's Recent commands list shows the OLDEST commands, not the newest: it walks Cmd.hist.items with at(-i), which starts at the far end of a newest-first array | js/welcome.mjs, test/welcome.mjs |
 

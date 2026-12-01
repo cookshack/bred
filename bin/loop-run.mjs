@@ -300,6 +300,12 @@ function runOne
            }
 
   started = Date.now()
+  // The slot is taken NOW, before the session exists, because `state.running` is
+  // what `freeSlot` and the loop's "is anything running" test read. Leaving it
+  // empty until the child spawns made `runLoop` hand the same slot out again on
+  // every pass and then break out with nothing running, so the rig started and
+  // stopped without spawning a worker.
+  state.running[ n ] = { child: 0, started }
   // The session is created before the worker so it can join it instead of
   // making a top-level one. `openSession` answers 0 when there is no parent to
   // attach to, and then the worker runs exactly as it did before.
@@ -316,7 +322,9 @@ function begin
   if (state.running[ n ] == undefined)
     return
   child = spawnWorker(n, open.sessionID)
-  state.running[ n ] = { child, started }
+  // The slot was reserved before the session existed; fill in the child rather
+  // than replacing the record, so `started` stays what `runOne` recorded.
+  state.running[ n ].child = child
   RunState.beat(root, 'worker-' + n,
                 { step: open.sessionID ? 'working' : 'working (no session)',
                   sessionID: open.sessionID || undefined,
@@ -485,7 +493,9 @@ function killAll
 () {
   Object.keys(state.running).forEach(n => {
                                        try {
-                                         state.running[ n ].child.kill('SIGTERM')
+                                         // A slot reserved while its session is
+                                         // being created has no child yet.
+                                         state.running[ n ].child?.kill('SIGTERM')
                                        }
                                        catch {
                                          // Already gone.

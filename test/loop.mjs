@@ -1496,6 +1496,33 @@ function pickTriage
 
 test('pick --claim', 'takes a triage row only with --triage', withRepo(pickTriage))
 
+// A worker does not run in the container the run started in. `bin/codesh` mints
+// a fresh workspace per container, so a worker's worktree root is empty until
+// someone provisions it -- and nobody in the worker rig does: the supervisor
+// spawns workers and settles, the prompt only points at `pick`, and `lanes-up`
+// is a command a scheduler used to run. Every `pick --claim` in such a container
+// therefore skipped a1-a3 as "no worktree at" and exited 2 while the queue held
+// ready work, which reads as an empty queue for the whole run. The pick
+// provisions the lane it is about to hand out, because it is the one command
+// every worker runs.
+function pickProvisionsLane
+(dir) {
+  let out
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\n')
+  writeRowsCommitted(dir, [ queueRow('p1', { lane: 'a1', status: 'ready', files: [ 'a.txt' ], proof: 'true' }) ])
+  equal(Fs.existsSync(lane(dir, 1)), false, 'the fixture starts with no lane worktree')
+
+  out = loop(dir, [ 'pick', '--claim', '--n', '1' ])
+  equal(out.includes('claimed  p1'), true, 'a worker with no lane is handed its work: ' + out)
+  equal(Fs.existsSync(lane(dir, 1)), true, 'and the lane it was handed exists')
+  equal(git(lane(dir, 1), [ 'rev-parse', 'HEAD' ]), git(dir, [ 'rev-parse', 'main' ]),
+        'provisioned at main, like lanes-up leaves it')
+  equal(Fs.existsSync(Path.join(lane(dir, 1), 'a.txt')), true, 'with the checkout there')
+}
+
+test('pick --claim', 'provisions the lane worktree no one created', withRepo(pickProvisionsLane))
+
 // `--n` binds what is *taken*, not what is *looked at*. A worker on a queue whose
 // first row sits on a lane another worker already leased must be handed the next
 // row on a free lane, not told there is nothing: stopping the scan at `--n 1`

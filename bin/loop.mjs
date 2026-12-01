@@ -487,34 +487,69 @@ function lanesUp
   n = 0
 
   while (n < laneCount()) {
-    let wt, br, known, registered
+    let wt
 
     n += 1
     wt = Path.join(laneRoot(), 'bred-a' + n)
-    br = 'agent/bred-' + workspace() + '-a' + n
-    known = revParse(root, br)
-    registered = worktreePaths().includes(wt)
-
-    // A registration whose directory this container cannot see may be a live
-    // worktree in another namespace. Never prune it and never add over it.
-    if (registered && (exists(wt) == 0)) {
+    if (laneUp(n) == 0)
       console.log('a' + n + '  skipped  ' + wt + '  (registered, not visible here)')
-      continue
-    }
-
-    if (known == 0)
-      git(root, 'worktree', 'add', '-b', br, wt, 'main')
-    else if (registered == 0)
-      git(root, 'worktree', 'add', wt, br)
-
-    bringUp(wt, br, known, n)
-    Merge.provision(root, wt)
-    console.log('a' + n + '  ' + tryGit(wt, 'log', '-1', '--format=%h %s'))
+    else
+      console.log('a' + n + '  ' + tryGit(wt, 'log', '-1', '--format=%h %s'))
   }
 
   console.log('')
   console.log('main is ' + tip + '; a lane behind it is rebased by the round step.')
   return 0
+}
+
+// Provision one lane worktree on its branch, or bring a merged clean one up to
+// main. `lanesUp` is the operator's command and does this for all three; the
+// pick needs the same thing for one lane, because a worker's container has its
+// own, empty worktree root (`bin/codesh` mints a fresh workspace per container)
+// and nothing else in the worker rig provisions it. Returns 0 when the lane is
+// registered in a namespace this container cannot see, so it must not be added
+// over; 1 when the lane is here.
+function laneUp
+(n) {
+  let br, known, registered, wt
+
+  wt = Path.join(laneRoot(), 'bred-a' + n)
+  br = 'agent/bred-' + workspace() + '-a' + n
+  known = revParse(root, br)
+  registered = worktreePaths().includes(wt)
+
+  // A registration whose directory this container cannot see may be a live
+  // worktree in another namespace. Never prune it and never add over it.
+  if (registered && (exists(wt) == 0))
+    return 0
+
+  if ((known == 0) || (registered == 0))
+    addLaneWorktree(br, known, wt)
+
+  bringUp(wt, br, known, n)
+  Merge.provision(root, wt)
+  return 1
+}
+
+// Add the worktree a lane needs. A peer pick can create the same lane between
+// the check and this add, so a failure is only real when the path is still
+// missing afterwards: the caller's claim/dirty questions then decide whether the
+// lane can be handed out.
+function addLaneWorktree
+(br, known, wt) {
+  let err
+
+  try {
+    if (known == 0)
+      git(root, 'worktree', 'add', '-b', br, wt, 'main')
+    else
+      git(root, 'worktree', 'add', wt, br)
+  }
+  catch (e) {
+    err = e
+  }
+  if (err && (exists(wt) == 0))
+    throw err
 }
 
 // Clean means no output, not exit status: `git status` succeeds either way.
@@ -1038,6 +1073,25 @@ function pickClaim
   n = 1
   while (n <= laneCount()) {
     free = laneFree(n)
+    // A lane worktree missing in this container is one nobody has provisioned
+    // here, not a lane that cannot be used. `lanes-up` makes them, and nothing
+    // in the worker rig runs it: the supervisor spawns and settles, and the
+    // prompt only names `pick`. A worker whose container has a fresh worktree
+    // root therefore skipped a1-a3 as "no worktree at" and exited 2 for the
+    // whole run, which reads as an empty queue. Provision the lane, then ask the
+    // same claim/dirty/stranded questions again.
+    if ((free.free == 0) && free.missing) {
+      try {
+        laneUp(n)
+        console.log('provisioned  lane a' + n)
+      }
+      catch (err) {
+        // A failed provision leaves the lane out with its own reason; it must
+        // not turn a pick with work on another lane into a crash.
+        console.log('skip  lane a' + n + ': cannot provision it: ' + err.message)
+      }
+      free = laneFree(n)
+    }
     if (free.free)
       lanes.push('a' + n)
     else if (free.owner) {
@@ -1853,7 +1907,7 @@ function laneFree
 
   wt = Path.join(laneRoot(), 'bred-a' + n)
   if (exists(wt) == 0)
-    return { free: 0, why: 'no worktree at ' + wt }
+    return { free: 0, why: 'no worktree at ' + wt, missing: 1 }
   br = 'agent/bred-' + workspace() + '-a' + n
   claim = Claims.list(loopDir).filter(c => c.lane == ('a' + n) && Claims.live(c))
   if (claim.length > 0)

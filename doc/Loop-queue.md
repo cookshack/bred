@@ -51,12 +51,6 @@ before.
 | ch93 | core | a3 | next | t | a |
 | ch103 | core | a1 | next | the switch prompt hides one of two buffers that share a name: it moves the current buffer to the end by comparing names, so both twins leave the ring list and only the last one comes back | js/switch.mjs, test/switch.mjs |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| th35 | tooling | a2 | triage | loop file files a report onto the lane a worker is in right now: suggestLane counts open rows and never looks at live claims, so the new row cannot be picked until that lease ends | bin/loop.mjs, test/loop.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -364,6 +358,7 @@ before.
 | th34 | tooling | a1 | done:f6c65256 | loop-run dies with a raw EACCES stack when it cannot write its run log, instead of naming the file the way hours does | bin/loop-run.mjs, bin/loop-run-state.mjs, test/loop.mjs |
 | ch101 | core | a2 | done:f3a1ad4b | a frame divider drag aborts at the first retracted frame to its right, and counts the dragged frame among the frames that should absorb the change | js/frame.mjs, test/frame.mjs |
 | ch102 | core | a1 | done:dabe62fa | onGet can answer nothing at all: the reply is built after the read, and realpathSync there throws if the path vanishes mid-read, so the caller's file.get callback never runs | js/main-file.mjs, test/main-file.mjs |
+| th35 | tooling | a2 | done:f3205519 | loop file files a report onto the lane a worker is in right now: suggestLane counts open rows and never looks at live claims, so the new row cannot be picked until that lease ends | bin/loop.mjs, test/loop.mjs |
 | mh7 | man | a1 | done:48662ed4 | bin/man-audit --list over-reports refusals: the static tables refuse pc/cp/LINKSTYLE and every mso, which the interpreter accepts | js/man-roff.mjs, test/man-roff.mjs |
 | ch104 | core | a2 | done:4b1e437c | the switch prompt hides one of two buffers that share a name: it moves the current buffer to the end by comparing names, so both twins leave the ring list and only the last one comes back | js/switch.mjs, test/switch.mjs |
 

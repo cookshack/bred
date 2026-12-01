@@ -4951,7 +4951,7 @@
       "area": "tooling",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "loop file files a report onto the lane a worker is in right now: suggestLane counts open rows and never looks at live claims, so the new row cannot be picked until that lease ends",
       "files": [
@@ -4959,7 +4959,9 @@
         "test/loop.mjs"
       ],
       "repro": "ch103 was filed at 23:04Z onto lane a1 while ch102 held a1's lease (started 23:01:29Z, ttl 12h), so pick --claim --triage skipped it ('lane a1: claimed by ch102') and exited 2: the filer could not take its own row. bin/loop.mjs suggestLane picks the least loaded lane by open-row count only; a lane with a live claim is the busiest it can be, and the doc's own reason for the rule ('a filing cannot pile onto a busy one') is violated. Rule: a lane holding a live claim is not a candidate for a new report unless every lane is claimed. Proof: npx mocha --exit test/loop.mjs --grep \"leased lane\" (red at base: file puts the row on a1, the leased lane).",
-      "note": "suggestLane picked the lane a report went to by open-row count alone, so a filing made while a worker held the least loaded lane reserved that lane and pick --claim then refused the new row until the lease ended (th35). It now asks Claims.live for each lane and chooses from the lanes nobody holds when there is one, keeping the least-loaded lane as the fallback for a filing made while every lane is busy, so a symptom still cannot be lost; explicit --lane still wins and dirt or a stranded commit stay pick's answers. The new fixture runs lanes-up, leases a1, and asserts the filing lands on a2, then that the next goes to the free a3, then that all three leased still files on the least loaded a1; it fails at base with 'a filing avoids the lane a worker is in: a1'. Measured: test/loop.mjs 137 passing, npm run check clean, and the merge gate reported red at base and green after the rebase."
+      "note": "suggestLane picked the lane a report went to by open-row count alone, so a filing made while a worker held the least loaded lane reserved that lane and pick --claim then refused the new row until the lease ended (th35). It now asks Claims.live for each lane and chooses from the lanes nobody holds when there is one, keeping the least-loaded lane as the fallback for a filing made while every lane is busy, so a symptom still cannot be lost; explicit --lane still wins and dirt or a stranded commit stay pick's answers. The new fixture runs lanes-up, leases a1, and asserts the filing lands on a2, then that the next goes to the free a3, then that all three leased still files on the least loaded a1; it fails at base with 'a filing avoids the lane a worker is in: a1'. Measured: test/loop.mjs 137 passing, npm run check clean, and the merge gate reported red at base and green after the rebase.",
+      "doneHash": "f3205519",
+      "proof": "npx mocha --exit test/loop.mjs --grep \"does not file onto a lane\""
     },
     {
       "id": "mh7",

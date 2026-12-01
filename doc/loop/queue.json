@@ -4664,7 +4664,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "the query subtools' path guard is path.startsWith('.'), so it refuses paths inside the buffer's dir and accepts ones that escape it",
       "files": [
@@ -4672,7 +4672,9 @@
         "test/query-path.mjs"
       ],
       "repro": "the contract is the schema's own words -- 'in the current directory or a subdirectory ... as are the files . and ..' -- and the guard tests only the first two characters: measured, './src/a.js', '.gitignore' and '.github/workflows/ci.yml' each print 'path must be in the current directory or a subdirectory' (14 call sites, and @file:.gitignore in a query prompt dies the same way), while 'sub/../../etc/passwd' and 'a/..' pass the guard and are joined onto the dir. Reject only absolute paths and '..' segments.",
-      "note": "The query subtools' path guard tested the path's first character, so it refused every dotname ('.gitignore', '.github/workflows/ci.yml', './src/a.js' -- all inside the buffer's dir) and accepted the escapes 'sub/../../etc/passwd' and 'a/..', which were then joined onto the buffer's dir and handed to file.stat/file.save/file.rm. Measured before: those three inside-dir paths each printed 'path must be in the current directory or a subdirectory' and the two escapes passed the guard; after: the first three are accepted and the two are refused, pinned in test/query-path.mjs in both directions. The fix is one exported rule, pathOk(path), asked at all 14 guard sites (12 path, and moveFile's from/to): out when absolute or when any component is '..', and nothing else -- a leading './' is a spelling of the directory and '.env.local' is an ordinary name. The test also scans query.mjs so a site left on the old test is caught (red at base: the module has no pathOk export; green after). Full suite 2720 passing / 7 pending, npm run check clean, one fast-forward of main to 6d251994 after the first attempt's land was refused because a peer's settle moved main mid-gate."
+      "note": "The query subtools' path guard tested the path's first character, so it refused every dotname ('.gitignore', '.github/workflows/ci.yml', './src/a.js' -- all inside the buffer's dir) and accepted the escapes 'sub/../../etc/passwd' and 'a/..', which were then joined onto the buffer's dir and handed to file.stat/file.save/file.rm. Measured before: those three inside-dir paths each printed 'path must be in the current directory or a subdirectory' and the two escapes passed the guard; after: the first three are accepted and the two are refused, pinned in test/query-path.mjs in both directions. The fix is one exported rule, pathOk(path), asked at all 14 guard sites (12 path, and moveFile's from/to): out when absolute or when any component is '..', and nothing else -- a leading './' is a spelling of the directory and '.env.local' is an ordinary name. The test also scans query.mjs so a site left on the old test is caught (red at base: the module has no pathOk export; green after). Full suite 2720 passing / 7 pending, npm run check clean, one fast-forward of main to 6d251994 after the first attempt's land was refused because a peer's settle moved main mid-gate.",
+      "doneHash": "19f07465",
+      "proof": "npx mocha --exit test/query-path.mjs"
     },
     {
       "id": "ch92",

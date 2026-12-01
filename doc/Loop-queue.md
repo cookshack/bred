@@ -43,12 +43,6 @@ before.
 | ch92 | core | a3 | next | x | a, b |
 | ch93 | core | a3 | next | t | a |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch91 | core | a1 | triage | the query subtools' path guard is path.startsWith('.'), so it refuses paths inside the buffer's dir and accepts ones that escape it | ext/query/query.mjs, test/query-path.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -343,5 +337,6 @@ before.
 | ch89 | core | a3 | done:a3f3e819 | the watch tests fail the whole suite when the container's inotify budget is spent, so every lane's gate and every commit reads red for a reason outside the tree | test/watch.mjs, test/dir-watch.mjs, test/main-dir.mjs |
 | th30 | tooling | a2 | done:916e885b | check-namespaces reports the wrong line after a multi-line block comment: stripComments drops the newlines inside /* */, so every reference below one is reported too high | bin/check-namespaces.mjs, test/check-namespaces.mjs |
 | ch90 | core | a3 | done:89f81784 | file.stat's symlink error replies carry no code across IPC, so a dangling symlink's ENOENT reads as an unknown failure | js/main-file.mjs, test/main-file.mjs |
+| ch91 | core | a1 | done:19f07465 | the query subtools' path guard is path.startsWith('.'), so it refuses paths inside the buffer's dir and accepts ones that escape it | ext/query/query.mjs, test/query-path.mjs |
 
 <!-- /loop:queue -->

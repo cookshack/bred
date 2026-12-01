@@ -2717,7 +2717,7 @@ function fileCmd
   }
   area = option('--area') || suggestArea(files)
   q = loadQueue()
-  lane = option('--lane') || suggestLane(files, q)
+  lane = option('--lane') || suggestLane(files, q, leasedLanes())
   id = freeId(q, area)
   q.items.push({ id,
                  area,
@@ -2783,18 +2783,46 @@ function suggestArea
 //
 // A lane that does not exist is never suggested: the picker would then hand out
 // a row no worktree can take.
+//
+// Nor is a lane a worker is in, while a lane that no worker holds exists. The
+// row is useless until a worker can take it, and `pick --claim` refuses a lane
+// with a live lease, so a report filed there waits for that lease to end -- and
+// a report is filed most of all while somebody is working (th35).
 function suggestLane
-(files, q) {
-  let lanes, load, owners
+(files, q, leased) {
+  let candidate, lanes, load, owners
 
   lanes = laneNames()
   load = laneLoads(lanes, q.items.filter(i => (i.status == 'done') == 0))
   owners = ownerLanes(files, lanes, q)
   // Step 1: a file an open row already names has an owner.
-  if (owners.length > 0)
-    return leastLoaded(owners, load)
-  // Step 2: no owner, so the least loaded lane takes it.
-  return leastLoaded(lanes, load)
+  candidate = (owners.length > 0) ? owners : lanes
+  if (leased) {
+    let idle
+
+    idle = candidate.filter(lane => (leased.includes(lane) == 0))
+    if (idle.length > 0)
+      candidate = idle
+  }
+  // Step 2: the least loaded of what is left, so a filing cannot pile onto a
+  // busy lane.
+  return leastLoaded(candidate, load)
+}
+
+// The lanes a worker is in right now, by the same lease `pick --claim` refuses
+// on. Only the lease is asked: dirt and a stranded commit are answered by
+// refusing the lane at pick time, and moving another worker's commit is not a
+// filing's job.
+function leasedLanes
+() {
+  let leased
+
+  leased = []
+  Claims.list(loopDir).forEach(c => {
+                                 if (Claims.live(c) && (leased.includes(c.lane) == 0))
+                                   leased.push(c.lane)
+                               })
+  return leased
 }
 
 function laneNames

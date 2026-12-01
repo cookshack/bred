@@ -2439,6 +2439,48 @@ function filesLane
 
 test('file', 'derives the lane from the files, so a filing does not always take a1',
      withRepo(filesLane))
+// th35: `file` derived the lane from open rows alone and never asked whether a
+// worker could be handed the lane it chose. `pick --claim` refuses a lane with a
+// live lease, so a report filed while that lane was being worked on could not be
+// taken until the lease ended -- and a report is filed most of all while a lane
+// is busy, which made the new row invisible exactly when it was needed. A filing
+// still has to happen when every lane is leased, so the least loaded lane is the
+// fallback rather than an error.
+function filesLaneLeased
+(dir) {
+  let at, claims, future, rows
+
+  future = new Date(Date.now() + (60 * 60 * 1000)).toISOString()
+  claims = Path.join(dir, 'wt', 'bred-loop')
+  // Every lane is provisioned, so a lease is the only thing that makes one
+  // unusable; with nothing leased the cold filing takes a1 (the test above).
+  loop(dir, [ 'lanes-up' ])
+  Claims.claim(claims, 'p9', { lane: 'a1', expires: future })
+  loop(dir, [ 'file', '--title', 'while a1 works', '--files', 'nobody/owns-this.js' ])
+  rows = queueOf(dir).items
+  at = id => rows.filter(i => i.title == id)[ 0 ]
+  equal(at('while a1 works').lane, 'a2',
+        'a filing avoids the lane a worker is in: ' + at('while a1 works').lane)
+
+  // Its own row does not stop a2 being free, but the free lanes are still load
+  // balanced, so the next report goes to the other one.
+  loop(dir, [ 'file', '--title', 'and a1 still works', '--files', 'nobody/owns-that.js' ])
+  rows = queueOf(dir).items
+  equal(at('and a1 still works').lane, 'a3',
+        'the free lanes are still load balanced: ' + at('and a1 still works').lane)
+
+  // Every lane leased: the report cannot be lost, so the least loaded one takes
+  // it even though no worker can be handed it yet.
+  Claims.claim(claims, 'p10', { lane: 'a2', expires: future })
+  Claims.claim(claims, 'p11', { lane: 'a3', expires: future })
+  loop(dir, [ 'file', '--title', 'every lane works', '--files', 'nobody/owns-more.js' ])
+  rows = queueOf(dir).items
+  equal(at('every lane works').lane, 'a1',
+        'with every lane leased the least loaded still takes it: ' +
+        at('every lane works').lane)
+}
+
+test('file', 'does not file onto a lane a worker is in', withRepo(filesLaneLeased))
 test('file', 'gives each report a fresh id', withRepo(filesTwo))
 test('css hunt', 'the rule: no rule and no hook is dead', cssHuntRule)
 test('css hunt', 'a class a test reads back is not dead', cssHuntReadsTests)

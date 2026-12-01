@@ -272,7 +272,12 @@ sharedClrs = { base03: '#002b36',
                cyanVeryLight:  '#e8ead8', // cyan 18% on base3
                cyanVeryVeryLight:  '#f3f0de' } // cyan 9% on base3
 
-filters = { base02: 'invert(15%) sepia(24%) saturate(2855%) hue-rotate(156deg) brightness(93%) contrast(94%)',
+// `base03` is base02 one step darker, and the light theme asks for its filter
+// as the `emph` filter meaning. A key the table does not have is copied as an
+// undefined value and `initTheme` writes it into the sheet as the token
+// `undefined`, which is not a filter.
+filters = { base03: 'invert(43%) sepia(66%) saturate(355%) hue-rotate(145deg) brightness(42%) contrast(123%)',
+            base02: 'invert(15%) sepia(24%) saturate(2855%) hue-rotate(156deg) brightness(93%) contrast(94%)',
             base01: 'invert(44%) sepia(9%) saturate(914%) hue-rotate(148deg) brightness(89%) contrast(85%)',
             base00: 'invert(50%) sepia(18%) saturate(382%) hue-rotate(150deg) brightness(89%) contrast(88%)',
             base0: 'invert(64%) sepia(12%) saturate(320%) hue-rotate(138deg) brightness(89%) contrast(85%)',

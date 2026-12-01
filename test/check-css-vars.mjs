@@ -36,11 +36,17 @@ import * as ThemeLight from '../js/theme-solarized-light.mjs'
 // A second rule is specific and is the one with a visible consequence: a class
 // js/shell.mjs adds while a command runs must have a rule, or it changes nothing.
 
-let tests, root
+let tests, root, filterRe
 
 tests = {}
 
 root = Path.resolve(Path.dirname(new URL(import.meta.url).pathname), '..')
+
+// The first function of a CSS filter chain, which is what a `filter-clr-*`
+// theme entry has to be: `initTheme` writes the value into the sheet, and
+// anything else (an undefined key, a colour, a mistyped name) computes to the
+// property's initial value, which is no filter at all.
+filterRe = /^(invert|sepia|saturate|hue-rotate|brightness|contrast)\(/
 
 function test
 (group, name, cb) {
@@ -93,6 +99,16 @@ function cssName
   return name.split(/(?=[A-Z])/).join('-').toLowerCase()
 }
 
+// `initTheme` writes an entry's *value* into the sheet, so the value is what
+// defines the var: an undefined value lands as the literal token `undefined`,
+// which is not a colour and not a filter, and a rule that reads the var still
+// applies with a value that computes to nothing. A name with no value is the
+// same silent failure as a name nothing defines, one step later.
+function usable
+(v) {
+  return ((typeof v == 'string') && (v.trim().length > 0)) ? 1 : 0
+}
+
 // The variables js/ed.mjs's `initTheme` writes into a `:root` block appended to
 // the document: the clrs, the meanings, the rule tokens and the filter sets.
 function themeVars
@@ -100,19 +116,27 @@ function themeVars
   let vars
 
   vars = new Set()
-  Object.keys(theme.clrs).forEach(k => vars.add('--theme-clr-' + cssName(k)))
-  Object.keys(theme.meanings).forEach(k => vars.add('--clr-' + cssName(k)))
+  Object.keys(theme.clrs).filter(k => usable(theme.clrs[ k ]))
+    .forEach(k => vars.add('--theme-clr-' + cssName(k)))
+  Object.keys(theme.meanings).filter(k => usable(theme.meanings[ k ]))
+    .forEach(k => vars.add('--clr-' + cssName(k)))
   theme.rules.forEach(rule => {
-                        if (rule?.token?.length && rule.foreground)
+                        if (rule?.token?.length && usable(rule.foreground))
                           vars.add('--rule-clr-' + rule.token)
                       })
-  Object.keys(theme.filters).forEach(k => vars.add('--theme-filter-clr-' + cssName(k)))
-  Object.keys(theme.filterMeanings).forEach(k => vars.add('--filter-clr-' + cssName(k)))
+  Object.keys(theme.filters).filter(k => usable(theme.filters[ k ]))
+    .forEach(k => vars.add('--theme-filter-clr-' + cssName(k)))
+  Object.keys(theme.filterMeanings).filter(k => usable(theme.filterMeanings[ k ]))
+    .forEach(k => vars.add('--filter-clr-' + cssName(k)))
   return vars
 }
 
+// One theme is active at a time: `initTheme` is handed the one the user chose,
+// and only its vars reach `:root`. Checking the union of both themes masks a
+// var one theme defines and the other does not -- a colour that disappears when
+// the user switches -- so each is asked on its own.
 function definedVars
-(all) {
+(all, theme) {
   let defined
 
   defined = new Set()
@@ -123,8 +147,7 @@ function definedVars
                                while ((m = re.exec(text)))
                                  defined.add(m[ 1 ])
                              })
-  themeVars(ThemeLight.theme).forEach(v => defined.add(v))
-  themeVars(ThemeDark.theme).forEach(v => defined.add(v))
+  themeVars(theme).forEach(v => defined.add(v))
   return defined
 }
 
@@ -166,14 +189,24 @@ function rulesFor
   return out
 }
 
-test('vars', 'every var a stylesheet reads is defined by a stylesheet or a theme',
+test('vars', 'every var a stylesheet reads is defined by a stylesheet or the active theme',
      () => {
-       let all, defined, undef
+       let all, reads, names, themes, bad
 
        all = sheets()
-       defined = definedVars(all)
-       undef = [ ...readVars(all).keys() ].filter(v => defined.has(v) == 0).sort()
-       equal(undef.length, 0, 'these vars are read and nothing defines them: ' + undef.join(', '))
+       reads = [ ...readVars(all).keys() ]
+       names = [ 'solarized-light', 'solarized-dark' ]
+       themes = [ ThemeLight.theme, ThemeDark.theme ]
+       bad = []
+       themes.forEach((th, i) => {
+                        let defined, undef
+
+                        defined = definedVars(all, th)
+                        undef = reads.filter(v => defined.has(v) == 0).sort()
+                        if (undef.length > 0)
+                          bad.push(names[ i ] + ': ' + undef.join(', '))
+                      })
+       equal(bad.length, 0, 'these vars are read and their theme does not define them: ' + bad.join('; '))
      })
 
 // The rule's population, which is what the row was about: reading only css/ made
@@ -237,6 +270,39 @@ test('theme', 'every token js/wode-theme.mjs asks Theme.fg for has a colour, in 
                         equal(missing.length, 0,
                               names[ i ] + ' defines no colour for: ' + missing.join(', '))
                       })
+     })
+
+// The filter meanings are the theme half of `filter-clr-*` (css/bred.css's
+// `.filter-clr-emph` and the code view's hover arrows in ext/code/code.css), and
+// they fail the same way: the light theme's `emph` asks `Theme.filters.base03`,
+// a key the shared table never had. The *name* survives -- `fillFilterMeanings`
+// copies the key -- so the theme looks complete, but the value is undefined and
+// `initTheme` writes `--filter-clr-emph: undefined`, which is not a filter. The
+// rule still applies and the property computes to its initial value, so the
+// arrow keeps the icon's own colour and nothing says why.
+// Every filter a theme supplies: its named filter chains and the meanings that
+// point at them, each with the key it came from.
+function themeFilters
+(theme) {
+  let out
+
+  out = []
+  Object.entries(theme.filters).forEach(kv => out.push({ group: 'filters', name: kv[ 0 ], value: kv[ 1 ] }))
+  Object.entries(theme.filterMeanings)
+    .forEach(kv => out.push({ group: 'filterMeanings', name: kv[ 0 ], value: kv[ 1 ] }))
+  return out
+}
+
+test('theme', 'every filter a theme supplies is a filter, in both themes',
+     () => {
+       let themes, all, bad
+
+       themes = [ [ 'solarized-light', ThemeLight.theme ], [ 'solarized-dark', ThemeDark.theme ] ]
+       all = themes.flatMap(t => themeFilters(t[ 1 ]).map(f => ({ theme: t[ 0 ], ...f })))
+       bad = all.filter(f => filterRe.test(String(f.value)) == 0)
+       equal(bad.length, 0,
+             'these theme entries are not a filter: ' +
+             bad.map(f => f.theme + ' ' + f.group + '.' + f.name).join(', '))
      })
 
 // The specific consequence: js/shell.mjs makes the bar busy by adding the class,

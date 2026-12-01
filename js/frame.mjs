@@ -89,38 +89,37 @@ function add
       return
     }
     if (tab.framesRight) {
-      // grow/shrink frame
-      f.el.dataset.width = width
-      f.el.style.width = width + '%'
-      // shrink/grow frames to the right
-      if (tab.framesRight) {
-        let count, i
+      let count, i
 
-        // skip to after frame
-        for (i = 0; i < tab.framesRight.length; i++)
-          if (tab.framesRight[i] == f)
-            break
-        // count active frames to the right of frame
-        count = 0
-        for (let j = i; j < tab.framesRight.length; j++) {
-          if (Css.has(tab.framesRight[j].el, 'retracted'))
-            return
+      // skip to after frame: the frames to its right absorb the change, and f
+      // must not be counted among them, or it takes the delta and then gives
+      // back a share of it.
+      for (i = 0; i < tab.framesRight.length; i++)
+        if (tab.framesRight[i] == f)
+          break
+      i += 1
+      // count active frames to the right of frame; a retracted one takes
+      // nothing, and must not end the drag.
+      count = 0
+      for (let j = i; j < tab.framesRight.length; j++)
+        if (Css.has(tab.framesRight[j].el, 'retracted') == 0)
           count++
-        }
-        if (count) {
-          // shrink/grow them
-          changeP = changeP / count
-          //d(changeP + '%')
-          for (let j = i; j < tab.framesRight.length; j++) {
-            let fr
+      // grow/shrink frame, only when something to its right can give way.
+      if (count) {
+        f.el.dataset.width = width
+        f.el.style.width = width + '%'
+        // shrink/grow them
+        changeP = changeP / count
+        //d(changeP + '%')
+        for (let j = i; j < tab.framesRight.length; j++) {
+          let fr
 
-            fr = tab.framesRight[j]
-            if (Css.has(fr.el, 'retracted'))
-              return
-            width = parseFloat(fr.el.dataset.width) - changeP
-            fr.el.dataset.width = width
-            fr.el.style.width = width + '%'
-          }
+          fr = tab.framesRight[j]
+          if (Css.has(fr.el, 'retracted'))
+            continue
+          width = parseFloat(fr.el.dataset.width) - changeP
+          fr.el.dataset.width = width
+          fr.el.style.width = width + '%'
         }
       }
     }

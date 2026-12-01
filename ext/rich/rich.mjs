@@ -268,6 +268,7 @@ function init
 export
 function free
 () {
+  Cmd.remove('rich')
   Mode.remove('Rich')
 }
 

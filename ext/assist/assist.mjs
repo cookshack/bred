@@ -441,6 +441,7 @@ function free
   let buf
 
   Mode.remove('Assist')
+  Cmd.remove('assist')
   Cmd.remove('update')
   if (tout) {
     clearTimeout(tout)

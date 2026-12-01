@@ -755,5 +755,12 @@ function free
 () {
   Cmd.remove('stepper')
   Cmd.remove('pause')
+  Cmd.remove('Css Computed')
+  Cmd.remove('Css Rules')
+  Cmd.remove('Css Rules Right2')
+  Cmd.remove('Dom')
+  Cmd.remove('Dom Right')
+  Cmd.remove('Dom And Css Right')
+  Cmd.remove('Webview Devtools')
   Mode.remove('Step')
 }

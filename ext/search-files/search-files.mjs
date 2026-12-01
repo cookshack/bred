@@ -134,5 +134,7 @@ function free
 () {
   Cmd.remove('search files')
   Cmd.remove('search files recursively')
+  Cmd.remove('match files')
+  Cmd.remove('match files recursively')
   Mode.remove('Sr')
 }

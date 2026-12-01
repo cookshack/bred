@@ -520,5 +520,8 @@ function init
 export
 function free
 () {
+  // A command added without a mode outlives Mode.remove, so it is removed by
+  // name; the ones added on the mode go with it.
+  Cmd.remove('hex')
   Mode.remove('Hex')
 }

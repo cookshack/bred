@@ -2517,9 +2517,18 @@ User →
 export
 function free
 () {
+  Cmd.remove('agent')
+  Cmd.remove('agent buffer')
+  Cmd.remove('chat')
+  Cmd.remove('chat buffer')
+  Cmd.remove('fim')
   Cmd.remove('go')
   Cmd.remove('google')
   Cmd.remove('llm')
+  Cmd.remove('llm insert')
+  Cmd.remove('set agent model')
+  Cmd.remove('set chat model')
+  Cmd.remove('stop response')
   Mode.remove('Query')
   icons.forEach(i => i.remove())
 }

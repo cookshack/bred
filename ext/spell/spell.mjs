@@ -132,4 +132,5 @@ function free
 () {
   Cmd.remove('spell check word')
   Cmd.remove('spell check word at point')
+  Cmd.remove('spell check word at click')
 }

@@ -90,6 +90,44 @@ function setModel
   Ui.updateOut(buf, sessionID)
 }
 
+// The prompt a lane was started with, when it arrives as a message rather than
+// as the input of a tool call.
+//
+// A `subagent` call carries its prompt in the part (see `ensure`), so a called
+// lane has one from the start. A subsession -- a session created on the server
+// with `parentID` set, then prompted -- has no part and no input, so the only
+// record of the task is the child's own first message. This is what puts it in
+// the lane's record, and `notePrompt` is what draws it.
+export
+function setPrompt
+(buf, sessionID, text) {
+  let sub
+
+  sub = all(buf).get(sessionID)
+  if ((sub == null) || (text == null) || (text.length == 0))
+    return
+  sub.prompt = text
+}
+
+// The prompt is appended where it belongs: the lane's tab, or main while that tab
+// does not exist yet (a prompt can arrive before `adopt` made one). `eachOut`
+// falls back rather than dropping it, the same as the rest of a child's output.
+//
+// A called lane gets nothing here: its prompt is already its part's input, and
+// the summariser that draws a Task line summarises the same text. Drawing a
+// message as well would say the same thing twice.
+export
+function notePrompt
+(buf, sessionID, text, partID, messageID) {
+  let sub
+
+  sub = all(buf).get(sessionID)
+  if ((sub == null) || (text == null) || (text.length == 0))
+    return
+  sub.prompt = text
+  Ui.appendMsg(buf, 'user', text, partID, undefined, { sessionID, messageID })
+}
+
 // Adopt a child session that no tool call started.
 //
 // A `subagent` call registers its lane through `ensure`, because the tool part

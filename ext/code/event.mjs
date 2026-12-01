@@ -239,6 +239,31 @@ function translate
     // reconnect dropped still lands whole.
     out.push(legacy('message.part.updated', { part: { id: data.assistantMessageID + ':reason:' + data.ordinal, type: 'reasoning', text: data.text, messageID: data.assistantMessageID, sessionID: data.sessionID, time: ev.created || Date.now() } }))
     break
+  case 'session.inbox.enqueued':
+    // A prompt was queued for a session. This is the only place a child's
+    // prompt is visible while it runs: the queue is delivered as a message
+    // later (`session.inbox.delivered`), but the text is here first.
+    //
+    // Held rather than drawn, because `enqueued` is not "it is a message now":
+    // a cancellation, a revert or a delivery that ends elsewhere would draw a
+    // prompt the session never received. Delivered is the fact that decides.
+    if (data.item?.type == 'user') {
+      state.prompts = state.prompts || {}
+      state.prompts[data.inboxID] = { text: data.item.payload?.text || '', sessionID: data.sessionID }
+    }
+    break
+  case 'session.inbox.delivered':
+    // The queue entry became one of its messages, and only now is it real.
+    if (state.prompts?.[data.inboxID])
+      out.push(legacy('message.user', { id: data.inboxID, sessionID: data.sessionID, text: state.prompts[data.inboxID].text }))
+    if (state.prompts)
+      delete state.prompts[data.inboxID]
+    break
+  case 'session.inbox.cancelled':
+    // The prompt never became a message, so there is nothing to draw.
+    if (state.prompts)
+      delete state.prompts[data.inboxID]
+    break
   case 'session.tool.input.started':
     state.toolNames = state.toolNames || {}
     state.toolNames[data.id] = data.name

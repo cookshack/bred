@@ -425,7 +425,15 @@ function renderHistory
       return
     cur = buf.vars('code').curMessageID
     for (let msg of msgs)
-      if (msg.type == 'assistant') {
+      // A child's `user` messages are the prompts it was started with. They are
+      // drawn like any other so a reopened lane shows its task, and for the same
+      // reason they are drawn here as they are live: a lane started by a script
+      // has nothing else to say what it was asked to do.
+      if (msg.type == 'user') {
+        if (msg.text)
+          Subagent.notePrompt(buf, childID, msg.text, msg.id, msg.id)
+      }
+      else if (msg.type == 'assistant') {
         buf.vars('code').curMessageID = msg.id
         // Index the parts so several text/reasoning parts of one stored
         // message stay separate (live parts get their own id from the server).

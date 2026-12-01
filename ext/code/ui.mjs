@@ -261,6 +261,13 @@ function applyTab
       Css.add(underW, 'code-under-hidden')
     else
       Css.remove(underW, 'code-under-hidden')
+  // The session title names Main, so a lane tab hides it. A lane says what it is
+  // in its own head, and the title is in the Assist bar either way.
+  if (w)
+    if (tab)
+      Css.add(w, 'code-lane-tab')
+    else
+      Css.remove(w, 'code-lane-tab')
 }
 
 // Move the emphasis to the row whose transcript is showing, in a list that is
@@ -289,6 +296,14 @@ function applyCurrent
 
 // Create the tab a subagent's output goes to. Called for every view of the buf,
 // and again for views opened later.
+// A lane's own tab: its head (name, mark), its transcript, and the bar with its
+// model and status.
+//
+// There is no `code-out-prompt` block any more. A prompt is a message, drawn
+// where it happened like any other, because a lane started by a script never had
+// the block and one started by a tool call showed a header *and* no message --
+// the same fact stored two ways depending on how the lane was made. See the
+// `message.user` handler and `Subagent.notePrompt`.
 export
 function addOut
 (view, sub) {
@@ -307,7 +322,6 @@ function addOut
                                'title': 'Back to the main transcript (m)' }),
                         ' ',
                         span(sub.head, 'code-out-head-text') ]),
-                sub.prompt ? divCl('code-out-prompt', sub.prompt) : 0,
                 // The model and status, in the bar the main transcript keeps at
                 // its bottom, so a lane and the turn that made it read the same
                 // way. A copy per lane rather than one bar for the buffer, because
@@ -340,25 +354,6 @@ function syncOuts
   subs = buf.vars('code').subagents
   if (subs)
     buf.views.forEach(view => subs.forEach(sub => addOut(view, sub)))
-}
-
-export
-function updateOutPrompt
-(box, sub) {
-  let el
-
-  if (box == null)
-    return
-  el = box.querySelector('.code-out-prompt')
-  if (sub.prompt) {
-    if (el == null) {
-      el = divCl('code-out-prompt')
-      box.querySelector('.code-out-head')?.after(el)
-    }
-    el.innerText = sub.prompt
-  }
-  else if (el)
-    el.remove()
 }
 
 // The model a lane runs on and its own status, drawn where the main view draws
@@ -403,7 +398,6 @@ function updateOut
                             if ((statusEl.innerText == text) == 0)
                               statusEl.innerText = text
                           }
-                          updateOutPrompt(box, sub)
                         })
 }
 

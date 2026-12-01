@@ -1180,6 +1180,62 @@ test('fake', 'replays events pushed before subscribe',
        equal(got.value.type, 'server.connected')
      })
 
+// A prompt reaches the transcript as a message, and only once the server has
+// delivered the queue entry it was held in.
+//
+// `enqueued` is not "this session has a message": a cancellation, a revert or a
+// delivery that ends elsewhere would leave a prompt drawn that the session never
+// received. So it is held in state, and `delivered` is the fact that draws it.
+test('translate', 'a queued prompt becomes a user message when it is delivered',
+     () => {
+       let buf, out
+
+       buf = makeBuf()
+       out = Ev.translate(buf, { type: 'session.inbox.enqueued',
+                                 data: { sessionID: 'ses-child',
+                                         inboxID: 'u1',
+                                         item: { type: 'user', payload: { text: 'do the thing' } } } })
+       equal(out.length, 0, 'enqueuing draws nothing')
+       equal(buf.vars('code').prompts.u1.text, 'do the thing', 'but the text is held')
+
+       out = Ev.translate(buf, { type: 'session.inbox.delivered', data: { sessionID: 'ses-child', inboxID: 'u1' } })
+       equal(out.length, 1, 'delivery draws it')
+       equal(out[ 0 ].type, 'message.user', 'as a user message')
+       equal(out[ 0 ].properties.text, 'do the thing')
+       equal(out[ 0 ].properties.sessionID, 'ses-child', 'for the session that received it')
+       equal(out[ 0 ].properties.id, 'u1', 'keyed by the inbox entry, so a redraw cannot duplicate it')
+       equal(buf.vars('code').prompts.u1, undefined, 'and the held copy is dropped')
+     })
+
+// The other half: an entry that never becomes a message must not leave one drawn,
+// and must not leak into the next delivery that reuses nothing.
+test('translate', 'a cancelled prompt is never drawn',
+     () => {
+       let buf, out
+
+       buf = makeBuf()
+       Ev.translate(buf, { type: 'session.inbox.enqueued',
+                           data: { sessionID: 'ses-child', inboxID: 'u2', item: { type: 'user', payload: { text: 'never mind' } } } })
+       Ev.translate(buf, { type: 'session.inbox.cancelled', data: { sessionID: 'ses-child', inboxID: 'u2' } })
+       equal(buf.vars('code').prompts.u2, undefined, 'the held prompt is forgotten')
+
+       out = Ev.translate(buf, { type: 'session.inbox.delivered', data: { sessionID: 'ses-child', inboxID: 'u2' } })
+       equal(out.length, 0, 'a delivery for it draws nothing')
+     })
+
+// Only a prompt with text is a message; a synthetic or compaction entry is not a
+// prompt and must not reach the transcript as one.
+test('translate', 'a non-user queue entry is not a prompt',
+     () => {
+       let buf, out
+
+       buf = makeBuf()
+       Ev.translate(buf, { type: 'session.inbox.enqueued',
+                           data: { sessionID: 'ses-child', inboxID: 'u3', item: { type: 'compaction', payload: {} } } })
+       out = Ev.translate(buf, { type: 'session.inbox.delivered', data: { sessionID: 'ses-child', inboxID: 'u3' } })
+       equal(out.length, 0)
+     })
+
 test('fake', 'rejects when the response is an Error',
      async () => {
        let fake, err

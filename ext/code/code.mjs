@@ -3450,6 +3450,25 @@ function init
                                     else if (Util.isChildSession(buf, info.sessionID) && info.model)
                                       Subagent.setModel(buf, info.sessionID, info.model)
                                   } },
+             'message.user': { onArrive
+                               (buf, event) {
+                                 let p
+
+                                 p = event.properties
+                                 // A child's prompt: the task it was started with.
+                                 //
+                                 // Only a child, because this buffer appends its own
+                                 // prompt optimistically when it sends one (see the
+                                 // `tmpID` in `send`) and would draw it twice.
+                                 //
+                                 // It matters most for a lane no tool call started: a
+                                 // subsession showed its output but never the task it was
+                                 // given, because the only record of that prompt is the
+                                 // child's own first message.
+                                 if (Util.isChildSession(buf, p.sessionID) == 0)
+                                   return
+                                 Subagent.notePrompt(buf, p.sessionID, p.text, p.id)
+                               } },
              'message.part.updated': { onArrive
                                        (buf, event) {
                                          if (Util.isSessionMatch(buf, event.properties.part.sessionID))

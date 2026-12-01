@@ -1640,10 +1640,26 @@ test('subagent', 'task prompt stays in main, child output goes to its tab',
 
          box = w.querySelector('.code-out[data-sessionid="ses-child"]')
          equal(Boolean(box), true, 'the child session gets its own tab')
-         equal(box.querySelector('.code-out-prompt').textContent, prompt,
-               'the task prompt is in the tab')
+         equal(box.querySelector('.code-out-prompt'), null,
+               'no header block: a prompt is a message now')
+         equal(box.querySelectorAll('.code-msg-user').length, 0,
+               'and it is not drawn until the server delivers it')
          equal(Css.has(box, 'code-out-shown'), false, 'the tab is hidden while main is shown')
          equal(box.querySelectorAll('.code-msg-assistant').length, 0, 'the tab starts empty')
+
+         // The prompt the lane was given, as the server reports it: queued, then
+         // delivered as a message. A tool-called lane goes through the same
+         // `session.prompt` the buffer's own turn does, so this is the real flow
+         // and not a special case for subsessions.
+         fake.push(Fake.event('session.inbox.enqueued', { sessionID: 'ses-child', inboxID: 'u-child', item: { type: 'user', payload: { text: prompt }, delivery: 'steer' } }))
+         equal(box.querySelectorAll('.code-msg-user').length, 0,
+               'a queued prompt is not a message yet')
+         fake.push(Fake.event('session.inbox.delivered', { sessionID: 'ses-child', inboxID: 'u-child' }))
+         await waitFor(() => box.querySelector('.code-msg-user'))
+         equal(box.querySelector('.code-msg-user .code-msg-text').textContent, prompt,
+               'the prompt is in the tab as a user message')
+         equal(box.querySelectorAll('.code-out-prompt').length, 0,
+               'and not twice, as a header and a message')
 
          // the child session's output goes to its own tab
          fake.push(Fake.event('session.step.started', { sessionID: 'ses-child', assistantMessageID: 'c1', agent: 'explore', model: { id: 'test-model', providerID: 'goat' } }))
@@ -1662,7 +1678,7 @@ test('subagent', 'task prompt stays in main, child output goes to its tab',
                                                         content: [ { type: 'text', text: 'found it' } ] }))
          await waitFor(() => box.textContent.includes('found it'))
          el = w.querySelector('.code-msg-tool[data-callid="call-sub"]')
-         equal(box.querySelector('.code-out-prompt').textContent, prompt,
+         equal(box.querySelector('.code-msg-user .code-msg-text').textContent, prompt,
                'the prompt stays in the tab after completion')
          equal(el.querySelector('.code-msg-under'), null,
                'the result is not repeated under the task line')
@@ -2299,7 +2315,8 @@ test('subagent', 'reopened session replays child output into its tab',
                                              content: [ { type: 'text', text: 'found it' } ] } },
                                   { type: 'text', text: 'parent after' } ] })
        children = new Map()
-       children.set('kid1', [ { id: 'c1',
+       children.set('kid1', [ { id: 'u2', type: 'user', text: prompt },
+                              { id: 'c1',
                                 type: 'assistant',
                                 content: [ { type: 'text', text: 'child says hi' } ] } ])
 
@@ -2315,8 +2332,8 @@ test('subagent', 'reopened session replays child output into its tab',
              true,
              'label uses the task description and agent: ' +
              JSON.stringify(el.querySelector('.code-msg-text').textContent))
-       equal(box.querySelector('.code-out-prompt').textContent, prompt,
-             'the prompt is restored in the tab')
+       equal(box.querySelector('.code-msg-user .code-msg-text').textContent, prompt,
+             'the prompt is restored in the tab as a message')
        equal(el.querySelector('.code-msg-under'), null,
              'the result is not under the task line')
        equal(box.textContent.includes('child says hi'), true,
@@ -2379,6 +2396,69 @@ test('subagent', 'reopened session replays a subsession that no call named',
 
        Cmd.run('code lane tab', buf, 1, { e: { target: link } })
        equal(panes.pB.view.vars('code').tab, 'kid1', 'clicking it opens that lane\'s tab')
+     })
+
+// A subsession's prompt, both ways it can arrive.
+//
+// The live one is the event flow in the test above. The reopened one is here:
+// `renderChild` used to skip `user` messages (it only drew `assistant`), so a
+// reopened subsession showed its output and never the task it was given -- and
+// the tab had no `code-out-prompt` block either, because nothing ever wrote
+// `sub.prompt` for a lane no tool call started.
+test('subagent', 'a reopened subsession shows the prompt it was started with',
+     async () => {
+       let buf, box, infos, kids, main, messages, panes, w
+
+       ({ panes, buf } = await setup())
+       buf.vars('code').sessionID = 'main'
+       messages = []
+       messages.push({ id: 'u1', type: 'user', text: 'run the loop' })
+       messages.push({ id: 'm1',
+                       type: 'assistant',
+                       model: { modelID: 'm', providerID: 'p' },
+                       content: [ { type: 'text', text: 'started a worker' } ] })
+       kids = new Map()
+       kids.set('kid1', [ { id: 'u-kid', type: 'user', text: 'You are one worker on the Bred loop' },
+                          { id: 'c1',
+                            type: 'assistant',
+                            content: [ { type: 'text', text: 'worker says hi' } ] } ])
+       infos = new Map()
+       infos.set('kid1', { id: 'kid1', title: 'Loop worker 1', agent: 'build' })
+
+       Sessions.renderHistory(buf, messages, kids, undefined, infos)
+
+       await waitFor(() => panes.pB.view.ele.querySelector('.code-out[data-sessionid="kid1"] .code-msg-assistant'))
+       w = panes.pB.view.ele.querySelector('.code-w')
+       main = w.querySelector('.code-out-main')
+       box = w.querySelector('.code-out[data-sessionid="kid1"]')
+
+       equal(box.querySelector('.code-msg-user .code-msg-text').textContent,
+             'You are one worker on the Bred loop', 'the lane shows the prompt it was given')
+       equal(box.querySelector('.code-msg-user').dataset.messageid, 'u-kid',
+             'keyed by the message it was, so a redraw does not duplicate it')
+       equal(main.textContent.includes('You are one worker on the Bred loop'), false,
+             'and the prompt is not also in the main transcript')
+       equal(box.textContent.includes('worker says hi'), true, 'its output is replayed beside it')
+     })
+
+// The session title names the session, not a lane. A lane tab is not the
+// session -- it is one worker's transcript, already named in its own head and in
+// the Assist sidebar -- so the title goes with the tab.
+test('subagent', 'a lane tab does not show the session title',
+     async () => {
+       let buf, panes, view, w
+
+       ({ panes, buf } = await setup())
+       view = panes.pB.view
+       await setBuf(panes.pB, buf)
+       w = view.ele.querySelector('.code-w')
+       w.querySelector('.code-session-title').innerText = 'the session name'
+
+       Ui.setTab(buf, view, 'ses-child')
+       equal(Css.has(w, 'code-lane-tab'), true, 'a lane tab marks the scroller as one')
+
+       Ui.setTab(buf, view, 0)
+       equal(Css.has(w, 'code-lane-tab'), false, 'and Main takes the mark back')
      })
 
 test('tabs', 'm goes back to Main from a lane tab',

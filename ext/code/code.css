@@ -136,20 +136,16 @@ div.code-thought:hover {
   white-space: nowrap;
 }
 
-/* The task prompt the subagent was started with. It is too long to repeat in
-   the main transcript, so it lives above the subagent's own output. */
-.code-out-prompt {
-  font-family: var(--font-monospace);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  padding-left: 0.75rem;
-  border-left: 0.25rem solid var(--clr-syntax0);
-  color: var(--clr-text);
-}
-
 /* Subagent output keeps the accent it had inline in the main transcript. */
 .code-out[data-sessionid] .code-msg-assistant {
   border-left-color: var(--clr-syntax0);
+}
+
+/* A lane is not the session, so a lane tab does not name it. The title belongs
+   to Main -- it is the current session's name, shown in the Assist bar anyway --
+   and a lane says what it is in its own head. */
+.code-w.code-lane-tab .code-session-title {
+  display: none;
 }
 
 .code-msg {
@@ -308,6 +304,10 @@ div.code-thought:hover {
 .code-msg-text {
   line-height: 1.4;
   white-space: pre-wrap;
+  /* A prompt can be a paragraph with no spaces a line would break at, and the
+     loop rig's workers get one: without this the message runs off the side of
+     the transcript instead of wrapping. */
+  overflow-wrap: anywhere;
   padding-left: var(--cm-pad);
   padding-right: var(--cm-pad);
   display: flex;

@@ -4098,7 +4098,8 @@
         "ext/search-files/search-files.mjs",
         "ext/spell/spell.mjs",
         "ext/step/step.mjs",
-        "ext/query/query.mjs"
+        "ext/query/query.mjs",
+        "test/ext-free.mjs"
       ],
       "repro": "ext/spell/spell.mjs registers 'spell check word at click' in init() and its free() removes only 'spell check word' and 'spell check word at point'; after Ext.remove the command is still in the registry and still fires. Same for assist's 'assist', hex's 'hex', rich's 'rich', search-files' 'match files'/'match files recursively' and step's 'Webview Devtools'. query's free() removes only go/google/llm while its init registers 17 commands and three modes."
     }

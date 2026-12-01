@@ -4212,7 +4212,7 @@
       "area": "tooling",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "a worker in a fresh container can never pick: nothing provisions the lane worktrees, so pick --claim skips a1-a3 as 'no worktree at' and exits 2 while the queue holds ready work",
       "files": [
@@ -4220,7 +4220,9 @@
         "test/loop.mjs"
       ],
       "repro": "in a checkout whose worktree root has no lane worktrees (a fresh container has a fresh BRED_WORKSPACE, and bin/codesh mints one per container), 'bin/loop.mjs pick --claim --n 1 --triage' prints 'skip lane a1: no worktree at ...' for all three and exits 2; only a manual 'bin/loop.mjs lanes-up' makes it work, and neither the supervisor (bin/loop-run.mjs) nor doc/Loop-prompt.md runs it",
-      "note": "A worker's container has its own worktree root (bin/codesh mints a fresh workspace per container) and nothing in the worker rig runs lanes-up: the supervisor spawns and settles, the prompt only names pick. So pick --claim in such a container skipped a1-a3 as 'no worktree at' and exited 2 while the queue held ready work; this run's own workers hit it, and one ran lanes-up by hand to get moving. pick --claim now provisions a lane whose worktree is missing, using the same per-lane step lanes-up uses (branch, bringUp, provision), split out as laneUp; a peer creating the lane at the same moment is tolerated, and the free/dirty question after it decides. Measured: a new test in test/loop.mjs starts from a repo with no lane worktree, a ready row and no lanes-up, and fails at base with 'loop: nothing available: no ready item' (exit 2); after the change it is green, the lane exists at main and the item is claimed. test/loop.mjs 120 passing; npm run check clean; the merge gate saw red at base and green after the rebase, suite ok at 850224f7."
+      "note": "A worker's container has its own worktree root (bin/codesh mints a fresh workspace per container) and nothing in the worker rig runs lanes-up: the supervisor spawns and settles, the prompt only names pick. So pick --claim in such a container skipped a1-a3 as 'no worktree at' and exited 2 while the queue held ready work; this run's own workers hit it, and one ran lanes-up by hand to get moving. pick --claim now provisions a lane whose worktree is missing, using the same per-lane step lanes-up uses (branch, bringUp, provision), split out as laneUp; a peer creating the lane at the same moment is tolerated, and the free/dirty question after it decides. Measured: a new test in test/loop.mjs starts from a repo with no lane worktree, a ready row and no lanes-up, and fails at base with 'loop: nothing available: no ready item' (exit 2); after the change it is green, the lane exists at main and the item is claimed. test/loop.mjs 120 passing; npm run check clean; the merge gate saw red at base and green after the rebase, suite ok at 850224f7.",
+      "doneHash": "850224f7",
+      "proof": "npx mocha --exit test/loop.mjs"
     }
   ],
   "measures": {

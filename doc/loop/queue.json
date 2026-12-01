@@ -4123,6 +4123,20 @@
       "repro": "In a container where lib/svg (a symlink to ../../all-the-icons.el/svg) has no target: bin/loop.mjs lanes-up exits 1 at provision -> copyMissing -> Fs.copyFileSync of lib/svg with ENOENT, having created only a1; pick --claim then skips every lane. Where the link target is a directory it is EISDIR instead, so no symlink in lib/ can be provisioned at all. Separately, with the husky pre-commit hook installed, any loop commit dies with spawnSync git ENOBUFS: bin/loop.mjs file writes its row and then crashes in commitQueue, leaving doc/loop/queue.json staged and uncommitted.",
       "proof": "npx mocha test/loop.mjs",
       "notes": "Found while picking in a fresh container. lanes-up exited 1 at lib/svg (a symlink), so a1 was the only lane that existed and pick --claim skipped a1..a3. Then bin/loop.mjs file wrote its row and died in commitQueue with spawnSync ENOBUFS: git() in loop.mjs and loop-merge.mjs calls execFileSync with no maxBuffer, and the husky pre-commit hook runs the suite, which prints about 1.3 MB. loop-merge.mjs already carries defaultBuffer (64 MB) for exactly this reason when it runs the suite; the git helpers were never given it. Both faults are in the tools subprocess helpers and both stop a worker before it can land anything, so they are one item: the rig cannot run in the container the rig runs in."
+    },
+    {
+      "id": "th23",
+      "area": "tooling",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "bin/loop.mjs's git() keeps spawnSync's 1 MB maxBuffer, so a commit through note/file/apply dies with ENOBUFS when the pre-commit hook prints its mode list",
+      "files": [
+        "bin/loop.mjs",
+        "test/loop.mjs"
+      ],
+      "repro": "bin/loop.mjs note p154 \"...\" from the canonical checkout: commitQueue's git commit runs .husky/pre-commit (npm run check then npm run test-fast), test-fast's mode enumeration writes 1,032,167 chars to stderr, node's default spawnSync maxBuffer is 1 MB, so execFileSync at bin/loop.mjs:55 throws Error: spawnSync git ENOBUFS and the commit never happens while the queue edit stays staged. Round 18 recorded the same ENOBUFS for the suite; git() was never given a maxBuffer. A red test can plant it: a scratch repo whose hook prints 1.1 MB, then a loop command that commits."
     }
   ],
   "measures": {

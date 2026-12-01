@@ -4637,7 +4637,8 @@
         "bin/check-namespaces.mjs",
         "test/check-namespaces.mjs"
       ],
-      "repro": "with js/b.mjs = \"import * as A from './a.mjs'\\n/*\\n x\\n y\\n*/\\nA.nope()\\n\" the check reports js/b.mjs:3 though A.nope is on line 6: stripComments copies a // comment's newline but skips the ones inside a /* */ block, so body.slice(0,index).split('\\n').length undercounts"
+      "repro": "with js/b.mjs = \"import * as A from './a.mjs'\\n/*\\n x\\n y\\n*/\\nA.nope()\\n\" the check reports js/b.mjs:3 though A.nope is on line 6: stripComments copies a // comment's newline but skips the ones inside a /* */ block, so body.slice(0,index).split('\\n').length undercounts",
+      "note": "check-namespaces\" stripComments dropped the newlines inside a multi-line /* */ block, so a namespace reference below one was reported too high: line numbers come from body.slice(0, index).split(\"\\n\").length, and a four-line block moved a :6 report to :3. The fix keeps one newline per newline a block comment spans (a // comment already left its own), matching the template scanner\"s rule that line structure survives blanking. The new test plants a reference below a four-line block and asserts :6; it fails at base for exactly that reason (12 passing / 1 failing) and passes after (13 passing). Proof: npx mocha --exit test/check-namespaces.mjs red at base, green after; npm run check clean; node bin/check-namespaces.mjs exits 0. Full gate suite 2530 passing / 7 pending / 0 failing, the five inotify tests pending as designed when the container\"s budget is spent."
     }
   ],
   "measures": {

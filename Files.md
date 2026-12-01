@@ -938,7 +938,7 @@ Scrolling functionality
 Custom DOM scrollbar for a scroll container (editor and div views)
 
 **Functions:**
-- `make(scroller, opts)` - Hides the native scrollbar, builds the bar in the scroller's parent, and returns `{ update, render, destroy, el }` (`update` is rAF-throttled)
+- `make(scroller, opts)` - Hides the native scrollbar, builds the bar in the scroller's parent, and returns `{ update, render, destroy, el, elH }` (`update` is rAF-throttled). `opts.axes` is `'y'` (the default), `'x'` or `'yx'`; the vertical bar has arrows and a gutter, the horizontal one is a transparent overlay whose thumb shows only while the pointer is in the strip. js/view.mjs asks for `'yx'` on div views and `'y'` on editor views
 - `thumbFor(scrollTop, scrollHeight, clientHeight, trackHeight)` - Thumb size/position (pure)
 - `scrollForThumb(thumbTop, trackHeight, thumbHeight, scrollHeight, clientHeight)` - Scroll offset for a thumb position (pure)
 

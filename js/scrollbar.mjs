@@ -4,29 +4,47 @@
 // that class also reserves the gutter with padding, so hiding causes no reflow.
 // The bar is appended to the scroller's parent, so it does not scroll with
 // content and is not clipped.
+//
+// A view may have a vertical bar, a horizontal one, or both. The vertical bar
+// has arrow buttons and is always visible, and is what an editor's scroller
+// gets. The horizontal one -- div views only, see js/view.mjs -- is a bare
+// transparent track and thumb that overlays the bottom of the content instead
+// of taking a gutter, so it reflows nothing, and its thumb is drawn only while
+// the pointer is inside the bar.
 
 import * as Css from './css.mjs'
 import { append, divCl } from './dom.mjs'
 
-let minThumb, fallbackSize
+let minThumb, fallbackSize, fallbackSizeH
 
 minThumb = 18
 fallbackSize = 14
+fallbackSizeH = 12
 
-function scrollbarSize
-() {
+function cssSize
+(name, fallback) {
   let root, s
 
   // A view's ready timeout can fire after its window is gone (a closed
   // window, or a test that restored the DOM globals), and there is no
   // computed style to read then.
   if ((globalThis.getComputedStyle == undefined) || (globalThis.document == undefined))
-    return fallbackSize
+    return fallback
   root = globalThis.document.documentElement
-  s = parseFloat(globalThis.getComputedStyle(root).getPropertyValue('--scrollbar-size'))
+  s = parseFloat(globalThis.getComputedStyle(root).getPropertyValue(name))
   if (Number.isFinite(s) && (s > 0))
     return s
-  return fallbackSize
+  return fallback
+}
+
+function scrollbarSize
+() {
+  return cssSize('--scrollbar-size', fallbackSize)
+}
+
+function scrollbarSizeH
+() {
+  return cssSize('--scrollbar-size-h', fallbackSizeH)
 }
 
 // Pure geometry, so it can be tested without a browser.
@@ -61,30 +79,68 @@ function scrollForThumb
   return (thumbTop / room) * maxScroll
 }
 
-// A view cloned from another carries the source view's bar, which remembers the
-// source pane's geometry. The host owns exactly one bar, so drop stale copies.
+// The scroller properties and the classes one axis uses, so the shared code
+// below says `ax.pos` rather than asking which axis it is each time.
+function axisFor
+(key) {
+  if (key == 'x')
+    return { key,
+             pos: 'scrollLeft',
+             scrollSize: 'scrollWidth',
+             clientSize: 'clientWidth',
+             coord: 'clientX',
+             bar: 'bred-scrollbar-h',
+             track: 'bred-scrollbar-h-track',
+             thumb: 'bred-scrollbar-h-thumb',
+             hasClass: 'bred-has-scrollbar-x',
+             size: scrollbarSizeH() }
+  return { key,
+           pos: 'scrollTop',
+           scrollSize: 'scrollHeight',
+           clientSize: 'clientHeight',
+           coord: 'clientY',
+           bar: 'bred-scrollbar',
+           track: 'bred-scrollbar-track',
+           thumb: 'bred-scrollbar-thumb',
+           hasClass: 'bred-has-scrollbar',
+           size: scrollbarSize() }
+}
+
+// A view cloned from another carries the source view's bars, which remember the
+// source pane's geometry. The host owns one bar per axis, so drop stale copies
+// of this axis only: the other axis' bar is live and must stay.
 function removeBars
+(host, ax) {
+  let el, next
+
+  for (el = host.firstElementChild; el; el = next) {
+    next = el.nextElementSibling
+    if (Css.has(el, ax.bar))
+      el.remove()
+  }
+}
+
+function hasBars
 (host) {
   let el, next
 
   for (el = host.firstElementChild; el; el = next) {
     next = el.nextElementSibling
-    if (Css.has(el, 'bred-scrollbar'))
-      el.remove()
+    if (Css.has(el, 'bred-scrollbar') || Css.has(el, 'bred-scrollbar-h'))
+      return 1
   }
+  return 0
 }
 
 export
 function make
 (scroller, opts) {
-  let host, bar, upBtn, downBtn, upDblBtn, downDblBtn, track, thumb, bindings,
-      size, scrollHeight, clientHeight, thumbHeight, rafId, ro, mo,
-      drag, lineHeight, onUpDbl, onDownDbl, onInteract, observe
+  let host, bars, bindings, rafId, ro, mo, observe, axes, gutter
 
   function stop
   (e) {
-    if (onInteract && (e.button == 0))
-      onInteract()
+    if (opts.onInteract && (e.button == 0))
+      opts.onInteract()
     e.preventDefault()
     e.stopPropagation()
   }
@@ -108,60 +164,12 @@ function make
     bindings.push([ el, ev, fn ])
   }
 
-  function measure
+  function render
   () {
-    scrollHeight = scroller.scrollHeight
-    clientHeight = scroller.clientHeight
-  }
-  function trackHeight
-  () {
-    // Four buttons: the double arrows jump to the buffer ends, the single
-    // arrows step a line.
-    return clientHeight - (4 * size)
-  }
+    let i
 
-  function lineStep
-  () {
-    let v
-
-    if (typeof lineHeight == 'function')
-      v = lineHeight()
-    else
-      v = lineHeight
-    if (Number.isFinite(v) && (v > 0))
-      return v
-    return Math.round(size * 1.4)
-  }
-
-  function layout
-  () {
-    let hrect, srect
-
-    hrect = host.getBoundingClientRect()
-    srect = scroller.getBoundingClientRect()
-    bar.style.top = ((srect.top + scroller.clientTop) - (hrect.top + host.clientTop)) + 'px'
-    bar.style.left = ((((srect.left + scroller.clientLeft + scroller.clientWidth) - size))
-                      - (hrect.left + host.clientLeft)) + 'px'
-    bar.style.width = size + 'px'
-    bar.style.height = clientHeight + 'px'
-  }
-
-  function renderThumb
-  () {
-    let info
-
-    measure()
-    if ((clientHeight <= 0) || (scrollHeight <= clientHeight)) {
-      Css.add(bar, 'bred-scrollbar-hidden')
-      return
-    }
-
-    Css.remove(bar, 'bred-scrollbar-hidden')
-    layout()
-    info = thumbFor(scroller.scrollTop, scrollHeight, clientHeight, trackHeight())
-    thumbHeight = info.height
-    thumb.style.height = info.height + 'px'
-    thumb.style.transform = 'translateY(' + info.top + 'px)'
+    for (i = 0; i < bars.length; i++)
+      bars[ i ].render()
   }
 
   function schedule
@@ -170,88 +178,8 @@ function make
       return
     rafId = globalThis.requestAnimationFrame(() => {
                                                rafId = 0
-                                               renderThumb()
+                                               render()
                                              })
-  }
-
-  function onUp
-  () {
-    scroller.scrollTop -= lineStep()
-  }
-
-  function onDown
-  () {
-    scroller.scrollTop += lineStep()
-  }
-
-  function onUpDouble
-  () {
-    if (onUpDbl)
-      onUpDbl()
-  }
-
-  function onDownDouble
-  () {
-    if (onDownDbl)
-      onDownDbl()
-  }
-
-  function onTrackDown
-  (e) {
-    let rect, y
-
-    if (e.button)
-      return
-    stop(e)
-    rect = track.getBoundingClientRect()
-    y = (e.clientY - rect.top) - (thumbHeight / 2)
-    scroller.scrollTop = scrollForThumb(y, trackHeight(), thumbHeight, scrollHeight, clientHeight)
-  }
-
-  function onThumbDown
-  (e) {
-    if (e.button)
-      return
-    stop(e)
-    drag = { y: e.clientY, top: scroller.scrollTop }
-    if (thumb.setPointerCapture)
-      thumb.setPointerCapture(e.pointerId)
-  }
-
-  function onThumbMove
-  (e) {
-    let room
-
-    if (drag == null)
-      return
-    room = trackHeight() - thumbHeight
-    if (room > 0) {
-      let dy, maxScroll, top
-
-      dy = e.clientY - drag.y
-      maxScroll = scrollHeight - clientHeight
-      top = drag.top + ((dy / room) * maxScroll)
-      scroller.scrollTop = top
-    }
-  }
-
-  function onThumbUp
-  (e) {
-    if (drag == null)
-      return
-    drag = null
-    if (thumb.releasePointerCapture)
-      thumb.releasePointerCapture(e.pointerId)
-  }
-
-  function onResize
-  () {
-    schedule()
-  }
-
-  function onWheel
-  (e) {
-    scroller.scrollTop += e.deltaY
   }
 
   function destroy
@@ -265,60 +193,298 @@ function make
     if (mo)
       mo.disconnect()
     for (i = 0; i < bindings.length; i++)
-      bindings[i][0].removeEventListener(bindings[i][1], bindings[i][2])
-    Css.remove(scroller, 'bred-has-scrollbar')
-    Css.remove(host, 'bred-scrollbar-host')
-    if (bar.parentNode)
-      bar.parentNode.removeChild(bar)
+      bindings[ i ][ 0 ].removeEventListener(bindings[ i ][ 1 ], bindings[ i ][ 2 ])
+    for (i = 0; i < bars.length; i++) {
+      Css.remove(scroller, bars[ i ].hasClass)
+      bars[ i ].el.remove()
+    }
+    if (hasBars(host) == 0)
+      Css.remove(host, 'bred-scrollbar-host')
+  }
+
+  function buildBar
+  (ax) {
+    let bar, track, thumb, upDblBtn, upBtn, downBtn, downDblBtn,
+        scrollSize, clientSize, thumbSize, drag, barRect
+
+    function measure
+    () {
+      scrollSize = scroller[ ax.scrollSize ]
+      clientSize = scroller[ ax.clientSize ]
+    }
+
+    // The length the thumb travels along. The vertical bar gives up a button
+    // at each end and a double-arrow beyond that; the horizontal one stops
+    // short of the vertical bar's gutter so the two never overlap.
+    function trackLength
+    () {
+      if (ax.key == 'x')
+        return clientSize - gutter
+      return clientSize - (4 * ax.size)
+    }
+
+    // Where the strip is, in client coordinates -- what a pointer event
+    // reports -- rather than host-relative like the styles set below.
+    function clientRect
+    (hrect) {
+      let srect
+
+      srect = scroller.getBoundingClientRect()
+      if (ax.key == 'x') {
+        let bottom
+
+        // An overlay bar belongs at the bottom of what the reader can see. A
+        // scroller whose height is min-content (dir, messages) can be taller
+        // than its host, and then the host's bottom is the visible edge; a host
+        // with no layout yet says nothing, so its answer is ignored.
+        bottom = srect.top + scroller.clientTop + scroller.clientHeight
+        if (host.clientHeight > 0)
+          bottom = Math.min(bottom, hrect.top + host.clientTop + host.clientHeight)
+        return { left: srect.left + scroller.clientLeft,
+                 top: bottom - ax.size,
+                 right: srect.left + scroller.clientLeft + clientSize - gutter,
+                 bottom,
+                 width: clientSize - gutter,
+                 height: ax.size }
+      }
+      return { left: srect.left + scroller.clientLeft + scroller.clientWidth - ax.size,
+               top: srect.top + scroller.clientTop,
+               right: srect.left + scroller.clientLeft + scroller.clientWidth,
+               bottom: srect.top + scroller.clientTop + clientSize,
+               width: ax.size,
+               height: clientSize }
+    }
+
+    function layout
+    () {
+      let hrect, rect
+
+      hrect = host.getBoundingClientRect()
+      rect = clientRect(hrect)
+      // The styles are relative to the host; the rect is in client coordinates.
+      bar.style.left = (rect.left - (hrect.left + host.clientLeft)) + 'px'
+      bar.style.top = (rect.top - (hrect.top + host.clientTop)) + 'px'
+      bar.style.width = rect.width + 'px'
+      bar.style.height = rect.height + 'px'
+      barRect = rect
+    }
+
+    function render1
+    () {
+      let info
+
+      measure()
+      if ((clientSize <= 0) || (scrollSize <= clientSize)) {
+        Css.add(bar, 'bred-scrollbar-hidden')
+        Css.remove(bar, 'bred-scrollbar-hover')
+        return
+      }
+
+      Css.remove(bar, 'bred-scrollbar-hidden')
+      layout()
+      info = thumbFor(scroller[ ax.pos ], scrollSize, clientSize, trackLength())
+      thumbSize = info.height
+      if (ax.key == 'x') {
+        thumb.style.width = info.height + 'px'
+        thumb.style.transform = 'translateX(' + info.top + 'px)'
+      }
+      else {
+        thumb.style.height = info.height + 'px'
+        thumb.style.transform = 'translateY(' + info.top + 'px)'
+      }
+    }
+
+    function updateHover
+    (e) {
+      if (drag)
+        Css.add(bar, 'bred-scrollbar-hover')
+      else if (Css.has(bar, 'bred-scrollbar-hidden'))
+        Css.remove(bar, 'bred-scrollbar-hover')
+      else if (barRect)
+        // The strip's rect, from the geometry layout() just set: the bar is
+        // pointer-transparent and may not be laid out where it should be.
+        if ((e.clientX >= barRect.left) && (e.clientX <= barRect.right)
+            && (e.clientY >= barRect.top) && (e.clientY <= barRect.bottom))
+          Css.add(bar, 'bred-scrollbar-hover')
+        else
+          Css.remove(bar, 'bred-scrollbar-hover')
+    }
+
+    function onLeave
+    () {
+      if (drag == null)
+        Css.remove(bar, 'bred-scrollbar-hover')
+    }
+
+    function lineStep
+    () {
+      let v
+
+      if (typeof opts.lineHeight == 'function')
+        v = opts.lineHeight()
+      else
+        v = opts.lineHeight
+      if (Number.isFinite(v) && (v > 0))
+        return v
+      return Math.round(ax.size * 1.4)
+    }
+
+    function onUp
+    () {
+      scroller.scrollTop -= lineStep()
+    }
+
+    function onDown
+    () {
+      scroller.scrollTop += lineStep()
+    }
+
+    function onUpDouble
+    () {
+      if (opts.onUpDbl)
+        opts.onUpDbl()
+    }
+
+    function onDownDouble
+    () {
+      if (opts.onDownDbl)
+        opts.onDownDbl()
+    }
+
+    function onTrackDown
+    (e) {
+      let rect, at
+
+      if (e.button)
+        return
+      stop(e)
+      rect = track.getBoundingClientRect()
+      if (ax.key == 'x')
+        at = (e.clientX - rect.left) - (thumbSize / 2)
+      else
+        at = (e.clientY - rect.top) - (thumbSize / 2)
+      scroller[ ax.pos ] = scrollForThumb(at, trackLength(), thumbSize, scrollSize, clientSize)
+    }
+
+    function onThumbDown
+    (e) {
+      if (e.button)
+        return
+      stop(e)
+      drag = { at: e[ ax.coord ], pos: scroller[ ax.pos ] }
+      if (thumb.setPointerCapture)
+        thumb.setPointerCapture(e.pointerId)
+    }
+
+    function onThumbMove
+    (e) {
+      let room
+
+      if (drag == null)
+        return
+      room = trackLength() - thumbSize
+      if (room > 0) {
+        let d, maxScroll, pos
+
+        d = e[ ax.coord ] - drag.at
+        maxScroll = scrollSize - clientSize
+        pos = drag.pos + ((d / room) * maxScroll)
+        scroller[ ax.pos ] = pos
+      }
+    }
+
+    function onThumbUp
+    (e) {
+      if (drag == null)
+        return
+      drag = null
+      if (thumb.releasePointerCapture)
+        thumb.releasePointerCapture(e.pointerId)
+      Css.remove(bar, 'bred-scrollbar-hover')
+    }
+
+    function onWheel
+    (e) {
+      if (ax.key == 'x')
+        scroller.scrollLeft += (e.deltaX || e.deltaY)
+      else
+        scroller.scrollTop += e.deltaY
+    }
+
+    thumb = divCl(ax.thumb)
+    track = divCl(ax.track, [ thumb ])
+    if (ax.key == 'x')
+      bar = divCl(ax.bar, [ track ])
+    else {
+      upDblBtn = divCl('bred-scrollbar-btn bred-scrollbar-up-dbl')
+      upBtn = divCl('bred-scrollbar-btn bred-scrollbar-up')
+      downBtn = divCl('bred-scrollbar-btn bred-scrollbar-down')
+      downDblBtn = divCl('bred-scrollbar-btn bred-scrollbar-down-dbl')
+      bar = divCl(ax.bar, [ upDblBtn, upBtn, track, downBtn, downDblBtn ])
+    }
+
+    bind(bar, 'mousedown', stopLeft)
+    bind(bar, 'click', stop)
+    bind(bar, 'auxclick', stopMiddle)
+    bind(bar, 'dblclick', stop)
+
+    bind(track, 'pointerdown', onTrackDown)
+    bind(thumb, 'pointerdown', onThumbDown)
+    bind(thumb, 'pointermove', onThumbMove)
+    bind(thumb, 'pointerup', onThumbUp)
+    bind(thumb, 'pointercancel', onThumbUp)
+
+    bind(bar, 'wheel', onWheel)
+
+    if (ax.key == 'x') {
+      // The bar is pointer-transparent so content under it stays reachable;
+      // this is what notices the pointer entering the strip, which is what
+      // gives the bar pointer events and draws the thumb.
+      bind(host, 'pointermove', updateHover)
+      bind(host, 'pointerleave', onLeave)
+    }
+    else {
+      bind(upDblBtn, 'click', onUpDouble)
+      bind(upBtn, 'click', onUp)
+      bind(downBtn, 'click', onDown)
+      bind(downDblBtn, 'click', onDownDouble)
+    }
+
+    return { el: bar, hasClass: ax.hasClass, render: render1 }
   }
 
   opts = opts || {}
-  size = scrollbarSize()
-  lineHeight = opts.lineHeight || Math.round(size * 1.4)
-  onUpDbl = opts.onUpDbl
-  onDownDbl = opts.onDownDbl
-  onInteract = opts.onInteract
   bindings = []
+  bars = []
   rafId = 0
+  // Vertical first, so `el` is always the vertical bar when the view has one.
+  axes = []
+  if ((opts.axes || 'y').indexOf('y') >= 0)
+    axes.push(axisFor('y'))
+  if ((opts.axes || 'y').indexOf('x') >= 0)
+    axes.push(axisFor('x'))
+  // The vertical bar reserves a gutter, so the horizontal one ends there.
+  // Without a vertical bar there is no gutter to leave, and the horizontal
+  // strip runs the full width.
+  gutter = axes[ 0 ].key == 'y' ? scrollbarSize() : 0
+  host = opts.host || scroller.parentElement
   observe = [ scroller, scroller.parentElement ]
   if (opts.content)
     observe.push(opts.content)
 
-  host = opts.host || scroller.parentElement
-  upDblBtn = divCl('bred-scrollbar-btn bred-scrollbar-up-dbl')
-  upBtn = divCl('bred-scrollbar-btn bred-scrollbar-up')
-  downBtn = divCl('bred-scrollbar-btn bred-scrollbar-down')
-  downDblBtn = divCl('bred-scrollbar-btn bred-scrollbar-down-dbl')
-  thumb = divCl('bred-scrollbar-thumb')
-  track = divCl('bred-scrollbar-track', [ thumb ])
-  bar = divCl('bred-scrollbar', [ upDblBtn, upBtn, track, downBtn, downDblBtn ])
-
-  removeBars(host)
+  axes.forEach(ax => {
+                 removeBars(host, ax)
+                 bars.push(buildBar(ax))
+               })
   Css.add(host, 'bred-scrollbar-host')
-  Css.add(scroller, 'bred-has-scrollbar')
-  append(host, bar)
-
-  bind(bar, 'mousedown', stopLeft)
-  bind(bar, 'click', stop)
-  bind(bar, 'auxclick', stopMiddle)
-  bind(bar, 'dblclick', stop)
-
-  bind(upDblBtn, 'click', onUpDouble)
-  bind(upBtn, 'click', onUp)
-  bind(downBtn, 'click', onDown)
-  bind(downDblBtn, 'click', onDownDouble)
-
-  bind(track, 'pointerdown', onTrackDown)
-
-  bind(thumb, 'pointerdown', onThumbDown)
-  bind(thumb, 'pointermove', onThumbMove)
-  bind(thumb, 'pointerup', onThumbUp)
-  bind(thumb, 'pointercancel', onThumbUp)
+  bars.forEach(b => {
+                 Css.add(scroller, b.hasClass)
+                 append(host, b.el)
+               })
 
   bind(scroller, 'scroll', schedule)
-  bind(bar, 'wheel', onWheel)
 
-  ro = new globalThis.ResizeObserver(onResize)
+  ro = new globalThis.ResizeObserver(schedule)
   observe.forEach(el => el && ro.observe(el))
 
   // CodeMirror measures its content a frame or so after the view exists, and
@@ -326,14 +492,18 @@ function make
   mo = new globalThis.MutationObserver(schedule)
   mo.observe(scroller, { childList: 1, subtree: 1 })
 
-  renderThumb()
+  render()
   schedule()
 
   return { update: schedule,
-           render: renderThumb,
+           render,
            destroy,
            get el
            () {
-             return bar
+             return bars[ 0 ].el
+           },
+           get elH
+           () {
+             return bars[ 1 ] ? bars[ 1 ].el : null
            } }
 }

@@ -45,7 +45,7 @@ function make
  //   lineNum }
  spec, // { ... }
  whenReady) { // (view) // called when buf ready to use
-  let v, active, ready, point, modeVars, onCloses, onRemoves, scrollbar, scrollTop, win, existing
+  let v, active, ready, point, modeVars, onCloses, onRemoves, scrollbar, scrollTop, scrollLeft, win, existing
   // Keep ele content here when closed, until opened.
   // Required to preserve content when buffer out of all panes.
   // Like a stash.
@@ -78,7 +78,11 @@ function make
     if (scroller) {
       let opts
 
-      opts = { onInteract: () => {
+      opts = { // Div views also get a horizontal bar: their rows are often
+               // wider than the pane (a long pre line, a wide grid) and the
+               // pane clips them.  Editor views stay as they were.
+               axes: v.ed ? 'y' : 'yx',
+               onInteract: () => {
                               win.context.close()
                               win.menu.close()
                             },
@@ -143,8 +147,10 @@ function make
       let scrollEl, els
 
       scrollEl = spec.ele.querySelector('.bred-scroller')
-      if (scrollEl)
+      if (scrollEl) {
         scrollTop = scrollEl.scrollTop
+        scrollLeft = scrollEl.scrollLeft
+      }
       els = [ ...spec.ele.children ]
       els.forEach(e => e.remove())
       reserved = new globalThis.DocumentFragment()
@@ -172,12 +178,14 @@ function make
     reserved = 0
     prep()
     point.init()
-    if (scrollTop) {
+    if (scrollTop || scrollLeft) {
       let scrollEl
 
       scrollEl = spec.ele.querySelector('.bred-scroller')
-      if (scrollEl)
+      if (scrollEl) {
         scrollEl.scrollTop = scrollTop
+        scrollEl.scrollLeft = scrollLeft
+      }
     }
     attachScrollbar()
     if (v.nestedViews)
@@ -697,9 +705,9 @@ function make
       co = [ ...spec.views[0].ele.children ].map(e => e.cloneNode(1))
       // A scrollbar is view chrome, not content: the new view makes its own.
       co.forEach(e => {
-                   if (Css.has(e, 'bred-scrollbar'))
+                   if (Css.has(e, 'bred-scrollbar') || Css.has(e, 'bred-scrollbar-h'))
                      e.remove()
-                   e.querySelectorAll('.bred-scrollbar').forEach(el => el.remove())
+                   e.querySelectorAll('.bred-scrollbar, .bred-scrollbar-h').forEach(el => el.remove())
                  })
       append(spec.ele, divCl('bred-view-w', co))
       ready1()

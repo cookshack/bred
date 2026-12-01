@@ -64,6 +64,9 @@
 
   --background-color: inherit;
   --scrollbar-size: 14px;
+  /* The horizontal bar overlays the content rather than taking a gutter, so it
+     is a bare thumb on a transparent strip, and a little thinner. */
+  --scrollbar-size-h: 12px;
   --height-ml: 1.6rem;
   --height-menu: 1.6rem;
   --height-qr-field: 1.6rem;
@@ -137,9 +140,21 @@
   position: relative;
 }
 
+/* The native bar is hidden and its gutter reserved, so hiding reflows nothing.
+   Hiding belongs to whichever axis a bar is drawn on: the horizontal bar is an
+   overlay with no gutter of its own, so `bred-has-scrollbar-x` hides the native
+   one without reserving anything.  It also makes the scroller accept a horizontal
+   scroll, which the bar is useless without: a div surface that lets its content
+   paint outside the pane (code, rich) would otherwise draw a thumb that cannot
+   move anything. */
 .bred-has-scrollbar {
   scrollbar-width: none;
   padding-right: var(--scrollbar-size);
+}
+
+.bred-has-scrollbar-x {
+  scrollbar-width: none;
+  overflow-x: auto;
 }
 
 .bred-scrollbar {
@@ -240,6 +255,57 @@
   border-radius: 9px;
   border: 3px solid var(--clr-scroll-fill);
   background-color: var(--clr-scroll);
+  pointer-events: auto;
+}
+
+/* Horizontal bar: div views only. It overlays the bottom of the content
+   instead of reserving a gutter, so it changes no layout, and it is a bare
+   track and thumb with no arrows.  The track is transparent and the whole bar
+   is pointer-transparent, so the text under the strip stays clickable; a
+   pointermove on the host adds bred-scrollbar-hover to the bar, and that class
+   is what gives it pointer events and draws the thumb.  Without the class
+   nothing of the bar is visible. */
+.bred-scrollbar-h {
+  position: absolute;
+  z-index: var(--z-scrollbar);
+  display: flex;
+  flex-direction: row;
+  height: var(--scrollbar-size-h);
+  background-color: transparent;
+  pointer-events: none;
+  user-select: none;
+}
+
+.bred-scrollbar-h.bred-scrollbar-hover {
+  pointer-events: auto;
+}
+
+.bred-scrollbar-h-track {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  pointer-events: none;
+}
+
+.bred-scrollbar-h.bred-scrollbar-hover > .bred-scrollbar-h-track {
+  pointer-events: auto;
+}
+
+.bred-scrollbar-h-thumb {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 0;
+  box-sizing: border-box;
+  border-radius: 9px;
+  background-color: var(--clr-scroll);
+  opacity: 0;
+  transition: opacity 0.12s;
+  pointer-events: none;
+}
+
+.bred-scrollbar-h.bred-scrollbar-hover > .bred-scrollbar-h-track > .bred-scrollbar-h-thumb {
+  opacity: 1;
   pointer-events: auto;
 }
 

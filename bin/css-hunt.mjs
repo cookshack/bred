@@ -7,8 +7,9 @@
 //   1. it is written as the class argument of a DOM helper (not a text label),
 //   2. no stylesheet in css/ or ext/*/*.css defines a rule for it,
 //   3. nothing reads it back as a hook (querySelector, closest, matches,
-//      classList) -- in the code or in test/, which asserts on the markup a
-//      helper builds -- and nothing adds or removes it via Css.
+//      classList, or a dot-prefixed selector string) -- in the code or in
+//      test/, which asserts on the markup a helper builds -- and nothing adds
+//      or removes it via Css.
 //
 // Rule 3 is what makes `bred-surface` fine: it has no rule by design and is only
 // a querySelector hook. Rule 1 is what makes the count honest: a naive scan
@@ -126,6 +127,14 @@ function classesDefined
 // of js/ and ext/ alone reports those as rows, and a filed row costs a worker a
 // turn to learn the class is read. The rule is "nothing reads it back", and a
 // test is something.
+//
+// A selector is also often held in an argument: ch98's `repaint` helper is
+// called with `'.bred-welcome-recent-files'` and queries with a variable, so the
+// literal `querySelector` call is one function away and the scan for it cannot
+// see the class. A dot-prefixed string literal is a selector wherever it
+// appears, so it names a class the code reads back. Left out, the hunt reported
+// that class -- read by `repaint` at three call sites -- as dead, which is the
+// false-row shape rule 3 exists for.
 function classesHooked
 (srcs) {
   let hooks
@@ -139,6 +148,9 @@ function classesHooked
                    hooks.add(m[ 1 ])
                  for (let m of src.matchAll(/Css\.(?:add|remove|has|toggle)\([^,]+,\s*'([a-zA-Z][a-zA-Z0-9_ -]*)'/g))
                    m[ 1 ].split(/\s+/).filter(Boolean).forEach(c => hooks.add(c))
+                 for (let m of src.matchAll(/(['"`])(\.[a-zA-Z][^'"`\n]*)\1/g))
+                   for (let c of m[ 2 ].matchAll(/\.([a-zA-Z][a-zA-Z0-9_-]*)/g))
+                     hooks.add(c[ 1 ])
                })
   return hooks
 }

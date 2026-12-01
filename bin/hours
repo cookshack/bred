@@ -75,7 +75,13 @@ function git
 (...argv) {
   let res
 
-  res = spawnSync('git', argv, { cwd: root, encoding: 'utf8' })
+  // `maxBuffer` is not optional here. The pre-commit hook runs `npm run check` and
+  // the loop test suite, whose output is megabytes; `spawnSync` kills the child at
+  // its 1 MB default and reports `status: null` with empty output. That is how the
+  // commit that stops a run came to silently not happen -- and then the old check,
+  // which looked at `HEAD`, inspected the *previous* commit and reset it away.
+  res = spawnSync('git', argv,
+                  { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
   return { code: res.status, out: (res.stdout || '').trim(), err: (res.stderr || '').trim() }
 }
 
@@ -342,8 +348,9 @@ function main
                  'ones running finish their items before the rig exits.'
                : 'Armed by bin/hours from ' + tip + ': new work stops ' +
                  duration(stopBefore * 60000) + ' before the deadline, so the last items'))
-  if (res.code)
-    return die('could not commit the clock: ' + (res.err || res.out))
+  if (res.code != 0)
+    return die('could not commit the clock: ' + (res.err || res.out || 'the commit exited ' +
+               res.code + ' with no output -- the pre-commit hook may have been killed'))
 
   // `[main abc1234] msg`, or `[main (root-commit) abc1234] msg`.
   made = /\[[^\]]*?\b([0-9a-f]{7,40})\]/.exec(res.out)

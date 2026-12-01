@@ -3025,6 +3025,36 @@ function hoursNeverDropsACommitOnTop
 test('hours', 'never drops a commit that landed on top of the clock commit',
      withRepo(hoursNeverDropsACommitOnTop))
 
+// The root cause of that same incident. The pre-commit hook runs the check and the
+// loop suite, whose output is megabytes; `spawnSync`'s 1 MB default killed the
+// commit and reported `status: null` with no output. The old code read that as fine
+// and then verified `HEAD`, which was still the *previous* commit.
+//
+// So the commit must survive a hook that prints far more than 1 MB, and its hash
+// must still be readable afterwards.
+function hoursSurvivesAFloodOfHookOutput
+(dir) {
+  let res
+
+  loop(dir, [ 'lanes-up' ])
+  Fs.writeFileSync(Path.join(dir, '.git', 'hooks', 'pre-commit'),
+                   '#!/bin/sh\n' +
+                   'i=0\n' +
+                   'while [ $i -lt 20000 ]; do\n' +
+                   '  printf "%0100d\\n" $i\n' +
+                   '  i=$((i+1))\n' +
+                   'done\n' +
+                   'exit 0\n', { mode: 0o755 })
+  res = hours(dir, [ '8' ])
+
+  equal(res.code, 0, 'a chatty hook does not fail the commit: ' + res.out.slice(-400))
+  equal(git(dir, [ 'log', '-1', '--format=%s' ]).startsWith('loop: arm the run clock'), true,
+        'and the clock commit is the tip')
+}
+
+test('hours', 'commits even when the pre-commit hook prints megabytes',
+     withRepo(hoursSurvivesAFloodOfHookOutput))
+
 test('hours', 'commits the queue alone, from a clean index',
      withRepo(hoursCommitsOnlyQueue))
 

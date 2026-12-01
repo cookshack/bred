@@ -183,6 +183,11 @@ function stripStrings
 // Comments out, strings intact: a `//` inside a string is not a comment, and
 // blanking the strings would also blank the `from './x.mjs'` spec that the
 // import scan needs.
+//
+// The line structure is kept, because a reference's line is computed from the
+// result: a `//` comment leaves its newline in place, and a `/* ... */` block
+// keeps one for every newline it spans. Dropping a block's newlines moved every
+// reference below it up by the number of lines the comment covered.
 export
 function stripComments
 (text) {
@@ -221,8 +226,11 @@ function stripComments
     }
     if ((ch == '/') && (next == '*')) {
       i += 2
-      while ((i < text.length) && (((text[ i ] == '*') && (text[ i + 1 ] == '/')) == 0))
+      while ((i < text.length) && (((text[ i ] == '*') && (text[ i + 1 ] == '/')) == 0)) {
+        if (text[ i ] == '\n')
+          out += '\n'
         i += 1
+      }
       i += 2
       continue
     }

@@ -193,6 +193,27 @@ function templateLines
 
 test('namespaces', 'a multi-line template keeps the line numbers after it', templateLines)
 
+// A block comment runs to `*/` and can span lines, and the comment stripper
+// must keep those newlines: it removes the text, not the line structure, or
+// every reference below the comment is reported a few lines too high and sends
+// the reader to code that is not the defect.
+function blockCommentLines
+() {
+  let errors
+
+  errors = checkNames({ 'js/a.mjs': 'export\nfunction one\n() {}\n',
+                        'js/b.mjs': "import * as A from './a.mjs'\n" +
+                                    '/*\n' +
+                                    ' two\n' +
+                                    ' three\n' +
+                                    '*/\n' +
+                                    'A.nope()\n' })
+  equal(errors.length, 1, 'the member below a block comment is reported')
+  equal(errors[ 0 ].includes(':6'), true, 'the line survives a multi-line block comment')
+}
+
+test('namespaces', 'a multi-line block comment keeps the line numbers after it', blockCommentLines)
+
 // A commented-out call is not a call. Without this a line somebody disabled is
 // filed against code that does not run.
 function commentedReference

@@ -4829,7 +4829,7 @@
       "area": "tooling",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "ready",
       "source": "human",
       "title": "step 4 of the workers rig is unbuilt: nothing checks that a data-run or Cmd.run name is a command Cmd.add registers, so a renamed command is a silent dead click",
       "files": [
@@ -4837,7 +4837,8 @@
         "test/check-cmd-names.mjs",
         "package.json"
       ],
-      "repro": "node bin/check-cmd-names.mjs: the module does not exist. Today 'Cmd.run' on an unknown name only Mess.warns at click time (js/cmd.mjs execOrRun), and a 'data-run' value that names no command renders as a clickable element that does nothing. Rule: a literal Cmd.run/exec/get/getMo/runMo first argument, and a literal data-run/data-after/data-runaux/data-afteraux value, must name a command Cmd.add registers (Mode.add also registers '<key> mode'); dynamic arguments, comments and the vendored lib/ trees are skipped. Population at 5d888509: 45 references and 218 attribute values, 0 dead. Proof: npx mocha --exit test/check-cmd-names.mjs (red at base: the check module it imports does not exist)."
+      "repro": "node bin/check-cmd-names.mjs: the module does not exist. Today 'Cmd.run' on an unknown name only Mess.warns at click time (js/cmd.mjs execOrRun), and a 'data-run' value that names no command renders as a clickable element that does nothing. Rule: a literal Cmd.run/exec/get/getMo/runMo first argument, and a literal data-run/data-after/data-runaux/data-afteraux value, must name a command Cmd.add registers (Mode.add also registers '<key> mode'); dynamic arguments, comments and the vendored lib/ trees are skipped. Population at 5d888509: 45 references and 218 attribute values, 0 dead. Proof: npx mocha --exit test/check-cmd-names.mjs (red at base: the check module it imports does not exist).",
+      "proof": "npx mocha --exit test/check-cmd-names.mjs"
     }
   ],
   "measures": {

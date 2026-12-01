@@ -31,6 +31,12 @@ last two hours (not counting the loop's own commits, listed as `own` in
 before.
 
 <!-- loop:queue -->
+## Ready
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| th31 | tooling | a3 | ready | step 4 of the workers rig is unbuilt: nothing checks that a data-run or Cmd.run name is a command Cmd.add registers, so a renamed command is a silent dead click | bin/check-cmd-names.mjs, test/check-cmd-names.mjs, package.json |
+
 ## Backlog
 
 | id | area | lane | status | title | files |
@@ -49,7 +55,6 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch100 | code | a2 | triage | the Code Sessions list stays on 'Fetching...' when the session store cannot be read | ext/code/sessions.mjs, test/code-sessions.mjs |
-| th31 | tooling | a3 | triage | step 4 of the workers rig is unbuilt: nothing checks that a data-run or Cmd.run name is a command Cmd.add registers, so a renamed command is a silent dead click | bin/check-cmd-names.mjs, test/check-cmd-names.mjs, package.json |
 
 ## Done
 

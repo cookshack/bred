@@ -383,6 +383,9 @@ function onCmdCh
   if (name == 'dir.watch')
     return wrapOn(e, ch, args, Dir.onWatch)
 
+  if (name == 'dir.unwatch')
+    return wrapOn(e, ch, args, Dir.onUnwatch)
+
   if (name == 'devtools.inspect')
     return wrapOn(e, ch, args, () => {
                                  win.inspectElement(Math.round(args[0]), Math.round(args[1])) // x, y

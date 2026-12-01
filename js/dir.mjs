@@ -626,6 +626,7 @@ function watchRefresh
                 })
 }
 
+export
 function watch
 (path) {
   if (watching.has(path))
@@ -639,7 +640,8 @@ function watch
                                        return
                                      }
 
-                                     w = { dirty: new Set(),
+                                     w = { ch,
+                                           dirty: new Set(),
                                            off: 0,
                                            throttle: U.throttle(() => watchRefresh(path, w), 300) }
                                      w.off = Tron.on(ch, (err2, data) => {
@@ -654,6 +656,7 @@ function watch
                                    })
 }
 
+export
 function stopWatching
 (path) {
   let w
@@ -662,6 +665,10 @@ function stopWatching
   if (w) {
     w.throttle.cancel()
     w.off()
+    // `w.off` only removes the renderer's listener, so main is still watching
+    // the directory and still sending to a channel nothing reads. Name the
+    // channel so it can close the `Fs.watch`; see Dir.onUnwatch.
+    Tron.cmd('dir.unwatch', [ w.ch ])
   }
   watching.delete(path)
 }

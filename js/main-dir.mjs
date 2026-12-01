@@ -4,7 +4,9 @@ import Fs from 'node:fs'
 import Path from 'node:path'
 import { spawn } from 'node:child_process'
 
-let logName, logDirId
+let logName, logDirId, watchers
+
+watchers = new Map()
 
 function fileId
 (path) {
@@ -238,11 +240,32 @@ function onWatch
       err.message.includes('Object has been destroyed')
         || log(err.message)
       watcher.close()
+      watchers.delete(ch)
     }
   }
 
-  if (path.startsWith('/'))
+  if (path.startsWith('/')) {
     watcher = Fs.watch(path, { recursive: false }, handle)
+    watchers.set(ch, watcher)
+  }
   else
     e.sender.send(ch, errMsg('Path must be absolute'))
+}
+
+// The renderer's `Tron.on` off removes only its IPC listener, so without this
+// the `Fs.watch` lived on: one inotify watch per directory ever opened, and a
+// channel it kept sending changes to after the buffer that asked for them was
+// gone. `Tron.on` has no way to reach main, so the buffer says which channel it
+// stopped listening to.
+export
+function onUnwatch
+(e, ch, onArgs) {
+  let watcher
+
+  watcher = watchers.get(onArgs[0])
+  if (watcher) {
+    watcher.close()
+    watchers.delete(onArgs[0])
+  }
+  e.sender.send(ch, {})
 }

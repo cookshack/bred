@@ -1,4 +1,4 @@
-import { equal } from 'node:assert/strict'
+import { equal, ok } from 'node:assert/strict'
 import Fs from 'node:fs'
 import Os from 'node:os'
 import Path from 'node:path'
@@ -50,6 +50,28 @@ async function send
   handler(e, 'ch', args)
   await waitSend()
   return lastSend()
+}
+
+// The inotify watch descriptors this process holds: one per live `Fs.watch`, so
+// it is the resource a watch nobody closed keeps.
+function descriptors
+() {
+  let n
+
+  n = 0
+  Fs.readdirSync('/proc/self/fd').forEach(fd => {
+                                            let info
+
+                                            try {
+                                              info = Fs.readFileSync('/proc/self/fdinfo/' + fd, 'utf8')
+                                            }
+                                            catch {
+                                              return
+                                            }
+                                            if (info.includes('inotify'))
+                                              n += info.split('\n').filter(l => l.startsWith('inotify wd:')).length
+                                          })
+  return n
 }
 
 tests = {}
@@ -163,6 +185,32 @@ test('onWatch', 'reports a new directory',
        equal(got.type, 'rename')
        equal(got.hidden, false)
        equal(got.bak, false)
+     })
+
+// The renderer's off only removes its IPC listener, so a directory buffer that
+// was closed used to leave main's `Fs.watch` running: one inotify watch per
+// directory ever opened, still sending changes to a channel nobody listened to,
+// until the window closed.
+test('onWatch', 'a stopped watch stops reporting and releases its inotify watch',
+     async () => {
+       let before, e
+
+       e = fakeE()
+       before = descriptors()
+       MainDir.onWatch(e, 'watchCh', [ tmp ])
+       await new Promise(r => setTimeout(r, 50))
+       ok(descriptors() > before, 'the watch was never opened, so nothing is proved')
+
+       // The renderer closed the buffer, so it stopped listening and says so.
+       MainDir.onUnwatch(e, 'replyCh', [ 'watchCh' ])
+       await new Promise(r => setTimeout(r, 50))
+       equal(sends.at(-1).ch, 'replyCh', 'the stop was not acknowledged')
+       equal(descriptors(), before, 'the inotify watch outlived the buffer it was opened for')
+
+       sends = []
+       Fs.writeFileSync(Path.join(tmp, 'after.txt'), 'x')
+       await new Promise(r => setTimeout(r, 300))
+       equal(sends.length, 0, 'a stopped watch still reported a change: ' + JSON.stringify(sends))
      })
 
 // Bred's own log lives in an IPC handler, so listening to it would refresh the

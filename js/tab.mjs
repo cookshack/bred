@@ -34,11 +34,17 @@ function add
     i = area.tabs.indexOf(tab)
     if (i < 0)
       Mess.toss('tab missing')
-    if (i > (area.tabs.length - 2))
-      next = area.tabs.at(-2)
-    else
-      next = area.tabs.at(i + 1)
-    next.show()
+    // The x is on every tab bar, so the tab being closed need not be the
+    // current one. Showing a neighbour unconditionally moved the editor to it
+    // every time a background tab was closed; only closing the current tab
+    // needs a new current tab, and then it is the one next to it.
+    if (Css.has(tab.elBar, 'current')) {
+      if (i > (area.tabs.length - 2))
+        next = area.tabs.at(-2)
+      else
+        next = area.tabs.at(i + 1)
+      next.show()
+    }
     tab.elBar.remove()
     tab.el.remove()
     area.tabs.splice(i, 1)

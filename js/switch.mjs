@@ -16,6 +16,27 @@ import { d } from './mess.mjs'
 
 let pickFn
 
+// The buffer ring in the order the switcher lists it: the buffer being switched
+// away from goes last, so the first entry -- the selected one -- is some other
+// buffer and Enter does not land back where the prompt was opened.
+//
+// Identity, not name: two buffers can share a name (a Makefile in each of two
+// directories), and the list is the only place they can be told apart. The
+// filter this replaces compared names, so it matched both and dropped the one
+// that was not the old buffer, leaving it unreachable for the whole prompt.
+export
+function ringOrder
+(all, old) {
+  let out, index
+
+  out = all.slice()
+  index = out.findIndex(b => old && (b.id == old.id))
+  if (index < 0)
+    return out
+  out.push(out.splice(index, 1)[0])
+  return out
+}
+
 export
 function pick
 (cb) {
@@ -74,21 +95,7 @@ function init
     }
 
     d('SW getRing')
-    all = Buf.getRing()
-    // put current buf at end
-    if (all.length) {
-      let old
-
-      all = all.filter(b => {
-                         if (b.name == vars.oldBuf?.name) {
-                           old = b
-                           return 0
-                         }
-                         return 1
-                       })
-      if (old)
-        all.push(old)
-    }
+    all = ringOrder(Buf.getRing(), vars.oldBuf)
 
     d('SW recents')
     Recent.get(0, (err, recents) => {

@@ -4338,6 +4338,21 @@
       ],
       "repro": "in a dir whose listing is not alphabetical, `s n` (sort by name) leaves the order untouched and pressing it again only reverses it, while `s t` and `s s` do sort",
       "notes": "Measured: dir.get returns names in readdir order and js/dir.mjs's fill() sorts the array of {name,stat} objects; the name-asc branch is a bare co.sort() and the name-desc one is co.sort().reverse(), so the comparator is ToString on both sides. A probe that calls Dir.refreshKeep(p, { sort: 'name-asc' }) with a fake dir.get returning c.txt,a.txt,b.txt leaves the order as c,a,b at base."
+    },
+    {
+      "id": "ch76",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the welcome page's Recent commands list shows the OLDEST commands, not the newest: it walks Cmd.hist.items with at(-i), which starts at the far end of a newest-first array",
+      "files": [
+        "js/welcome.mjs",
+        "test/welcome.mjs"
+      ],
+      "repro": "use 'Open File', then 'Bury', then 'Open Listings', and open the welcome page: the list reads Open File, Bury, Open Listings -- oldest first -- and once ten commands are registered the newest can never appear at all, because the loop breaks after ten entries walked from the old end",
+      "notes": "Measured: Cmd.hist is Hist.ensure('cmd') and Hist.add unshifts, so hist.items[0] is the newest command; js/welcome.mjs's loop does hist.at(-i) for i=1..length, i.e. items[length-1] first, so it lists the ten oldest distinct commands in oldest-first order. A probe with items ['Open Listings','Bury','Open File'] reads back Open File, Bury, Open Listings. ch53 named this file but was retracted for the wrong mechanism (it read Cmd.hist.at(-i) on the Hist object instead of on the items array); the direction it pointed at is real. Same class as ch72's Recent dirs."
     }
   ],
   "measures": {

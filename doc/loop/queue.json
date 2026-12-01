@@ -4932,14 +4932,16 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "next",
       "source": "human",
       "title": "the switch prompt hides one of two buffers that share a name: it moves the current buffer to the end by comparing names, so both twins leave the ring list and only the last one comes back",
       "files": [
         "js/switch.mjs",
         "test/switch.mjs"
       ],
-      "repro": "open /a/Makefile and /b/Makefile and press C-x b from one: the list drops the buffer you are in and shows its twin in its place, so the selected Makefile is the other file. js/switch.mjs refresh filters all buffers with b.name == vars.oldBuf?.name. Red at base: test/switch.mjs imports a ring-order seam that does not exist yet; the inline filter was run on two same-named bufs and drops both."
+      "repro": "open /a/Makefile and /b/Makefile and press C-x b from one: the list drops the buffer you are in and shows its twin in its place, so the selected Makefile is the other file. js/switch.mjs refresh filters all buffers with b.name == vars.oldBuf?.name. Red at base: test/switch.mjs imports a ring-order seam that does not exist yet; the inline filter was run on two same-named bufs and drops both.",
+      "retracted": "filed onto lane a1 while a1 was already leased by ch102 (the intake bug filed as th35), so no worker could pick it; refiled on the free lane a2 as the same item",
+      "notes": "RETRACTED: filed onto lane a1 while a1 was already leased by ch102 (the intake bug filed as th35), so no worker could pick it; refiled on the free lane a2 as the same item"
     },
     {
       "id": "th35",

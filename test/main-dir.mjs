@@ -7,9 +7,10 @@ import * as MainDir from '../js/main-dir.mjs'
 let sends, tests, tmp
 
 function test
-(group, name, cb) {
+(group, name, cb, opts) {
   tests[group] = tests[group] || []
   tests[group].push({ name,
+                      needsWatch: opts && opts.needsWatch,
                       cb: async () => {
                         tmp = Fs.mkdtempSync(Path.join(Os.tmpdir(), 'bred-test-'))
                         try {
@@ -19,6 +20,39 @@ function test
                           Fs.rmSync(tmp, { recursive: true, force: true })
                         }
                       } })
+}
+
+// A live watch needs an inotify instance, and the container's budget is shared
+// with every other process in it (128 by default on this machine). When it is
+// spent, `Fs.watch` throws EMFILE -- or ENOSPC for the watch-descriptor budget
+// -- before any bred code runs. That is the environment failing, not the tree:
+// failing the test reddens every lane's suite and every commit for a reason no
+// change to bred can fix. The tests that need a real watch skip instead, once,
+// with the code in the log so a skipped run says why it skipped.
+//
+// Probed lazily rather than at load: the onGet/onMake/onRm tests never touch a
+// real watch, and the answer is cached because the budget does not come back
+// while the suite runs.
+let watchSpent
+
+function noInotify
+() {
+  if (watchSpent == undefined) {
+    let w
+
+    try {
+      w = Fs.watch(Os.tmpdir(), () => {})
+      watchSpent = ''
+    }
+    catch (e) {
+      watchSpent = ((e.code == 'EMFILE') || (e.code == 'ENOSPC')) ? e.code : ''
+    }
+    if (w)
+      w.close()
+    if (watchSpent.length > 0)
+      console.warn('inotify is spent (' + watchSpent + '); the watch tests are skipped')
+  }
+  return watchSpent.length > 0 ? watchSpent : 0
 }
 
 function fakeE
@@ -185,7 +219,8 @@ test('onWatch', 'reports a new directory',
        equal(got.type, 'rename')
        equal(got.hidden, false)
        equal(got.bak, false)
-     })
+     },
+     { needsWatch: 1 })
 
 // The renderer's off only removes its IPC listener, so a directory buffer that
 // was closed used to leave main's `Fs.watch` running: one inotify watch per
@@ -211,7 +246,8 @@ test('onWatch', 'a stopped watch stops reporting and releases its inotify watch'
        Fs.writeFileSync(Path.join(tmp, 'after.txt'), 'x')
        await new Promise(r => setTimeout(r, 300))
        equal(sends.length, 0, 'a stopped watch still reported a change: ' + JSON.stringify(sends))
-     })
+     },
+     { needsWatch: 1 })
 
 // Bred's own log lives in an IPC handler, so listening to it would refresh the
 // dir, log again, and never settle.
@@ -238,7 +274,8 @@ test('onWatch', 'ignores the log file',
        finally {
          MainDir.setLogFile()
        }
-     })
+     },
+     { needsWatch: 1 })
 
 test('onWatch', 'ignores the log file watched through a symlinked dir',
      async () => {
@@ -260,8 +297,14 @@ test('onWatch', 'ignores the log file watched through a symlinked dir',
        finally {
          MainDir.setLogFile()
        }
-     })
+     },
+     { needsWatch: 1 })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,
-                                                                                                     t.cb))))
+                                                                                                     function
+                                                                                                     () {
+                                                                                                       if (t.needsWatch && noInotify())
+                                                                                                         return this.skip()
+                                                                                                       return t.cb()
+                                                                                                     }))))

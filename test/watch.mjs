@@ -22,9 +22,11 @@ let tests
 tests = {}
 
 function test
-(group, name, cb) {
+(group, name, cb, opts) {
   tests[ group ] = tests[ group ] || []
-  tests[ group ].push({ name, cb })
+  tests[ group ].push({ name,
+                        cb,
+                        needsWatch: opts && opts.needsWatch })
 }
 
 function tick
@@ -43,6 +45,39 @@ async function until
     await tick(20)
   }
   return cb() ? 1 : 0
+}
+
+// A live watch needs an inotify instance, and the container's budget is shared
+// with every other process in it (128 by default on this machine). When it is
+// spent, `Fs.watch` throws EMFILE -- or ENOSPC for the watch-descriptor budget
+// -- before any bred code runs. That is the environment failing, not the tree:
+// failing the test reddens every lane's suite and every commit for a reason no
+// change to bred can fix. The watch tests skip instead, once, with the code in
+// the log so a skipped run says why it skipped.
+//
+// Probed lazily rather than at load: a suite that never touches a real watch
+// should not spend an instance, and the answer is cached because the budget does
+// not come back while the suite runs.
+let watchSpent
+
+function noInotify
+() {
+  if (watchSpent == undefined) {
+    let w
+
+    try {
+      w = Fs.watch(Os.tmpdir(), () => {})
+      watchSpent = ''
+    }
+    catch (e) {
+      watchSpent = ((e.code == 'EMFILE') || (e.code == 'ENOSPC')) ? e.code : ''
+    }
+    if (w)
+      w.close()
+    if (watchSpent.length > 0)
+      console.warn('inotify is spent (' + watchSpent + '); the watch tests are skipped')
+  }
+  return watchSpent.length > 0 ? watchSpent : 0
 }
 
 // A `tron` that records what was asked of it and answers `file.watch` with a
@@ -179,6 +214,9 @@ test('file.watch', 'an unwatch closes the watch so the file goes quiet',
      async () => {
        let dir, e, got, path
 
+       // The only test here that opens a real watch; the rest run against the
+       // fake `tron` and need no inotify instance of their own.
+
        dir = Fs.mkdtempSync(Path.join(Os.tmpdir(), 'bred-watch-'))
        path = Path.join(dir, 'f.txt')
        Fs.writeFileSync(path, 'a\n')
@@ -203,7 +241,8 @@ test('file.watch', 'an unwatch closes the watch so the file goes quiet',
        finally {
          Fs.rmSync(dir, { recursive: true, force: true })
        }
-     })
+     },
+     { needsWatch: 1 })
 
 test('file.watch', 'an unwatch for a watch main does not have answers 0',
      () => {
@@ -229,5 +268,7 @@ Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                                                                      function
                                                                                                      () {
                                                                                                        this.timeout(timeout)
+                                                                                                       if (t.needsWatch && noInotify())
+                                                                                                         return this.skip()
                                                                                                        return t.cb()
                                                                                                      }))))

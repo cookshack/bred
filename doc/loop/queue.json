@@ -4360,6 +4360,20 @@
       "note": "The welcome page's Recent commands list walked Cmd.hist.items with at(-i), ie index length-i, so it read the newest-first history from its OLD end: the list showed the ten OLDEST commands, oldest first, and once ten were registered the newest could never appear. Measured before the fix with Hist.make: items ['Open Listings','Bury','Open File'] read back Open Listings, Bury, Open File? no -- it read Open File, Bury, Open Listings. The ordering now lives in an exported recentCommands(hist, get, limit), which reads the array from the front and keeps the rest of the loop unchanged (skip Universal Argument, skip a name no command answers to, keep the newest use of a repeated name, ten entries), and divW appends that list. Pin: test/welcome.mjs (new), six tests over order, dedupe, skip, ten-entry cap and the empty history; at base it fails on the missing seam (Welcome.recentCommands is not a function) because the loop was inline in divW, and the order it asserts is the defect. Proof npx mocha --exit test/welcome.mjs: 6 passing; npm run check clean; merge gated and landed cff8b433. ch53 named this same file but was retracted for a wrong mechanism (it read Cmd.hist.at(-i) on the Hist object, not on the items array), so the direction it pointed at had never been fixed; this is the same class as ch72's Recent dirs, which listed the oldest visits.",
       "doneHash": "7aca1a6f",
       "proof": "npx mocha --exit test/welcome.mjs"
+    },
+    {
+      "id": "ch77",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "Hist.init() throws on a profile.prompt.load response with no prompts, so the window reports an unhandled rejection and loads no prompt history",
+      "files": [
+        "js/hist.mjs",
+        "test/hist.mjs"
+      ],
+      "repro": "js/main.mjs's onAcmd returns { err: { message } } for a name it does not know and ipcRenderer.invoke rejects when a handler throws, so a profile.prompt.load response can arrive with no payload; js/opt.mjs guards exactly that shape with a comment saying a response can arrive without a payload and no options is not an error. js/hist.mjs:186 dereferences data.prompts inside a discarded .then, so at base stubbing globalThis.tron.acmd = async () => ({ err: { message: 'missing' } }) then calling Hist.init() raises an unhandledRejection 'Cannot read properties of undefined (reading forEach)' and no prompt history is loaded. Measured: node, unhandled = 1."
     }
   ],
   "measures": {

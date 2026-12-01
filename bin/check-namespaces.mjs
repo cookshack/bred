@@ -97,35 +97,79 @@ function declarators
 // scan that keeps string contents reports the one thing that is not a reference.
 // Length is preserved, so a line number computed from the result is still the
 // real one.
+//
+// A template literal is not all text. `${...}` is an expression and runs, so
+// treating the whole literal as a string hides every reference inside one:
+// js/shell.mjs builds a RegExp with `Ed.escapeForRe(name)` inside a template and
+// no scan ever looked at it. The literal's own text is blanked, the expression
+// is kept as code, and an expression can hold a nested template or a string, so
+// the scanner keeps a stack of contexts instead of one quote character.
 function stripStrings
 (text) {
-  let out, i, quote
+  let out, i, stack
 
   out = ''
   i = 0
-  quote = ''
+  // 'code', 'str' with a quote, 'template' for literal text, 'expr' for the
+  // inside of a `${`, which tracks its own braces so the `${` it belongs to is
+  // the one it closes.
+  stack = [ { kind: 'code' } ]
   while (i < text.length) {
-    let ch
+    let top, ch, next
 
+    top = stack[ stack.length - 1 ]
     ch = text[ i ]
-    if (quote) {
+    next = text[ i + 1 ]
+    if ((top.kind == 'str') || (top.kind == 'template')) {
       if (ch == '\\') {
         out += '  '
         i += 2
         continue
       }
-      if (ch == quote) {
-        quote = ''
+      if (((top.kind == 'str') && (ch == top.quote)) || ((top.kind == 'template') && (ch == '`'))) {
+        stack.pop()
         out += ch
         i += 1
+        continue
+      }
+      if ((top.kind == 'template') && (ch == '$') && (next == '{')) {
+        stack.push({ kind: 'expr', depth: 0 })
+        out += '${'
+        i += 2
         continue
       }
       out += '\n'.includes(ch) ? ch : ' '
       i += 1
       continue
     }
-    if ((ch == "'") || (ch == '"') || (ch == '`')) {
-      quote = ch
+    if (top.kind == 'expr') {
+      if (ch == '{') {
+        top.depth += 1
+        out += ch
+        i += 1
+        continue
+      }
+      if (ch == '}') {
+        if (top.depth == 0) {
+          stack.pop()
+          out += ch
+          i += 1
+          continue
+        }
+        top.depth -= 1
+        out += ch
+        i += 1
+        continue
+      }
+    }
+    if ((ch == "'") || (ch == '"')) {
+      stack.push({ kind: 'str', quote: ch })
+      out += ch
+      i += 1
+      continue
+    }
+    if (ch == '`') {
+      stack.push({ kind: 'template' })
       out += ch
       i += 1
       continue

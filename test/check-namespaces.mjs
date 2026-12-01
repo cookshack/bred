@@ -124,6 +124,75 @@ function eventNameString
 
 test('namespaces', 'a member name inside a string is not a reference', eventNameString)
 
+// A template literal is not all text: `${...}` is an expression, and a
+// namespace member there is a live reference. Blanking the whole literal hides
+// it -- js/shell.mjs builds a RegExp with `Ed.escapeForRe(name)` inside a
+// template, and no scan ever looked at it.
+function templateExpression
+() {
+  let errors
+
+  errors = checkNames({ 'js/a.mjs': 'export\nfunction one\n() {}\n',
+                        'js/b.mjs': "import * as A from './a.mjs'\n" +
+                                    'let s = `x ${A.nope()} y`\n' })
+  equal(errors.length, 1, 'an expression in a template literal is code')
+  equal(errors[ 0 ].includes('A.nope'), true, 'names the member')
+  equal(errors[ 0 ].includes('js/b.mjs'), true, 'names the file')
+  equal(errors[ 0 ].includes(':2'), true, 'names the line')
+}
+
+test('namespaces', 'a member inside a template expression is a reference', templateExpression)
+
+// ... while the literal text around it is still text, which is the rule the
+// blanking exists for in the first place.
+function templateText
+() {
+  let errors
+
+  errors = checkNames({ 'js/a.mjs': 'export\nfunction one\n() {}\n',
+                        'js/b.mjs': "import * as A from './a.mjs'\n" +
+                                    'let s = `A.nope`\n' })
+  equal(errors.length, 0, 'template text is not a reference')
+}
+
+test('namespaces', 'a member spelled in template text is not a reference', templateText)
+
+// An expression can nest: a template inside an expression inside a template,
+// with a string inside it. Reading the nested expression as code must not turn
+// its strings back into code.
+function templateNested
+() {
+  let errors
+
+  errors = checkNames({ 'js/a.mjs': 'export\nfunction one\n() {}\n',
+                        'js/b.mjs': "import * as A from './a.mjs'\n" +
+                                    'let s = `a ${`b ${A.nope()}`} c`\n' +
+                                    "let t = `a ${'A.gone'} b`\n" })
+  equal(errors.length, 1, 'only the nested expression is code')
+  equal(errors[ 0 ].includes('A.nope'), true, 'the nested member is named')
+  equal(errors[ 0 ].includes(':2'), true, 'the nested member keeps its line')
+}
+
+test('namespaces', 'a nested template expression is code and its strings are not', templateNested)
+
+// Blanking keeps the length and the newlines, so a line number after a
+// multi-line template is still the real one.
+function templateLines
+() {
+  let errors
+
+  errors = checkNames({ 'js/a.mjs': 'export\nfunction one\n() {}\n',
+                        'js/b.mjs': "import * as A from './a.mjs'\n" +
+                                    'let s = `one\n' +
+                                    'two\n' +
+                                    'three`\n' +
+                                    'A.nope()\n' })
+  equal(errors.length, 1, 'the member after a multi-line template is reported')
+  equal(errors[ 0 ].includes(':5'), true, 'the line survives a multi-line template')
+}
+
+test('namespaces', 'a multi-line template keeps the line numbers after it', templateLines)
+
 // A commented-out call is not a call. Without this a line somebody disabled is
 // filed against code that does not run.
 function commentedReference

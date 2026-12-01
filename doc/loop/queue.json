@@ -4803,6 +4803,20 @@
         "test/cut.mjs"
       ],
       "repro": "cut a line with two consecutive Cut Line runs: Bred's own ring holds both lines, but the CLIPBOARD was written only for the first, so a paste outside Bred gets one line where insert cut gives two"
+    },
+    {
+      "id": "ch100",
+      "area": "code",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the Code Sessions list stays on 'Fetching...' when the session store cannot be read",
+      "files": [
+        "ext/code/sessions.mjs",
+        "test/code-sessions.mjs"
+      ],
+      "repro": "make the session store unreadable (truncate it to garbage, or chmod 000) and open Code Sessions: fetchSessions rejects (ch96 measured the same store failing for the search), viewInit's promise chain has no rejection handler, so the pane keeps the 'Fetching...' line it was built with and never draws a row or a reason"
     }
   ],
   "measures": {

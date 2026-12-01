@@ -50,6 +50,7 @@ before.
 |----|------|------|--------|-------|-------|
 | ch98 | core | a1 | triage | the welcome page's Recent sections say 'Loading...' forever when the read fails | js/welcome.mjs, test/welcome.mjs |
 | ch99 | core | a3 | triage | a merged line cut is not written back to the system clipboard | js/cut.mjs, test/cut.mjs |
+| ch100 | code | a2 | triage | the Code Sessions list stays on 'Fetching...' when the session store cannot be read | ext/code/sessions.mjs, test/code-sessions.mjs |
 
 ## Done
 

@@ -30,12 +30,6 @@ last two hours (not counting the loop's own commits, listed as `own` in
 before.
 
 <!-- loop:queue -->
-## Ready
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch66 | core | a2 | ready | an extension's free() leaves its global commands live: disabling it unregisters the mode but not the command, so the command still runs against nothing | js/cmd.mjs, js/ext.mjs, test/ext-commands.mjs |
-
 ## Backlog
 
 | id | area | lane | status | title | files |
@@ -316,6 +310,7 @@ before.
 | ch64 | core | a2 | done:42de4b0d | query's modifyFile schema declares the replacement as `with` but file.modify reads `text`, so a schema-conforming replace silently deletes the range | ext/query/query.mjs, test/query-subtool.mjs |
 | th22 | tooling | a1 | done:66b21c9f | two dispatcher channels are named by nothing: `net.fingerprint` and `profile.save` are dead branches in js/main.mjs, so the check that every channel has a caller cannot exist yet | bin/check-tron-channels.mjs, test/check-tron-channels.mjs, js/main.mjs |
 | ch65 | core | a3 | done:6bb0f37a | doc/Dependencies.md's Init Order is a hand-copied list that has drifted from js/bred.mjs: it names Opt, which initPackages does not call (Opt.init runs earlier, in Bred.init), and omits View and Compare, which it does | doc/Dependencies.md, test/dependencies-doc.mjs |
+| ch66 | core | a2 | done:9fc0e5c8 | an extension's free() leaves its global commands live: disabling it unregisters the mode but not the command, so the command still runs against nothing | js/cmd.mjs, js/ext.mjs, test/ext-commands.mjs |
 | ch67 | core | a1 | done:91854fb8 | the loop tools cannot commit or provision in the agent container: git() has no maxBuffer (ENOBUFS on a commit whose hook prints the suite), and provision copies a lib/ symlink as a file (ENOENT or EISDIR) | bin/loop.mjs, bin/loop-merge.mjs, test/loop.mjs |
 
 <!-- /loop:queue -->

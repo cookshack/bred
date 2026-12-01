@@ -5012,6 +5012,20 @@
         "test/buf-make.mjs"
       ],
       "repro": "start bred so the Welcome buffer is the only ring buffer, press C-x k: buf.remove() deletes it from shared().buffers and the ring, BufCommon.top() then answers undefined (the length==1 guard is already past), and Pane.forEach's setBuf(undefined) returns early through the 'if (b2)' guard, so the pane keeps the removed buffer -- its tab still shows Welcome, but Buf.find and the switch prompt no longer see it. Rule: removing a buffer must leave every pane that showed it on a live buffer: the next in the ring, or the empty boot buffer Pane.add already falls back to when the ring is empty. Proof: npx mocha --exit test/buf-make.mjs --grep 'last buffer' (red at base: the pane still holds the removed buffer)."
+    },
+    {
+      "id": "ch106",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a directory holding a symlink loop never lists: onGet's stat follows the link with statSync, so ELOOP escapes the readdir callback and no reply is sent",
+      "files": [
+        "js/main-dir.mjs",
+        "test/main-dir.mjs"
+      ],
+      "repro": "mkdir /tmp/loop; ln -s self /tmp/loop/self; list /tmp/loop in Bred: the listing never finishes. In js/main-dir.mjs onGet, make() calls stat(), whose Fs.statSync(path, {throwIfNoEntry:false}) still throws ELOOP for a self-referential link (throwIfNoEntry only suppresses ENOENT). That throw escapes the Fs.readdir callback in ok(), so e.sender.send is never reached and Tron.cmd('dir.get') only settles on a reply. Probe at base: one uncaught ELOOP and zero sends."
     }
   ],
   "measures": {

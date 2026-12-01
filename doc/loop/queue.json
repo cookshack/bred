@@ -4289,7 +4289,8 @@
         "js/wode-theme.mjs",
         "test/check-css-vars.mjs"
       ],
-      "repro": "theme.fg('attribute.name') and theme.fg('text') are undefined in both themes because copy('attribute.name', meanings.syntax3) passes a colour where a token name belongs and the default rule's token is the empty string, so js/wode-theme.mjs's themeStyles entries for tags.attributeName and tags.variableName have color: undefined"
+      "repro": "theme.fg('attribute.name') and theme.fg('text') are undefined in both themes because copy('attribute.name', meanings.syntax3) passes a colour where a token name belongs and the default rule's token is the empty string, so js/wode-theme.mjs's themeStyles entries for tags.attributeName and tags.variableName have color: undefined",
+      "note": "Already fixed, so this row is a duplicate of ch71 and should be closed, not worked: ch71 (done, af633c5f) fixed both tokens this row names. Measured at cff8b433: theme.fg('attribute.name') is #6c71c4 in both themes, both themes have a rule for every token js/wode-theme.mjs asks fg for (test/check-css-vars.mjs, 4 passing), each theme resolves all 89 rules to a foreground, and neither has an unresolved copy() alias. The repro above (fg undefined for attribute.name and text) no longer reproduces. A worker that picks this row again should verify that and release, not write a second fix."
     },
     {
       "id": "ch74",

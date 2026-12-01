@@ -4848,7 +4848,7 @@
       "area": "tooling",
       "lane": "a1",
       "type": "triage",
-      "status": "ready",
+      "status": "done",
       "source": "human",
       "title": "a failing pre-commit hook blocks a queue write: file/note/apply/settle/retract leave doc/loop/queue.json staged, and the row then lands in an unrelated commit",
       "files": [
@@ -4856,7 +4856,8 @@
         "test/loop.mjs"
       ],
       "repro": "with .git/hooks/pre-commit exiting 1 (bred's husky hook runs npm run check and test-fast, and can be red for a reason a queue write did not cause), 'bin/loop.mjs file --title x --files a.js' exits 1 and leaves the row staged in doc/loop/queue.json. Observed live at 22:22Z: the th31 row written and staged by 'file' was swept into a peer worker's 'loop: settle 1 merge' commit (37d6a3b8) minutes later, so the row is on main in a commit that does not name it; the same failure is recorded in th30's note (the watch rows could not commit their own queue write). commitQueue's commit is doc-only and cannot break code, so it must not be gated like a code commit.",
-      "proof": "npx mocha --exit test/loop.mjs --grep \"failing pre-commit hook\""
+      "proof": "npx mocha --exit test/loop.mjs --grep \"failing pre-commit hook\"",
+      "doneHash": "fe8ae8f8"
     },
     {
       "id": "th33",

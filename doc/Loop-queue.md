@@ -36,7 +36,6 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | th31 | tooling | a3 | ready | step 4 of the workers rig is unbuilt: nothing checks that a data-run or Cmd.run name is a command Cmd.add registers, so a renamed command is a silent dead click | bin/check-cmd-names.mjs, test/check-cmd-names.mjs, package.json |
-| th32 | tooling | a1 | ready | a failing pre-commit hook blocks a queue write: file/note/apply/settle/retract leave doc/loop/queue.json staged, and the row then lands in an unrelated commit | bin/loop.mjs, test/loop.mjs |
 
 ## Backlog
 
@@ -359,5 +358,6 @@ before.
 | ch98 | core | a1 | done:2f399b4a | the welcome page's Recent sections say 'Loading...' forever when the read fails | js/welcome.mjs, test/welcome.mjs |
 | ch99 | core | a3 | done:fcc2e255 | a merged line cut is not written back to the system clipboard | js/cut.mjs, test/cut.mjs |
 | ch100 | code | a2 | done:1699cd92 | the Code Sessions list stays on 'Fetching...' when the session store cannot be read | ext/code/sessions.mjs, test/code-sessions.mjs |
+| th32 | tooling | a1 | done:fe8ae8f8 | a failing pre-commit hook blocks a queue write: file/note/apply/settle/retract leave doc/loop/queue.json staged, and the row then lands in an unrelated commit | bin/loop.mjs, test/loop.mjs |
 
 <!-- /loop:queue -->

@@ -5065,6 +5065,21 @@
       "note": "onGet's per-entry lstat is now guarded: an entry it cannot stat is answered with no stat instead of throwing out of the readdir callback, which left e.sender.send unreached and the renderer's Tron.cmd('dir.get') unsettled. Measured with a 0444 directory (readdir works on read, lstat of its entries throws EACCES on missing search): a fake-sender probe at base produced one uncaught EACCES and zero sends, and the new test test/main-dir.mjs 'a directory whose entries cannot be stat-ed is answered' fails at base with that EACCES at main-dir.mjs:44 and passes after (the file is 14 passing). The same answer covers an entry whose joined path is past PATH_MAX (readdir fine, lstat ENAMETOOLONG) and a vanished entry, whose undefined stat used to reach the renderer and throw in the dir view's printMode; the dir view now draws such an entry with '?' size/date/mode, as it already draws an unfollowable link as broken. Gate: files 2 inside the set, red at base, green after the rebase, suite ok and npm run check clean at 4097ff96, one fast-forward main -> 0ae20f77.",
       "doneHash": "4097ff96",
       "proof": "npx mocha --exit test/main-dir.mjs --grep \"cannot be stat\""
+    },
+    {
+      "id": "ch109",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "LSP Content-Length counts UTF-16 characters, not UTF-8 bytes, so any non-ASCII edit truncates a frame and desynchronises the language server",
+      "files": [
+        "js/main-lsp.mjs",
+        "test/main-lsp.mjs",
+        "test/fixtures/lsp/fake-clangd"
+      ],
+      "repro": "js/main-lsp.mjs _req writes 'Content-Length: ' + str.length, but a JS string length counts UTF-16 code units while the body is written as UTF-8. Measured with a fake clangd on PATH: initialize 681/681 bytes, didOpen 140/140, then didChange of 'x = \"café ☕\"' declares 160 for a 162-byte body, so a server reading the declared length gets invalid JSON and every later frame is offset. The same happens on didOpen of any file whose text has a non-ASCII character."
     }
   ],
   "measures": {

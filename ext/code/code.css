@@ -116,6 +116,14 @@ div.code-thought:hover {
   text-align: center;
 }
 
+/* The main session's status strip is the last thing in the scroller, so it would
+   otherwise be drawn at the bottom of whichever lane tab is showing: a second
+   model and status line, for a different session, under the lane's own bar. A
+   lane's own bar ends its box instead. */
+.code-under-w.code-under-hidden {
+  display: none;
+}
+
 /* A lane's own status, at the left of the bar. It exists so the strip at the
    bottom of the pane -- which belongs to the main session -- cannot be mistaken
    for the lane's: a lane that is streaming says so here, and one that is between

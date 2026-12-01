@@ -1720,17 +1720,28 @@ test('subagent', 'a session created with a parent becomes a lane that ends',
          // `isSessionMatch`, so its text lands in main and it never ends.
          equal(created.vars('code').subagentIds.get('ses-sub'), 1, 'the lane is routed to')
          box = w.querySelector('.code-out[data-sessionid="ses-sub"]')
+         // The lane's tab is the one showing, as it is when a reader clicks the
+         // line or presses a key: what is drawn for it only matters then.
+         Ui.setTab(created, created.views[0], 'ses-sub')
          equal(box.querySelector('.code-out-main-link').textContent, 'Main',
                'the tab links back to the transcript it came from')
          equal(box.querySelector('.code-out-head-text').textContent.startsWith('Subsession'), true,
                'the tab does not claim to be a Task: ' + box.querySelector('.code-out-head-text').textContent)
          equal(box.querySelector('.code-out-head-text').textContent.includes('◌'), true,
                'the tab starts running')
-         // The model the lane runs on, in the shape the main view's under-bar uses.
+         // The model the lane runs on, in the shape the main view's under-bar uses
+         // -- `model:variant`, no provider, which is what the main bar draws.
          // A child's `message.updated` is not routed to the buffer, so the creation
          // event is the only place this comes from.
-         equal(box.querySelector('.code-out-model').textContent, 'goat/test-model',
-               'the tab names the model the lane runs on')
+         equal(box.querySelector('.code-out-model').textContent, 'test-model',
+               'the tab names the model the lane runs on, as the main bar names its own')
+
+         // The bar is the last thing in the lane's box, so the model sits under the
+         // response like Main's does -- not above it.
+         equal(box.lastElementChild.className, 'code-out-foot',
+               'the lane\'s bar is the end of its transcript')
+         equal(box.querySelector('.code-out-foot').contains(box.querySelector('.code-out-model')),
+               true, 'and the model is in it')
 
          // A lane's own status, beside that model. The strip at the bottom of the
          // pane belongs to the main session, and a lane tab showing it read as the
@@ -1749,6 +1760,13 @@ test('subagent', 'a session created with a parent becomes a lane that ends',
                1, 'the lane status lives in the lane\'s tab')
          equal(w.querySelector('.code-under-status').contains(box.querySelector('.code-out-status')),
                false, 'and not in the main bar')
+         // The strip itself must be gone from a lane tab: it is the main session's,
+         // and leaving it visible put a *second* model and status at the bottom of
+         // the lane -- and two waves while the lane was busy.
+         equal(Css.has(w.querySelector('.code-under-w'), 'code-under-hidden'), true,
+               'the main session\'s strip is not drawn under a lane tab')
+         equal(box.contains(w.querySelector('.code-under-w')), false,
+               'so the lane tab cannot show another session\'s turn')
 
          // the child's output belongs to the tab, not the main transcript
          fake.push(Fake.event('session.step.started', { sessionID: 'ses-sub', assistantMessageID: 'c1', agent: 'build', model: { id: 'test-model', providerID: 'goat' } }))
@@ -1765,6 +1783,11 @@ test('subagent', 'a session created with a parent becomes a lane that ends',
                'a lane that has ended says nothing, so a finished lane never reads as working')
          equal(box.querySelector('.code-out-head-text').textContent.includes('◌'), false,
                'the tab head stops saying running')
+
+         // And Main gets its strip back, or the buffer loses its status entirely.
+         Ui.setTab(created, created.views[0], 0)
+         equal(Css.has(w.querySelector('.code-under-w'), 'code-under-hidden'), false,
+               'returning to Main restores its own strip')
        }
        finally {
          panes.pB.setBuf = orig

@@ -2,7 +2,6 @@ import { append, create, divCl, img, span } from '../../js/dom.mjs'
 import * as Css from '../../js/css.mjs'
 import * as Ed from '../../js/ed.mjs'
 import * as Icon from '../../js/icon.mjs'
-import { d } from '../../js/mess.mjs'
 
 import * as Util from './util.mjs'
 import { extTables, padTableText } from './tables.mjs'
@@ -93,28 +92,45 @@ function stick
 export
 function keepAtEnd
 (w) {
-  let underW
+  let anchor
 
-  underW = w.querySelector('.code-under-w')
-  if (underW)
-    scroll(underW)
+  anchor = scrollAnchor(w)
+  if (anchor)
+    scroll(anchor)
 }
 
 export
 function withScroll
 (w, cb) { // (underW)
-  let underW, wasVisible
+  let anchor, wasVisible
 
-  underW = w.querySelector('.code-under-w') || d('CO underW missing')
+  anchor = scrollAnchor(w)
 
   wasVisible = stick(w)
   //d({ wasVisible })
 
   if (cb)
-    cb(underW)
+    cb(anchor)
 
-  if (wasVisible && underW)
-    scroll(underW)
+  if (wasVisible && anchor)
+    scroll(anchor)
+}
+
+// What "the end" of the shown transcript is: the main status strip, or -- while a
+// lane's tab is showing, when that strip is hidden -- the lane's own bar. Either
+// way it is the last thing the reader wants kept in view as output arrives.
+function scrollAnchor
+(w) {
+  let underW
+
+  underW = w?.querySelector('.code-under-w')
+  if (underW && (Css.has(underW, 'code-under-hidden') == 0))
+    return underW
+  // A lane's bar is only in the shown box, so the head is the fallback for one
+  // that was built before the bar existed.
+  return w?.querySelector('.code-out-shown .code-out-foot')
+         || w?.querySelector('.code-out-shown .code-out-head')
+         || underW
 }
 
 export
@@ -124,11 +140,16 @@ function appendX
 }
 
 // Permission and question blocks stay outside the tabs: they block the turn, so
-// they have to be visible whichever tab is showing.
+// they have to be visible whichever tab is showing. That is why this one wants
+// the strip itself rather than `scrollAnchor`: the strip is where they go,
+// whether or not a lane tab is hiding it.
 export
 function appendAlways
 (w, el) {
-  withScroll(w, underW => {
+  withScroll(w, () => {
+                  let underW
+
+                  underW = w.querySelector('.code-under-w')
                   if (underW) {
                     let prev
 
@@ -183,17 +204,43 @@ export
 function appendOut
 (out, el) {
   withScroll(out.w, () => {
-                      if (out.box)
+                      let foot
+
+                      if (out.box == null)
+                        return
+                      // A lane's box ends with its own bar. Appending after it
+                      // would put the message *below* the model line, so the bar
+                      // moves to the end instead of the message moving above it.
+                      foot = out.box.querySelector('.code-out-foot')
+                      if (foot)
+                        foot.before(el)
+                      else
                         out.box.appendChild(el)
                     })
 }
 
+// The model a lane runs on, as its bar draws it: `model:variant` with no
+// provider, which is what `Util.modelName` gives the main transcript's bar. The
+// provider prefix is load-bearing in the widget that *picks* a model and noise in
+// a bar that only reports one.
+export
+function laneModelText
+(sub) {
+  return (sub?.model || '').replace(/^[^/]+\//, '')
+}
+
 // Move the transcript to the main view, or to one subagent's tab. The boxes are
 // siblings in the one scroller, so only the shown one takes up layout.
+//
+// The status strip belongs to the *main* session and is the last thing in the
+// scroller, so a lane tab showing it drew the main turn's model and status at the
+// bottom of the lane: a second model line, for another session, under a bar that
+// already names its own. It is hidden while a lane is shown; the lane's own bar
+// ends its box instead.
 export
 function applyTab
 (view) {
-  let state, tab, w
+  let state, tab, underW, w
 
   state = view.vars('code')
   tab = state.tab
@@ -208,6 +255,12 @@ function applyTab
                                              else
                                                Css.remove(box, 'code-out-shown')
                                            })
+  underW = w?.querySelector('.code-under-w')
+  if (underW)
+    if (tab)
+      Css.add(underW, 'code-under-hidden')
+    else
+      Css.remove(underW, 'code-under-hidden')
 }
 
 // Move the emphasis to the row whose transcript is showing, in a list that is
@@ -338,8 +391,8 @@ function updateOut
                           if (el && (el.innerText == sub.head) == 0)
                             el.innerText = sub.head
                           modelEl = box?.querySelector('.code-out-model')
-                          if (modelEl && (modelEl.innerText == (sub.model || '')) == 0)
-                            modelEl.innerText = sub.model || ''
+                          if (modelEl && (modelEl.innerText == laneModelText(sub)) == 0)
+                            modelEl.innerText = laneModelText(sub)
                           statusEl = box?.querySelector('.code-out-status')
                           // A lane that is between steps says nothing, rather than
                           // carrying a mark that would never go out.

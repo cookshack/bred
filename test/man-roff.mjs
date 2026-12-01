@@ -201,11 +201,20 @@ test('inventory', 'escapes groff ignores are classified ignore',
 // installed pages use today. Escapes that take an argument are spelled with a
 // well-formed one, so the comparison is about classification rather than a
 // truncated argument.
+//
+// `\o` is in that set because of p149: it overstrikes its argument, and only a
+// one-glyph argument has a text model, so the interpreter refuses the longer
+// ones. Spelled bare it is followed by " b", whose first space is an empty
+// argument -- refused as an overstrike, not as an unknown escape. groff agrees
+// the page renders (`a \o b` prints `a b`), but the comparison here is between
+// the inventory and the interpreter, and a form the interpreter refuses has to
+// be refused by the inventory too. `\N'65'` is A, a single glyph, so the same
+// rule keeps it spellable.
 test('scan', 'the inventory and the interpreter agree for every printable character',
      () => {
        let spelled, c
 
-       spelled = { '(': '\\(aq', '[': '\\[aq]', f: '\\fB', N: "\\N'65'" }
+       spelled = { '(': '\\(aq', '[': '\\[aq]', f: '\\fB', N: "\\N'65'", o: "\\o'x'" }
        for (c = 32; c < 127; c++) {
          let ch, text, scan
 

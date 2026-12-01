@@ -4641,6 +4641,34 @@
       "note": "check-namespaces' stripComments dropped the newlines inside a multi-line /* */ block, so a namespace reference below one was reported too high: line numbers come from body.slice(0, index).split('\\n').length, and a four-line block moved a :6 report to :3. The fix keeps one newline per newline a block comment spans (a // comment already left its own), matching the template scanner's rule that line structure survives blanking. The new test plants a reference below a four-line block and asserts :6; it fails at base for exactly that reason (12 passing / 1 failing) and passes after (13 passing). Proof: npx mocha --exit test/check-namespaces.mjs red at base, green after; npm run check clean; node bin/check-namespaces.mjs exits 0. Full gate suite 2530 passing / 7 pending / 0 failing, the five inotify tests pending as designed when the container's budget is spent.",
       "doneHash": "916e885b",
       "proof": "npx mocha --exit test/check-namespaces.mjs"
+    },
+    {
+      "id": "ch90",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "file.stat's symlink error replies carry no code across IPC, so a dangling symlink's ENOENT reads as an unknown failure",
+      "files": [
+        "js/main-file.mjs",
+        "test/main-file.mjs"
+      ],
+      "repro": "onStat replies with a bare Error on its two symlink branches (readlink/stat of the target) while its lstat branch and js/main-err.mjs's makeErr reply {message, code, stack}; only standard Error properties survive the IPC boundary, so err.code is undefined in the renderer and the err.code=='ENOENT' test in js/dir-ops.mjs copy/rename (and js/ed.mjs vsave, js/man.mjs, js/vc.mjs) takes the failure path instead of the missing-file one. Witness: structuredClone of the onStat reply for a dangling symlink has message and stack but no code"
+    },
+    {
+      "id": "ch91",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the query subtools' path guard is path.startsWith('.'), so it refuses paths inside the buffer's dir and accepts ones that escape it",
+      "files": [
+        "ext/query/query.mjs",
+        "test/query-path.mjs"
+      ],
+      "repro": "the contract is the schema's own words -- 'in the current directory or a subdirectory ... as are the files . and ..' -- and the guard tests only the first two characters: measured, './src/a.js', '.gitignore' and '.github/workflows/ci.yml' each print 'path must be in the current directory or a subdirectory' (14 call sites, and @file:.gitignore in a query prompt dies the same way), while 'sub/../../etc/passwd' and 'a/..' pass the guard and are joined onto the dir. Reject only absolute paths and '..' segments."
     }
   ],
   "measures": {

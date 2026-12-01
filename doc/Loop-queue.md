@@ -55,6 +55,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | th34 | tooling | a1 | triage | loop-run dies with a raw EACCES stack when it cannot write its run log, instead of naming the file the way hours does | bin/loop-run.mjs, bin/loop-run-state.mjs, test/loop.mjs |
+| ch101 | core | a2 | triage | a frame divider drag aborts at the first retracted frame to its right, and counts the dragged frame among the frames that should absorb the change | js/frame.mjs, test/frame.mjs |
 
 ## Done
 

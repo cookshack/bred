@@ -4390,7 +4390,7 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "closing a background tab makes its neighbour current",
       "files": [
@@ -4398,7 +4398,9 @@
         "test/tab-close.mjs"
       ],
       "repro": "three tabs with the first current; click the x on the third and the editor switches to the second instead of staying put",
-      "note": "The x is on every tab bar, so 'close tab' can be asked to close a tab that is not current, and close() showed a neighbour unconditionally: show() retracts whichever tab is current, so clicking the x on a background tab moved the editor to that tab's neighbour. close() now shows a neighbour only when the closed tab is the current one (still the next tab, or the previous when it was last). Pinned by a new test/tab-close.mjs that drives the real tab through the pane harness: three tabs, the first current, close the third, and the first must still be current. Measured at base: that test fails with 'the current tab must not move' while the other two (closing the current tab, and the current last tab, still move current) pass; with the fix all three pass, test/tab.mjs still passes, and npm run check is clean."
+      "note": "The x is on every tab bar, so 'close tab' can be asked to close a tab that is not current, and close() showed a neighbour unconditionally: show() retracts whichever tab is current, so clicking the x on a background tab moved the editor to that tab's neighbour. close() now shows a neighbour only when the closed tab is the current one (still the next tab, or the previous when it was last). Pinned by a new test/tab-close.mjs that drives the real tab through the pane harness: three tabs, the first current, close the third, and the first must still be current. Measured at base: that test fails with 'the current tab must not move' while the other two pass; with the fix all three pass, test/tab.mjs still passes, and npm run check is clean.",
+      "doneHash": "fbf8b524",
+      "proof": "npx mocha --exit test/tab-close.mjs"
     },
     {
       "id": "ch79",
@@ -4430,6 +4432,21 @@
         "test/recent.mjs"
       ],
       "repro": "stub Tron.acmd('profile.hist.get') to reject, then call Recent.get(1, cb): the window gets an unhandled rejection and cb is never called, so js/welcome.mjs renders no recent dirs or links and reports nothing. The files branch (the xbel read) reports the same failure through cb, and js/hist.mjs guards the payload-less shape for that reason. Probe against base: 'UNHANDLED: hist.db is unreadable', 'callback called: 0'"
+    },
+    {
+      "id": "ch81",
+      "area": "code",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a permission the server settles without bred's reply is never dropped, so the prompt stays blocked for good",
+      "files": [
+        "ext/code/event.mjs",
+        "ext/code/code.mjs",
+        "test/code-events.mjs"
+      ],
+      "repro": "bred never translates permission.replied. The server publishes it for requests bred did not answer: rejecting one permission rejects every other pending permission in the session (src/opencode packages/core/src/permission.ts, reply with reply==='reject'), an always-allow settles the rest that become allowed, and server close rejects all. The reference client removes the request on this event (packages/client/src/solid/data.ts removePermission, TUI stream-v2.transport.ts), and the TUI does too. bred's local reply path only slices the head it answered, so the queued request stays in buf.vars('code').permissions: Util.promptBlocked returns 'Permission check pending' forever, and the user's reply for it fails with NotFound, which ynRespond only logs. Two parallel asks where the first is rejected is enough to hit it."
     }
   ],
   "measures": {

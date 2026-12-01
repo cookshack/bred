@@ -11,8 +11,9 @@ after round 47 filed three code triages (c10–c12), recorded in
 `doc/loop/hunt-2026-11-25.md`. The two designs the queue supersedes
 are `doc/Loop-upgrade.md` and `doc/loop/plan-2026-11-24.md`, kept for their
 reasoning. This file is the protocol;
-`doc/loop/round-<n>.md` is the per-round record; `bred-loop/` in the session's
-worktree root holds the rest of a run's live state.
+`doc/loop/round-<n>.md` is the per-round record; `out/loop/` in the checkout
+holds the run's live state and `bred-loop/` in the session's worktree root holds
+the leases and scratch.
 
 The run is no longer the only thing moving `main`: other agents and the user
 commit to it while the loop works. The protocol now assumes that (see "Working
@@ -33,7 +34,8 @@ Nothing was left unlanded: both groom helpers' proposals are filed. A fresh
 session must re-arm the clock (`bin/hours N`) before its first round, because it
 is then `stopped`.
 
-`$LOOP` below is that directory:
+`$LOOP` below is the container-local scratch directory; `out/loop/` is the run
+state every container and the host can read:
 
     LOOP=$BRED_WORKTREE_ROOT/bred-loop
 
@@ -44,8 +46,9 @@ implemented; the durable driver and the pipeline cadence from
 read `doc/loop/plan-agreed.md` for what was dropped and why.
 
 The queue is tracked because the previous run's `$LOOP` was keyed to a session
-that ended, and its queue went with it. Briefs, claims and round logs stay
-untracked; the work, the round tips and this file survive anything.
+that ended, and its queue went with it. Claims, round logs and the rest of a
+run's scratch stay untracked; the work, the round tips and this file survive
+anything.
 
 The loop is not a script. It is one agent acting as the scheduler: it writes a
 brief per lane, dispatches the lanes in parallel, merges their branches one at a
@@ -57,58 +60,69 @@ value depends on them owning disjoint files.
 `doc/Loop-prompt.md` holds the prompt to hand a fresh agent (build mode, from
 the repository root). It is short on purpose: it points at this file for the
 protocol and at `doc/Loop-queue.md` for the work. The only thing it cannot
-carry is the deadline — `$LOOP/state` is per-session and a fresh session has
-none — so state the deadline when you hand it over, or the agent will choose
-its own.
+carry is the deadline — the clock in `out/loop/clock.json` is per-session and a
+fresh session has none — so state the deadline when you hand it over, or the
+agent will choose its own.
 
 ## Where state lives
+
+There are two untracked directories, and they differ in what they cross. State a
+reader in another container must see goes in `out/loop/` inside the checkout,
+which every container and the host mount. State that means something only in the
+container that wrote it — a lease, a lock — goes in `$LOOP`, the session's
+worktree root. Two places that do **not** work: `/tmp` is container-local (a
+`/tmp/opencode` state directory was wiped mid-run once), and `~` is
+container-local too — only `src/bred`, `worktrees/<session>`, `sessions` and
+`fresh/main` are shared with the host.
 
 Tracked (the record, survives anything):
 
 - `doc/Loop.md` — this file: protocol, prompt, round history, current numbers.
-- `doc/Loop-queue.md` — the queue: every item, its files, its status and its
-  `done:<hash>`. Losing the session costs the briefs, not the queue.
-- `out/loop/clock.json` — the run's clock: `start`, `deadline`, `stopNew`,
-  `state`. It is the one source; nothing else is a clock. Untracked (see below):
-  arming it with `bin/hours N` writes a file and nothing else, so a clock write
-  cannot dirty `doc/` and cannot fail on a commit.
+- `doc/loop/queue.json` — the queue and each item's proof; the only source.
+- `doc/Loop-queue.md` — the queue view: every item, its files, its status and
+  its `done:<hash>`, generated from `queue.json` by `bin/loop.mjs report
+  --write`. Losing the session costs the briefs, not the queue.
 - `doc/loop/round-<n>.md` — one short record per round: lanes, tips, parked
   branches, the measurement and what it was measured on.
 - the commits themselves; every merged round is a fast-forward on `main`.
 
-Untracked, in `$LOOP` — the session's worktree root, which is a host bind mount
-so it is visible on the host and outlives the container. Two places that do
-**not** work: `/tmp` is container-local (a `/tmp/opencode` state directory was
-wiped mid-run once), and `~` is container-local too — only `src/bred`,
-`worktrees/<session>`, `sessions` and `fresh/main` are shared with the host.
+Untracked run state, `out/loop/` — `bin/loop.mjs status` prints it as `state`:
 
-- `out/loop/clock.json` — the *clock*: start, deadline, stopNew, state. A fresh
+- `clock.json` — the run's clock: start, deadline, stopNew, state. A fresh
   session inherits it and `bin/loop.mjs clock` can refuse a round. It is written
   by `bin/hours N` and read by `bin/loop.mjs clock`, `round`, `bin/loop-run.mjs`
   and `bin/loop-prompt.mjs`, all of which resolve it from the *git common
   directory*, so a lane reads the live clock instead of the copy its branch
   happened to commit. Untracked on purpose: it was tracked in `queue.json` `run`
   until round 48's design was replaced, and that made every arming a commit.
-- `state` — scratch only: `last-round.json` holds the round's start and its
-  measured duration, which is what the budget's ETA uses.
-- `claims/<id>` — a directory per item an agent is working on, created with
-  `mkdir` so two lanes cannot take the same item.
-- `rules.md` — the contract every lane agent reads.
-- `lane-<id>.md` — one brief per item, kept as the record of what was asked.
-- `doc/loop/queue.json` — the queue and each item's proof; the markdown view
-  is generated from it by `bin/loop.mjs report --write`.
-- `round-N.log` — the merge, suite and check output for round N.
-- `round-N.md` — a short summary of round N (also tracked, as
-  `doc/loop/round-N.md`).
-- `bin/loop.mjs` — the tool: status, pick, claim/release/reap, lanes-up,
-  round, measure, land, report, check.
-- `bin/loop-merge.mjs`, `bin/loop-queue.mjs`, `bin/loop-claims.mjs`,
-  `bin/loop-measure.mjs` — its four halves, imported through documented
-  interfaces.
-- `verify-<n>/` — a throwaway worktree at the round's tip, where the suite
+- `supervisor.json`, `worker-<n>.json`, `worker-<n>.pid`, `worker-<n>.log` — the
+  rig's heartbeats, each worker's pid and that worker's own output. A heartbeat
+  is alive by its age, not its pid, so another container can read it.
+- `log.jsonl` — the run's event log (spawn, exit, merge, drain, stopped), capped.
+- `prompt-<n>.log` — the prompt a subsession worker was given; `status` prints
+  its tail for a worker that has exited.
+- `carry.json` — uncommitted lane work the next worker inherits, keyed by lane.
+- `drain` — a stop request for a running supervisor, honoured after the workers
+  running at the time finish their items.
+
+Untracked container-local scratch, `$LOOP` — `status` prints it as `scratch`:
+
+- `claims/<id>.json` — one lease per item an agent is working on, created with
+  `O_EXCL` so two lanes cannot take the same item. It stays container-local
+  because a lease names a pid, and only the container that wrote it can ask
+  whether that pid is alive.
+- `round.lock` — the merge lock, held by a round or an item merge; a holder that
+  is dead on this host is taken over rather than refusing the merge forever.
+- `last-round.json` — the round's start and its measured duration, which is what
+  the budget's ETA uses.
+- `round-<n>-suite.log` — the merge, suite and check output for round N.
+- `<lane>.patch` — the uncommitted diff a parked lane left, so the work is there
+  to read without knowing which branch to diff.
+- `measure-<area>-<tip>/` — the worktree an area measurement ran in.
+- `verify-red/`, `verify-round/` — throwaway worktrees at a tip, where the gate
   runs, so the user's checkout is untouched.
 
-Losing `$LOOP` costs the briefs and the claims, not the work or the queue: the
+Losing `$LOOP` costs the leases and the round logs, not the work or the queue: the
 commits, `doc/Loop-queue.md`, `doc/loop/round-<n>.md` and the suite are the
 source of truth.
 

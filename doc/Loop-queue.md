@@ -9,7 +9,8 @@ The loop owns this file. Lanes read it and never edit it.
     run     stopped after round 18 (one round on the new tool)
     round   18 done at c1562d7; no round is scheduled
     main    ba74ca6      green; the record names the tip it verified
-    state   $BRED_WORKTREE_ROOT/bred-loop/  briefs, claims, round logs (untracked)
+    state   out/loop/ (clock, run records, logs; untracked) and
+            $BRED_WORKTREE_ROOT/bred-loop/ (claims, round lock; untracked)
     sweep   1:16p/147w  3:0p/0w  5:0p/0w  7:2p/7w  8:2p/9w   (round 18, c1562d7)
     plans   doc/Loop-upgrade.md (the loop's) and doc/loop/plan-2026-11-24.md
     hot     none

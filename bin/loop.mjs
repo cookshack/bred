@@ -406,6 +406,16 @@ function laneSince
   return out
 }
 
+// Two untracked state directories, and both are legitimate when they do not
+// exist yet: `out/loop` appears with the first run record, `$LOOP` with the
+// first claim or round. Calling that "missing" reads as a fault in a fresh
+// container, which is exactly when a reader is most likely to be looking. The
+// rows name the paths so a reader never has to guess which directory is which.
+function dirRow
+(label, dir) {
+  console.log(label.padEnd(11) + dir + (exists(dir) ? '' : '  (not created yet)'))
+}
+
 function status
 () {
   let t, budget, commit, ahead, parked, lanes, stale, dirty, unmerged
@@ -432,7 +442,8 @@ function status
     console.log('verified   ' + t.verified + '  (no lane commits since the last record)')
   else
     console.log('verified   ' + t.verified + '  (' + ahead + ' lane commit(s) since the last record)')
-  console.log('state      ' + (Fs.existsSync(loopDir) ? loopDir : loopDir + '  (missing)'))
+  dirRow('state', RunState.dir(root))
+  dirRow('scratch', loopDir)
   console.log('clock      ' + (budget == 0 ? 'missing (arm one with `bin/hours N`)'
                                            : Clock.summary(budget)))
   console.log('lanes      ' + (lanes.length > 0 ? '' : 'none'))
@@ -767,6 +778,8 @@ function statusJson
   now = Date.now()
   return { root,
            main: git(root, 'log', '-1', '--format=%h %s', 'main'),
+           state: RunState.dir(root),
+           scratch: loopDir,
            clock: clockJson(),
            queue: Queue.rows(q),
            counts: q.items.reduce((a, i) => {

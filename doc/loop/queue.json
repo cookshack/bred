@@ -4706,6 +4706,20 @@
       "repro": "r",
       "retracted": "probe row filed by mistake: I re-ran 'loop file' to capture its output and it wrote a row instead; the title 't' and file 'a' are placeholders, not a symptom. Do not pick.",
       "notes": "RETRACTED: probe row filed by mistake: I re-ran 'loop file' to capture its output and it wrote a row instead; the title 't' and file 'a' are placeholders, not a symptom. Do not pick."
+    },
+    {
+      "id": "ch94",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "file.modify's replace clamps from to length - 1, so a replace at or past the end overwrites the last character instead of appending: the twin of the remove bug in the same function",
+      "files": [
+        "js/main-file.mjs",
+        "test/main-file.mjs"
+      ],
+      "repro": "MainFile.onModify on a file 'abcd' with edit {type:'replace',from:4,to:4,text:'e'} gives 'abce' (the trailing 'd' is gone); from=6 gives 'abce' too. Both should append at the end: 'abcde'. The query extension's modifyFile subtool sends exactly this shape, since its schema says from/to are character positions from the start, so from == to == length is how it appends."
     }
   ],
   "measures": {

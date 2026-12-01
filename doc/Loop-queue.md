@@ -44,6 +44,12 @@ before.
 | ch92 | core | a3 | next | x | a, b |
 | ch93 | core | a3 | next | t | a |
 
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch94 | core | a1 | triage | file.modify's replace clamps from to length - 1, so a replace at or past the end overwrites the last character instead of appending: the twin of the remove bug in the same function | js/main-file.mjs, test/main-file.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

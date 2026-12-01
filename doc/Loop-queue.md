@@ -46,6 +46,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch73 | core | a2 | triage | the editor theme asks fg() for two tokens no rule defines, so those parts of the syntax get no colour | js/theme-solarized.js, js/wode-theme.mjs, test/check-css-vars.mjs |
+| ch78 | core | a3 | triage | closing a background tab makes its neighbour current | js/tab.mjs, test/tab-close.mjs |
 
 ## Done
 

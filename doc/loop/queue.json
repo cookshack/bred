@@ -4329,7 +4329,7 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "the dir listing's sort-by-name does nothing: fill() calls co.sort() on file objects, so every comparison stringifies to '[object Object]' and the order never changes",
       "files": [
@@ -4337,7 +4337,10 @@
         "test/dir-sort.mjs"
       ],
       "repro": "in a dir whose listing is not alphabetical, `s n` (sort by name) leaves the order untouched and pressing it again only reverses it, while `s t` and `s s` do sort",
-      "notes": "Measured: dir.get returns names in readdir order and js/dir.mjs's fill() sorts the array of {name,stat} objects; the name-asc branch is a bare co.sort() and the name-desc one is co.sort().reverse(), so the comparator is ToString on both sides. A probe that calls Dir.refreshKeep(p, { sort: 'name-asc' }) with a fake dir.get returning c.txt,a.txt,b.txt leaves the order as c,a,b at base."
+      "notes": "Measured: dir.get returns names in readdir order and js/dir.mjs's fill() sorts the array of {name,stat} objects; the name-asc branch is a bare co.sort() and the name-desc one is co.sort().reverse(), so the comparator is ToString on both sides. A probe that calls Dir.refreshKeep(p, { sort: 'name-asc' }) with a fake dir.get returning c.txt,a.txt,b.txt leaves the order as c,a,b at base.",
+      "note": "js/dir.mjs's fill() sorted the listing with a bare co.sort(), whose comparator is ToString on both sides: entries are { name, stat } objects, so every comparison read [object Object] and said 0, and the stable sort left dir.get's readdir order untouched. 's n' did nothing and 's N' only reversed readdir order, which reads as a working toggle, so the symptom looked like 'the listing is not alphabetical'. name-asc/name-desc now compare f.name with localeCompare, each direction from its own comparator. New test/dir-sort.mjs drives the real refreshKeep/fill with a fake dir buf and dir.get returning c.txt, a.txt, b.txt: red at base with c, a, b for name-asc and b, a, c for name-desc; green after with a, b, c and c, b, a. It asserts the order fill produced, so it fails for the symptom rather than for a missing symbol. npm run check clean; test/dir-sort, dir-scroll and pane-dir-ops together 45 passing; full suite ok at the integrated tip 41467cfe; landed as bbba29d9 (the first land was refused because main advanced under the integrate; the second rebased and fast-forwarded).",
+      "doneHash": "41467cfe",
+      "proof": "npx mocha --exit test/dir-sort.mjs"
     },
     {
       "id": "ch76",

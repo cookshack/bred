@@ -45,15 +45,39 @@ function get
 (dirs, cb) { // (err, recents)
   let path, recents
 
+  // A read can fail, and a response can arrive with no payload: `Tron.acmd`
+  // rejects when the main handler throws (`hist.get` runs a synchronous sqlite
+  // read), and `onAcmd` answers `{ err }` for a name it does not know. Both are
+  // errors the caller has to hear about -- the xbel branch below reports them
+  // through `cb` -- and neither is an empty list of dirs. Destructuring the
+  // answer here used to throw inside a discarded promise, so the window logged
+  // an unhandled rejection and the caller was never called.
+  //
+  // console.warn, not Mess.warn, because Mess.warn throws when
+  // core.throwOnWarn.enabled is on and a Recent list that cannot be read is not
+  // fatal (js/hist.mjs reports a failed load the same way).
+  function failed
+  (err) {
+    if (cb)
+      cb(err)
+    else
+      console.warn('Recent: ' + (err?.message || err))
+  }
+
   if (dirs) {
     Tron.acmd('profile.hist.get').then(data => {
+                                         if (Array.isArray(data) == 0) {
+                                           failed(data?.err || new Error('profile.hist.get: no rows'))
+                                           return
+                                         }
                                          // `SELECT * FROM urls;` has no ORDER BY, so the rows
                                          // arrive in rowid (creation) order. Sort here, as the
                                          // xbel branch below does, so Recent is newest first.
                                          data = [ ...data ].sort((r1, r2) => r2.last - r1.last)
                                          if (cb)
                                            cb(null, data)
-                                       })
+                                       },
+                                       failed)
     return
   }
 

@@ -38,7 +38,56 @@ function get
                      })
 }
 
+// A read that fails, in either shape the bridge produces: `Tron.acmd` rejects
+// when the main handler throws (`hist.get` runs a synchronous sqlite read) and
+// `onAcmd` answers `{ err }` for a name it does not know. Only the callback is
+// observable, so wait a tick and collect both what it was given and whether the
+// rejection escaped.
+function getFailing
+(acmd) {
+  let caught, prev, onRej, got
+
+  caught = []
+  got = 0
+  onRej = reason => caught.push(reason?.message || String(reason))
+  process.on('unhandledRejection', onRej)
+  prev = globalThis.tron
+  globalThis.tron = { acmd }
+  Recent.get(1, (err, recents) => got = { err, recents })
+  return new Promise(r => setTimeout(r, 30))
+    .then(() => {
+            globalThis.tron = prev
+            process.removeListener('unhandledRejection', onRej)
+            return { got, caught }
+          })
+}
+
 tests = {}
+
+// The dirs branch asked the main process for the urls table and assumed the
+// answer was a list: a rejected or payload-less read threw inside a discarded
+// promise, so the window logged an unhandled rejection, its caller was never
+// called, and the welcome page showed no recent dirs with nothing said about
+// why. The xbel branch reports the same failure through the callback.
+test('get', 'a rejected read is reported through the callback, not left unhandled',
+     async () => {
+       let g
+
+       g = await getFailing(() => {
+                              throw new Error('hist.db is unreadable')
+                            })
+       equal(g.caught.length, 0, 'the read raised an unhandled rejection: ' + g.caught.join(', '))
+       equal(g.got?.err?.message, 'hist.db is unreadable')
+     })
+
+test('get', 'a response with no rows is an error, not an empty Recent list',
+     async () => {
+       let g
+
+       g = await getFailing(async () => ({ err: { message: 'no such table: urls' } }))
+       equal(g.caught.length, 0, 'the read raised an unhandled rejection: ' + g.caught.join(', '))
+       equal(g.got?.err?.message, 'no such table: urls')
+     })
 
 test('get', 'dirs come back newest first, not in creation order',
      async () => {

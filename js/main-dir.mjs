@@ -55,7 +55,17 @@ function onGet
         catch {
           st.target = '?'
         }
-        stTarget = Fs.statSync(path, { throwIfNoEntry: false })
+        // throwIfNoEntry suppresses ENOENT only. A link that resolves to a
+        // cycle (a self-link is the simplest) makes statSync throw ELOOP, and
+        // the throw must not escape this reply: it is built inside a readdir
+        // callback, and nothing is sent when a callback throws, so the dir
+        // listing would wait forever. An unfollowable link is broken.
+        try {
+          stTarget = Fs.statSync(path, { throwIfNoEntry: false })
+        }
+        catch {
+          stTarget = 0
+        }
         if (stTarget) {
           if (stTarget.isDirectory())
             st.linkDir = 1

@@ -160,6 +160,23 @@ test('onGet', 'flags symlink targets',
        equal(link.stat.linkBroken, 1)
      })
 
+// `throwIfNoEntry` suppresses ENOENT only: a link that resolves to itself (or
+// to a chain that cycles) makes statSync throw ELOOP. That throw used to escape
+// the Fs.readdir callback that builds the listing's reply, so e.sender.send was
+// never reached and Tron.cmd('dir.get') never settled -- the listing waited
+// forever. The link is unusable, so it has to be answered as broken.
+test('onGet', 'a symlink loop is answered, not left unresolved',
+     async () => {
+       let got, link
+
+       Fs.symlinkSync('self', Path.join(tmp, 'self'))
+       got = await send(MainDir.onGet, tmp)
+       link = got.data.find(e => e.name == 'self')
+       equal(link.stat.link, true)
+       equal(link.stat.target, 'self')
+       equal(link.stat.linkBroken, 1)
+     })
+
 test('onMake', 'creates dir recursively',
      async () => {
        let path

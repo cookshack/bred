@@ -57,7 +57,7 @@ function env
 
 function git
 (repo, ...argv) {
-  return execFileSync('git', argv, { cwd: repo, encoding: 'utf8', env: env() }).trimEnd()
+  return execFileSync('git', argv, { cwd: repo, encoding: 'utf8', env: env(), maxBuffer: defaultBuffer }).trimEnd()
 }
 
 function ok
@@ -245,16 +245,46 @@ function copyMissing
   i = 0
 
   while (i < names.length) {
-    let from, to
+    let from, to, stat
 
     from = Path.join(src, names[ i ])
     to = Path.join(dst, names[ i ])
-    if (Fs.lstatSync(from).isDirectory())
+    stat = Fs.lstatSync(from)
+    if (stat.isSymbolicLink())
+      copyLink(from, to)
+    else if (stat.isDirectory())
       copyMissing(from, to)
     else if (exists(to) == 0)
       Fs.copyFileSync(from, to)
     i += 1
   }
+}
+
+// A link is recreated, not read through. `lib/svg` is the README's optional
+// icon tree, a symlink whose target may be a directory (EISDIR) or missing
+// (ENOENT), and copyFileSync stops `lanes-up` on either. Its target is resolved
+// against the source directory first: a relative link is valid from its own
+// checkout, and the worktree sits somewhere else, so the same relative target
+// would dangle there.
+function copyLink
+(from, to) {
+  let target
+
+  target = Fs.readlinkSync(from)
+  if (Path.isAbsolute(target) == 0)
+    target = Path.resolve(Path.dirname(from), target)
+  if (exists(to) == 0) {
+    Fs.symlinkSync(target, to)
+    return
+  }
+  // An existing link is refreshed, as ext/*/lib is; anything else wins, the
+  // same rule copyMissing applies to a file.
+  if (Fs.lstatSync(to).isSymbolicLink() == 0)
+    return
+  if (Fs.readlinkSync(to) == target)
+    return
+  Fs.unlinkSync(to)
+  Fs.symlinkSync(target, to)
 }
 
 function laneWorktree

@@ -35,6 +35,14 @@ import * as Merge from './loop-merge.mjs'
 import * as Queue from './loop-queue.mjs'
 import * as RunState from './loop-run-state.mjs'
 
+// Git's own output is small, but `git commit` inherits the pre-commit hook's,
+// and bred's hook runs the suite: about 1.3 MB of debug. execFileSync's 1 MB
+// default kills that with ENOBUFS *after* the row is written, leaving the queue
+// staged and the commit unlanded. Same bound `loop-merge` gives the suite.
+let defaultBuffer
+
+defaultBuffer = 64 * 1024 * 1024
+
 let root
 
 root = git(Path.dirname(Url.fileURLToPath(import.meta.url)), 'rev-parse', '--show-toplevel')
@@ -52,7 +60,7 @@ applyFields = [ 'area', 'status', 'type', 'title', 'lane', 'files', 'proof', 'no
 
 function git
 (repo, ...argv) {
-  return execFileSync('git', argv, { cwd: repo, encoding: 'utf8', env: Merge.env() }).trimEnd()
+  return execFileSync('git', argv, { cwd: repo, encoding: 'utf8', env: Merge.env(), maxBuffer: defaultBuffer }).trimEnd()
 }
 
 function tryGit

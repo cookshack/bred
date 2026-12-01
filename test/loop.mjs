@@ -71,7 +71,11 @@ function loop
   let res, env
 
   env = { ...gitEnv(), BRED_WORKTREE_ROOT: Path.join(dir, 'wt'), BRED_WORKSPACE: 'test1234' }
-  res = spawnSync('node', [ Path.join(dir, 'bin', 'loop.mjs') ].concat(args), { cwd: dir, encoding: 'utf8', env })
+  // git relays the pre-commit hook's output to the CLI's stderr, and one test
+  // installs a hook that prints 2 MB: a 1 MB capture bound would kill the test
+  // process for the very output the CLI is supposed to tolerate.
+  res = spawnSync('node', [ Path.join(dir, 'bin', 'loop.mjs') ].concat(args),
+                  { cwd: dir, encoding: 'utf8', env, maxBuffer: 64 * 1024 * 1024 })
   equal(res.status, 0, 'loop ' + args.join(' ') + ': ' + res.stderr)
   return res.stdout
 }
@@ -648,6 +652,58 @@ function provisionsLib
 }
 
 test('provision', 'copies the generated lib a fresh worktree lacks', withRepo(provisionsLib))
+
+// lib/svg is the README's optional icon tree: a symlink the user makes by hand,
+// pointing at all-the-icons.el. provision walked lib/ with copyFileSync, so a
+// link to a directory died with EISDIR and a dangling one with ENOENT, and
+// lanes-up stopped at the first lane -- leaving pick --claim no lane at all. A
+// link is recreated as the same link, not copied through.
+function provisionsLibLinks
+(dir) {
+  let scratch
+
+  scratch = Path.join(dir, 'scratch')
+  Fs.mkdirSync(Path.join(dir, 'lib', 'icons'), { recursive: true })
+  Fs.writeFileSync(Path.join(dir, 'lib', 'icons', 'man.svg'), 'svg\n')
+  Fs.symlinkSync('icons', Path.join(dir, 'lib', 'svg'))
+  Fs.symlinkSync('nowhere', Path.join(dir, 'lib', 'gone'))
+  Fs.mkdirSync(scratch, { recursive: true })
+  provision(dir, scratch)
+
+  equal(Fs.lstatSync(Path.join(scratch, 'lib', 'svg')).isSymbolicLink(), true,
+        'a link to a directory is recreated as a link')
+  equal(Fs.readlinkSync(Path.join(scratch, 'lib', 'svg')), Path.join(dir, 'lib', 'icons'),
+        'pointing at the same target from the copy, not a relative path that dangles')
+  equal(Fs.lstatSync(Path.join(scratch, 'lib', 'gone')).isSymbolicLink(), true,
+        'a dangling link is reproduced, not followed')
+  equal(Fs.readlinkSync(Path.join(scratch, 'lib', 'gone')), Path.join(dir, 'lib', 'nowhere'))
+}
+
+test('provision', 'recreates a lib symlink instead of copying through it',
+     withRepo(provisionsLibLinks))
+
+// `git commit` runs the pre-commit hook, and bred's hook runs the suite, whose
+// debug output is ~1.3 MB. execFileSync's 1 MB default killed the commit with
+// ENOBUFS *after* the row was written, leaving doc/loop/queue.json staged: in
+// the container the rig runs in, `file` could not commit at all.
+function fileSurvivesAHugeHook
+(dir) {
+  let hook
+
+  Fs.writeFileSync(Path.join(dir, '.git', 'payload.txt'), 'x'.repeat(2 * 1024 * 1024))
+  hook = Path.join(dir, '.git', 'hooks', 'pre-commit')
+  Fs.writeFileSync(hook, '#!/bin/sh\ncat ' + Path.join(dir, '.git', 'payload.txt') + '\n')
+  Fs.chmodSync(hook, 0o755)
+  loop(dir, [ 'file', '--title', 'a hook that prints the suite', '--files', 'a.txt' ])
+
+  equal(git(dir, [ 'log', '-1', '--format=%s' ]).startsWith('loop: file '), true,
+        'the row is committed, not left behind by a full pipe')
+  equal(git(dir, [ 'diff', '--cached', '--name-only' ]), '',
+        'nothing is left staged for the next worker to inherit')
+}
+
+test('file', 'survives a pre-commit hook that prints more than 1 MB',
+     withRepo(fileSurvivesAHugeHook))
 
 // A worker that times out leaves its commit on the lane, unmerged. Nothing then
 // used it: the next worker's `pick` refused the lane as dirty, and its `merge`

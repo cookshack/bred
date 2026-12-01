@@ -1,6 +1,11 @@
 import { equal } from 'node:assert/strict'
 import Database from 'better-sqlite3'
+import Fs from 'node:fs'
+import Os from 'node:os'
+import Path from 'node:path'
 import * as Search from '../js/main-code-search.mjs'
+import * as Sessions from '../ext/code/sessions.mjs'
+import { setupDom } from './dom-help.mjs'
 
 let tests
 
@@ -43,6 +48,41 @@ function store
 function hits
 (out) {
   return out.rows.map(r => r.id)
+}
+
+// A throwaway store tree, laid out as `findDataDir` expects it:
+// `<base>/code-data-<version>/<dir>`. An older version name is used because
+// `findDataDir` falls back to one when the current version's directory is not
+// there, which keeps the test independent of the version this tree is on.
+function tree
+() {
+  let base
+
+  base = Fs.mkdtempSync(Path.join(Os.tmpdir(), 'bred-search-'))
+  Fs.mkdirSync(Path.join(base, 'code-data-1.0.0/w'), { recursive: true })
+  return base
+}
+
+// A Code Sessions view's two elements, in a fresh document, with `tron.acmd`
+// answering through `answer`. Returns the fake buffer `showSearchResults`
+// takes, which is where the pane and the label are read from afterwards.
+function pane
+(answer) {
+  let buf, doc, label, prev, w
+
+  prev = globalThis.tron
+  globalThis.tron = { acmd: answer }
+
+  doc = globalThis.document.createElement('div')
+  w = doc.appendChild(globalThis.document.createElement('div'))
+  w.className = 'code-sessions-w'
+  label = doc.appendChild(globalThis.document.createElement('div'))
+  label.className = 'edMl-file'
+
+  buf = { dir: '/w',
+          vars: () => ({}),
+          anyView: () => ({ eleOrReserved: doc }) }
+  return { buf, doc, label, w, restore: () => (globalThis.tron = prev) }
 }
 
 tests = {}
@@ -183,6 +223,76 @@ test('search', 'a directory with no store is empty, not an error',
        out = Search.search('/definitely/not/a/dir/here', 'anything')
        equal(out.rows.length, 0)
        equal(out.dropped, 0)
+     })
+
+// A store that is there but cannot be read (a truncated file, a mode-000 one)
+// used to throw out of `search`, which `onAcmd` turns into a rejected
+// `invoke`. The renderer's rejection had no handler, so the pane stayed on
+// "Searching..." and the label -- written only on the resolve path -- never
+// appeared. The answer says why instead of throwing.
+test('search', 'a store that cannot be read is answered, not thrown',
+     () => {
+       let base, out
+
+       base = tree()
+       Fs.writeFileSync(Path.join(base, 'code-data-1.0.0/w/opencode.db'),
+                        'garbage, not a database')
+       out = Search.search('/w', 'anything', undefined, base)
+       equal(out.rows.length, 0)
+       equal(out.dropped, 0)
+       equal(/not a database/.test(out.error), true, 'and says why, got: ' + out.error)
+       Fs.rmSync(base, { recursive: true, force: true })
+     })
+
+test('showSearchResults', 'a failed search leaves the spinner and says why',
+     async () => {
+       let dom, p, prev
+
+       prev = globalThis.document
+       dom = setupDom()
+       try {
+         p = pane(() => Promise.reject(new Error('file is not a database')))
+         Sessions.showSearchResults(p.buf, 'anything')
+         await new Promise(resolve => setTimeout(resolve, 0))
+         equal(p.w.textContent.includes('Searching'), false, 'the spinner is gone')
+         equal(p.w.textContent.includes('Search failed: file is not a database'), true,
+               'the pane says why, got: ' + p.w.textContent)
+         equal(p.label.innerText, 'Search failed: file is not a database')
+       }
+       finally {
+         p?.restore()
+         globalThis.document = prev
+         dom?.happyDOM?.cancelAsync()
+       }
+     })
+
+test('showSearchResults', 'a result draws its rows and its count',
+     async () => {
+       let dom, p, prev
+
+       prev = globalThis.document
+       dom = setupDom()
+       try {
+         p = pane(() => Promise.resolve({ rows: [ { id: 'ses_1',
+                                                    title: 'a render session',
+                                                    directory: '/w',
+                                                    parent_id: null,
+                                                    agent: 'build',
+                                                    time_created: 1,
+                                                    snippet_source: 'please render this' } ],
+                                          dropped: 0 }))
+         Sessions.showSearchResults(p.buf, 'render')
+         await new Promise(resolve => setTimeout(resolve, 0))
+         equal(p.label.innerText, 'Search: 1 results')
+         equal(p.w.querySelectorAll('.code-sessions-snippet').length, 1)
+         equal(p.w.textContent.includes('please render this'), true,
+               'the row carries the matching snippet, got: ' + p.w.textContent)
+       }
+       finally {
+         p?.restore()
+         globalThis.document = prev
+         dom?.happyDOM?.cancelAsync()
+       }
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

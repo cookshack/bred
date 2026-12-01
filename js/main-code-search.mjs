@@ -81,10 +81,10 @@ function searchSessions
 // than throw a SQLITE_CANTOPEN at the buffer.
 export
 function openStore
-(dir) {
+(dir, base) {
   let dataDir, file
 
-  dataDir = findDataDir(dir)
+  dataDir = findDataDir(dir, base)
   if (dataDir == undefined)
     return null
   file = Path.join(dataDir, 'opencode.db')
@@ -94,20 +94,30 @@ function openStore
 }
 
 // Open the store for `dir` and run the search. Kept separate from the SQL so a
-// test can drive a temporary DB through the same path.
+// test can drive a temporary DB through the same path. `base` is the store
+// tree, defaulting to the one under HOME; a test points it at a temporary one.
 export
 function search
-(dir, phrase, limit) {
-  let db, out
+(dir, phrase, limit, base) {
+  let db
 
-  db = openStore(dir)
-  if (db == null)
-    return { rows: [], dropped: 0 }
+  // A store that is there and cannot be read throws rather than answering:
+  // better-sqlite3 reads the file header at `prepare`, so a truncated store is
+  // "file is not a database" and an unreadable one is SQLITE_CANTOPEN, and
+  // `new Database` can throw too. Both were errors nobody saw -- the renderer's
+  // `invoke` rejects, and the search pane only writes its result on resolve, so
+  // it sat on "Searching..." for good. A failure is an answer here, the same
+  // way a missing store already was.
   try {
-    out = searchSessions(db, phrase, limit)
+    db = openStore(dir, base)
+    if (db == null)
+      return { rows: [], dropped: 0 }
+    return searchSessions(db, phrase, limit)
+  }
+  catch (err) {
+    return { rows: [], dropped: 0, error: err.message }
   }
   finally {
-    db.close()
+    db?.close()
   }
-  return out
 }

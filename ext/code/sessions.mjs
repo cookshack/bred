@@ -1,4 +1,4 @@
-import { append, divCl, span } from '../../js/dom.mjs'
+import { append, div, divCl, span } from '../../js/dom.mjs'
 import * as Buf from '../../js/Buf.mjs'
 import * as Cmd from '../../js/cmd.mjs'
 import * as Css from '../../js/css.mjs'
@@ -544,6 +544,111 @@ function renderHistory
   processBatch(0)
 }
 
+// The snippet a match carries: the phrase and a little of either side of it.
+// `…` marks a side that was cut, so a row is not mistaken for a whole message.
+function extractSnippet
+(data, phrase) {
+  let idx
+
+  if (data == null)
+    return ''
+  idx = data.toLowerCase().indexOf(phrase.toLowerCase())
+  if (idx < 0)
+    return ''
+  return (idx > 40 ? '…' : '') + data.slice(Math.max(0, idx - 40), idx + phrase.length + 40).trim() + (idx + phrase.length + 40 < data.length ? '…' : '')
+}
+
+// Search the session store from `phrase` and draw the answer in the pane: the
+// rows in `.code-sessions-w`, the count in the file label.
+//
+// A failure is drawn here too, because it is an answer. The search crosses IPC,
+// and a store that could not be read (truncated, or unreadable) used to reject
+// the invoke; nothing handled that rejection, and the pane writes its result
+// only on resolve, so it stayed on "Searching..." with no result label ever --
+// the one state a reader cannot tell from a search that is still running. The
+// main side answers the failure now, and a rejection (a closed or older server,
+// an ipc channel that is gone) becomes the same answer here.
+export
+function showSearchResults
+(buf, phrase) {
+  let w
+
+  function draw
+  (res) {
+    let el, rows
+
+    w.innerHTML = ''
+    el = buf.anyView(1)?.eleOrReserved?.querySelector('.edMl-file')
+    if (res?.error) {
+      if (el)
+        el.innerText = 'Search failed: ' + res.error
+      append(w, div('Search failed: ' + res.error))
+      return
+    }
+    rows = res.rows || []
+    if (el)
+      el.innerText = 'Search: ' + rows.length + (res.dropped ? '+' : '') + ' results'
+
+    append(w,
+           rows.map(s => {
+                      let snippet, isTitle
+
+                      snippet = s.snippet_source ? extractSnippet(s.snippet_source, phrase) : ''
+                      if (snippet.length == 0 && s.title) {
+                        snippet = extractSnippet(s.title, phrase)
+                        isTitle = 1
+                      }
+                      if (snippet.length == 0)
+                        return [ divCl('code-sessions-del', '✗',
+                                       { 'data-run': 'delete session',
+                                         'data-session-id': s.id,
+                                         'data-session-dir': s.directory }),
+                                 divCl('code-sessions-id', (s.id || '').replace(/^ses_/, ''),
+                                       { 'data-run': 'open code session',
+                                         'data-session-id': s.id,
+                                         'data-session-dir': s.directory,
+                                         'data-session-workspace': workspaceOf(s),
+                                         'data-session-agent': s.agent || '',
+                                         'data-session-time': s.time_created }),
+                                 sessionTitle(s.parent_id, s.agent, (s.title || '').split('\n')[0]) ]
+                      snippet = isTitle ? 'Title: ' + snippet : snippet
+                      return [ divCl('code-sessions-del', '✗',
+                                     { 'data-run': 'delete session',
+                                       'data-session-id': s.id,
+                                       'data-session-dir': s.directory }),
+                               divCl('code-sessions-id', (s.id || '').replace(/^ses_/, ''),
+                                     { 'data-run': 'open code session',
+                                       'data-session-id': s.id,
+                                       'data-session-dir': s.directory,
+                                       'data-session-workspace': workspaceOf(s),
+                                       'data-session-agent': s.agent || '',
+                                       'data-session-time': s.time_created }),
+                               sessionTitle(s.parent_id, s.agent, (s.title || '').split('\n')[0]),
+                               divCl('code-sessions-snippet', snippet) ]
+                    }))
+    if (res.dropped)
+      append(w, moreRow(rows.length, 'matches'))
+  }
+
+  w = buf.anyView(1)?.eleOrReserved?.querySelector('.code-sessions-w')
+  if (w == null)
+    return
+
+  w.innerHTML = 'Searching...'
+  buf.vars('Code Sessions').searchActive = phrase
+
+  {
+    let searchEl
+
+    searchEl = buf.anyView(1)?.eleOrReserved?.querySelector('.code-sessions-search')
+    if (searchEl)
+      searchEl.innerText = '✕'
+  }
+
+  Tron.acmd('code.searchSessions', [ buf.dir, phrase ])
+    .then(draw, err => draw({ rows: [], dropped: 0, error: err?.message || String(err) }))
+}
+
 export
 function init
 (events, ctx) {
@@ -670,89 +775,6 @@ function init
           searchHist.add(phrase)
           showSearchResults(buf, phrase)
         })
-  }
-
-  function extractSnippet
-  (data, phrase) {
-    let idx
-
-    if (data == null)
-      return ''
-    idx = data.toLowerCase().indexOf(phrase.toLowerCase())
-    if (idx < 0)
-      return ''
-    return (idx > 40 ? '…' : '') + data.slice(Math.max(0, idx - 40), idx + phrase.length + 40).trim() + (idx + phrase.length + 40 < data.length ? '…' : '')
-  }
-
-  function showSearchResults
-  (buf, phrase) {
-    let w
-
-    w = buf.anyView(1)?.eleOrReserved?.querySelector('.code-sessions-w')
-    if (w == null)
-      return
-
-    w.innerHTML = 'Searching...'
-    buf.vars('Code Sessions').searchActive = phrase
-
-    {
-      let searchEl
-
-      searchEl = buf.anyView(1)?.eleOrReserved?.querySelector('.code-sessions-search')
-      if (searchEl)
-        searchEl.innerText = '✕'
-    }
-
-    Tron.acmd('code.searchSessions', [ buf.dir, phrase ])
-      .then(res => {
-              let el, rows
-
-              w.innerHTML = ''
-              rows = res.rows || []
-              el = buf.anyView(1)?.eleOrReserved?.querySelector('.edMl-file')
-              if (el)
-                el.innerText = 'Search: ' + rows.length + (res.dropped ? '+' : '') + ' results'
-
-              append(w,
-                     rows.map(s => {
-                                let snippet, isTitle
-
-                                snippet = s.snippet_source ? extractSnippet(s.snippet_source, phrase) : ''
-                                if (snippet.length == 0 && s.title) {
-                                  snippet = extractSnippet(s.title, phrase)
-                                  isTitle = 1
-                                }
-                                if (snippet.length == 0)
-                                  return [ divCl('code-sessions-del', '✗',
-                                                 { 'data-run': 'delete session',
-                                                   'data-session-id': s.id,
-                                                   'data-session-dir': s.directory }),
-                                           divCl('code-sessions-id', (s.id || '').replace(/^ses_/, ''),
-                                                 { 'data-run': 'open code session',
-                                                   'data-session-id': s.id,
-                                                   'data-session-dir': s.directory,
-                                                   'data-session-workspace': workspaceOf(s),
-                                                   'data-session-agent': s.agent || '',
-                                                   'data-session-time': s.time_created }),
-                                           sessionTitle(s.parent_id, s.agent, (s.title || '').split('\n')[0]) ]
-                                snippet = isTitle ? 'Title: ' + snippet : snippet
-                                return [ divCl('code-sessions-del', '✗',
-                                               { 'data-run': 'delete session',
-                                                 'data-session-id': s.id,
-                                                 'data-session-dir': s.directory }),
-                                         divCl('code-sessions-id', (s.id || '').replace(/^ses_/, ''),
-                                               { 'data-run': 'open code session',
-                                                 'data-session-id': s.id,
-                                                 'data-session-dir': s.directory,
-                                                 'data-session-workspace': workspaceOf(s),
-                                                 'data-session-agent': s.agent || '',
-                                                 'data-session-time': s.time_created }),
-                                         sessionTitle(s.parent_id, s.agent, (s.title || '').split('\n')[0]),
-                                         divCl('code-sessions-snippet', snippet) ]
-                              }))
-              if (res.dropped)
-                append(w, moreRow(rows.length, 'matches'))
-            })
   }
 
   function openCodeSession

@@ -649,19 +649,87 @@ function showSearchResults
     .then(draw, err => draw({ rows: [], dropped: 0, error: err?.message || String(err) }))
 }
 
+function updateCount
+(view, n) {
+  let el
+
+  el = view.eleOrReserved?.querySelector('.edMl-file')
+  if (el)
+    el.innerText = 'Code Sessions: ' + n
+}
+
+// Draw the session list for a view: its rows, or the reason the store could not
+// be read.
+//
+// The failure is an answer here for the same reason it is one in
+// `showSearchResults`: the list crosses IPC to a store, and a store that will
+// not open or a query that throws rejects instead of answering. The fetch only
+// drew on resolve, so the pane kept the "Fetching..." line it was built with and
+// a reader could not tell that from a fetch still running -- every time the
+// buffer was opened, not only after a search.
+export
+function showSessions
+(view, answer) {
+  let rows, w
+
+  w = view.eleOrReserved?.querySelector('.code-sessions-w')
+  if (w == null)
+    return
+  w.innerHTML = ''
+  if (answer?.error) {
+    append(w, div('Could not read sessions: ' + answer.error))
+    return
+  }
+  rows = groupByParent(answer.data || [])
+  updateCount(view, rows.length)
+  append(w,
+         rows.map(r => {
+                    let s
+
+                    s = r.session
+                    return [ divCl('code-sessions-del', '✗',
+                                   { 'data-run': 'delete session',
+                                     'data-session-id': s.id,
+                                     'data-session-dir': view.buf.dir }),
+                             divCl('code-sessions-id', (s.id || '').replace(/^ses_/, ''),
+                                   { 'data-run': 'open code session',
+                                     'data-session-id': s.id,
+                                     'data-session-dir': view.buf.dir,
+                                     'data-session-workspace': workspaceOf(s),
+                                     'data-session-agent': s.agent || '',
+                                     'data-session-time': s.time?.created }),
+                             sessionTitle(s.parentID, s.agent, (s.title || ('New session - ' + new Date(s.time?.created || Date.now()).toISOString())).split('\n')[0], r.depth) ]
+                  }))
+  if (answer.dropped)
+    append(w, moreRow(rows.length, view.buf.vars('Code Sessions').showSubagents ? 'sessions' : 'root sessions'))
+}
+
+// Fetch the list and draw it. This is the whole path from opening the buffer to
+// a drawn pane, so it sets the placeholder and ends in a draw whichever way it
+// goes: a client that will not come up and a store that will not answer are both
+// answers the pane has to show, not silence it sits on.
+export
+function fetchSessionList
+(view, showSubagents) {
+  let w
+
+  w = view.eleOrReserved?.querySelector('.code-sessions-w')
+  if (w == null)
+    return
+  w.innerHTML = 'Fetching...'
+  return Comm.ensureClient(view.buf)
+    .then(c => fetchSessions(c, listOpts(Util.apiDir(view.buf), showSubagents)))
+    .then(answer => {
+            d({ sessions: answer })
+            showSessions(view, answer)
+          },
+          err => showSessions(view, { error: err?.message || String(err) }))
+}
+
 export
 function init
 (events, ctx) {
   let mo, searchHist
-
-  function updateCount
-  (view, n) {
-    let el
-
-    el = view.eleOrReserved?.querySelector('.edMl-file')
-    if (el)
-      el.innerText = 'Code Sessions: ' + n
-  }
 
   function viewInit
   (view, spec, cb) { // (view)
@@ -699,38 +767,7 @@ function init
     if (subEl)
       subEl.innerText = showSubagents ? '⊟' : '⊞'
 
-    w.innerHTML = 'Fetching...'
-
-    Comm.ensureClient(view.buf)
-      .then(c => fetchSessions(c, listOpts(Util.apiDir(view.buf), showSubagents)))
-      .then(sessions => {
-              let rows
-
-              w.innerHTML = ''
-              d({ sessions })
-              rows = groupByParent(sessions.data || [])
-              updateCount(view, rows.length)
-              append(w,
-                     rows.map(r => {
-                                let s
-
-                                s = r.session
-                                return [ divCl('code-sessions-del', '✗',
-                                               { 'data-run': 'delete session',
-                                                 'data-session-id': s.id,
-                                                 'data-session-dir': view.buf.dir }),
-                                         divCl('code-sessions-id', (s.id || '').replace(/^ses_/, ''),
-                                               { 'data-run': 'open code session',
-                                                 'data-session-id': s.id,
-                                                 'data-session-dir': view.buf.dir,
-                                                 'data-session-workspace': workspaceOf(s),
-                                                 'data-session-agent': s.agent || '',
-                                                 'data-session-time': s.time?.created }),
-                                         sessionTitle(s.parentID, s.agent, (s.title || ('New session - ' + new Date(s.time?.created || Date.now()).toISOString())).split('\n')[0], r.depth) ]
-                              }))
-              if (sessions.dropped)
-                append(w, moreRow(rows.length, showSubagents ? 'sessions' : 'root sessions'))
-            })
+    fetchSessionList(view, showSubagents)
 
     if (cb)
       cb(view)

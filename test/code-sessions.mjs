@@ -403,6 +403,82 @@ test('rowElements', 'a stale element is nothing',
        equal(Sessions.rowElements(w, el).length, 0)
      })
 
+// The pane the list draws into, with its file label. Seeded with a row from an
+// earlier list, so a test can see the fetch replace what was there. `showSessions`
+// is the resolve half and the reject half in one place, so a test can hand it
+// what a failed read answers.
+function listView
+() {
+  let label, w
+
+  w = globalThis.document.createElement('div')
+  w.className = 'code-sessions-w'
+  w.innerHTML = 'an older list'
+  label = globalThis.document.createElement('div')
+  label.className = 'edMl-file'
+  return { w,
+           label,
+           view: { eleOrReserved: { querySelector: sel => {
+                                                        if (sel == '.code-sessions-w')
+                                                          return w
+                                                        if (sel == '.edMl-file')
+                                                          return label
+                                                        return null
+                                                      } },
+                   buf: { dir: '/tmp', vars: () => ({ showSubagents: 0 }) } } }
+}
+
+// A store that cannot be read is an answer, not a silence: the list sits on
+// "Fetching..." when the fetch only draws on resolve, and a reader cannot tell
+// that from a fetch still running.
+test('fetchSessionList', 'a store that rejects says so instead of staying on Fetching',
+     async () => {
+       let l
+
+       l = listView()
+       l.view.buf.vars = () => ({ showSubagents: 0,
+                                  client: { session: { list: async () => {
+                                                                           throw new Error('SQLITE_CANTOPEN unable to open database file')
+                                                                         } } } })
+       await Sessions.fetchSessionList(l.view, 0)
+       equal(l.w.textContent.includes('Fetching'), false)
+       equal(l.w.textContent, 'Could not read sessions: SQLITE_CANTOPEN unable to open database file')
+     })
+
+test('fetchSessionList', 'a store that answers draws its rows and clears Fetching',
+     async () => {
+       let l
+
+       l = listView()
+       l.view.buf.vars = () => ({ showSubagents: 0,
+                                  client: { session: { list: async () => ({ data: [ session('ses_a') ],
+                                                                            cursor: undefined }) } } })
+       await Sessions.fetchSessionList(l.view, 0)
+       equal(l.w.textContent.includes('Fetching'), false)
+       equal(l.w.querySelectorAll('.code-sessions-id').length, 1)
+     })
+
+test('showSessions', 'rows are drawn and the file label counts them',
+     () => {
+       let l
+
+       l = listView()
+       Sessions.showSessions(l.view, { data: [ session('ses_a'), session('ses_b', 'ses_a', 'explore') ],
+                                       dropped: 0 })
+       equal(l.w.textContent.includes('Fetching'), false)
+       equal(l.w.querySelectorAll('.code-sessions-id').length, 2)
+       equal(l.label.innerText, 'Code Sessions: 2')
+     })
+
+test('showSessions', 'a cut list says how much was shown',
+     () => {
+       let l
+
+       l = listView()
+       Sessions.showSessions(l.view, { data: [ session('ses_a') ], dropped: 1 })
+       equal(l.w.querySelector('.code-sessions-more').textContent, '… newest 1 root sessions shown')
+     })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,
                                                                                                      t.cb))))

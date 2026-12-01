@@ -3219,6 +3219,39 @@ function supervisorTellsTheWorkerTheServer
 
 test('loop-run', 'a worker is told which server to join', withRepo(supervisorTellsTheWorkerTheServer))
 
+// The prompt has to reach the worker verbatim. `opencode run` re-quotes a message
+// argument that contains a space (`formatMessage` in the CLI's run command), so
+// the one-line prompt handed over as an argument arrived wrapped in literal double
+// quotes: every worker's transcript opened with `"You are one worker...`. The
+// supervisor writes it to stdin instead, which the CLI takes unquoted when there
+// is no message argument, and a stub that keeps stdin is what a worker receives.
+function supervisorSendsThePromptUnquoted
+(dir) {
+  let argv, file, res, prompt, stub
+
+  stub = Path.join(dir, 'stub')
+  Fs.mkdirSync(stub, { recursive: true })
+  Fs.writeFileSync(Path.join(stub, 'opencode'),
+                   '#!/bin/sh\necho "$@" > out/argv\ncat > out/prompt\n', { mode: 0o755 })
+  res = supervisor(dir, [ '--once', '--workers', '1', '--backoff', '0' ],
+                   { PATH: stub + ':' + process.env.PATH,
+                     OPENCODE_SESSION_ID: undefined,
+                     OPENCODE_URL: undefined })
+  file = Path.join(dir, 'out', 'prompt')
+  if (Fs.existsSync(file) == false)
+    return equal(1, 0, 'the worker never ran: ' + res.out)
+  argv = Fs.readFileSync(Path.join(dir, 'out', 'argv'), 'utf8').trim()
+  prompt = Fs.readFileSync(file, 'utf8').trim()
+
+  equal(res.code, 0, res.out)
+  equal(argv.includes('You are one worker'), false, 'the prompt is not an argument: ' + argv)
+  equal(prompt.startsWith('You are one worker on the Bred loop.'), true,
+        'it is written to stdin, with no quotes: ' + prompt)
+  equal(prompt.endsWith('Do not start a second item.'), true, 'and it arrives whole: ' + prompt)
+}
+
+test('loop-run', 'a worker prompt arrives without quotes', withRepo(supervisorSendsThePromptUnquoted))
+
 // The title is how the session is found again in the tab strip and the sidebar,
 // and a slot outlives the turn in it: every respawn in slot 1 used to be called
 // "Loop worker 1", so a two-hour run produced a dozen identical tabs. The count

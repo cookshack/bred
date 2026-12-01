@@ -232,9 +232,15 @@ function model
 // --claim` puts the pid in the lease: a lease naming the worker ends the moment
 // the worker does. Without it a killed worker holds its lane and its item for
 // the full ttl, and an unattended rig reads that as "busy" for an hour.
+//
+// The prompt goes on stdin, never in argv. `opencode run` re-quotes a message
+// argument that contains a space (`formatMessage` in the CLI's run command), so
+// passing the one-line prompt as an argument delivered it wrapped in literal
+// double quotes -- every worker's transcript opened with `"You are one worker
+// ...`. With no message argument the CLI reads stdin instead, verbatim.
 function spawnWorker
 (n, session) {
-  let file, out, env, cmd, argv
+  let file, out, env, cmd, argv, child
 
   file = workerLog(n)
   truncate(file)
@@ -251,12 +257,18 @@ function spawnWorker
                // rather than this server: see `serverUrl`.
                '--server', serverUrl() ]
              .concat(session ? [ '--session', session ] : [])
-             .concat([ message ])
            : [ 'sh', '-c', cmd ]
 
-  return spawn('sh',
-               [ '-c', 'LOOP_WORKER_PID=$$; export LOOP_WORKER_PID; exec "$@"', 'sh' ].concat(argv),
-               { cwd: root, env, stdio: [ 'ignore', out, out ] })
+  child = spawn('sh',
+                [ '-c', 'LOOP_WORKER_PID=$$; export LOOP_WORKER_PID; exec "$@"', 'sh' ].concat(argv),
+                { cwd: root, env, stdio: [ cmd == undefined ? 'pipe' : 'ignore', out, out ] })
+  if (cmd == undefined) {
+    // A worker that dies before this write lands gives EPIPE on this stream; the
+    // child's own 'error' is what reports that, so the stream's is swallowed.
+    child.stdin.on('error', () => 0)
+    child.stdin.end(message + '\n')
+  }
+  return child
 }
 
 function loopCmd

@@ -842,6 +842,9 @@ function expand
         // The documented syntax is `\b'string'`, and a double quote is the
         // other delimiter groff honours; a bracket or paren is not a delimiter
         // here (groff draws a box from what follows), so those stay refused.
+        // p150's `\b(2b` is that box: groff lays the rest of the line out one
+        // character per row, and only the rows at and below the first line
+        // survive, which the text model has no shape for -- p117's verdict.
         if ((at < text.length) && ("'\"".includes(text[at]))) {
           let end, inner
 
@@ -855,6 +858,29 @@ function expand
           }
         }
         fail(c, lineNo, 'escape \\b')
+        continue
+      }
+      // `\Z` prints its argument at zero width, and `(` is not a delimiter
+      // for it: groff reads the paren as the single-character argument, which
+      // has no width, and the rest is ordinary text -- `x a\Z(2b y` is
+      // `x a2b y` (p150). The quoted and bracketed forms really do move the
+      // text they enclose, which is not modelled, so they stay refused.
+      if (ch == 'Z') {
+        if (text[at] == '(') {
+          at++
+          continue
+        }
+        fail(c, lineNo, 'escape \\Z')
+        continue
+      }
+      // `\D` draws its quoted argument, and `(` cannot start a drawing
+      // command: groff warns "cannot use character '(' as a starting
+      // delimiter", takes the rest of the line as the argument and draws
+      // nothing, so `x a\D(2b y` prints `x a` and the page renders (p150).
+      if (ch == 'D') {
+        if (text[at] == '(')
+          break
+        fail(c, lineNo, 'escape \\D')
         continue
       }
       if (ch in escapeChars) {

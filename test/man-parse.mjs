@@ -3436,6 +3436,47 @@ test('escapes', 'an escape outside the table fails the page',
        equal(r.fails[0].what, 'escape \\Z')
      })
 
+test('escapes', 'a Z escape has no paren form and prints its text',
+     () => {
+       // p150. `\Z` prints its argument at zero width, and `(` is not one of
+       // its delimiters: groff reads the paren as the single-character
+       // argument (printed at zero width, so it contributes nothing) and the
+       // rest is ordinary text, as for `\h(`, `\l(` and `\v(` (p133). So
+       // `x a\Z(2b y` is `x a2b y` and the page renders.
+       equal(asText('.TH T 1\nx a\\Z(2b y\n'), 'x a2b y\n')
+       equal(asText('.TH T 1\nx a\\Z( y\n'), 'x a y\n')
+       equal(parsed('.TH T 1\nx a\\Z(2b y\n').ok, 1)
+       // The quoted form really is zero-width content and is not modelled, so
+       // it still fails the page rather than becoming silently empty.
+       equal(parsed(".TH T 1\nx a\\Z'2b' y\n").ok, 0)
+     })
+
+test('escapes', 'a b box paren form is refused, as p117 decided',
+     () => {
+       // p150 filed three escapes of one paren class; this one was already
+       // decided. `\b` takes a quoted box string, and `(` does not delimit
+       // one: groff warns "normal or special character expected" and lays the
+       // *rest of the line* out as a box, one character per row. grotty keeps
+       // only the rows at and below the first line -- `x a\b(2b y` prints
+       // `x ab` with `y` below it -- and the text model has no rows, so the
+       // page stays refused (p117: a box taller than one character is not
+       // modelled).
+       equal(parsed('.TH T 1\nx a\\b(2b y\n').ok, 0)
+       equal(parsed('.TH T 1\nx a\\b(2b y\n').fails[0].what, 'escape \\b')
+     })
+
+test('escapes', 'a D escape has no paren form and stops the line',
+     () => {
+       // p150. `\D` takes a drawing command in a quoted string, and `(` cannot
+       // start one: groff warns "cannot use character '(' as a starting
+       // delimiter", takes the rest of the line as the argument and draws
+       // nothing, so `x a\D(2b y` prints `x a` and the page renders. Drawing
+       // is not modelled, so the quoted form stays refused (p149's rule).
+       equal(asText('.TH T 1\nx a\\D(2b y\n'), 'x a\n')
+       equal(parsed('.TH T 1\nx a\\D(2b y\n').ok, 1)
+       equal(parsed(".TH T 1\nx a\\D'2b' y\n").ok, 0)
+     })
+
 test('escapes', 'a b box one character wide is that character',
      () => {
        // p117, re-scoped. `\b` draws a box over the preceding character and its

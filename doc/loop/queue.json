@@ -4538,7 +4538,7 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "closing a buffer never stops its file watch: main keeps one inotify watch per file ever opened, and keeps sending changes to a channel the renderer stopped listening to",
       "files": [
@@ -4547,7 +4547,10 @@
         "js/main.mjs",
         "test/watch.mjs"
       ],
-      "repro": "open and close 20 distinct files in one window, then count the main process's inotify watch descriptors (/proc/<pid>/fdinfo: 'inotify wd:' lines): 20 remain, one per closed buffer. Main has no unwatch channel at all, so js/wode-watch.mjs's Tron.on off removes only the renderer's IPC listener; a write to any of those 20 files still reaches main's handle() and is sent on the dead channel. max_user_watches is 65536, shared with the rest of the user's programs, so a long session leaks towards ENOSPC, after which every new watch fails and the client only says 'watch failed on path' with no reason. Also, js/wode-watch.mjs records its path only after the async reply, so a second view of the same file in that gap opens a second watch and overwrites the first one's off."
+      "repro": "open and close 20 distinct files in one window, then count the main process's inotify watch descriptors (/proc/<pid>/fdinfo: 'inotify wd:' lines): 20 remain, one per closed buffer. Main has no unwatch channel at all, so js/wode-watch.mjs's Tron.on off removes only the renderer's IPC listener; a write to any of those 20 files still reaches main's handle() and is sent on the dead channel. max_user_watches is 65536, shared with the rest of the user's programs, so a long session leaks towards ENOSPC, after which every new watch fails and the client only says 'watch failed on path' with no reason. Also, js/wode-watch.mjs records its path only after the async reply, so a second view of the same file in that gap opens a second watch and overwrites the first one's off.",
+      "note": "A closed buffer now stops its file watch, on both sides of the ipc. Main keeps every live watch in a map keyed by the channel file.watch answers with, and a new file.unwatch channel (onCmdCh, beside file.watch) closes it and answers ok 1, or 0 when it never had that watch, so 'closed' is distinguishable from 'never held'. The renderer keeps one watch per path with a user count: two views of one file share it and the last one out removes its listener and sends the channel back; the count is written before the async reply, so a second view in that window no longer opens a second watch and overwrites the first one's off; a buffer closed while the reply is outstanding hands the new watch straight back; and a failed watch now logs its reason instead of only the path (which is what ENOSPC looked like: 'watch failed on <path>' with nothing else). Measured in test/watch.mjs: at base all six tests fail for the stated reasons -- MainFile.onUnwatch does not exist, no file.unwatch is sent when the last buffer closes, two views in the reply gap send two file.watch calls, and the failure message has no reason -- and after the fix all six pass, with the main-side test watching a real file, seeing its change, unwatching, and seeing silence. Full suite 2704 passing / 2 pending at 90210706, npm run check clean, and the gate recorded red at base and green after the rebase before landing. Rig note for the run record: this session's lane worktrees were stale worktrees of a deleted temp repo (/tmp/laneclock.PQOZ) sitting at that repo's main, not this checkout's, so pick handed out a lane with no js/wode-watch.mjs at all; I removed those three registrations and re-provisioned a1-a3 with bin/loop.mjs lanes-up before starting, which is where the extra commits on the lane branch came from.",
+      "doneHash": "90210706",
+      "proof": "npx mocha --exit test/watch.mjs"
     },
     {
       "id": "th29",

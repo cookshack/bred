@@ -4397,7 +4397,8 @@
         "js/tab.mjs",
         "test/tab-close.mjs"
       ],
-      "repro": "three tabs with the first current; click the x on the third and the editor switches to the second instead of staying put"
+      "repro": "three tabs with the first current; click the x on the third and the editor switches to the second instead of staying put",
+      "note": "The x is on every tab bar, so 'close tab' can be asked to close a tab that is not current, and close() showed a neighbour unconditionally: show() retracts whichever tab is current, so clicking the x on a background tab moved the editor to that tab's neighbour. close() now shows a neighbour only when the closed tab is the current one (still the next tab, or the previous when it was last). Pinned by a new test/tab-close.mjs that drives the real tab through the pane harness: three tabs, the first current, close the third, and the first must still be current. Measured at base: that test fails with 'the current tab must not move' while the other two (closing the current tab, and the current last tab, still move current) pass; with the fix all three pass, test/tab.mjs still passes, and npm run check is clean."
     },
     {
       "id": "ch79",
@@ -4415,6 +4416,20 @@
       "note": "The 1-to-2 history migration ranked visits with MIN(id) over each href and kept that row, so a migrated url's `last` and `title` came from its FIRST visit even though the CTE's comment says \"most recent access time\"; Recent sorts on `last`, so a url opened today sorted behind one untouched for a year. Fixed by ranking with ROW_NUMBER() OVER (PARTITION BY href ORDER BY time DESC, id DESC) and taking rn = 1; `count` stays 1 as before, since the old table has no count and resetting it is the migration's deliberate choice. New test migrates a v1 db with two visits for one href and asserts the later time and title survive; it fails at base with 100 !== 200. Proof: npx mocha --exit test/main-hist-migrate.mjs (10 passing); the gate reports red at base, green after the rebase; npm run check clean; suite ok at 63d96efd; landed as 726e39f6.",
       "doneHash": "63d96efd",
       "proof": "npx mocha --exit test/main-hist-migrate.mjs"
+    },
+    {
+      "id": "ch80",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a failed profile.hist.get raises an unhandled rejection and never calls Recent's callback, so the welcome page's Recent dirs list silently stays empty",
+      "files": [
+        "js/recent.mjs",
+        "test/recent.mjs"
+      ],
+      "repro": "stub Tron.acmd('profile.hist.get') to reject, then call Recent.get(1, cb): the window gets an unhandled rejection and cb is never called, so js/welcome.mjs renders no recent dirs or links and reports nothing. The files branch (the xbel read) reports the same failure through cb, and js/hist.mjs guards the payload-less shape for that reason. Probe against base: 'UNHANDLED: hist.db is unreadable', 'callback called: 0'"
     }
   ],
   "measures": {

@@ -46,6 +46,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch78 | core | a3 | triage | closing a background tab makes its neighbour current | js/tab.mjs, test/tab-close.mjs |
+| ch80 | core | a2 | triage | a failed profile.hist.get raises an unhandled rejection and never calls Recent's callback, so the welcome page's Recent dirs list silently stays empty | js/recent.mjs, test/recent.mjs |
 
 ## Done
 

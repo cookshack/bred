@@ -272,20 +272,38 @@ function appendTokens
     }
 }
 
+// A row's cells, placed by the column each one sits in rather than by the order
+// lezer visits them. lezer writes no TableCell at all for an empty cell, so a
+// row like '| | Name | Age |' yields two cells, not three: pushing them in visit
+// order drew the header two columns wide over a three-column body, moved every
+// later cell one column left, and gave each of them the previous column's
+// alignment. Counting the delimiters before a cell recovers its column, so an
+// empty cell leaves a hole and the columns stay put.
+function cellTokensOf
+(state, node) {
+  let tokens
+
+  tokens = []
+  if (node)
+    appendInlineChildren(state, node, tokens, [])
+  return tokens
+}
+
 function cellTokens
 (state, row) {
-  let cells
+  let delims, cells
 
+  delims = []
   cells = []
   for (let child = row.firstChild; child; child = child.nextSibling)
-    if (child.name == 'TableCell') {
-      let tokens
-
-      tokens = []
-      appendInlineChildren(state, child, tokens, [])
-      cells.push(tokens)
+    if (child.name == 'TableDelimiter') {
+      // the pipe that opens the row is a border, not a column break
+      if (child.from > row.from)
+        delims.push(child.from)
     }
-  return cells
+    else if (child.name == 'TableCell')
+      cells[ delims.filter(from => from < child.from).length ] = child
+  return Array.from(cells, child => cellTokensOf(state, child))
 }
 
 function alignOf
@@ -301,19 +319,30 @@ function alignOf
   return 'left'
 }
 
+// lezer also writes no TableCell after a row's last pipe, so '| a | b | |' loses
+// its trailing empty column. A row is drawn with as many cells as the delimiter
+// row declares, which is the only column count the source states outright.
+function fitCols
+(cells, cols) {
+  if ((cols == 0) || (cells.length == cols))
+    return cells
+  return Array.from({ length: cols }, (x, i) => cells[i] ?? [])
+}
+
 function tableData
 (state, node) {
-  let delim, aligns, header, rows
+  let delim, aligns, cols, header, rows
 
   delim = node.getChild('TableDelimiter')
   aligns = delim ? rowCells(state.doc.sliceString(delim.from, delim.to)).map(alignOf) : []
+  cols = aligns.length
   header = []
   rows = []
   for (let child = node.firstChild; child; child = child.nextSibling)
     if (child.name == 'TableHeader')
-      header = cellTokens(state, child)
+      header = fitCols(cellTokens(state, child), cols)
     else if (child.name == 'TableRow')
-      rows.push(cellTokens(state, child))
+      rows.push(fitCols(cellTokens(state, child), cols))
   return { aligns, header, rows }
 }
 

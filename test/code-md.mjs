@@ -263,6 +263,60 @@ test('md tables', 'renders inline marks inside cells',
        equal(view.contentDOM.querySelector('.code-md-table .code-md-link')?.dataset.path, 'http://y')
      })
 
+test('md tables', 'keeps an empty first header cell in its own column',
+     async () => {
+       let view, th
+
+       // lezer writes no TableCell for an empty cell, so this header used to draw
+       // two columns over a three-column body, with 'Name' over the id column
+       view = await make(padTableText('| | Name | Age |\n| --- | --- | --- |\n| 1 | Alice | 30 |\n'))
+       th = [ ...view.contentDOM.querySelectorAll('.code-md-table thead th') ]
+
+       equal(th.length, 3)
+       equal(th.map(el => el.textContent).join('|'), '|Name|Age')
+       equal([ ...view.contentDOM.querySelectorAll('.code-md-table tbody td') ].map(el => el.textContent).join('|'),
+             '1|Alice|30')
+     })
+
+test('md tables', 'keeps an empty middle and an empty last header cell',
+     async () => {
+       let view
+
+       view = await make(padTableText('| Id | | Age |\n| --- | --- | --- |\n| 1 | Alice | 30 |\n'))
+       equal([ ...view.contentDOM.querySelectorAll('.code-md-table thead th') ].map(el => el.textContent).join('|'),
+             'Id||Age')
+
+       view = await make(padTableText('| Id | Name | |\n| --- | --- | --- |\n| 1 | Alice | 30 |\n'))
+       equal([ ...view.contentDOM.querySelectorAll('.code-md-table thead th') ].map(el => el.textContent).join('|'),
+             'Id|Name|')
+     })
+
+test('md tables', 'keeps an empty body cell in its own column',
+     async () => {
+       let view
+
+       view = await make(padTableText('| Id | Name | Age |\n| --- | --- | --- |\n| | Alice | 30 |\n'))
+       equal([ ...view.contentDOM.querySelectorAll('.code-md-table tbody td') ].map(el => el.textContent).join('|'),
+             '|Alice|30')
+
+       view = await make(padTableText('| Id | Name | Age |\n| --- | --- | --- |\n| 1 | | 30 |\n'))
+       equal([ ...view.contentDOM.querySelectorAll('.code-md-table tbody td') ].map(el => el.textContent).join('|'),
+             '1||30')
+     })
+
+test('md tables', 'gives an empty cell the alignment of its own column',
+     async () => {
+       let view, th, td
+
+       // with the cell dropped, every column took the previous column's alignment
+       view = await make(padTableText('| | Name | Age |\n| :-: | --: | :-: |\n| 1 | Alice | 30 |\n'))
+       th = [ ...view.contentDOM.querySelectorAll('.code-md-table thead th') ]
+       td = [ ...view.contentDOM.querySelectorAll('.code-md-table tbody td') ]
+
+       equal(th.map(el => el.style.textAlign).join('|'), 'center|right|center')
+       equal(td.map(el => el.style.textAlign).join('|'), 'center|right|center')
+     })
+
 test('md tables', 'adds break opportunities inside code cells',
      async () => {
        let view

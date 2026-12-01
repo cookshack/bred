@@ -35,7 +35,6 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | p150 | man | a1 | ready | \Z(2b prints its text in groff and is refused here; \b(2b and \D(2b print or stop the line and are refused too | js/man-parse.mjs, test/man-parse.mjs |
-| p154 | core | a3 | ready | Cmd.getMo's parentsForEm walk is commented out, so runMo never inherits a parent mode's commands | js/cmd.mjs, test/cmd-minors.mjs |
 
 ## Backlog
 
@@ -53,6 +52,7 @@ before.
 |----|------|------|--------|-------|-------|
 | ch65 | core | a3 | triage | doc/Dependencies.md's Init Order is a hand-copied list that has drifted from js/bred.mjs: it names Opt, which initPackages does not call (Opt.init runs earlier, in Bred.init), and omits View and Compare, which it does | doc/Dependencies.md, test/dependencies-doc.mjs |
 | ch66 | core | a2 | triage | an extension's free() leaves its global commands live: disabling it unregisters the mode but not the command, so the command still runs against nothing | ext/assist/assist.mjs, ext/hex/hex.mjs, ext/rich/rich.mjs, ext/search-files/search-files.mjs, ext/spell/spell.mjs, ext/step/step.mjs, ext/query/query.mjs, test/ext-free.mjs |
+| ch67 | core | a1 | triage | the loop tools cannot commit or provision in the agent container: git() has no maxBuffer (ENOBUFS on a commit whose hook prints the suite), and provision copies a lib/ symlink as a file (ENOENT or EISDIR) | bin/loop.mjs, bin/loop-merge.mjs, test/loop.mjs |
 
 ## Done
 
@@ -218,6 +218,7 @@ before.
 | p149 | man | a1 | done:839b83ef | \o(2b is accepted and silently wrong: groff overstrikes `2` and `b`, bred prints `a( y` with ok 1 and no failure | js/man-parse.mjs, test/man-parse.mjs |
 | p151 | man | a3 | done:a48e7e99 | a `\^`-only table row is a continuation of the row above but the model marks both its cells `cont` with the bar folded on, so a renderer that honours cont would draw a spare empty row | js/man-parse.mjs, js/man-render.mjs, test/man-parse.mjs, test/man-render.mjs |
 | p152 | man | a3 | done:2437e5fb | tableFit builds a cell even when a row has fewer data cells than ncols, so rows can be short and tableCellAt can return undefined; a renderer that assumes a full grid throws | js/man-parse.mjs, js/man-render.mjs, test/man-parse.mjs, test/man-render.mjs |
+| p154 | core | a3 | done:1b09505c | Cmd.getMo's parentsForEm walk is commented out, so runMo never inherits a parent mode's commands | js/cmd.mjs, test/cmd-minors.mjs |
 | p155 | core | a3 | done:dd15dc06 | whose `otherwise` applies after descending into a Control/Alt submap: the code uses the outer map's, doc/Em.md does not say, and js/ed.mjs gives emCtl/emAlt their own otherwise that is never read | js/em.mjs, js/ed.mjs, doc/Em.md, test/em-otherwise.mjs |
 | ch1 | core | a1 | done:c0b3b250 | the buffer list's column classes have no rule | css/buffers.css, test/buf-css.mjs |
 | ch2 | core | a1 | done:22aefde9 | options-name and options-type are grid children with no rule | css/options.css, css/bred.css, js/about.mjs, js/opt-ui.mjs |

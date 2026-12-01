@@ -1,12 +1,12 @@
 {
   "schema": 1,
   "run": {
-    "start": "2026-12-01T08:44:30Z",
-    "deadline": "2026-12-01T16:44:30Z",
-    "stopNew": "2026-12-01T16:14:30Z",
+    "start": "2026-12-01T12:18:58Z",
+    "deadline": "2026-12-02T12:18:58Z",
+    "stopNew": "2026-12-02T11:48:58Z",
     "state": "active",
     "round": 0,
-    "main": "8915e014"
+    "main": "8eef25d8"
   },
   "items": [
     {
@@ -2339,7 +2339,7 @@
     {
       "id": "p154",
       "area": "core",
-      "status": "ready",
+      "status": "done",
       "type": "fix",
       "title": "Cmd.getMo's parentsForEm walk is commented out, so runMo never inherits a parent mode's commands",
       "lane": "a3",
@@ -2348,9 +2348,11 @@
         "test/cmd-minors.mjs"
       ],
       "proof": "npx mocha --exit test/cmd.mjs",
-      "notes": "Found by p142's lane 2026-11-25 at e8ffce9e. js/cmd.mjs:69-77 has the `parentsForEm` walk commented out in `getMo`, so a mode's commands are looked up only in its own map and never in its parent modes' maps; `runMo` therefore cannot reach a parent's command. Em's stack does walk parents (`parentEms`), so this is the same kind of split p142 fixed between get and getAll, one level up. Read doc/Em.md's `parentsForEm` contract and doc/Dependencies.md before deciding whether reinstating the walk is safe: the comment may record a reason (a cycle, or a duplicate-command shadowing problem) and that must be answered, not deleted. Needs a red test that binds a command only in a parent mode and looks it up through the child, so next.",
+      "notes": "Found by p142's lane 2026-11-25 at e8ffce9e. js/cmd.mjs:69-77 has the `parentsForEm` walk commented out in `getMo`, so a mode's commands are looked up only in its own map and never in its parent modes' maps; `runMo` therefore cannot reach a parent's command. Em's stack does walk parents (`parentEms`), so this is the same kind of split p142 fixed between get and getAll, one level up. Read doc/Em.md's `parentsForEm` contract and doc/Dependencies.md before deciding whether reinstating the walk is safe: the comment may record a reason (a cycle, or a duplicate-command shadowing problem) and that must be answered, not deleted. Needs a red test that binds a command only in a parent mode and looks it up through the child, so next. Closed 2026-12-01: already fixed by ch48 at 1b09505c, which is the same title and the same file set. Proved red at 1b09505c^ (three cmd-minors tests fail: undefined, .cb is not a function, undefined !== \"ran\") and green on main (4 passing); the row proof npx mocha --exit test/cmd.mjs is 29 passing. No code written.",
       "source": "lane",
-      "note": "Not landed: this row is stale and cannot gate. Its claim -- Cmd.getMo's parentsForEm walk is commented out -- was already fixed by ch48 (doneHash 1b09505c: same title, same files, same lane). Verified at f51ae7dc: test/cmd-minors.mjs 4 passing, test/cmd.mjs 29 passing; deleting getMo's parent walk again turns all three parent tests red (undefined name / .cb is not a function / undefined !== 'ran'), so the pin is real. The row cannot be gated as written either: its proof is 'npx mocha --exit test/cmd.mjs', which never loads test/cmd-minors.mjs, so no pin in the row's own test file can fail at base -- the red gate would see green and park, and its Loop-not-red override is accepted only for test-only changes. Resolve by marking p154 done with 1b09505c (that hash touches js/cmd.mjs, so check accepts it) or by retiring the duplicate; do not hand it to another worker."
+      "doneHash": "1b09505c",
+      "absorbedBy": "ch48",
+      "note": "p154 is a duplicate of ch48: same title, same file set, and ch48's commit 1b09505c is on main with the row done. Verified rather than assumed. At 1b09505c^ the three cmd-minors tests fail exactly as the row says (the parent command is undefined, `.cb is not a function`, `undefined !== 'ran'`) and on main all four pass; the row's own proof `npx mocha --exit test/cmd.mjs` is 29 passing. No code was written: the row is closed as absorbed by ch48 with its hash, which is what `absorbedBy` is for. This also unblocks `pick`, which would otherwise hand the same stale defect out again."
     },
     {
       "id": "p155",
@@ -4104,6 +4106,23 @@
       ],
       "repro": "ext/spell/spell.mjs registers 'spell check word at click' in init() and its free() removes only 'spell check word' and 'spell check word at point'; after Ext.remove the command is still in the registry and still fires. Same for assist's 'assist', hex's 'hex', rich's 'rich', search-files' 'match files'/'match files recursively' and step's 'Webview Devtools'. query's free() removes only go/google/llm while its init registers 17 commands and three modes.",
       "note": "An extension's free() now removes every command its init() put in the global registry, which is the half Mode.remove cannot take back: Ext.remove deletes the module and calls free, but a two-argument Cmd.add leaves a command object that outlives both and still fires against a mode that no longer exists. Added the missing removes to seven extensions -- assist's 'assist', hex's 'hex', rich's 'rich', spell's 'spell check word at click', search-files' 'match files' pair, step's six CSS/Dom/Webview commands, and query's twelve globals (agent, chat, their buffer forms, fim, llm insert, set agent/chat model, stop response). Mode commands are deliberately not listed, because Cmd.remove deletes by name from the global registry and every mode, so removing hex's 'line start' would take core's with it. The pin is test/ext-free.mjs, a source scan with a stated rule: every literal name given to a two-argument Cmd.add must be given to Cmd.remove in the same file's free(), and every remove in free() must name a command that file adds; it listed 22 leftovers at base and 0 after. Its own parser is pinned for comments, strings, a mode add, and a free followed by another function. Proof npx mocha --exit test/ext-free.mjs (7 passing); lane suite 2443 passing, 2 pending; npm run check clean. The row was filed with no test file, so test/ext-free.mjs was added to its files in a doc-only commit before the merge."
+    },
+    {
+      "id": "ch67",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the loop tools cannot commit or provision in the agent container: git() has no maxBuffer (ENOBUFS on a commit whose hook prints the suite), and provision copies a lib/ symlink as a file (ENOENT or EISDIR)",
+      "files": [
+        "bin/loop.mjs",
+        "bin/loop-merge.mjs",
+        "test/loop.mjs"
+      ],
+      "repro": "In a container where lib/svg (a symlink to ../../all-the-icons.el/svg) has no target: bin/loop.mjs lanes-up exits 1 at provision -> copyMissing -> Fs.copyFileSync of lib/svg with ENOENT, having created only a1; pick --claim then skips every lane. Where the link target is a directory it is EISDIR instead, so no symlink in lib/ can be provisioned at all. Separately, with the husky pre-commit hook installed, any loop commit dies with spawnSync git ENOBUFS: bin/loop.mjs file writes its row and then crashes in commitQueue, leaving doc/loop/queue.json staged and uncommitted.",
+      "proof": "npx mocha test/loop.mjs",
+      "notes": "Found while picking in a fresh container. lanes-up exited 1 at lib/svg (a symlink), so a1 was the only lane that existed and pick --claim skipped a1..a3. Then bin/loop.mjs file wrote its row and died in commitQueue with spawnSync ENOBUFS: git() in loop.mjs and loop-merge.mjs calls execFileSync with no maxBuffer, and the husky pre-commit hook runs the suite, which prints about 1.3 MB. loop-merge.mjs already carries defaultBuffer (64 MB) for exactly this reason when it runs the suite; the git helpers were never given it. Both faults are in the tools subprocess helpers and both stop a worker before it can land anything, so they are one item: the rig cannot run in the container the rig runs in."
     }
   ],
   "measures": {

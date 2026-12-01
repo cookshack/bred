@@ -376,8 +376,9 @@ div.code-thought:hover {
   font-style: normal;
 }
 
-/* A lane that was stopped: neither finished (✔) nor broken (✘). The ■ is the
-   same one the transcript's `...stopped` line reads as, so the two agree. */
+/* A lane that was stopped: neither finished (✔) nor broken (✘). The small
+   square is the `...stopped` line's colour, so the two agree, without the bulk
+   of a full ■. */
 .code-msg-mark.code-msg-mark-stopped,
 .assist-subagent-state.assist-subagent-state-stopped {
   color: var(--clr-syntax5);

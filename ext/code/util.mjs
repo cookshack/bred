@@ -328,6 +328,12 @@ function subagentTitle
 // the transcript's `...stopped` line makes for the main turn. Mono glyphs from
 // the same font as the transcript, so the call line can draw them upright
 // inside its italic text.
+//
+// The stopped mark is the small square (▪) and not the full one (■) it used to
+// be: a solid block that big is the heaviest glyph of the four -- heavier than
+// ✔ and ✘ -- so it shouted from a tab head and a sidebar row where the lane is
+// only a secondary thing. The small square keeps the "a square means stopped"
+// reading against the ring that means running, at about the weight of ✔.
 export
 function subagentMark
 (status) {
@@ -336,7 +342,7 @@ function subagentMark
   if (status == 'error')
     return '✘'
   if (status == 'stopped')
-    return '■'
+    return '▪'
   return '◌'
 }
 

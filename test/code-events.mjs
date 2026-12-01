@@ -318,7 +318,7 @@ testDom('subagent', 'a stopped turn stops the lanes it owns, as stopped',
 
           equal(Subagent.reconcile(buf, {}, 1), 1, 'the quiet lane is ended')
           equal(lane.status, 'stopped', 'and it ended as stopped')
-          equal(Util.subagentMark(lane.status), '■', 'not as a tick and not as a cross')
+          equal(Util.subagentMark(lane.status), '▪', 'not as a tick and not as a cross')
           equal(Util.isSubagentActive(lane), 0, 'the filter stops listing it')
 
           // The failing call that followed the stop must not turn it into a cross:

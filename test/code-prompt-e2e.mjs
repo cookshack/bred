@@ -2000,23 +2000,23 @@ test('subagent', 'a stopped turn stops the quiet lanes, and leaves the running o
          equal(quiet.status, 'stopped', 'the lane the server is not running ended')
          equal(created.vars('code').subagents.get('ses-live').status, 'running',
                'the lane it is still running is left alone')
-         equal(quiet.head.includes('■'), true, 'its tab says stopped, not running: ' + quiet.head)
+         equal(quiet.head.includes('▪'), true, 'its tab says stopped, not running: ' + quiet.head)
          equal(quiet.head.includes('◌'), false, 'and no longer says running')
          box = w.querySelector('.code-out[data-sessionid="ses-quiet"]')
-         equal(box.querySelector('.code-out-head').textContent.includes('■'), true,
+         equal(box.querySelector('.code-out-head').textContent.includes('▪'), true,
                'the tab head is redrawn')
          equal(w.querySelector('.code-out[data-sessionid="ses-live"] .code-out-head').textContent.includes('◌'),
                true,
                'the running lane keeps its mark')
          line = main.querySelector('.code-msg-tool[data-callid="ses-quiet"]')
-         equal(line.querySelector('.code-msg-mark').textContent, '■',
+         equal(line.querySelector('.code-msg-mark').textContent, '▪',
                'the Subsession line in main agrees, and the stop is not a tick')
 
          // The sidebar row is redrawn by the same change, so a finished lane is
          // still reachable with the filter off.
          created.vars('code').subagentsActive = 0
          row = [ ...Ui.subagentsList(created.views[0], 'adopt').childNodes ].find(r => r.dataset.sessionid == 'ses-quiet')
-         equal(row.querySelector('.assist-subagent-state').textContent, '■', 'the sidebar row says stopped too')
+         equal(row.querySelector('.assist-subagent-state').textContent, '▪', 'the sidebar row says stopped too')
        }
        finally {
          panes.pB.setBuf = orig

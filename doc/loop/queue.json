@@ -2254,7 +2254,7 @@
     {
       "id": "p149",
       "area": "man",
-      "status": "ready",
+      "status": "done",
       "type": "fix",
       "title": "\\o(2b is accepted and silently wrong: groff overstrikes `2` and `b`, bred prints `a( y` with ok 1 and no failure",
       "lane": "a1",
@@ -2264,7 +2264,8 @@
       ],
       "proof": "npx mocha --exit test/man-parse.mjs",
       "notes": "Found by p133's groom helper 2026-11-25. This is worse than a refusal: `x a\\o(2b y` under groff -Tutf8 -man is `x a2\\bb\\by` (overstrike of 2 and b), while bred returns ok 1 and prints `x a( y` — a wrong page that no failure reports, which is the opposite of the project's policy (`a page either renders faithfully or is refused`). Either model the overstrike or refuse the escape; refusing is the smaller correct step and matches how the parser treats other unmodelled drawing requests. No installed page uses it. Needs a red test, so next.",
-      "source": "lane"
+      "source": "lane",
+      "doneHash": "839b83ef"
     },
     {
       "id": "p150",

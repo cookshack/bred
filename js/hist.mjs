@@ -166,8 +166,14 @@ function make
              //d({ items })
              items.unshift(it)
              reset()
+             // `add` cannot wait on the save: the command has already run and
+             // the entry is in memory, so a failed write is reported, not
+             // repaired. The rejection used to be dropped, which reached the
+             // window as an unhandled rejection and left a command that looked
+             // saved and was gone after a restart.
              if (save)
                Tron.acmd('profile.prompt.add', [ name, it ])
+                   .catch(err => console.warn('Error saving prompt: ' + err.message))
            },
            at: i => items[i],
            next,

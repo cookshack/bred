@@ -456,6 +456,48 @@ test('init', 'loads prompts into histories',
        equal(h.nth(0), 'hi')
      })
 
+// `add` is fire-and-forget: the entry is already in memory, and nothing can put
+// it back, so a failed save must not stop the command running. It used to keep
+// neither the returned promise nor its rejection, so a handler that threw
+// (better-sqlite3 INSERT on a locked or unwritable profile db) reached the
+// window as an unhandled rejection with no message -- the command looked saved
+// and was gone after a restart.
+function failedSave
+(acmd) {
+  let caught, h, onRej, prev, prevWarn, restore, warns
+
+  caught = []
+  warns = []
+  onRej = reason => caught.push(reason?.message || String(reason))
+  process.on('unhandledRejection', onRej)
+  prevWarn = console.warn
+  console.warn = msg => warns.push(String(msg))
+  prev = globalThis.tron
+  globalThis.tron = { acmd }
+  h = Hist.make('test-add-save-fail')
+  h.add('a command')
+  restore = () => {
+              globalThis.tron = prev
+              console.warn = prevWarn
+              process.removeListener('unhandledRejection', onRej)
+              return { caught, warns }
+            }
+  return new Promise(r => setTimeout(r, 20)).then(restore)
+}
+
+test('add', 'a failed save is reported, not left as an unhandled rejection',
+     async () => {
+       let caught, fails, warns
+
+       fails = () => {
+                 throw new Error('write failed')
+               }
+       ({ caught, warns } = await failedSave(fails))
+       equal(caught.length, 0, 'add raised an unhandled rejection: ' + caught.join(', '))
+       ok(warns.length, 'add reported nothing')
+       ok(warns.join(' ').includes('write failed'), 'the report did not name the failure: ' + warns.join(' '))
+     })
+
 // `Profile.onPromptLoad` is reached through `onAcmd`, which answers `{ err }`
 // for a name it does not know, and a handler that throws rejects the invoke. So
 // a load can arrive with no payload, and js/opt.mjs guards exactly that shape

@@ -220,7 +220,13 @@ function make
     if (path.startsWith('~'))
       Mess.toss('Please use full path instead of ~user')
 
-    md = /([^:]*):(.*)/.exec(path)
+    // A scheme is the text before the first colon, and only when that text has
+    // no slash in it. A path is not a URL: '/tmp/a:b' is a file whose name
+    // holds a colon, and it is the path the dir view hands `Enter`. The regex
+    // was unanchored, so it took the longest slash-free prefix anywhere in the
+    // string and read '/tmp/a' as an alien scheme, which threw instead of
+    // opening the file.
+    md = /^([^:/]*):(.*)/.exec(path)
     if (md && md.length) {
       if ([ 'home', '' ].includes(md[1])) {
         // home:..., :...

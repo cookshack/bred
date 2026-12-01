@@ -245,6 +245,16 @@ test('expand', 'alien scheme tosses',
        equal(caught, 1)
      })
 
+// A file name may hold a colon, and the dir view hands Enter a full path: the
+// scheme is the text before the first colon only when that text holds no slash.
+// The regex was unanchored, so it matched the longest slash-free prefix
+// anywhere in the string -- '/tmp/a:b' read its scheme as '/tmp/a' and threw.
+test('expand', 'a colon after a slash is part of the name',
+     () => {
+       equal(Loc.make('/tmp/a:b').expand(), '/tmp/a:b')
+       equal(Loc.make('dir/x:y').expand(), 'dir/x:y')
+     })
+
 test('expand', 'tilde user tosses',
      () => {
        let caught

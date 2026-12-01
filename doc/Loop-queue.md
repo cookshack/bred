@@ -46,6 +46,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | th29 | tooling | a3 | triage | check-namespaces is blind inside a template literal: the ${...} expression is blanked with the text, so a Ns.member there is never checked (js/shell.mjs:465 Ed.escapeForRe is one such reference) | bin/check-namespaces.mjs, test/check-namespaces.mjs |
+| ch88 | core | a1 | triage | an extension whose init() throws is registered as loaded, leaves an unhandled rejection, and never says why | js/ext.mjs, test/ext-load.mjs, test/fixtures/ext-bad/* |
 
 ## Done
 

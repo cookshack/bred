@@ -4564,7 +4564,8 @@
         "bin/check-namespaces.mjs",
         "test/check-namespaces.mjs"
       ],
-      "repro": "A scratch tree with js/a.mjs exporting one and js/b.mjs importing * as A, plus let s = `x ${A.nope()}` reports 0 errors though A.nope is not exported: stripStrings blanks the whole template, expression included, but the rule (a Ns.member must name an export) needs ${...} treated as code"
+      "repro": "A scratch tree with js/a.mjs exporting one and js/b.mjs importing * as A, plus let s = `x ${A.nope()}` reports 0 errors though A.nope is not exported: stripStrings blanks the whole template, expression included, but the rule (a Ns.member must name an export) needs ${...} treated as code",
+      "note": "`stripStrings` blanked a whole template literal, so a `Ns.member` inside `${...}` was never checked; it now keeps a stack of contexts (string, template text, `${}` expression with its own brace depth) so the expression is code while the literal text still is not, nested templates and strings included, with length and newlines preserved so line numbers stay real. The row's example is at js/shell.mjs:464, not 465, and it resolves (`ed.mjs` does export `escapeForRe`), so no defect was hiding behind it: the tree is clean under the wider rule, which is what 'the real tree is clean' now gates, and the check covers 5610 references in 180 files. Four new tests, the first red at base for the stated reason (0 offenders where 1 is expected); proof `npx mocha --exit test/check-namespaces.mjs` is 12 passing, `npm run check` clean. The merge's suite reported 5 failures, all EMFILE on fs.watch in test/main-dir.mjs and test/watch.mjs: this container can create zero inotify instances right now (a bare `fs.watch('/tmp')` throws EMFILE before any bred code runs), so the failure is the environment's watcher budget, not this change -- and the two files are the only ones that fail."
     },
     {
       "id": "ch87",
@@ -4585,6 +4586,21 @@
       "note": "A directory buffer's close hook called Tron.on's off, which removes only the renderer's ipcRenderer listener; nothing told main to close the Fs.watch. So every directory ever listed kept an inotify watch and kept sending events on a channel nothing read until the window closed — 20 listed-and-closed directories left 20 watch descriptors, against a per-user max_user_watches of 65536 that the rest of the session shares. The client now keeps the channel with the watch and sends dir.unwatch when the buffer goes, and Dir.onUnwatch closes that Fs.watch and acknowledges the stop. Proved red at base (MainDir.onUnwatch missing; Dir.watch is not a function) and green after: after the stop a write in the watched dir sends nothing and the process's inotify descriptors are back to their count before the watch; suite and check clean at 860aab65; landed at 2e380908. Note for the supervisor: the first merge attempt aborted at its pre-merge settle with 'git commit: nothing to commit' inside applyMerges, and the retry went through — a settle whose queue already matched HEAD should not fail the merge.",
       "doneHash": "860aab65",
       "proof": "npx mocha --exit test/dir-watch.mjs test/main-dir.mjs"
+    },
+    {
+      "id": "ch88",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "an extension whose init() throws is registered as loaded, leaves an unhandled rejection, and never says why",
+      "files": [
+        "js/ext.mjs",
+        "test/ext-load.mjs",
+        "test/fixtures/ext-bad/*"
+      ],
+      "repro": "load an extension whose init() throws: Ext.load(dir, 'bad', cb) logs 'Loading extension bad JS...' and then nothing. The half-initialised module is registered (Ext.get('bad') returns it), the load callback never runs -- so bred.mjs:1935's assist hook would never open the sidebar -- and the only trace is an unhandled rejection in the window console. Probed at 9ca109e7 with a throw in init(): 'UNHANDLED REJECTION: boom: init failed', Ext.get(bad) = the module, cb called = 0."
     }
   ],
   "measures": {

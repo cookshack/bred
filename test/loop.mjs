@@ -705,6 +705,41 @@ function fileSurvivesAHugeHook
 test('file', 'survives a pre-commit hook that prints more than 1 MB',
      withRepo(fileSurvivesAHugeHook))
 
+// th23 named `note` and `apply` as well as `file`, and only `file` was pinned.
+// All three write the queue and then commit it through the same git() helper,
+// so all three are the same defect: a 1 MB capture bound kills the commit with
+// ENOBUFS after the edit is written, leaving doc/loop/queue.json staged. The
+// pin is per command because each one used to open its own failing path, and
+// the assertion is the observable one: the commit exists and the queue on disk
+// carries the write.
+function noteAndApplySurviveAHugeHook
+(dir) {
+  let hook
+
+  writeRowsCommitted(dir, [ queueRow('p1', { status: 'ready', files: [ 'a.js' ], proof: 'test -f a.js' }) ])
+  Fs.writeFileSync(Path.join(dir, '.git', 'payload.txt'), 'x'.repeat(2 * 1024 * 1024))
+  hook = Path.join(dir, '.git', 'hooks', 'pre-commit')
+  Fs.writeFileSync(hook, '#!/bin/sh\ncat ' + Path.join(dir, '.git', 'payload.txt') + '\n')
+  Fs.chmodSync(hook, 0o755)
+
+  loop(dir, [ 'note', 'p1', 'the paragraph the hook must not swallow' ])
+  equal(git(dir, [ 'log', '-1', '--format=%s' ]), 'loop: note p1',
+        'note commits the queue instead of dying in the hook')
+  equal(queueOf(dir).items[ 0 ].note, 'the paragraph the hook must not swallow')
+  equal(git(dir, [ 'diff', '--cached', '--name-only' ]), '',
+        'note leaves nothing staged for the next worker')
+
+  loop(dir, [ 'apply', proposals(dir, [ { id: 'p1', notes: 'applied under the hook' } ]) ])
+  equal(git(dir, [ 'log', '-1', '--format=%s' ]), 'loop: apply 1 row',
+        'apply commits the queue instead of dying in the hook')
+  equal(queueOf(dir).items[ 0 ].notes, 'applied under the hook')
+  equal(git(dir, [ 'diff', '--cached', '--name-only' ]), '',
+        'apply leaves nothing staged for the next worker')
+}
+
+test('note', 'note and apply survive a hook that prints more than 1 MB',
+     withRepo(noteAndApplySurviveAHugeHook))
+
 // A worker that times out leaves its commit on the lane, unmerged. Nothing then
 // used it: the next worker's `pick` refused the lane as dirty, and its `merge`
 // diffed `main..lane` -- including the stranded commit -- and parked its own item

@@ -907,6 +907,30 @@ test('pipeline', 'startSub dispatches translated events',
        equal(got[1].properties.part.type, 'step-start')
      })
 
+// Every buffer shares one event stream, so handle() compares the event's
+// location directory with the buffer's before dispatching. It logged
+// "CO skip, for dir ..." when they differed and then translated and dispatched
+// anyway, so another directory's session events reached this buffer's handlers:
+// a session.idle for a different project ended this buffer's turn.
+test('pipeline', 'an event for another directory is not dispatched',
+     async () => {
+       let buf, events, fake, got, state
+
+       fake = Fake.make()
+       state = { client: fake }
+       got = []
+       buf = { vars: () => state, views: [], dir: '/tmp/here/' }
+       events = { 'session.idle': { onArrive: (b, ev) => got.push(ev) } }
+       Ev.startSub(buf, events)
+       fake.push(Fake.event('session.idle', { sessionID: 'there' }, '/tmp/there'))
+       fake.push(Fake.event('session.idle', { sessionID: 'here' }, '/tmp/here'))
+       await until(() => got.some(ev => ev.properties.sessionID == 'here'))
+       state.streamActive = 0
+       fake.end()
+       equal(got.length, 1, 'only the event for this buffer directory is dispatched')
+       equal(got[0].properties.sessionID, 'here', 'the other directory never became the first event')
+     })
+
 // DeepInfra credits never appeared: the guard that decides whether to fetch was
 // `providers.data?.some(p => p.id == 'deepinfra')`, whose boolean was computed
 // and thrown away, and `key` was declared and never assigned on any path, so

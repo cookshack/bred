@@ -294,8 +294,14 @@ function handle
 (buf, events, ev) {
   let legacies
 
-  if (ev.location?.directory && (Util.sameDir(ev.location.directory, buf.dir) == 0))
+  // Every buffer shares one event stream and each event names the directory its
+  // session belongs to. An event for another directory is not this buffer's to
+  // draw, and dispatching it anyway (the skip used to be a log line with no
+  // return) let another project's session.idle end this buffer's turn.
+  if (ev.location?.directory && (Util.sameDir(ev.location.directory, buf.dir) == 0)) {
     d('CO skip, for dir ' + ev.location.directory)
+    return
+  }
 
   legacies = translate(buf, ev)
   legacies.forEach(le => {

@@ -57,6 +57,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch105 | core | a1 | triage | closing the only buffer leaves a dead buffer in its pane: remove() reads the ring after splicing, so the fallback is undefined and setBuf keeps the buffer it just removed | js/buf.mjs, js/pane.mjs, js/Pane.mjs, test/buf-make.mjs |
+| ch108 | core | a2 | triage | a listing still hangs when an entry cannot be stat-ed: onGet's lstat runs unguarded inside the readdir callback, so EACCES or ENAMETOOLONG escapes and no reply is sent | js/main-dir.mjs, test/main-dir.mjs |
 
 ## Done
 

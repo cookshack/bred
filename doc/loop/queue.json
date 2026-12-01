@@ -4940,6 +4940,20 @@
         "test/switch.mjs"
       ],
       "repro": "open /a/Makefile and /b/Makefile and press C-x b from one: the list drops the buffer you are in and shows its twin in its place, so the selected Makefile is the other file. js/switch.mjs refresh filters all buffers with b.name == vars.oldBuf?.name. Red at base: test/switch.mjs imports a ring-order seam that does not exist yet; the inline filter was run on two same-named bufs and drops both."
+    },
+    {
+      "id": "th35",
+      "area": "tooling",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "loop file files a report onto the lane a worker is in right now: suggestLane counts open rows and never looks at live claims, so the new row cannot be picked until that lease ends",
+      "files": [
+        "bin/loop.mjs",
+        "test/loop.mjs"
+      ],
+      "repro": "ch103 was filed at 23:04Z onto lane a1 while ch102 held a1's lease (started 23:01:29Z, ttl 12h), so pick --claim --triage skipped it ('lane a1: claimed by ch102') and exited 2: the filer could not take its own row. bin/loop.mjs suggestLane picks the least loaded lane by open-row count only; a lane with a live claim is the busiest it can be, and the doc's own reason for the rule ('a filing cannot pile onto a busy one') is violated. Rule: a lane holding a live claim is not a candidate for a new report unless every lane is claimed. Proof: npx mocha --exit test/loop.mjs --grep \"leased lane\" (red at base: file puts the row on a1, the leased lane)."
     }
   ],
   "measures": {

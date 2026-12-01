@@ -4079,14 +4079,17 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "doc/Dependencies.md's Init Order is a hand-copied list that has drifted from js/bred.mjs: it names Opt, which initPackages does not call (Opt.init runs earlier, in Bred.init), and omits View and Compare, which it does",
       "files": [
         "doc/Dependencies.md",
         "test/dependencies-doc.mjs"
       ],
-      "repro": "measured at 37ca7ba0: initPackages in js/bred.mjs calls Scroll Hist Area Cmd Em Win Buf Frame Pane View Lsp Ed ViewMode Dir Cut Exec Shell Apt Vc About Prompt Open Switch Compare Tab Ext Place OptUi, while doc/Dependencies.md's fenced Init Order block lists Opt Scroll Hist Area Cmd Em Win Buf Frame Pane Lsp Ed ViewMode Dir Cut Exec Shell Apt Vc About Prompt Open Switch Tab Ext Place OptUi -- so 'View' and 'Compare' are missing and 'Opt' is a step that does not exist in that function"
+      "repro": "measured at 37ca7ba0: initPackages in js/bred.mjs calls Scroll Hist Area Cmd Em Win Buf Frame Pane View Lsp Ed ViewMode Dir Cut Exec Shell Apt Vc About Prompt Open Switch Compare Tab Ext Place OptUi, while doc/Dependencies.md's fenced Init Order block lists Opt Scroll Hist Area Cmd Em Win Buf Frame Pane Lsp Ed ViewMode Dir Cut Exec Shell Apt Vc About Prompt Open Switch Tab Ext Place OptUi -- so 'View' and 'Compare' are missing and 'Opt' is a step that does not exist in that function",
+      "doneHash": "6bb0f37a",
+      "proof": "npx mocha test/dependencies-doc.mjs",
+      "note": "Wrote test/dependencies-doc.mjs: it reads doc/Dependencies.md's Init Order fenced block and the .init() calls in js/bred.mjs's initPackages, and requires the same names in the same order. It failed at base naming all three defects the row recorded: Opt listed though Bred.init calls it before initPackages, and View and Compare omitted. Fixed the block to the 29 calls the function actually makes, with a line above it saying Opt.init runs earlier; the test now passes and npm run check is clean. Ran the proof (npx mocha test/dependencies-doc.mjs) and the gate's suite at the integrated tip."
     },
     {
       "id": "ch66",

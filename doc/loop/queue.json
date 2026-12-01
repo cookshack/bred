@@ -2348,7 +2348,8 @@
       ],
       "proof": "npx mocha --exit test/cmd.mjs",
       "notes": "Found by p142's lane 2026-11-25 at e8ffce9e. js/cmd.mjs:69-77 has the `parentsForEm` walk commented out in `getMo`, so a mode's commands are looked up only in its own map and never in its parent modes' maps; `runMo` therefore cannot reach a parent's command. Em's stack does walk parents (`parentEms`), so this is the same kind of split p142 fixed between get and getAll, one level up. Read doc/Em.md's `parentsForEm` contract and doc/Dependencies.md before deciding whether reinstating the walk is safe: the comment may record a reason (a cycle, or a duplicate-command shadowing problem) and that must be answered, not deleted. Needs a red test that binds a command only in a parent mode and looks it up through the child, so next.",
-      "source": "lane"
+      "source": "lane",
+      "note": "Not landed: this row is stale and cannot gate. Its claim -- Cmd.getMo's parentsForEm walk is commented out -- was already fixed by ch48 (doneHash 1b09505c: same title, same files, same lane). Verified at f51ae7dc: test/cmd-minors.mjs 4 passing, test/cmd.mjs 29 passing; deleting getMo's parent walk again turns all three parent tests red (undefined name / .cb is not a function / undefined !== 'ran'), so the pin is real. The row cannot be gated as written either: its proof is 'npx mocha --exit test/cmd.mjs', which never loads test/cmd-minors.mjs, so no pin in the row's own test file can fail at base -- the red gate would see green and park, and its Loop-not-red override is accepted only for test-only changes. Resolve by marking p154 done with 1b09505c (that hash touches js/cmd.mjs, so check accepts it) or by retiring the duplicate; do not hand it to another worker."
     },
     {
       "id": "p155",

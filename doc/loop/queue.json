@@ -4459,14 +4459,17 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "a failed profile.prompt.add is thrown at the window and never reported, so a command is silently missing from the saved history",
       "files": [
         "js/hist.mjs",
         "test/hist.mjs"
       ],
-      "repro": "Hist.add sends the prompt with Tron.acmd('profile.prompt.add', ...) and keeps neither the returned promise nor its rejection, while its own sibling load path (fixed in ch77) handles both the { err } payload and a thrown handler. A handler that throws (better-sqlite3 INSERT failing on a locked or unwritable profile db) rejects the invoke, so the renderer raises an unhandled rejection and the entry is never persisted, with no message: the command looks saved and is gone after a restart. Probe: stub tron.acmd to reject, call Hist.ensure('cmd').add('x'), and an unhandledRejection fires while nothing reports it."
+      "repro": "Hist.add sends the prompt with Tron.acmd('profile.prompt.add', ...) and keeps neither the returned promise nor its rejection, while its own sibling load path (fixed in ch77) handles both the { err } payload and a thrown handler. A handler that throws (better-sqlite3 INSERT failing on a locked or unwritable profile db) rejects the invoke, so the renderer raises an unhandled rejection and the entry is never persisted, with no message: the command looks saved and is gone after a restart. Probe: stub tron.acmd to reject, call Hist.ensure('cmd').add('x'), and an unhandledRejection fires while nothing reports it.",
+      "doneHash": "f0176c40",
+      "proof": "npx mocha --exit test/hist.mjs",
+      "note": "Hist.add now keeps the promise from Tron.acmd('profile.prompt.add') and reports a failed save with console.warn('Error saving prompt: ...'), the same guard the sibling load path got in ch77. The entry still goes into memory and the command still runs -- nothing can wait on the write -- but a handler that throws (a locked or unwritable profile db) no longer reaches the window as an unhandled rejection in silence. Measured with one new test in test/hist.mjs: it stubs tron.acmd to throw, adds to a saving history, and asserts no unhandledRejection and one report naming the failure. Red at base with 'add raised an unhandled rejection: write failed'; green after with 44 passing in test/hist.mjs, npm run check clean, and the gate's suite ok at f0176c40."
     },
     {
       "id": "ch83",

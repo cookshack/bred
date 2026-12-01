@@ -839,6 +839,35 @@ function noteAndApplySurviveAHugeHook
 test('note', 'note and apply survive a hook that prints more than 1 MB',
      withRepo(noteAndApplySurviveAHugeHook))
 
+// The hook can also *fail*. Bred's own hook runs `npm run check` and the fast
+// suite, and either is red for reasons a queue write did not cause: a peer
+// worker's merge in flight, or a container out of inotify instances (the five
+// watch tests then fail while the queue is fine). The queue commit is doc only
+// and cannot break code, so a red hook must not stop it. It did: the row stayed
+// staged, and the next commit that swept the index put it on main inside
+// somebody else's change -- live, the th31 row landed inside a peer's
+// `loop: settle 1 merge` (37d6a3b8), and th30's note records the same failure
+// for the watch rows.
+function fileSurvivesAFailingHook
+(dir) {
+  let hook
+
+  hook = Path.join(dir, '.git', 'hooks', 'pre-commit')
+  Fs.writeFileSync(hook, '#!/bin/sh\nexit 1\n')
+  Fs.chmodSync(hook, 0o755)
+  loop(dir, [ 'file', '--title', 'a row the red hook must not strand', '--files', 'a.txt' ])
+
+  equal(git(dir, [ 'log', '-1', '--format=%s' ]).startsWith('loop: file '), true,
+        'the row is committed even when the hook fails')
+  equal(git(dir, [ 'diff', '--cached', '--name-only' ]), '',
+        'nothing is left staged for the next worker to inherit')
+  equal(queueOf(dir).items.length, 1, 'the queue on disk carries the write')
+  equal(queueOf(dir).items[ 0 ].title, 'a row the red hook must not strand')
+}
+
+test('file', 'a failing pre-commit hook does not strand the queue write',
+     withRepo(fileSurvivesAFailingHook))
+
 // A worker that times out leaves its commit on the lane, unmerged. Nothing then
 // used it: the next worker's `pick` refused the lane as dirty, and its `merge`
 // diffed `main..lane` -- including the stranded commit -- and parked its own item

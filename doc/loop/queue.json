@@ -4752,6 +4752,20 @@
         "ext/code/sessions.mjs"
       ],
       "repro": "with the session store unreadable (truncated to garbage, or mode 000), search() throws instead of answering: HOME=/tmp/fh node -e \"import('./js/main-code-search.mjs').then(s=>s.search('/w','x'))\" prints 'corrupt threw: file is not a database', and with the file chmod 000 'SQLITE_CANTOPEN unable to open database file'; onAcmd turns that into a rejected ipcRenderer.invoke, and ext/code/sessions.mjs:706 keeps no rejection handler, so the pane stays on 'Searching...' forever and the result label never appears"
+    },
+    {
+      "id": "ch97",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "Open prompt Tab completion inserts the bare listing name: an absolute path never completes and a home path loses its ~/ prefix",
+      "files": [
+        "js/prompt-file.mjs",
+        "test/prompt-file.mjs"
+      ],
+      "repro": "In the Open prompt, typing /tmp/pro and Tab inserts nothing (prefix(files) is compared with the whole typed text, 7 < 8), and typing ~/pro then Tab replaces the buffer with 'project', dropping '~/'. The listing names are bare and the text is a path."
     }
   ],
   "measures": {

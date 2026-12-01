@@ -50,6 +50,7 @@ before.
 |----|------|------|--------|-------|-------|
 | ch95 | core | a1 | triage | a file whose absolute path contains a colon cannot be opened: expand() reads the part before it as an alien scheme | js/loc.mjs, test/loc.mjs |
 | ch96 | code | a2 | triage | code: an unreadable session store makes the Code Sessions search hang on 'Searching...' and report nothing | js/main-code-search.mjs, test/main-code-search.mjs, ext/code/sessions.mjs |
+| ch97 | core | a3 | triage | Open prompt Tab completion inserts the bare listing name: an absolute path never completes and a home path loses its ~/ prefix | js/prompt-file.mjs, test/prompt-file.mjs |
 
 ## Done
 

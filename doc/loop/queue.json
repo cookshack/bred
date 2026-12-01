@@ -4912,6 +4912,20 @@
       "note": "A frame separator drag used to start its redistribution scan AT the dragged frame -- the comment said \"skip to after frame\" but the break left i on it -- so the count that divided the delta included the dragged frame and that frame was widened by changeP and then narrowed again by changeP/count: with three frames to the right the divider moved only two thirds of the pointer delta. Both that count loop and the shrink loop also returned out of handleMove entirely on the first retracted frame, after the dragged frame had already been widened, so a saved layout like frames.right=0, right2=1, right3=0 made the drag move one frame alone and leave the widths out of step with the window. The scan now starts after the dragged frame, counts only active frames, and skips a retracted one with continue; with nothing active to the right the dragged frame keeps its width because there is nothing to take it from. Measured: test/frame.mjs builds three real frames via Frame.add and drives the separator handlers, red at base with 36.666666666666664 !== 40 and 30 !== 20 (the first moved the dragged frame alone, the second aborted the drag), green after with 3 passing; npm run check clean; test/pane-shell.mjs 26 passing; the gate suite ran ok at the merged tip and it landed at 3613bee9. Oddity: the first merge attempt passed every gate step and then land refused because th34 note had fast-forwarded main during the gate, so the merge was re-run and rebased onto e0ad5729 rather than forcing the fast-forward.",
       "doneHash": "f3a1ad4b",
       "proof": "npx mocha --exit test/frame.mjs"
+    },
+    {
+      "id": "ch102",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "onGet can answer nothing at all: the reply is built after the read, and realpathSync there throws if the path vanishes mid-read, so the caller's file.get callback never runs",
+      "files": [
+        "js/main-file.mjs",
+        "test/main-file.mjs"
+      ],
+      "repro": "js/main-file.mjs onGet builds its reply inside the readFile callback and calls Fs.realpathSync(path) unguarded, while stat uses throwIfNoEntry. A file deleted or replaced between the read and the realpath (a rotated log, a temp file renamed away) makes realpathSync throw out of that async callback: no e.sender.send happens, the renderer's Tron.cmd('file.get') promise never settles, and the main process logs an uncaught exception. The same unguarded realpath is in the compressed branch. Proof: npx mocha --exit test/main-file.mjs with a case that stubs Fs.realpathSync to throw; at base the handler never replies (and the throw escapes as an uncaught exception), after the fix the reply is { err }."
     }
   ],
   "measures": {

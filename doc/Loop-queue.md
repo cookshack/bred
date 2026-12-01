@@ -50,6 +50,12 @@ before.
 | ch92 | core | a3 | next | x | a, b |
 | ch93 | core | a3 | next | t | a |
 
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch102 | core | a1 | triage | onGet can answer nothing at all: the reply is built after the read, and realpathSync there throws if the path vanishes mid-read, so the caller's file.get callback never runs | js/main-file.mjs, test/main-file.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

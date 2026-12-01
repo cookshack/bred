@@ -73,7 +73,7 @@ function themeStyles
              { tag: tags.strong, color: Theme.fg('bold') },
              { tag: tags.tagName, color: Theme.fg('tag') },
              { tag: tags.typeName, color: Theme.fg('type.identifier') },
-             { tag: tags.variableName, color: Theme.fg('text') } ]
+             { tag: tags.variableName, color: Theme.fg('') } ]
 
   if (tags.patchNewfile)
     styles.unshift({ tag: tags.patchNewfile, // +++ line

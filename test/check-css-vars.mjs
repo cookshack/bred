@@ -194,6 +194,51 @@ test('vars', 'reads the stylesheets the app loads, css/ and every ext sheet',
              'reads a path the app never loads: ' + Object.keys(all).join(', '))
      })
 
+// The theme is a second place a colour is asked for by name, and it fails the
+// same silent way: js/wode-theme.mjs's `themeStyles` names a token in every
+// `Theme.fg('...')`, and a token no rule defines resolves to undefined, which
+// CodeMirror drops from the style -- the tag then renders in the editor's default
+// colour and nothing says why. Two were asked for that no rule defined:
+//
+//   - `attribute.name` was made with `copy()`, and the second argument is the
+//     *alias token*, not a colour: `copy('attribute.name', meanings.syntax3)`
+//     files a colour where `fixup` looks up a token, finds nothing, and leaves
+//     the rule with no foreground.
+//   - `text` is a meanings entry, and its rule is the empty token; asking `fg` for
+//     the meanings name finds no rule either.
+//
+// So the rule is the token spelling of the one above: every token this file asks
+// `fg` for is a rule with a foreground, in both themes. `fg('')` is the base
+// rule, which is why the stylesheet line for links can ask for it.
+function themeTokens
+() {
+  let src, re, m, out
+
+  src = Fs.readFileSync(Path.join(root, 'js', 'wode-theme.mjs'), 'utf8')
+  out = new Set()
+  re = /Theme\.fg\('([^']*)'\)/g
+  while ((m = re.exec(src)))
+    out.add(m[ 1 ])
+  return [ ...out ]
+}
+
+test('theme', 'every token js/wode-theme.mjs asks Theme.fg for has a colour, in both themes',
+     () => {
+       let tokens, names, themes
+
+       tokens = themeTokens()
+       names = [ 'solarized-light', 'solarized-dark' ]
+       themes = [ ThemeLight.theme, ThemeDark.theme ]
+       equal(tokens.length > 0, true, 'read no Theme.fg token from js/wode-theme.mjs')
+       themes.forEach((th, i) => {
+                        let missing
+
+                        missing = tokens.filter(t => th.fg(t) == undefined).sort()
+                        equal(missing.length, 0,
+                              names[ i ] + ' defines no colour for: ' + missing.join(', '))
+                      })
+     })
+
 // The specific consequence: js/shell.mjs makes the bar busy by adding the class,
 // and the bar is `.shell-exit-w`. Without a rule the class cannot draw anything,
 // and the row that filed this said the busy and idle bars measure identically.

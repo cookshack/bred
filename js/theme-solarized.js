@@ -125,7 +125,7 @@ function init
   rule('annotation', meanings.textLight)
   // eg HTML name='value'
   rule('attribute', meanings.syntax3)
-  copy('attribute.name', meanings.syntax3)
+  copy('attribute.name', 'attribute')
   copy('attribute.value', 'string')
   rule('attribute.value.number', meanings.syntax3)
   rule('attribute.value.unit', meanings.syntax3)

@@ -4768,7 +4768,8 @@
         "js/prompt-file.mjs",
         "test/prompt-file.mjs"
       ],
-      "repro": "In the Open prompt, typing /tmp/pro and Tab inserts nothing (prefix(files) is compared with the whole typed text, 7 < 8), and typing ~/pro then Tab replaces the buffer with 'project', dropping '~/'. The listing names are bare and the text is a path."
+      "repro": "In the Open prompt, typing /tmp/pro and Tab inserts nothing (prefix(files) is compared with the whole typed text, 7 < 8), and typing ~/pro then Tab replaces the buffer with 'project', dropping '~/'. The listing names are bare and the text is a path.",
+      "note": "The Open prompt's Tab completion built its insert from the listing's bare names and compared that prefix with the whole prompt text, so an absolute path never completed (/tmp/pro: 7 < 8) and a home path lost its prefix (~/pro became 'project'). The prefix is now applied to the name being typed: complete() calls a new pure completionText(text, files), which drops the last segment of the text, keeps the rest as typed (/tmp/, ~/, and a bare ~ as home) and appends the listing prefix; the relative case is unchanged. New test/prompt-file.mjs pins ten cases including /tmp/pro -> /tmp/project, ~/pro -> ~/project, ~ -> ~/b and /tmp/ -> /tmp/Do; with the old rule swapped back in, 6 of the 10 fail, and at base the module has no such export. Proof npx mocha --exit test/prompt-file.mjs: 10 passing (with prompt-mode and welcome, 20); npm run check clean; the merge gate's suite passed at bb6af720."
     }
   ],
   "measures": {

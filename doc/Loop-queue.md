@@ -46,7 +46,6 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch78 | core | a3 | triage | closing a background tab makes its neighbour current | js/tab.mjs, test/tab-close.mjs |
-| ch79 | core | a1 | triage | the 1-to-2 history migration stamps each url with its FIRST visit's time, not its latest, so a migrated Recent list sorts by the oldest visit | js/main-hist-migrate.mjs, test/main-hist-migrate.mjs |
 
 ## Done
 
@@ -326,5 +325,6 @@ before.
 | ch75 | core | a3 | done:41467cfe | the dir listing's sort-by-name does nothing: fill() calls co.sort() on file objects, so every comparison stringifies to '[object Object]' and the order never changes | js/dir.mjs, test/dir-sort.mjs |
 | ch76 | core | a2 | done:7aca1a6f | the welcome page's Recent commands list shows the OLDEST commands, not the newest: it walks Cmd.hist.items with at(-i), which starts at the far end of a newest-first array | js/welcome.mjs, test/welcome.mjs |
 | ch77 | core | a3 | done:5b8b8a5a | Hist.init() throws on a profile.prompt.load response with no prompts, so the window reports an unhandled rejection and loads no prompt history | js/hist.mjs, test/hist.mjs |
+| ch79 | core | a1 | done:63d96efd | the 1-to-2 history migration stamps each url with its FIRST visit's time, not its latest, so a migrated Recent list sorts by the oldest visit | js/main-hist-migrate.mjs, test/main-hist-migrate.mjs |
 
 <!-- /loop:queue -->

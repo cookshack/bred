@@ -46,6 +46,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch82 | core | a3 | triage | a failed profile.prompt.add is thrown at the window and never reported, so a command is silently missing from the saved history | js/hist.mjs, test/hist.mjs |
+| ch83 | core | a2 | triage | the Execute prompt's C-p at the first result highlights the needle line, so Enter runs nothing | js/exec.mjs, test/exec.mjs |
 
 ## Done
 

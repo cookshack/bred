@@ -4467,6 +4467,20 @@
         "test/hist.mjs"
       ],
       "repro": "Hist.add sends the prompt with Tron.acmd('profile.prompt.add', ...) and keeps neither the returned promise nor its rejection, while its own sibling load path (fixed in ch77) handles both the { err } payload and a thrown handler. A handler that throws (better-sqlite3 INSERT failing on a locked or unwritable profile db) rejects the invoke, so the renderer raises an unhandled rejection and the entry is never persisted, with no message: the command looks saved and is gone after a restart. Probe: stub tron.acmd to reject, call Hist.ensure('cmd').add('x'), and an unhandledRejection fires while nothing reports it."
+    },
+    {
+      "id": "ch83",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the Execute prompt's C-p at the first result highlights the needle line, so Enter runs nothing",
+      "files": [
+        "js/exec.mjs",
+        "test/exec.mjs"
+      ],
+      "repro": "with M-x open on a list of commands the first result carries execute-cmd-current; pressing C-p runs previous(), which steps to current.previousElementSibling and marks it current without checking it is a command. The list's first child is the .execute-needle line, so the highlight lands there. Enter (select) then reads current.dataset.name off the needle div (undefined), Cmd.exec warns 'run missing', and the prompt closes with nothing run. next() is safe because the last command has no nextElementSibling; previous() is not, because the needle is a preceding sibling. Proof: drive the Execute view and run 'previous line' on the first result, then assert .execute-cmd-current is a .execute-cmd."
     }
   ],
   "measures": {

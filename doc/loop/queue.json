@@ -4926,6 +4926,20 @@
         "test/main-file.mjs"
       ],
       "repro": "js/main-file.mjs onGet builds its reply inside the readFile callback and calls Fs.realpathSync(path) unguarded, while stat uses throwIfNoEntry. A file deleted or replaced between the read and the realpath (a rotated log, a temp file renamed away) makes realpathSync throw out of that async callback: no e.sender.send happens, the renderer's Tron.cmd('file.get') promise never settles, and the main process logs an uncaught exception. The same unguarded realpath is in the compressed branch. Proof: npx mocha --exit test/main-file.mjs with a case that stubs Fs.realpathSync to throw; at base the handler never replies (and the throw escapes as an uncaught exception), after the fix the reply is { err }."
+    },
+    {
+      "id": "ch103",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the switch prompt hides one of two buffers that share a name: it moves the current buffer to the end by comparing names, so both twins leave the ring list and only the last one comes back",
+      "files": [
+        "js/switch.mjs",
+        "test/switch.mjs"
+      ],
+      "repro": "open /a/Makefile and /b/Makefile and press C-x b from one: the list drops the buffer you are in and shows its twin in its place, so the selected Makefile is the other file. js/switch.mjs refresh filters all buffers with b.name == vars.oldBuf?.name. Red at base: test/switch.mjs imports a ring-order seam that does not exist yet; the inline filter was run on two same-named bufs and drops both."
     }
   ],
   "measures": {

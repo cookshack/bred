@@ -3,14 +3,14 @@
 
 I'm playing with CodeMirror inside Electron.
 
-![4 Breds](https://git.sr.ht/~mattmundell/bred/blob/main/etc/shot.png)
+![4 Breds](etc/shot.png)
 
 ## Install
 
 ```sh
 mkdir -p ~/src/
 cd ~/src
-git clone https://git.sr.ht/~mattmundell/bred
+git clone https://github.com/cookshack/bred
 cd ~/src/bred
 npm install
 ```

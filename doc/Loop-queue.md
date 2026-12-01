@@ -46,6 +46,8 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch83 | core | a2 | triage | the Execute prompt's C-p at the first result highlights the needle line, so Enter runs nothing | js/exec.mjs, test/exec.mjs |
+| ch85 | code | a3 | triage | an event for another directory is logged as skipped and then handled anyway | ext/code/event.mjs, test/code-events.mjs |
+| th28 | tooling | a1 | triage | a profile write whose rejection is dropped loses it silently: the query history's save, and its suggest read, are two live ones and no check sees the next | ext/query/query.mjs, bin/check-tron-promises.mjs, test/check-tron-promises.mjs, package.json |
 
 ## Done
 

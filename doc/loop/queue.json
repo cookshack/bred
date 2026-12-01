@@ -4483,7 +4483,8 @@
         "js/exec.mjs",
         "test/exec.mjs"
       ],
-      "repro": "with M-x open on a list of commands the first result carries execute-cmd-current; pressing C-p runs previous(), which steps to current.previousElementSibling and marks it current without checking it is a command. The list's first child is the .execute-needle line, so the highlight lands there. Enter (select) then reads current.dataset.name off the needle div (undefined), Cmd.exec warns 'run missing', and the prompt closes with nothing run. next() is safe because the last command has no nextElementSibling; previous() is not, because the needle is a preceding sibling. Proof: drive the Execute view and run 'previous line' on the first result, then assert .execute-cmd-current is a .execute-cmd."
+      "repro": "with M-x open on a list of commands the first result carries execute-cmd-current; pressing C-p runs previous(), which steps to current.previousElementSibling and marks it current without checking it is a command. The list's first child is the .execute-needle line, so the highlight lands there. Enter (select) then reads current.dataset.name off the needle div (undefined), Cmd.exec warns 'run missing', and the prompt closes with nothing run. next() is safe because the last command has no nextElementSibling; previous() is not, because the needle is a preceding sibling. Proof: drive the Execute view and run 'previous line' on the first result, then assert .execute-cmd-current is a .execute-cmd.",
+      "note": "The Execute prompt's C-p at the first result highlighted the needle line: previous() stepped to current.previousElementSibling and marked it execute-cmd-current without checking it was a command result, so Enter read dataset.name off the needle div (undefined), Cmd.exec warned 'run missing' and the prompt closed with nothing run; next() was safe only because the last result has no nextElementSibling. next/previous now share a move(dir) that steps only through .execute-cmd siblings, so a step with no result to land on stays put. Measured: two new tests in test/exec.mjs drive the real Execute view (setupPanes + setBuf) and run 'previous line'; at base the first failed with 'a highlighted line is a command result, not the needle line above it', after the fix both pass (20 passing in that file). The first merge attempt's suite was red at 5c9b5ff9 for a reason worth keeping: my new test called Cmd.init() at run time, which wipes the commands later test files register at load (scib's 'run this line'), and eighteen pane e2e/delete/rerun tests then timed out; dropping that call (pane-helpers already inits Cmd at load) fixed it, and the gate's full suite was green at the merged tip 90382631, with 2687 passing and 2 pending in the lane worktree."
     },
     {
       "id": "ch84",
@@ -4501,6 +4502,36 @@
       "doneHash": "424fb555",
       "proof": "npx mocha --exit test/recent.mjs",
       "note": "Recent.add sent a directory to the profile db and dropped the promise, so a failed save (a locked or unwritable profile db: onHistAdd runs a synchronous better-sqlite3 INSERT) reached the window as an unhandled rejection and the directory was silently missing from Recent. It now keeps the promise and reports the failure with console.warn, the way Recent.get reports an unreadable list and for the same reason -- a profile db that cannot be written is not fatal. Measured: the new test in test/recent.mjs stubs tron.acmd to reject, adds a directory, and asserts no unhandled rejection and one warning naming the failure; at base (6379d5ae's test file on unmodified js/recent.mjs) it fails with 'the save raised an unhandled rejection: hist.db cannot be written, hist.db cannot be written' (the write's and add's own), and with the fix npx mocha --exit test/recent.mjs is 6 passing. npm run check clean. Two more sites of the same shape were found and left unfiled: ext/query/query.mjs:75 (profile.hist.add for a search) and :1730 (profile.hist.suggest), which need a query-extension test harness to pin."
+    },
+    {
+      "id": "ch85",
+      "area": "code",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "an event for another directory is logged as skipped and then handled anyway",
+      "files": [
+        "ext/code/event.mjs",
+        "test/code-events.mjs"
+      ],
+      "repro": "handle() tests ev.location.directory against buf.dir, logs 'CO skip, for dir ...' when they differ, and then runs translate+dispatch with no return; an event for a location this buffer is not in still reaches the code.mjs handler map. Proof: drive startSub with a fake client and push session.idle for /tmp/there then /tmp/here into a buf whose dir is /tmp/here/; the handler sees the /tmp/there session first."
+    },
+    {
+      "id": "th28",
+      "area": "tooling",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a profile write whose rejection is dropped loses it silently: the query history's save, and its suggest read, are two live ones and no check sees the next",
+      "files": [
+        "ext/query/query.mjs",
+        "bin/check-tron-promises.mjs",
+        "test/check-tron-promises.mjs",
+        "package.json"
+      ],
+      "repro": "ext/query/query.mjs:75 sends 'profile.hist.add' and keeps neither the promise nor its rejection, so a profile db that cannot be written reaches the window as an unhandled rejection with no message and the search leaves no saved history; :1730 reads 'profile.hist.suggest' through a one-argument .then, which is the same drop. The same shape was fixed one call site at a time in ch82 (prompt save) and ch84 (Recent dir); nothing checks the class, so the next one is silent too."
     }
   ],
   "measures": {

@@ -4530,6 +4530,36 @@
       ],
       "repro": "ext/query/query.mjs:75 sends 'profile.hist.add' and keeps neither the promise nor its rejection, so a profile db that cannot be written reaches the window as an unhandled rejection with no message and the search leaves no saved history; :1730 reads 'profile.hist.suggest' through a one-argument .then, which is the same drop. The same shape was fixed one call site at a time in ch82 (prompt save) and ch84 (Recent dir); nothing checks the class, so the next one is silent too.",
       "note": "The search history's save and suggest read now report a rejection instead of dropping it: Tron.acmd('profile.hist.add') and the suggest chain in ext/query/query.mjs each gained a .catch(err => console.warn(...)), which is how js/hist.mjs and js/recent.mjs report the same profile failures (an unwritable profile db is not fatal). The class is guarded by a new bin/check-tron-promises.mjs, wired into npm run check: it scans js/ and ext/ and reports a Tron.acmd on a profile.* channel that is neither awaited/returned nor given a .catch or a two-argument .then; the non-profile fire-and-forget callers are out of scope by design. Measured: at base the check reported exactly the two live sites (ext/query/query.mjs:75 and :1730) and the new test's independent source pin failed on the save; after the fix node bin/check-tron-promises.mjs is 0 and test/check-tron-promises.mjs is 9 passing, with red at base and green after the rebase recorded by the gate at 94554bd8 (suite ok, check ok)."
+    },
+    {
+      "id": "ch86",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "closing a buffer never stops its file watch: main keeps one inotify watch per file ever opened, and keeps sending changes to a channel the renderer stopped listening to",
+      "files": [
+        "js/wode-watch.mjs",
+        "js/main-file.mjs",
+        "js/main.mjs",
+        "test/watch.mjs"
+      ],
+      "repro": "open and close 20 distinct files in one window, then count the main process's inotify watch descriptors (/proc/<pid>/fdinfo: 'inotify wd:' lines): 20 remain, one per closed buffer. Main has no unwatch channel at all, so js/wode-watch.mjs's Tron.on off removes only the renderer's IPC listener; a write to any of those 20 files still reaches main's handle() and is sent on the dead channel. max_user_watches is 65536, shared with the rest of the user's programs, so a long session leaks towards ENOSPC, after which every new watch fails and the client only says 'watch failed on path' with no reason. Also, js/wode-watch.mjs records its path only after the async reply, so a second view of the same file in that gap opens a second watch and overwrites the first one's off."
+    },
+    {
+      "id": "th29",
+      "area": "tooling",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "check-namespaces is blind inside a template literal: the ${...} expression is blanked with the text, so a Ns.member there is never checked (js/shell.mjs:465 Ed.escapeForRe is one such reference)",
+      "files": [
+        "bin/check-namespaces.mjs",
+        "test/check-namespaces.mjs"
+      ],
+      "repro": "A scratch tree with js/a.mjs exporting one and js/b.mjs importing * as A, plus let s = `x ${A.nope()}` reports 0 errors though A.nope is not exported: stripStrings blanks the whole template, expression included, but the rule (a Ns.member must name an export) needs ${...} treated as code"
     }
   ],
   "measures": {

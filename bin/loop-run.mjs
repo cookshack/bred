@@ -127,7 +127,7 @@ async function openSession
     return { sessionID: 0, why: 'no parent session' }
   try {
     res = await Child.start({ parent,
-                              title: 'Loop worker ' + n,
+                              title: RunState.label(root, n),
                               agent: option('--agent', 'build'),
                               model: model(),
                               url: serverUrl(),

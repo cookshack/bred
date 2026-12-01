@@ -166,6 +166,13 @@ state in the worktree root is invisible to a Code buffer elsewhere. That is what
 makes `bin/loop.mjs status` -- and `status --json` -- answer "how is the run
 doing" from any container.
 
+A worker's title is `Loop worker <slot>.<turn>` (`RunState.label`), because a
+slot outlives the turn in it: both rigs reuse slot 1 all run, so a title that was
+only the slot number gave the same name to every respawn -- a dozen identical
+"Loop worker 1" tabs in a two-hour run. The turn count is monotonic per slot and
+stored in `out/loop/labels.json`, so it survives a rig restart; sessions from an
+earlier run are still listed, and counting from 1 again would reuse their names.
+
 ## Per-item integration
 
 `merge <id>` is `round` with one lane, reusing `Merge.mergeOne` and `Merge.land`

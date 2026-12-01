@@ -13,7 +13,8 @@
 // per-container question (it names a pid), and `pick` reads them there.
 //
 // `out/loop/` also holds `carry.json`, a lane-keyed map rather than a job
-// record; `all()` skips anything that does not name a `job`.
+// record, and `labels.json`, the per-slot worker counts. `all()` skips anything
+// that does not name a `job`.
 //
 // Interface:
 //   put(job, extra)        write out/loop/<job>.json atomically
@@ -21,6 +22,7 @@
 //   del(job)               remove it
 //   all()                  every job record, for status
 //   live(record, now, ms)  1 when its heartbeat is recent enough
+//   label(repo, slot)      the next sidebar name for a worker in `slot`
 //   log(event)             append one line to out/loop/log.jsonl, capped
 //   lines(n)               the last n log records, oldest first
 //   dir(repo)              out/loop for a repository
@@ -124,6 +126,44 @@ function live
     return 0
   ms = (now || Date.now()) - Date.parse(record.at)
   return (ms >= 0) && (ms < (staleMs || defaultStaleMs)) ? 1 : 0
+}
+
+// The sidebar name for the next worker in `slot`.
+//
+// A title that is just the slot number repeats: the supervisor reuses a slot for
+// the whole run, so every turn in slot 1 was "Loop worker 1" -- twelve of them in
+// an hour, all identical in the tab strip and the sidebar. A per-slot counter
+// makes them distinguishable ("Loop worker 1.1", "1.2") without changing which
+// lane a worker ran in, which is what the slot actually means.
+//
+// The count is monotonic across runs on purpose: `out/loop/` outlives a rig, and
+// sessions from yesterday's run are still in the sidebar. Counting from 1 again
+// would mint "Loop worker 1.1" a second time, which is the problem being fixed.
+export
+function label
+(repo, slot) {
+  let file, counts
+
+  file = Path.join(dir(repo), 'labels.json')
+  try {
+    counts = JSON.parse(Fs.readFileSync(file, 'utf8'))
+  }
+  catch {
+    // A missing or torn count starts over; a duplicate title is cosmetic, so this
+    // is never a reason to refuse to start a worker.
+    counts = {}
+  }
+  counts[ slot ] = (counts[ slot ] || 0) + 1
+  try {
+    ensure(repo)
+    // Written whole, not appended: the count is small and a torn read would only
+    // reset it.
+    Fs.writeFileSync(file, JSON.stringify(counts) + '\n')
+  }
+  catch {
+    // Uncounted, so the title repeats; the worker still runs.
+  }
+  return 'Loop worker ' + slot + '.' + counts[ slot ]
 }
 
 export

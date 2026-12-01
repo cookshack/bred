@@ -311,7 +311,7 @@ async function runOne
     res = await Child.spawn({ client,
                               parent,
                               dir: root,
-                              title: 'Loop worker ' + n,
+                              title: RunState.label(root, n),
                               agent: option('--agent', 'build'),
                               model: option('--model'),
                               // 45 minutes killed work that was close: the run's own

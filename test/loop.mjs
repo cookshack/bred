@@ -2427,10 +2427,48 @@ function runStateSkipsCarry
   equal(jobs.filter(j => j.job == undefined).length, 0, 'every record names its job')
 }
 
+// A title is how a person finds a worker again -- in a tab strip, in the sidebar
+// -- and the supervisor reuses a slot for a whole run, so a title that is just
+// the slot number repeats: every turn in slot 1 was "Loop worker 1". The count
+// must advance per slot, survive a rig restart (`out/loop/` outlives one, and
+// yesterday's sessions are still listed), and never make two workers share a
+// name, which is the only thing the title has to guarantee.
+function runStateLabelsAreUnique
+(dir) {
+  let slots
+
+  equal(RunState.label(dir, 1), 'Loop worker 1.1', 'the first turn in a slot is .1')
+  equal(RunState.label(dir, 1), 'Loop worker 1.2', 'and the next turn advances it')
+  equal(RunState.label(dir, 2), 'Loop worker 2.1', 'slots count separately')
+  equal(RunState.label(dir, 1), 'Loop worker 1.3')
+  // A restart does not reset it: the sessions from the run before are still in
+  // the sidebar, so re-minting 1.1 would put two tabs under one name.
+  slots = Fs.readFileSync(Path.join(dir, 'out', 'loop', 'labels.json'), 'utf8')
+  equal(JSON.parse(slots)[ 1 ], 3, 'the count is on disk, not in the process')
+  equal(RunState.label(dir, 1), 'Loop worker 1.4')
+  // It lives beside the job records, so it must not read back as one: `all()` is
+  // what `status` counts, and a phantom worker is exactly the bug `carry.json`
+  // caused before it was excluded.
+  equal(RunState.all(dir).length, 0, 'the count file is not a job record')
+}
+
+// A count file that cannot be read is not a reason to refuse to start a worker:
+// the title repeats, which is cosmetic, and the run continues.
+function runStateLabelSurvivesTornCount
+(dir) {
+  Fs.mkdirSync(Path.join(dir, 'out', 'loop'), { recursive: true })
+  Fs.writeFileSync(Path.join(dir, 'out', 'loop', 'labels.json'), '{"1": ')
+  equal(RunState.label(dir, 1), 'Loop worker 1.1', 'a torn count starts over')
+  equal(RunState.label(dir, 1), 'Loop worker 1.2', 'and is usable again at once')
+}
+
 test('run state', 'lives in the repo so another container can read it', withRepo(runStateLivesInRepo))
 test('run state', 'skips a torn record', withRepo(runStateIgnoresTorn))
 test('run state', 'skips a lane-keyed map such as carry.json', withRepo(runStateSkipsCarry))
 test('run state', 'a worker is live by heartbeat age, not by pid', withRepo(runStateStaleness))
+test('run state', 'gives each turn in a slot a distinct title', withRepo(runStateLabelsAreUnique))
+test('run state', 'a torn label count starts over rather than refusing to start',
+     withRepo(runStateLabelSurvivesTornCount))
 test('run state', 'the log appends and reads back oldest first', withRepo(runStateLog))
 test('queue writes', 'refuse to run from a lane worktree', withRepo(queueWritesRefuseLane))
 test('merge', 'refuses to run from a lane worktree', withRepo(mergeFromLane))
@@ -2793,6 +2831,34 @@ function supervisorTellsTheWorkerTheServer
 }
 
 test('loop-run', 'a worker is told which server to join', withRepo(supervisorTellsTheWorkerTheServer))
+
+// The title is how the session is found again in the tab strip and the sidebar,
+// and a slot outlives the turn in it: every respawn in slot 1 used to be called
+// "Loop worker 1", so a two-hour run produced a dozen identical tabs. The count
+// has to advance per spawn, including when the turn in that slot failed or the
+// rig restarted, because the sessions from the run before are still listed.
+//
+// The server is unreachable on purpose: the title is chosen before the session is
+// created, so the count is the observable effect of a real spawn without a model
+// or a server in the loop.
+function supervisorTitlesAdvance
+(dir) {
+  let labels, res, stub
+
+  stub = Path.join(dir, 'stub')
+  Fs.mkdirSync(stub, { recursive: true })
+  Fs.writeFileSync(Path.join(stub, 'opencode'), '#!/bin/sh\nexit 2\n', { mode: 0o755 })
+  res = supervisor(dir, [ '--workers', '1', '--idle-limit', '2', '--backoff', '0' ],
+                   { PATH: stub + ':' + process.env.PATH,
+                     OPENCODE_SESSION_ID: 'ses_test_parent',
+                     OPENCODE_URL: 'http://127.0.0.1:1' })
+  labels = JSON.parse(Fs.readFileSync(Path.join(dir, 'out', 'loop', 'labels.json'), 'utf8'))
+
+  equal(res.code, 0, res.out)
+  equal(labels[ 1 ], 2, 'both turns in slot 1 took a distinct title: ' + res.out)
+}
+
+test('loop-run', 'each turn in a slot gets its own title', withRepo(supervisorTitlesAdvance))
 
 // The default is the server `bin/loop-subagent.mjs` creates the child on, so the
 // two halves agree out of the box rather than only when a flag is passed.

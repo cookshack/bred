@@ -50,12 +50,6 @@ before.
 | ch92 | core | a3 | next | x | a, b |
 | ch93 | core | a3 | next | t | a |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch101 | core | a2 | triage | a frame divider drag aborts at the first retracted frame to its right, and counts the dragged frame among the frames that should absorb the change | js/frame.mjs, test/frame.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -361,5 +355,6 @@ before.
 | th32 | tooling | a1 | done:fe8ae8f8 | a failing pre-commit hook blocks a queue write: file/note/apply/settle/retract leave doc/loop/queue.json staged, and the row then lands in an unrelated commit | bin/loop.mjs, test/loop.mjs |
 | th33 | tooling | a2 | done:044f00c3 | css-hunt reports a class read back through a selector argument as dead: ch98 moved bred-welcome-recent-files into repaint(selector), so the hunt's only finding is a false row | bin/css-hunt.mjs, test/css-hunt.mjs |
 | th34 | tooling | a1 | done:f6c65256 | loop-run dies with a raw EACCES stack when it cannot write its run log, instead of naming the file the way hours does | bin/loop-run.mjs, bin/loop-run-state.mjs, test/loop.mjs |
+| ch101 | core | a2 | done:f3a1ad4b | a frame divider drag aborts at the first retracted frame to its right, and counts the dragged frame among the frames that should absorb the change | js/frame.mjs, test/frame.mjs |
 
 <!-- /loop:queue -->

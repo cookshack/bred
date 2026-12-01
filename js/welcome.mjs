@@ -46,6 +46,39 @@ function recentCommands
   return out
 }
 
+// The sections are built with a `Loading...` child, so a failed read has to
+// take that child away: logging and returning leaves the page reading as a
+// read still in progress for the life of the window. `repaint` mirrors the
+// buffer's own content into every view that already cloned it, which is the
+// same copy the success path makes for each section.
+function repaintView
+(view, selector, section) {
+  let ele
+
+  ele = view.ele?.querySelector(selector)
+  if (ele) {
+    ele.innerHTML = ''
+    append(ele, [ ...section.children ].map(ch => ch.cloneNode(true)))
+  }
+}
+
+function repaint
+(selector, section) {
+  let buf
+
+  buf = Win.shared().welcome?.buf
+  if (buf)
+    buf.views.forEach(view => repaintView(view, selector, section))
+}
+
+export
+function recentFailed
+(selector, section, what, err) {
+  section.innerHTML = ''
+  append(section, div(what + ' could not be read: ' + (err?.message || err)))
+  repaint(selector, section)
+}
+
 export
 function init
 () {
@@ -127,6 +160,7 @@ function init
 
                     if (err) {
                       Mess.log('Recent: ' + err.message)
+                      recentFailed('.bred-welcome-recent-files', rfs, 'Recent files', err)
                       return
                     }
 
@@ -155,16 +189,7 @@ function init
                                   })
 
                     // creating a view copies the buf content, so also add the files to contents of any open views
-                    Win.shared().welcome.buf.views.forEach(view => {
-                                                             if (view.ele) {
-                                                               let ele
-
-                                                               ele = view.ele.querySelector('.bred-welcome-recent-files')
-                                                               ele.innerHTML = ''
-                                                               append(ele,
-                                                                      [ ...rfs.children ].map(ch => ch.cloneNode(true)))
-                                                             }
-                                                           })
+                    repaint('.bred-welcome-recent-files', rfs)
                   })
 
     Recent.get(1, (err, recents) => {
@@ -172,6 +197,8 @@ function init
 
                     if (err) {
                       Mess.log('Recent: ' + err.message)
+                      recentFailed('.bred-welcome-recent-dirs', rds, 'Recent dirs', err)
+                      recentFailed('.bred-welcome-recent-links', rls, 'Recent links', err)
                       return
                     }
 
@@ -212,21 +239,8 @@ function init
                                   })
 
                     // creating a view copies the buf content, so also add the dirs to contents of any open views
-                    Win.shared().welcome.buf.views.forEach(view => {
-                                                             if (view.ele) {
-                                                               let ele
-
-                                                               ele = view.ele.querySelector('.bred-welcome-recent-dirs')
-                                                               ele.innerHTML = ''
-                                                               append(ele,
-                                                                      [ ...rds.children ].map(ch => ch.cloneNode(true)))
-
-                                                               ele = view.ele.querySelector('.bred-welcome-recent-links')
-                                                               ele.innerHTML = ''
-                                                               append(ele,
-                                                                      [ ...rls.children ].map(ch => ch.cloneNode(true)))
-                                                             }
-                                                           })
+                    repaint('.bred-welcome-recent-dirs', rds)
+                    repaint('.bred-welcome-recent-links', rls)
                   })
 
     return w

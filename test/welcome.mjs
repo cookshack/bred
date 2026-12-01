@@ -1,4 +1,5 @@
 import { deepEqual, equal } from 'node:assert/strict'
+import { setupDom } from './dom-help.mjs'
 import * as Welcome from '../js/welcome.mjs'
 
 let tests
@@ -78,6 +79,32 @@ test('recentCommands', 'ten entries, counted from the newest',
 test('recentCommands', 'an empty history gives nothing',
      () => {
        deepEqual(Welcome.recentCommands([], command()), [])
+     })
+
+// Each Recent section is built with a `Loading...` child and filled by an async
+// read. A failing read has to replace that child, in the buffer's own content
+// and in any view that already cloned it: the error branch logged and returned,
+// so the page said a read was still in progress for the life of the window.
+test('recentFailed', 'a failed read replaces Loading in the section and its views',
+     () => {
+       let buf, section, view, was
+
+       setupDom()
+       was = globalThis.bred
+       section = globalThis.document.createElement('div')
+       section.className = 'bred-welcome-recent-files bred-welcome-recent'
+       section.innerHTML = '<div>Loading...</div>'
+       view = { ele: globalThis.document.createElement('div') }
+       view.ele.innerHTML = '<div class="bred-welcome-recent-files bred-welcome-recent"><div>Loading...</div></div>'
+       buf = { views: [ view ] }
+       globalThis.bred = { _shared: () => ({ welcome: { buf } }) }
+
+       Welcome.recentFailed('.bred-welcome-recent-files', section, 'Recent files', new Error('no such file'))
+       globalThis.bred = was
+       equal(section.textContent.includes('Loading'), false)
+       equal(section.textContent.includes('no such file'), true)
+       equal(view.ele.textContent.includes('Loading'), false)
+       equal(view.ele.textContent.includes('no such file'), true)
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

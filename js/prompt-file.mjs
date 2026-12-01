@@ -14,6 +14,67 @@ import * as Tron from './tron.mjs'
 import * as U from './common-util.mjs'
 import { d } from './mess.mjs'
 
+// The common prefix of the listing's names.
+function prefix
+(files) {
+  let i, end
+
+  if (files.length == 0)
+    return ''
+
+  if (files.length == 1)
+    return files[0]
+
+  i = 0
+  end = files.length - 1
+  while (files[0][i]) {
+    if (files[0][i] == '/')
+      break
+    if (files[0][i] == files[end][i])
+      i++
+    else
+      break
+  }
+  return files[0].slice(0, i)
+}
+
+// The text completion inserts, or 0 when the listing adds nothing to the name
+// being typed. The listing's names are bare (`project/`), while the text is
+// whatever the user has typed, which may be a path: comparing the bare prefix
+// with the whole path made `Tab` insert nothing for `/tmp/pro` and replace
+// `~/pro` with `project`, dropping the `~/`. The name being completed is the
+// last segment of the path, so everything in front of it is kept as typed.
+export
+function completionText
+(text, files) {
+  let pre, typed, lead
+
+  text = text || ''
+  if (files.length == 0)
+    return 0
+  pre = prefix(files)
+  if (pre.length == 0)
+    return 0
+
+  if (text == '~') {
+    // `~` names home itself, so the whole thing is the directory.
+    typed = ''
+    lead = '~/'
+  }
+  else if (text.startsWith('/') || text.startsWith('~/')) {
+    typed = Loc.make(text).filename || ''
+    lead = text.slice(0, text.length - typed.length)
+  }
+  else {
+    typed = text
+    lead = ''
+  }
+
+  if (pre.length <= typed.length)
+    return 0
+  return lead + pre
+}
+
 export
 function init
 () {
@@ -28,41 +89,17 @@ function init
                                       divCl('bred-open-under-icon', img('img/prompt.svg', '>', 'filter-clr-nb0')) ] })
   }
 
-  function prefix
-  (files) {
-    let i, end
-
-    if (files.length == 0)
-      return ''
-
-    if (files.length == 1)
-      return files[0]
-
-    i = 0
-    end = files.length - 1
-    while (files[0][i]) {
-      if (files[0][i] == '/')
-        break
-      if (files[0][i] == files[end][i])
-        i++
-      else
-        break
-    }
-    return files[0].slice(0, i)
-  }
-
   function complete
   () {
-    let p, files, pre, text
+    let p, files, full
 
     p = Pane.current()
     files = []
     files = [ ...p.view.ele.querySelectorAll('.bred-open-under-f') ].map(el => el.dataset.name)
-    pre = prefix(files)
-    text = buffer.text()
-    if (pre.length > text.length) {
+    full = completionText(buffer.text(), files)
+    if (full) {
       p.buf.clear()
-      p.buf.insert(pre)
+      p.buf.insert(full)
       p.view.bufEnd()
     }
   }

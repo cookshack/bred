@@ -59,6 +59,15 @@ names = Object.assign({},
                             '%i %j %k %n %o %p %q %r %s %t %u %v ' +
                             'de am de1 ds as nr if ie el ig rm rn als rr so do tr ta ft ' +
                             'ce in ti nf fi br sp nop ul ev TS TE T&'),
+                      // `.URL` and `.MTO` come from www.tmac, which the
+                      // interpreter implements rather than loading.
+                      table('render', 'URL MTO'),
+                      // `.pc`/`.cp` set the page character and compatibility
+                      // mode, `.AT` marks a pre-3.0 page, and `.LINKSTYLE`
+                      // chooses the glyphs a `.URL` puts around its target:
+                      // each draws nothing of its own, and the interpreter
+                      // accepts all four as presentation-only (mh7).
+                      table('ignore', 'pc cp AT LINKSTYLE'),
                       // `.hla` / `.hpf` choose a hyphenation language and load
                       // patterns. They draw nothing, and our renderer does not
                       // hyphenate, so they are dropped rather than implemented.
@@ -134,7 +143,7 @@ function splitControl
       // concerned (old pod2man emits `'.ft R`), so the line is ignored.
       if ((name.length == 0) || (name[0] == '.'))
         return { blank: 1 }
-      return { name }
+      return { name, args: (cut < 0) ? '' : rest.slice(cut).trim() }
     }
   }
   return 0
@@ -237,6 +246,32 @@ function kindOf
   return 'man'
 }
 
+// The first argument of a control line, quoted or not.
+function firstArg
+(text) {
+  let m
+
+  m = /^\s*(?:"([^"]*)"|(\S+))/.exec(text)
+  if (m == undefined)
+    return ''
+  return (m[1] == undefined) ? m[2] : m[1]
+}
+
+// `.mso` loads a package, and the interpreter implements what www.tmac and
+// an-ext.tmac provide (URL/MTO/LINKSTYLE, MT/ME, UR/UE), so loading either of
+// those draws nothing. Any other package is refused there, and the inventory
+// has to refuse the same ones or bin/man-audit stops predicting the viewer
+// (mh7). It is the one macro classified by its argument rather than its name.
+function msoClass
+(text) {
+  let target
+
+  target = firstArg(text)
+  if ((target == 'www.tmac') || (target == 'an-ext.tmac'))
+    return 'ignore'
+  return 'unsupported'
+}
+
 export
 function macroClass
 (name) {
@@ -296,19 +331,22 @@ function scan
   }
 
   function classOf
-  (kind, name) {
-    if (kind == 'macro')
+  (kind, name, args) {
+    if (kind == 'macro') {
+      if (name == 'mso')
+        return msoClass(args)
       return names[name] || (defines.macros[name] ? 'render' : 0)
+    }
     return escapeClass(name)
   }
 
   function use
-  (kind, name, lineNum) {
+  (kind, name, lineNum, args) {
     let cls, counts
 
     counts = (kind == 'macro') ? result.counts.macros : result.counts.escapes
     addCount(counts, name)
-    cls = classOf(kind, name)
+    cls = classOf(kind, name, args)
     if (cls == 'render')
       return
     if ((cls == 'metric') || (cls == 'ignore'))
@@ -396,7 +434,7 @@ function scan
       }
       if ((control.name == '.') || (control.name == '..'))
         continue
-      use('macro', control.name, i + 1)
+      use('macro', control.name, i + 1, control.args || '')
     }
     scanEscapes(line, i + 1)
   }

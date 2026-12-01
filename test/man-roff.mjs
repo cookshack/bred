@@ -127,13 +127,50 @@ test('scan', 'tbl is supported',
        equal(scan.ok, 1)
      })
 
-test('scan', 'mso is unsupported',
+// `.mso` loads a package. The interpreter implements what www.tmac and
+// an-ext.tmac provide (URL/MTO/LINKSTYLE, MT/ME, UR/UE), so loading either
+// draws nothing; any other package is refused. The inventory has to make the
+// same distinction, or bin/man-audit refuses pages the viewer renders (mh7).
+test('scan', 'mso of a package the interpreter implements is tolerated',
      () => {
        let scan
 
        scan = Roff.scan('.TH LS 1\n.mso www.tmac\n.SH NAME\n')
+       equal(scan.ok, 1)
+       equal(scan.tolerated[0].name, 'mso')
+       equal(scan.tolerated[0].cls, 'ignore')
+       equal(Roff.scan('.TH LS 1\n.mso an-ext.tmac\n.SH NAME\n').ok, 1)
+     })
+
+test('scan', 'mso of another package is unsupported',
+     () => {
+       let scan, text
+
+       text = '.TH LS 1\n.mso pic.tmac\n.SH NAME\n'
+       scan = Roff.scan(text)
        equal(scan.ok, 0)
+       equal(scan.fails[0].name, 'mso')
        equal(scan.fails[0].cls, 'unsupported')
+       equal(ManParse.parse(text).ok, 0)
+     })
+
+// pc/cp (page character and compatibility mode), AT, LINKSTYLE and URL/MTO are
+// all presentation-only requests the interpreter accepts, so the inventory must
+// tolerate them too. Each is spelled the way an installed page spells it.
+test('scan', 'presentation-only requests the interpreter accepts are tolerated',
+     () => {
+       let requests, i
+
+       requests = [ '.pc ""', '.cp 1', '.AT 3', '.LINKSTYLE blue R <>', '.URL https://example.com', '.MTO a@b.c' ]
+       for (i = 0; i < requests.length; i++) {
+         let text, scan, parsed
+
+         text = '.TH T 1\n.SH A\n' + requests[i] + '\ntext\n'
+         scan = Roff.scan(text)
+         parsed = ManParse.parse(text)
+         equal(scan.ok, parsed.ok, requests[i])
+         equal(scan.ok, 1, requests[i])
+       }
      })
 
 test('scan', 'known escapes render',

@@ -4675,14 +4675,29 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "next",
       "source": "human",
       "title": "x",
       "files": [
         "a",
         "b"
       ],
-      "repro": "y"
+      "repro": "y",
+      "retracted": "probe row filed by mistake while checking that bin/loop.mjs file accepts input; not a symptom, files were placeholders a,b. Do not pick.",
+      "notes": "RETRACTED: probe row filed by mistake while checking that bin/loop.mjs file accepts input; not a symptom, files were placeholders a,b. Do not pick."
+    },
+    {
+      "id": "ch93",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "t",
+      "files": [
+        "a"
+      ],
+      "repro": "r"
     }
   ],
   "measures": {

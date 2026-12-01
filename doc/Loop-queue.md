@@ -40,6 +40,7 @@ before.
 | ch56 | core | a1 | next | RETRACTED: test probe filed by mistake, not a symptom -- the filer was checking whether `loop file` worked, then withdrew it. Do not pick. | js/css.mjs |
 | ch59 | core | a2 | next | RETRACTED: the filed symptom was false -- saveWindowState does clear 'maximized' on unmaximize, and the window reopens unmaximized. Do not pick. | js/main-window-state.mjs, test/window-bounds.mjs |
 | ch70 | code | a1 | next | code-msg-tab-link is a dead class: the word already reads as a link through data-run, so the name goes rather than gaining a rule | ext/code/ui.mjs |
+| ch92 | core | a3 | next | x | a, b |
 
 ## Triage
 
@@ -47,7 +48,7 @@ before.
 |----|------|------|--------|-------|-------|
 | ch90 | core | a3 | triage | file.stat's symlink error replies carry no code across IPC, so a dangling symlink's ENOENT reads as an unknown failure | js/main-file.mjs, test/main-file.mjs |
 | ch91 | core | a1 | triage | the query subtools' path guard is path.startsWith('.'), so it refuses paths inside the buffer's dir and accepts ones that escape it | ext/query/query.mjs, test/query-path.mjs |
-| ch92 | core | a3 | triage | x | a, b |
+| ch93 | core | a3 | triage | t | a |
 
 ## Done
 

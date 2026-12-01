@@ -127,6 +127,47 @@ test('get', 'the first ten are the ten most recently visited',
        equal(top.indexOf('/dir/d2'), -1)
      })
 
+// `add` records a directory by sending it to the profile db, and it cannot wait
+// on the write: the directory has already been visited, and nothing can put it
+// back. It used to keep neither the returned promise nor its rejection, so a
+// handler that threw (better-sqlite3 INSERT on a locked or unwritable profile
+// db) reached the window as an unhandled rejection with no message -- and the
+// directory was silently missing from Recent, the only place it would have been
+// listed.
+function addFailing
+(acmd) {
+  let caught, onRej, prev, prevWarn, restore, warns
+
+  caught = []
+  warns = []
+  onRej = reason => caught.push(reason?.message || String(reason))
+  process.on('unhandledRejection', onRej)
+  prevWarn = console.warn
+  console.warn = msg => warns.push(String(msg))
+  prev = globalThis.tron
+  globalThis.tron = { acmd }
+  Recent.add('/tmp/some-dir', 'inode/directory')
+  restore = () => {
+              globalThis.tron = prev
+              console.warn = prevWarn
+              process.removeListener('unhandledRejection', onRej)
+              return { caught, warns }
+            }
+  return new Promise(r => setTimeout(r, 20)).then(restore)
+}
+
+test('add', 'a failed dir save is reported, not left as an unhandled rejection',
+     async () => {
+       let g
+
+       g = await addFailing(async () => {
+                              throw new Error('hist.db cannot be written')
+                            })
+       equal(g.caught.length, 0, 'the save raised an unhandled rejection: ' + g.caught.join(', '))
+       equal(g.warns.length, 1)
+       equal(g.warns[0], 'Error saving recent: hist.db cannot be written')
+     })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,
                                                                                                      t.cb))))

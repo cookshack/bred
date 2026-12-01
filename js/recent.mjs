@@ -24,7 +24,13 @@ async function add
 
   if (mtype == 'inode/directory') {
     //d('================ DIR')
+    // The visit has already happened, so a failed save is reported, not
+    // repaired. The rejection used to be dropped, which reached the window as an
+    // unhandled rejection and left the directory out of Recent with nothing
+    // said about why. console.warn, not Mess.warn, for the reason `get` reports
+    // the same failure that way: an unwritable profile db is not fatal.
     Tron.acmd('profile.hist.add', [ path, { type: 'dir' } ])
+      .catch(err => console.warn('Error saving recent: ' + err.message))
     return
   }
 

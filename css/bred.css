@@ -259,12 +259,11 @@
 }
 
 /* Horizontal bar: div views only. It overlays the bottom of the content
-   instead of reserving a gutter, so it changes no layout, and it is a bare
-   track and thumb with no arrows.  The track is transparent and the whole bar
-   is pointer-transparent, so the text under the strip stays clickable; a
-   pointermove on the host adds bred-scrollbar-hover to the bar, and that class
-   is what gives it pointer events and draws the thumb.  Without the class
-   nothing of the bar is visible. */
+   instead of reserving a gutter, so it changes no layout. The track is
+   transparent and the whole bar is pointer-transparent, so the text under the
+   strip stays clickable; a pointermove on the host adds bred-scrollbar-hover to
+   the bar, and that class is what gives it pointer events and draws the thumb
+   and the arrows. Without the class nothing of the bar is visible. */
 .bred-scrollbar-h {
   position: absolute;
   z-index: var(--z-scrollbar);
@@ -278,6 +277,90 @@
 
 .bred-scrollbar-h.bred-scrollbar-hover {
   pointer-events: auto;
+}
+
+/* The arrows are the vertical ones turned to point along the bar, and they
+   fade in with the thumb.  Invisible arrows must not be clickable, so they take
+   pointer events only while the bar is hovered. */
+.bred-scrollbar-h > .bred-scrollbar-btn {
+  width: var(--scrollbar-size-h);
+  min-width: var(--scrollbar-size-h);
+  height: auto;
+  min-height: 0;
+  opacity: 0;
+  transition: opacity 0.12s;
+  pointer-events: none;
+}
+
+.bred-scrollbar-h.bred-scrollbar-hover > .bred-scrollbar-btn {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.bred-scrollbar-h > .bred-scrollbar-btn:hover {
+  background-color: transparent;
+}
+
+.bred-scrollbar-left::before {
+  border-left: 0;
+  border-right: 5px solid var(--clr-scroll);
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+}
+
+.bred-scrollbar-right::before {
+  border-left: 5px solid var(--clr-scroll);
+  border-right: 0;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+}
+
+/* Double arrows: two triangles side by side, pointing along the bar. */
+.bred-scrollbar-left-dbl,
+.bred-scrollbar-right-dbl {
+  position: relative;
+}
+
+.bred-scrollbar-left-dbl::before,
+.bred-scrollbar-left-dbl::after,
+.bred-scrollbar-right-dbl::before,
+.bred-scrollbar-right-dbl::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 0;
+  height: 0;
+  margin-top: -4px;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+}
+
+.bred-scrollbar-left-dbl::before,
+.bred-scrollbar-left-dbl::after {
+  border-left: 0;
+  border-right: 4px solid var(--clr-scroll);
+}
+
+.bred-scrollbar-right-dbl::before,
+.bred-scrollbar-right-dbl::after {
+  border-left: 4px solid var(--clr-scroll);
+  border-right: 0;
+}
+
+.bred-scrollbar-left-dbl::before {
+  left: 2px;
+}
+
+.bred-scrollbar-left-dbl::after {
+  left: 7px;
+}
+
+.bred-scrollbar-right-dbl::before {
+  left: 3px;
+}
+
+.bred-scrollbar-right-dbl::after {
+  left: 8px;
 }
 
 .bred-scrollbar-h-track {

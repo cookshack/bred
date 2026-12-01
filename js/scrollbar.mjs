@@ -93,6 +93,10 @@ function axisFor
              track: 'bred-scrollbar-h-track',
              thumb: 'bred-scrollbar-h-thumb',
              hasClass: 'bred-has-scrollbar-x',
+             start: 'bred-scrollbar-left',
+             end: 'bred-scrollbar-right',
+             startDbl: 'bred-scrollbar-left-dbl',
+             endDbl: 'bred-scrollbar-right-dbl',
              size: scrollbarSizeH() }
   return { key,
            pos: 'scrollTop',
@@ -103,6 +107,10 @@ function axisFor
            track: 'bred-scrollbar-track',
            thumb: 'bred-scrollbar-thumb',
            hasClass: 'bred-has-scrollbar',
+           start: 'bred-scrollbar-up',
+           end: 'bred-scrollbar-down',
+           startDbl: 'bred-scrollbar-up-dbl',
+           endDbl: 'bred-scrollbar-down-dbl',
            size: scrollbarSize() }
 }
 
@@ -204,7 +212,7 @@ function make
 
   function buildBar
   (ax) {
-    let bar, track, thumb, upDblBtn, upBtn, downBtn, downDblBtn,
+    let bar, track, thumb, startDblBtn, startBtn, endBtn, endDblBtn,
         scrollSize, clientSize, thumbSize, drag, barRect
 
     function measure
@@ -215,11 +223,11 @@ function make
 
     // The length the thumb travels along. The vertical bar gives up a button
     // at each end and a double-arrow beyond that; the horizontal one stops
-    // short of the vertical bar's gutter so the two never overlap.
+    // short of the vertical bar's gutter and gives up the same four buttons.
     function trackLength
     () {
       if (ax.key == 'x')
-        return clientSize - gutter
+        return clientSize - gutter - (4 * ax.size)
       return clientSize - (4 * ax.size)
     }
 
@@ -329,25 +337,32 @@ function make
       return Math.round(ax.size * 1.4)
     }
 
-    function onUp
+    function onStart
     () {
-      scroller.scrollTop -= lineStep()
+      scroller[ ax.pos ] -= lineStep()
     }
 
-    function onDown
+    function onEnd
     () {
-      scroller.scrollTop += lineStep()
+      scroller[ ax.pos ] += lineStep()
     }
 
-    function onUpDouble
+    // The vertical double arrows move the point to the buffer's ends, which is
+    // what the view's callbacks do. A horizontal scroll has no such point, so
+    // its double arrows travel the scroll itself to either end.
+    function onStartDouble
     () {
-      if (opts.onUpDbl)
+      if (ax.key == 'x')
+        scroller.scrollLeft = 0
+      else if (opts.onUpDbl)
         opts.onUpDbl()
     }
 
-    function onDownDouble
+    function onEndDouble
     () {
-      if (opts.onDownDbl)
+      if (ax.key == 'x')
+        scroller.scrollLeft = scrollSize - clientSize
+      else if (opts.onDownDbl)
         opts.onDownDbl()
     }
 
@@ -413,15 +428,11 @@ function make
 
     thumb = divCl(ax.thumb)
     track = divCl(ax.track, [ thumb ])
-    if (ax.key == 'x')
-      bar = divCl(ax.bar, [ track ])
-    else {
-      upDblBtn = divCl('bred-scrollbar-btn bred-scrollbar-up-dbl')
-      upBtn = divCl('bred-scrollbar-btn bred-scrollbar-up')
-      downBtn = divCl('bred-scrollbar-btn bred-scrollbar-down')
-      downDblBtn = divCl('bred-scrollbar-btn bred-scrollbar-down-dbl')
-      bar = divCl(ax.bar, [ upDblBtn, upBtn, track, downBtn, downDblBtn ])
-    }
+    startDblBtn = divCl('bred-scrollbar-btn ' + ax.startDbl)
+    startBtn = divCl('bred-scrollbar-btn ' + ax.start)
+    endBtn = divCl('bred-scrollbar-btn ' + ax.end)
+    endDblBtn = divCl('bred-scrollbar-btn ' + ax.endDbl)
+    bar = divCl(ax.bar, [ startDblBtn, startBtn, track, endBtn, endDblBtn ])
 
     bind(bar, 'mousedown', stopLeft)
     bind(bar, 'click', stop)
@@ -436,18 +447,17 @@ function make
 
     bind(bar, 'wheel', onWheel)
 
+    bind(startDblBtn, 'click', onStartDouble)
+    bind(startBtn, 'click', onStart)
+    bind(endBtn, 'click', onEnd)
+    bind(endDblBtn, 'click', onEndDouble)
+
     if (ax.key == 'x') {
       // The bar is pointer-transparent so content under it stays reachable;
       // this is what notices the pointer entering the strip, which is what
       // gives the bar pointer events and draws the thumb.
       bind(host, 'pointermove', updateHover)
       bind(host, 'pointerleave', onLeave)
-    }
-    else {
-      bind(upDblBtn, 'click', onUpDouble)
-      bind(upBtn, 'click', onUp)
-      bind(downBtn, 'click', onDown)
-      bind(downDblBtn, 'click', onDownDouble)
     }
 
     return { el: bar, hasClass: ax.hasClass, render: render1 }

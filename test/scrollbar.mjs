@@ -250,9 +250,12 @@ test('horizontal bar', 'shown and sized from the overflow',
                  bar = Scrollbar.make(scroller, { axes: 'yx' })
                  thumb = bar.elH.querySelector('.bred-scrollbar-h-thumb')
                  equal(bar.elH.classList.contains('bred-scrollbar-hidden'), false, 'bar shown')
-                 // track is clientWidth - the vertical gutter (14 by default);
-                 // thumb is track * client / scroll
-                 equal(thumb.style.width, '95.333333px', 'thumb proportional')
+                 // The track is the client width less the vertical bar's gutter
+                 // (14 by default) and the four arrow buttons.
+                 // (style widths are rounded to six places, so compare rounded)
+                 equal(Math.round(parseFloat(thumb.style.width)),
+                       Math.round(Scrollbar.thumbFor(0, 900, 300, 300 - 14 - (4 * 12)).height),
+                       'thumb proportional')
                  equal(thumb.style.transform, 'translateX(0px)', 'thumb at the left')
                  bar.destroy()
                }))
@@ -268,7 +271,7 @@ test('horizontal bar', 'the thumb follows scrollLeft',
                  thumb = bar.elH.querySelector('.bred-scrollbar-h-thumb')
                  scroller.scrollLeft = 600
                  bar.render()
-                 info = Scrollbar.thumbFor(600, 900, 300, 286)
+                 info = Scrollbar.thumbFor(600, 900, 300, 300 - 14 - (4 * 12))
                  equal(thumb.style.transform, 'translateX(' + info.top + 'px)', 'thumb moved')
                  bar.destroy()
                }))
@@ -302,6 +305,48 @@ test('horizontal bar', 'a hidden bar never shows',
                  bar = Scrollbar.make(scroller, { axes: 'yx' })
                  pointer(dom, host, 'pointermove', 10, 100)
                  equal(bar.elH.classList.contains('bred-scrollbar-hover'), false, 'no overflow, no thumb')
+                 bar.destroy()
+               }))
+
+test('horizontal bar', 'has the four arrows, like the vertical bar',
+     () => run(({ host, scroller }) => {
+                 let bar, buttons
+
+                 size(scroller, 900, 300)
+                 rectAt(scroller, { left: 0, top: 0, width: 300, height: 100 })
+                 rectAt(host, { left: 0, top: 0, width: 300, height: 100 })
+                 bar = Scrollbar.make(scroller, { axes: 'yx' })
+                 buttons = [ ...bar.elH.querySelectorAll('.bred-scrollbar-btn') ].map(b => b.className)
+                 equal(buttons.length, 4, 'four arrows')
+                 equal(buttons.join('|'),
+                       'bred-scrollbar-btn bred-scrollbar-left-dbl|'
+                       + 'bred-scrollbar-btn bred-scrollbar-left|'
+                       + 'bred-scrollbar-btn bred-scrollbar-right|'
+                       + 'bred-scrollbar-btn bred-scrollbar-right-dbl',
+                       'double then single at each end')
+                 bar.destroy()
+               }))
+
+test('horizontal bar', 'a single arrow steps, a double arrow jumps to the end',
+     () => run(({ host, scroller }) => {
+                 let bar, click
+
+                 size(scroller, 900, 300)
+                 rectAt(scroller, { left: 0, top: 0, width: 300, height: 100 })
+                 rectAt(host, { left: 0, top: 0, width: 300, height: 100 })
+                 bar = Scrollbar.make(scroller, { axes: 'yx' })
+                 click = sel => bar.elH.querySelector(sel)
+                   .dispatchEvent(new host.ownerDocument.defaultView.MouseEvent('click', { bubbles: 1 }))
+
+                 scroller.scrollLeft = 300
+                 click('.bred-scrollbar-right')
+                 equal(scroller.scrollLeft, 300 + Math.round(12 * 1.4), 'right arrow steps a line')
+                 click('.bred-scrollbar-left')
+                 equal(scroller.scrollLeft, 300, 'left arrow steps back')
+                 click('.bred-scrollbar-right-dbl')
+                 equal(scroller.scrollLeft, 600, 'double right goes to the far end')
+                 click('.bred-scrollbar-left-dbl')
+                 equal(scroller.scrollLeft, 0, 'double left goes to the start')
                  bar.destroy()
                }))
 

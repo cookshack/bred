@@ -45,7 +45,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch81 | code | a1 | triage | a permission the server settles without bred's reply is never dropped, so the prompt stays blocked for good | ext/code/event.mjs, ext/code/code.mjs, test/code-events.mjs |
 | ch82 | core | a3 | triage | a failed profile.prompt.add is thrown at the window and never reported, so a command is silently missing from the saved history | js/hist.mjs, test/hist.mjs |
 
 ## Done
@@ -329,5 +328,6 @@ before.
 | ch78 | core | a3 | done:fbf8b524 | closing a background tab makes its neighbour current | js/tab.mjs, test/tab-close.mjs |
 | ch79 | core | a1 | done:63d96efd | the 1-to-2 history migration stamps each url with its FIRST visit's time, not its latest, so a migrated Recent list sorts by the oldest visit | js/main-hist-migrate.mjs, test/main-hist-migrate.mjs |
 | ch80 | core | a2 | done:4adfcce2 | a failed profile.hist.get raises an unhandled rejection and never calls Recent's callback, so the welcome page's Recent dirs list silently stays empty | js/recent.mjs, test/recent.mjs |
+| ch81 | code | a1 | done:da068829 | a permission the server settles without bred's reply is never dropped, so the prompt stays blocked for good | ext/code/event.mjs, ext/code/code.mjs, test/code-events.mjs |
 
 <!-- /loop:queue -->

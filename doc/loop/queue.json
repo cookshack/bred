@@ -4441,7 +4441,7 @@
       "area": "code",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "a permission the server settles without bred's reply is never dropped, so the prompt stays blocked for good",
       "files": [
@@ -4450,7 +4450,9 @@
         "test/code-events.mjs"
       ],
       "repro": "bred never translates permission.replied. The server publishes it for requests bred did not answer: rejecting one permission rejects every other pending permission in the session (src/opencode packages/core/src/permission.ts, reply with reply==='reject'), an always-allow settles the rest that become allowed, and server close rejects all. The reference client removes the request on this event (packages/client/src/solid/data.ts removePermission, TUI stream-v2.transport.ts), and the TUI does too. bred's local reply path only slices the head it answered, so the queued request stays in buf.vars('code').permissions: Util.promptBlocked returns 'Permission check pending' forever, and the user's reply for it fails with NotFound, which ynRespond only logs. Two parallel asks where the first is rejected is enough to hit it.",
-      "note": "Translated permission.replied (keyed on data.requestID, not the envelope id) into a legacy permission.replied carrying the id, session and reply, and added a dropPermission in ext/code/code.mjs that removes the request by id and appends the next only when the head was the one removed. ynRespond now uses that drop instead of slicing the head, so the two ways a request is settled agree. This is the case the server publishes for requests bred did not answer -- rejecting one settles every other pending ask in the session, an always-allow settles the ones that become allowed, and a close rejects them all -- so the old queue kept a request the server no longer had, promptBlocked said 'Permission check pending' for good, and the user's reply failed with NotFound. Measured with three new tests in test/code-events.mjs: the translate shape, two parallel asks where the first is settled and then the second leaves promptBlocked undefined while the intermediate state still reports pending, and an unknown id removing nothing. Red at base: the translate returned no event and Code.permissionReplied did not exist (3 failing). Green after: 62 passing in test/code-events.mjs, npm run check clean, and the merge gate's suite ok at da068829."
+      "note": "Translated permission.replied (keyed on data.requestID, not the envelope id) into a legacy permission.replied carrying the id, session and reply, and added a dropPermission in ext/code/code.mjs that removes the request by id and appends the next only when the head was the one removed. ynRespond now uses that drop instead of slicing the head, so the two ways a request is settled agree. This is the case the server publishes for requests bred did not answer -- rejecting one settles every other pending ask in the session, an always-allow settles the ones that become allowed, and a close rejects them all -- so the old queue kept a request the server no longer had, promptBlocked said 'Permission check pending' for good, and the user's reply failed with NotFound. Measured with three new tests in test/code-events.mjs: the translate shape, two parallel asks where the first is settled and then the second leaves promptBlocked undefined while the intermediate state still reports pending, and an unknown id removing nothing. Red at base: the translate returned no event and Code.permissionReplied did not exist (3 failing). Green after: 62 passing in test/code-events.mjs, npm run check clean, and the merge gate's suite ok at da068829.",
+      "doneHash": "da068829",
+      "proof": "npx mocha test/code-events.mjs --exit"
     },
     {
       "id": "ch82",

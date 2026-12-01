@@ -4982,7 +4982,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "the switch prompt hides one of two buffers that share a name: it moves the current buffer to the end by comparing names, so both twins leave the ring list and only the last one comes back",
       "files": [
@@ -4990,7 +4990,9 @@
         "test/switch.mjs"
       ],
       "repro": "open /a/Makefile and /b/Makefile and press C-x b from one: the list drops the buffer you are in and shows its twin in its place, so the selected Makefile is the other file. js/switch.mjs refresh filters all buffers with b.name == vars.oldBuf?.name. Supersedes ch103, which the intake filed onto a lane that was already leased. Red at base: test/switch.mjs imports a ring-order seam that does not exist yet; the inline filter was run on two same-named bufs and drops both.",
-      "note": "js/switch.mjs: the inline ring reorder compared b.name, so two buffers with the same name both matched and both were filtered out; the last match was pushed back, which could be the twin rather than the buffer the prompt opened from, leaving the current buffer unreachable. Extracted ringOrder(all, old), which moves the current buffer to the end by id and returns a copy. test/switch.mjs covers the same-named twin in both ring positions, an absent current buffer, a missing oldBuf, and caller-ring immutability; the new seam did not exist at base, and the old filter was run on [cur, twin] and returned only the twin. Proof: npx mocha test/switch.mjs (7 passing); full suite 2787 passing, npm run check clean."
+      "note": "js/switch.mjs: the inline ring reorder compared b.name, so two buffers with the same name both matched and both were filtered out; the last match was pushed back, which could be the twin rather than the buffer the prompt opened from, leaving the current buffer unreachable. Extracted ringOrder(all, old), which moves the current buffer to the end by id and returns a copy. test/switch.mjs covers the same-named twin in both ring positions, an absent current buffer, a missing oldBuf, and caller-ring immutability; the new seam did not exist at base, and the old filter was run on [cur, twin] and returned only the twin. Proof: npx mocha test/switch.mjs (7 passing); full suite 2787 passing, npm run check clean.",
+      "doneHash": "4b1e437c",
+      "proof": "npx mocha test/switch.mjs"
     }
   ],
   "measures": {

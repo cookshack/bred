@@ -1736,11 +1736,11 @@ test('subagent', 'a session created with a parent becomes a lane that ends',
          // pane belongs to the main session, and a lane tab showing it read as the
          // lane's: three workers ran under a main-turn OK for the whole of their
          // work. What a lane says about itself has to be its own.
-         equal(box.querySelector('.code-out-status'), null,
+         equal(box.querySelector('.code-out-status').textContent, '',
                'a lane that has not started streaming says nothing')
 
          fake.push(Fake.event('session.execution.started', { sessionID: 'ses-sub' }))
-         await waitFor(() => box.querySelector('.code-out-status'))
+         await waitFor(() => box.querySelector('.code-out-status').textContent == '🌊')
          equal(box.querySelector('.code-out-status').textContent, '🌊',
                'a lane whose model is answering says so, in the main bar\'s glyph')
          // The lane's status is its own element, in its own box: the child's
@@ -1761,8 +1761,8 @@ test('subagent', 'a session created with a parent becomes a lane that ends',
          // the child's turn ends
          fake.push(Fake.event('session.execution.succeeded', { sessionID: 'ses-sub' }))
          await waitFor(() => box.querySelector('.code-out-head-text').textContent.includes('✔'))
-         equal(box.querySelector('.code-out-status'), null,
-               'a lane that has ended drops its status, so a finished lane never reads as working')
+         equal(box.querySelector('.code-out-status').textContent, '',
+               'a lane that has ended says nothing, so a finished lane never reads as working')
          equal(box.querySelector('.code-out-head-text').textContent.includes('◌'), false,
                'the tab head stops saying running')
        }
@@ -2331,6 +2331,42 @@ test('subagent', 'reopened session replays a subsession that no call named',
              'the lane leaves its line in the main transcript, as it does live')
        equal(main.textContent.includes('started three workers'), true,
              'and the parent transcript is still there')
+     })
+
+test('tabs', 'm goes back to Main from a lane tab',
+     async () => {
+       let buf, panes, view
+
+       ({ panes, buf } = await setup())
+       view = panes.pB.view
+       // `m` reaches its command with the buffer as the *lookup* target and the
+       // universal argument as the callback's first param -- `Cmd.run(name, buf,
+       // universalArg, we)` -> `cb(universalArg, we)`. So the command cannot use
+       // that first param as the buffer; it has to find one from the live pane.
+       await setBuf(panes.pB, buf)
+
+       Ui.setTab(buf, view, 'ses-child')
+       equal(view.vars('code').tab, 'ses-child', 'a lane tab is showing')
+
+       Cmd.run('code main tab', buf, 1, {})
+       equal(view.vars('code').tab, 0, 'm comes back to the main transcript')
+
+       // and from Main it is a no-op rather than a scroll reset
+       Cmd.run('code main tab', buf, 1, {})
+       equal(view.vars('code').tab, 0, 'm on Main leaves it alone')
+     })
+
+// The crash this guards: `m` read `buf.views[0]` where `buf` was the universal
+// argument, so it threw "Cannot read properties of undefined (reading '0')".
+test('tabs', 'a bare m never throws, even with no buffer to find',
+     async () => {
+       let buf, panes
+
+       ({ panes, buf } = await setup())
+       equal(Boolean(Cmd.get('code main tab', buf)), true, 'the command is registered')
+       // Nothing for it to act on: it must return quietly rather than throw.
+       Cmd.run('code main tab', buf, 1, {})
+       equal(panes.pB.view.vars('code').tab || 0, 0, 'an untargeted run leaves the tab alone')
      })
 
 test('scroll', 'a tab left at the end comes back at the end',

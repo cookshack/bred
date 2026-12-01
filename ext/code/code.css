@@ -88,31 +88,42 @@ div.code-thought:hover {
   border-bottom: 1px solid var(--clr-fill);
 }
 
-/* The way back to Main, at the left of a lane's own head. Clickable, so it is
-   emphasized the way `[data-run]` does it everywhere. */
+/* The way back to Main, at the left of a lane's own head. No underline: it is a
+   `[data-run]` element, and those are already emphasized by colour -- the same
+   way every other clickable thing in the app says it is clickable. */
 .code-out-main-link {
   cursor: pointer;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.15em;
   margin-right: 0.5rem;
+}
+
+/* The bar under a lane's transcript, laid out like the main one: status on the
+   left, the model in the middle column, an empty third so the model stays
+   centred rather than drifting right. */
+.code-out-foot {
+  font-family: var(--font-monospace);
+  font-size: 0.9rem;
+  display: grid;
+  grid-template-columns: 1fr min-content 1fr;
+  gap: 0.5rem;
+  align-items: baseline;
 }
 
 /* The model a lane runs on. Same colour the main view gives its own under-bar
    model, so a lane and the turn that made it name the model the same way. */
 .code-out-model {
-  font-family: var(--font-monospace);
-  font-size: 0.9rem;
   color: var(--clr-nb3);
+  white-space: nowrap;
+  text-align: center;
 }
 
-/* A lane's own status, beside its model. It exists so the strip at the bottom of
-   the pane -- which belongs to the main session -- cannot be mistaken for the
-   lane's: a lane that is streaming says so here, and one that is between steps
-   says nothing, rather than showing whichever turn the main transcript is on. */
+/* A lane's own status, at the left of the bar. It exists so the strip at the
+   bottom of the pane -- which belongs to the main session -- cannot be mistaken
+   for the lane's: a lane that is streaming says so here, and one that is between
+   steps says nothing, rather than showing whichever turn the main transcript is
+   on. */
 .code-out-status {
-  font-family: var(--font-monospace);
-  font-size: 0.9rem;
+  color: var(--clr-syntax3);
+  white-space: nowrap;
 }
 
 /* The task prompt the subagent was started with. It is too long to repeat in

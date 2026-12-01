@@ -2067,19 +2067,29 @@ function paneView
 (buf) {
   let p, view
 
+  // `Cmd.run` hands a callback the universal argument, not the buffer, so a
+  // command that is bound to a key arrives with nothing here and has to find one.
+  // The buffer is whatever has focus: the binding belongs to its mode.
+  buf = buf || Pane.current()?.buf
+  if (buf == null)
+    return
   p = Pane.current()
   view = (p?.buf == buf) ? p.view : 0
-  return view || buf.views[0]
+  return view || buf.views?.[0]
 }
 
 // Back to the main transcript.
+//
+// Takes the buffer only when a caller has one; `m` does not. `Cmd.run` passes the
+// universal argument as the first param and the pinned twin is never touched by a
+// key, so this is always `undefined` in practice -- the lookup is `paneView`'s.
 function toMain
 (buf) {
   let view
 
-  view = paneView(buf)
+  view = paneView((typeof buf?.vars == 'function') ? buf : 0)
   if (view)
-    Ui.setTab(buf, view, 0)
+    Ui.setTab(view.buf, view, 0)
 }
 
 function toggleThinking

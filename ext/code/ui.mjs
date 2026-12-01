@@ -254,7 +254,18 @@ function addOut
                                'title': 'Back to the main transcript (m)' }),
                         ' ',
                         span(sub.head, 'code-out-head-text') ]),
-                sub.prompt ? divCl('code-out-prompt', sub.prompt) : 0 ],
+                sub.prompt ? divCl('code-out-prompt', sub.prompt) : 0,
+                // The model and status, in the bar the main transcript keeps at
+                // its bottom, so a lane and the turn that made it read the same
+                // way. A copy per lane rather than one bar for the buffer, because
+                // the main bar is the last thing in the scroller and would sit
+                // under a lane's messages reading as the lane's own.
+                //
+                // Same column order as the main bar: the model in the middle
+                // column, the lane's status in the left one.
+                divCl('code-out-foot',
+                      [ divCl('code-out-status'),
+                        divCl('code-out-model') ]) ],
               { 'data-sessionid': sub.sessionID })
   {
     let underW
@@ -297,16 +308,18 @@ function updateOutPrompt
     el.remove()
 }
 
-// The model a lane runs on, drawn where the main view draws its own: under the
-// transcript rather than in the tab head, so a lane and the turn that made it
-// read the same way. Its own element so a head rewrite leaves it alone.
+// The model a lane runs on and its own status, drawn where the main view draws
+// its own: in the bar under the transcript, not in the tab head, so a lane and
+// the turn that made it read the same way. The foot is built with the tab, so
+// this only ever writes into it.
 //
-// A lane's own status goes beside it, for the same reason: the strip at the
-// bottom of the pane belongs to the *main* session, and a lane tab showing it
-// read as the lane's -- so a worker streaming away under a 🌊, or sitting on OK
-// while it worked, was reporting the other session's turn. What tells a lane
-// apart is its own line: the wave while its model is answering, and nothing
-// while it is between steps.
+// The status is the lane's own for a reason: the strip at the bottom of the pane
+// belongs to the *main* session, and a lane tab showing it read as the lane's --
+// so a worker streaming away under a 🌊, or sitting on OK while it worked, was
+// reporting the other session's turn. `Util.isSubagentBusy` is the question, and
+// it is deliberately not `isSubagentActive`: liveness says the turn is alive, and
+// on a slow model the gap between steps is minutes, so a mark that meant "still
+// going" would never go out and would say nothing.
 export
 function updateOut
 (buf, sessionID) {
@@ -325,27 +338,18 @@ function updateOut
                           if (el && (el.innerText == sub.head) == 0)
                             el.innerText = sub.head
                           modelEl = box?.querySelector('.code-out-model')
-                          if (box && (sub.model || '').length > 0) {
-                            if (modelEl == null) {
-                              modelEl = divCl('code-out-model')
-                              box.querySelector('.code-out-head')?.after(modelEl)
-                            }
-                            if ((modelEl.innerText == sub.model) == 0)
-                              modelEl.innerText = sub.model
-                          }
-                          else if (modelEl)
-                            modelEl.remove()
+                          if (modelEl && (modelEl.innerText == (sub.model || '')) == 0)
+                            modelEl.innerText = sub.model || ''
                           statusEl = box?.querySelector('.code-out-status')
-                          if (box && Util.isSubagentBusy(sub)) {
-                            if (statusEl == null) {
-                              statusEl = divCl('code-out-status')
-                              ;(box.querySelector('.code-out-model') || box.querySelector('.code-out-head'))?.after(statusEl)
-                            }
-                            if ((statusEl.innerText == '🌊') == 0)
-                              statusEl.innerText = '🌊'
+                          // A lane that is between steps says nothing, rather than
+                          // carrying a mark that would never go out.
+                          if (statusEl) {
+                            let text
+
+                            text = Util.isSubagentBusy(sub) ? '🌊' : ''
+                            if ((statusEl.innerText == text) == 0)
+                              statusEl.innerText = text
                           }
-                          else if (statusEl)
-                            statusEl.remove()
                           updateOutPrompt(box, sub)
                         })
 }

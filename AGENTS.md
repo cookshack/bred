@@ -88,6 +88,11 @@ Key rules enforced by the config:
 - **Event structure**: `event.properties.part`, not `event.data.properties.part`
 - **Permission prompts**: `Prompt.yn()` for yes/no, not `Prompt.ask()` with options
 - **Colors**: use CSS variables — `--clr-emph` (emphasis), `--clr-fill` (backgrounds), `--clr-nb3` (important text)
+- **Clickable things**: mark them with `data-run`, don't style them. `css/bred.css`
+  already gives every `[data-run]` element `cursor: pointer` and
+  `color: var(--clr-emph)`, plus a hover fill. Emph colour *is* how the app says
+  "you can click this", so an extra `text-decoration: underline` is a second,
+  competing signal — don't add one.
 
 ## Debugging
 

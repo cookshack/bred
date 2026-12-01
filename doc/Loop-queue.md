@@ -57,6 +57,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch105 | core | a1 | triage | closing the only buffer leaves a dead buffer in its pane: remove() reads the ring after splicing, so the fallback is undefined and setBuf keeps the buffer it just removed | js/buf.mjs, js/pane.mjs, js/Pane.mjs, test/buf-make.mjs |
+| ch107 | core | a2 | triage | a directory holding a symlink loop never lists: onGet's stat follows the link with statSync, so ELOOP escapes the readdir callback and no reply is sent | js/main-dir.mjs, test/main-dir.mjs |
 
 ## Done
 

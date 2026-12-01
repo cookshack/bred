@@ -5028,6 +5028,20 @@
       "repro": "mkdir /tmp/loop; ln -s self /tmp/loop/self; list /tmp/loop in Bred: the listing never finishes. In js/main-dir.mjs onGet, make() calls stat(), whose Fs.statSync(path, {throwIfNoEntry:false}) still throws ELOOP for a self-referential link (throwIfNoEntry only suppresses ENOENT). That throw escapes the Fs.readdir callback in ok(), so e.sender.send is never reached and Tron.cmd('dir.get') only settles on a reply. Probe at base: one uncaught ELOOP and zero sends.",
       "retracted": "filed onto lane a1 while a1 was leased by ch105, so no worker could pick it; refiled on the free lane a2 as the same item",
       "notes": "RETRACTED: filed onto lane a1 while a1 was leased by ch105, so no worker could pick it; refiled on the free lane a2 as the same item"
+    },
+    {
+      "id": "ch107",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a directory holding a symlink loop never lists: onGet's stat follows the link with statSync, so ELOOP escapes the readdir callback and no reply is sent",
+      "files": [
+        "js/main-dir.mjs",
+        "test/main-dir.mjs"
+      ],
+      "repro": "mkdir /tmp/loop; ln -s self /tmp/loop/self; list /tmp/loop in Bred: the listing never finishes. In js/main-dir.mjs onGet, make() calls stat(), whose Fs.statSync(path, {throwIfNoEntry:false}) still throws ELOOP for a self-referential link (throwIfNoEntry only suppresses ENOENT). That throw escapes the Fs.readdir callback in ok(), so e.sender.send is never reached and Tron.cmd('dir.get') only settles on a reply. Probe at base: one uncaught ELOOP and zero sends."
     }
   ],
   "measures": {

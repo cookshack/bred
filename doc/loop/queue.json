@@ -4266,6 +4266,21 @@
         "test/recent.mjs"
       ],
       "repro": "with 12 distinct dirs in the hist db, Recent.get(1) returns them in rowid (creation) order: the welcome page takes the first ten, so a dir opened after the first ten never appears, and re-visiting an old one updates its last but not its position. main-profile get() is 'SELECT * FROM urls;' and js/recent.mjs:49 hands data to welcome unchanged, while the xbel branch above sorts by visited."
+    },
+    {
+      "id": "ch73",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the editor theme asks fg() for two tokens no rule defines, so those parts of the syntax get no colour",
+      "files": [
+        "js/theme-solarized.js",
+        "js/wode-theme.mjs",
+        "test/check-css-vars.mjs"
+      ],
+      "repro": "theme.fg('attribute.name') and theme.fg('text') are undefined in both themes because copy('attribute.name', meanings.syntax3) passes a colour where a token name belongs and the default rule's token is the empty string, so js/wode-theme.mjs's themeStyles entries for tags.attributeName and tags.variableName have color: undefined"
     }
   ],
   "measures": {

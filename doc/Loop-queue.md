@@ -57,6 +57,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch109 | core | a2 | triage | LSP Content-Length counts UTF-16 characters, not UTF-8 bytes, so any non-ASCII edit truncates a frame and desynchronises the language server | js/main-lsp.mjs, test/main-lsp.mjs, test/fixtures/lsp/fake-clangd |
+| ch110 | core | a1 | triage | an extension's free() does not take back its modes: query leaves Chat/Chat Tool and step leaves Css Comp/Css Rules/Dom registered, so a disabled extension's modes and '<key> mode' commands survive the unload | test/ext-free.mjs, ext/query/query.mjs, ext/step/step.mjs |
 
 ## Done
 

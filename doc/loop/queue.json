@@ -5080,6 +5080,21 @@
         "test/fixtures/lsp/fake-clangd"
       ],
       "repro": "js/main-lsp.mjs _req writes 'Content-Length: ' + str.length, but a JS string length counts UTF-16 code units while the body is written as UTF-8. Measured with a fake clangd on PATH: initialize 681/681 bytes, didOpen 140/140, then didChange of 'x = \"café ☕\"' declares 160 for a 162-byte body, so a server reading the declared length gets invalid JSON and every later frame is offset. The same happens on didOpen of any file whose text has a non-ASCII character."
+    },
+    {
+      "id": "ch110",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "an extension's free() does not take back its modes: query leaves Chat/Chat Tool and step leaves Css Comp/Css Rules/Dom registered, so a disabled extension's modes and '<key> mode' commands survive the unload",
+      "files": [
+        "test/ext-free.mjs",
+        "ext/query/query.mjs",
+        "ext/step/step.mjs"
+      ],
+      "repro": "ext/query/query.mjs declares three modes (Chat, Chat Tool, Query) and free() removes one; ext/step/step.mjs declares four (Css Comp, Css Rules, Dom, Step) and free() removes one. Mode.remove is the only thing that deletes a mode and the global '<key> mode' command Mode.add registers, and Cmd.removeOwned never touches a mode, so after disabling either extension Mode.get still answers the mode and 'chat mode'/'dom mode' is still in the command list. Rule: a file that defines free() must Mode.remove every mode its Mode.add registers, the way test/ext-free.mjs already requires a global Cmd.add to be undone by Cmd.remove."
     }
   ],
   "measures": {

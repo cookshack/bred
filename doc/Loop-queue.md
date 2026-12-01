@@ -54,6 +54,7 @@ before.
 | ch66 | core | a2 | triage | an extension's free() leaves its global commands live: disabling it unregisters the mode but not the command, so the command still runs against nothing | ext/assist/assist.mjs, ext/hex/hex.mjs, ext/rich/rich.mjs, ext/search-files/search-files.mjs, ext/spell/spell.mjs, ext/step/step.mjs, ext/query/query.mjs, test/ext-free.mjs |
 | ch67 | core | a1 | triage | the loop tools cannot commit or provision in the agent container: git() has no maxBuffer (ENOBUFS on a commit whose hook prints the suite), and provision copies a lib/ symlink as a file (ENOENT or EISDIR) | bin/loop.mjs, bin/loop-merge.mjs, test/loop.mjs |
 | th23 | tooling | a1 | triage | bin/loop.mjs's git() keeps spawnSync's 1 MB maxBuffer, so a commit through note/file/apply dies with ENOBUFS when the pre-commit hook prints its mode list | bin/loop.mjs, test/loop.mjs |
+| th24 | tooling | a1 | triage | lane provisioning dies on a dangling symlink in lib/: copyMissing lstat's it as a non-directory, copies it, and ENOENT aborts lanes-up for the whole workspace | bin/loop-merge.mjs, test/loop.mjs |
 
 ## Done
 

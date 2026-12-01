@@ -4137,6 +4137,20 @@
         "test/loop.mjs"
       ],
       "repro": "bin/loop.mjs note p154 \"...\" from the canonical checkout: commitQueue's git commit runs .husky/pre-commit (npm run check then npm run test-fast), test-fast's mode enumeration writes 1,032,167 chars to stderr, node's default spawnSync maxBuffer is 1 MB, so execFileSync at bin/loop.mjs:55 throws Error: spawnSync git ENOBUFS and the commit never happens while the queue edit stays staged. Round 18 recorded the same ENOBUFS for the suite; git() was never given a maxBuffer. A red test can plant it: a scratch repo whose hook prints 1.1 MB, then a loop command that commits."
+    },
+    {
+      "id": "th24",
+      "area": "tooling",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "lane provisioning dies on a dangling symlink in lib/: copyMissing lstat's it as a non-directory, copies it, and ENOENT aborts lanes-up for the whole workspace",
+      "files": [
+        "bin/loop-merge.mjs",
+        "test/loop.mjs"
+      ],
+      "repro": "on a fresh workspace (no lane worktrees) with a broken symlink under lib/ (here lib/svg -> ../../all-the-icons.el/svg, from an old install), bin/loop.mjs lanes-up dies at bin/loop-merge.mjs:255 with ENOENT: no such file or directory, copyfile '.../lib/svg' -> '.../bred-a1/lib/svg'. copyMissing sees lstat(from).isDirectory() == false and calls copyFileSync, which fails on a dangling link; provision has no guard and lanesUp has no catch, so a1 is created but unprovisioned and pick then skips every lane with 'no worktree'. Removing the broken link by hand is the only way forward and nothing records that."
     }
   ],
   "measures": {

@@ -23,6 +23,25 @@ function load
 (dir, name, cb) {
   let loc
 
+  // An `init` that throws did not load the extension: the module imported, but
+  // half of it never ran. It is registered first so its commands have an owner,
+  // and leaving it registered then made `Ext.get` answer a broken module and
+  // `unload` unable to take it out cleanly; the throw also escaped the import's
+  // success handler, so the reason reached the window as an unhandled rejection
+  // and the caller's "loaded, carry on" callback never ran (bred's assist hook
+  // is one). Take it back out, say why, and leave `cb` alone: a failed load is
+  // not a loaded one.
+  function onFail
+  (extName, err) {
+    try {
+      unload(extName)
+    }
+    catch (freeErr) {
+      d('Extension ' + extName + ': free after a failed init: ' + freeErr.message)
+    }
+    Mess.yell('Extension: ' + extName + ': init failed: ' + (err?.message || err))
+  }
+
   function onLoad
   (extName, ext) {
     exts[extName] = ext
@@ -34,6 +53,10 @@ function load
     try {
       if (ext.init)
         ext.init()
+    }
+    catch (err) {
+      onFail(extName, err)
+      return
     }
     finally {
       Cmd.setOwner(0)
@@ -257,7 +280,7 @@ function init
   if (Win.root())
     Win.shared().exts = {}
 
-  exts = {}
+  reset()
 
   mo = Mode.add('Exts', { viewInit })
 
@@ -291,4 +314,12 @@ function init
   Em.on('g', 'refresh', mo)
 }
 
-_internals = { canon, exts }
+// The registry a load writes into. A test needs a fresh one without running
+// `init`, which also registers commands, a mode and a key binding in registries
+// that belong to the whole app (and, in one mocha process, to other test files).
+function reset
+() {
+  exts = {}
+}
+
+_internals = { canon, reset }

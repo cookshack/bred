@@ -48,7 +48,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch94 | core | a1 | triage | file.modify's replace clamps from to length - 1, so a replace at or past the end overwrites the last character instead of appending: the twin of the remove bug in the same function | js/main-file.mjs, test/main-file.mjs |
 | ch95 | core | a1 | triage | a file whose absolute path contains a colon cannot be opened: expand() reads the part before it as an alien scheme | js/loc.mjs, test/loc.mjs |
 | ch96 | code | a2 | triage | code: an unreadable session store makes the Code Sessions search hang on 'Searching...' and report nothing | js/main-code-search.mjs, test/main-code-search.mjs, ext/code/sessions.mjs |
 
@@ -347,5 +346,6 @@ before.
 | th30 | tooling | a2 | done:916e885b | check-namespaces reports the wrong line after a multi-line block comment: stripComments drops the newlines inside /* */, so every reference below one is reported too high | bin/check-namespaces.mjs, test/check-namespaces.mjs |
 | ch90 | core | a3 | done:89f81784 | file.stat's symlink error replies carry no code across IPC, so a dangling symlink's ENOENT reads as an unknown failure | js/main-file.mjs, test/main-file.mjs |
 | ch91 | core | a1 | done:19f07465 | the query subtools' path guard is path.startsWith('.'), so it refuses paths inside the buffer's dir and accepts ones that escape it | ext/query/query.mjs, test/query-path.mjs |
+| ch94 | core | a1 | done:8fe928e2 | file.modify's replace clamps from to length - 1, so a replace at or past the end overwrites the last character instead of appending: the twin of the remove bug in the same function | js/main-file.mjs, test/main-file.mjs |
 
 <!-- /loop:queue -->

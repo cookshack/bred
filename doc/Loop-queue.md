@@ -47,6 +47,7 @@ before.
 |----|------|------|--------|-------|-------|
 | ch86 | core | a3 | triage | closing a buffer never stops its file watch: main keeps one inotify watch per file ever opened, and keeps sending changes to a channel the renderer stopped listening to | js/wode-watch.mjs, js/main-file.mjs, js/main.mjs, test/watch.mjs |
 | th29 | tooling | a3 | triage | check-namespaces is blind inside a template literal: the ${...} expression is blanked with the text, so a Ns.member there is never checked (js/shell.mjs:465 Ed.escapeForRe is one such reference) | bin/check-namespaces.mjs, test/check-namespaces.mjs |
+| ch87 | core | a1 | triage | closing a directory buffer never stops its watch: main keeps one inotify watch per directory ever listed and keeps sending changes to a channel the renderer stopped listening to | js/dir.mjs, js/main-dir.mjs, js/main.mjs, test/main-dir.mjs, test/dir-watch.mjs |
 
 ## Done
 

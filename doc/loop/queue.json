@@ -4562,6 +4562,23 @@
         "test/check-namespaces.mjs"
       ],
       "repro": "A scratch tree with js/a.mjs exporting one and js/b.mjs importing * as A, plus let s = `x ${A.nope()}` reports 0 errors though A.nope is not exported: stripStrings blanks the whole template, expression included, but the rule (a Ns.member must name an export) needs ${...} treated as code"
+    },
+    {
+      "id": "ch87",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "closing a directory buffer never stops its watch: main keeps one inotify watch per directory ever listed and keeps sending changes to a channel the renderer stopped listening to",
+      "files": [
+        "js/dir.mjs",
+        "js/main-dir.mjs",
+        "js/main.mjs",
+        "test/main-dir.mjs",
+        "test/dir-watch.mjs"
+      ],
+      "repro": "list 20 distinct directories in one window, close them, then count the main process's inotify watch descriptors (/proc/<pid>/fdinfo: 'inotify wd:' lines): 20 remain, one per closed buffer. Dir.stopWatching calls w.off(), which is Tron.on's off; it removes only the renderer's ipcRenderer listener (js/preload.js), and main has no unwatch channel at all, so j's Fs.watch keeps firing and every event is sent on a channel nothing reads. max_user_watches is 65536 for the whole user, so a long session leaks towards ENOSPC, after which every new watch fails and the client only logs 'watch failed on path' with no reason. Proved red at base by 'main onWatch a stopped watch stops reporting and releases its inotify watch' (MainDir.onUnwatch missing) and 'watch closing a directory buffer tells main which watch to close' (Dir.watch is not a function; no dir.unwatch is sent)."
     }
   ],
   "measures": {

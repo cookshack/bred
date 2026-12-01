@@ -4970,6 +4970,20 @@
         "test/man-roff.mjs"
       ],
       "repro": "Roff.scan('.TH X 1\\n.SH NAME\\n.pc \"\"\\ntext\\n') reports macro pc unknown, yet ManParse.parse of the same page returns ok, and js/man-parse.mjs has an explicit 'pc'/'cp' case (also LINKSTYLE, and mso for www.tmac/an-ext.tmac). Live at e0ad5729: bin/man-audit --list says 366 refused (pc 218 pages, mso 122, LINKSTYLE 121, cp 11) while bin/man-audit --parse says 20 refused, and man-roff.mjs's contract is that the static audit predicts the parser. Rule: every construct js/man-parse.mjs accepts as presentation-only must be tolerated by Roff.scan."
+    },
+    {
+      "id": "ch104",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the switch prompt hides one of two buffers that share a name: it moves the current buffer to the end by comparing names, so both twins leave the ring list and only the last one comes back",
+      "files": [
+        "js/switch.mjs",
+        "test/switch.mjs"
+      ],
+      "repro": "open /a/Makefile and /b/Makefile and press C-x b from one: the list drops the buffer you are in and shows its twin in its place, so the selected Makefile is the other file. js/switch.mjs refresh filters all buffers with b.name == vars.oldBuf?.name. Supersedes ch103, which the intake filed onto a lane that was already leased. Red at base: test/switch.mjs imports a ring-order seam that does not exist yet; the inline filter was run on two same-named bufs and drops both."
     }
   ],
   "measures": {

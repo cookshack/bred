@@ -58,6 +58,7 @@ before.
 | ch102 | core | a1 | triage | onGet can answer nothing at all: the reply is built after the read, and realpathSync there throws if the path vanishes mid-read, so the caller's file.get callback never runs | js/main-file.mjs, test/main-file.mjs |
 | th35 | tooling | a2 | triage | loop file files a report onto the lane a worker is in right now: suggestLane counts open rows and never looks at live claims, so the new row cannot be picked until that lease ends | bin/loop.mjs, test/loop.mjs |
 | mh7 | man | a1 | triage | bin/man-audit --list over-reports refusals: the static tables refuse pc/cp/LINKSTYLE and every mso, which the interpreter accepts | js/man-roff.mjs, test/man-roff.mjs |
+| ch104 | core | a2 | triage | the switch prompt hides one of two buffers that share a name: it moves the current buffer to the end by comparing names, so both twins leave the ring list and only the last one comes back | js/switch.mjs, test/switch.mjs |
 
 ## Done
 

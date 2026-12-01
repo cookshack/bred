@@ -4669,6 +4669,20 @@
         "test/query-path.mjs"
       ],
       "repro": "the contract is the schema's own words -- 'in the current directory or a subdirectory ... as are the files . and ..' -- and the guard tests only the first two characters: measured, './src/a.js', '.gitignore' and '.github/workflows/ci.yml' each print 'path must be in the current directory or a subdirectory' (14 call sites, and @file:.gitignore in a query prompt dies the same way), while 'sub/../../etc/passwd' and 'a/..' pass the guard and are joined onto the dir. Reject only absolute paths and '..' segments."
+    },
+    {
+      "id": "ch92",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "x",
+      "files": [
+        "a",
+        "b"
+      ],
+      "repro": "y"
     }
   ],
   "measures": {

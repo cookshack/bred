@@ -47,6 +47,7 @@ before.
 |----|------|------|--------|-------|-------|
 | ch90 | core | a3 | triage | file.stat's symlink error replies carry no code across IPC, so a dangling symlink's ENOENT reads as an unknown failure | js/main-file.mjs, test/main-file.mjs |
 | ch91 | core | a1 | triage | the query subtools' path guard is path.startsWith('.'), so it refuses paths inside the buffer's dir and accepts ones that escape it | ext/query/query.mjs, test/query-path.mjs |
+| ch92 | core | a3 | triage | x | a, b |
 
 ## Done
 

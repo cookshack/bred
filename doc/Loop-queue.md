@@ -45,8 +45,8 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch73 | core | a2 | triage | the editor theme asks fg() for two tokens no rule defines, so those parts of the syntax get no colour | js/theme-solarized.js, js/wode-theme.mjs, test/check-css-vars.mjs |
 | ch78 | core | a3 | triage | closing a background tab makes its neighbour current | js/tab.mjs, test/tab-close.mjs |
+| ch79 | core | a1 | triage | the 1-to-2 history migration stamps each url with its FIRST visit's time, not its latest, so a migrated Recent list sorts by the oldest visit | js/main-hist-migrate.mjs, test/main-hist-migrate.mjs |
 
 ## Done
 
@@ -320,6 +320,7 @@ before.
 | th26 | tooling | a3 | done:7fa12984 | carry names the lane's first open row, not the commit's Loop-item trailer, so a parked commit is announced as the wrong item | bin/loop.mjs, test/loop.mjs |
 | ch71 | core | a2 | done:af633c5f | the editor theme asks fg() for two tokens no rule defines, so those parts of the syntax get no colour | js/theme-solarized.js, js/wode-theme.mjs, test/check-css-vars.mjs |
 | ch72 | core | a2 | done:db40af2f | welcome page's Recent dirs and links are the oldest visits, not the newest: profile.hist.get has no ORDER BY and Recent.get passes the rows straight through | js/recent.mjs, test/recent.mjs |
+| ch73 | core | a2 | done:03de15d9 | the editor theme asks fg() for two tokens no rule defines, so those parts of the syntax get no colour | js/theme-solarized.js, js/wode-theme.mjs, test/check-css-vars.mjs |
 | ch74 | core | a3 | done:c67a7bd8 | three exported functions have no caller anywhere, one of them misspelled, and nothing notices a fourth | js/wode.mjs, js/vc.mjs |
 | th27 | tooling | a1 | done:86535c15 | a row retracted in its own note is still offered by pick --triage and keeps its lane reserved to it | bin/loop.mjs, test/loop.mjs |
 | ch75 | core | a3 | done:41467cfe | the dir listing's sort-by-name does nothing: fill() calls co.sort() on file objects, so every comparison stringifies to '[object Object]' and the order never changes | js/dir.mjs, test/dir-sort.mjs |

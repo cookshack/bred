@@ -4283,7 +4283,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "the editor theme asks fg() for two tokens no rule defines, so those parts of the syntax get no colour",
       "files": [
@@ -4292,7 +4292,9 @@
         "test/check-css-vars.mjs"
       ],
       "repro": "theme.fg('attribute.name') and theme.fg('text') are undefined in both themes because copy('attribute.name', meanings.syntax3) passes a colour where a token name belongs and the default rule's token is the empty string, so js/wode-theme.mjs's themeStyles entries for tags.attributeName and tags.variableName have color: undefined",
-      "note": "ch73's own claim is a duplicate: ch71 (af633c5f) fixed both fg tokens, and I re-verified that at the pick (test/check-css-vars.mjs 4 passing, fg('attribute.name') #6c71c4 and fg('') both defined in both themes, fg('text') undefined but never asked for). Proving it instead found a different reachable defect in the same files: the shared black-to-colour filter table in js/theme-solarized.js has no base03, and the light theme's filterMeanings.emph asks Theme.filters.base03, so the key was copied with an undefined value and initTheme wrote '--filter-clr-emph: undefined' into the sheet -- .filter-clr-emph (css/bred.css) and the code view's hover arrows (ext/code/code.css) applied the rule and computed no filter, silently. The fix adds base03 (the chain for #002b36). test/check-css-vars.mjs now asks each theme on its own instead of the union of both (a var only the other theme defines is a colour that vanishes on a theme switch) and requires a filter meaning to be a filter, not just a key. Red at base: 'solarized-light: --filter-clr-emph' and 'solarized-light: emph = undefined'; after the fix the file is 5 passing. Gate: red at base, green after the rebase, suite 2668 passing, check clean, main -> b96cd66a."
+      "note": "ch73's own claim is a duplicate: ch71 (af633c5f) fixed both fg tokens, and I re-verified that at the pick (test/check-css-vars.mjs 4 passing, fg('attribute.name') #6c71c4 and fg('') both defined in both themes, fg('text') undefined but never asked for). Proving it instead found a different reachable defect in the same files: the shared black-to-colour filter table in js/theme-solarized.js has no base03, and the light theme's filterMeanings.emph asks Theme.filters.base03, so the key was copied with an undefined value and initTheme wrote '--filter-clr-emph: undefined' into the sheet -- .filter-clr-emph (css/bred.css) and the code view's hover arrows (ext/code/code.css) applied the rule and computed no filter, silently. The fix adds base03 (the chain for #002b36). test/check-css-vars.mjs now asks each theme on its own instead of the union of both (a var only the other theme defines is a colour that vanishes on a theme switch) and requires a filter meaning to be a filter, not just a key. Red at base: 'solarized-light: --filter-clr-emph' and 'solarized-light: emph = undefined'; after the fix the file is 5 passing. Gate: red at base, green after the rebase, suite 2668 passing, check clean, main -> b96cd66a.",
+      "doneHash": "03de15d9",
+      "proof": "npx mocha test/check-css-vars.mjs --exit"
     },
     {
       "id": "ch74",
@@ -4396,6 +4398,20 @@
         "test/tab-close.mjs"
       ],
       "repro": "three tabs with the first current; click the x on the third and the editor switches to the second instead of staying put"
+    },
+    {
+      "id": "ch79",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the 1-to-2 history migration stamps each url with its FIRST visit's time, not its latest, so a migrated Recent list sorts by the oldest visit",
+      "files": [
+        "js/main-hist-migrate.mjs",
+        "test/main-hist-migrate.mjs"
+      ],
+      "repro": "migrate a v1 hist db holding visits for http://a at 100 (title 'first') then 200 (title 'second'): the urls row is { title: 'first', last: 100 }, but the row's own comment says 'distinct hrefs with most recent access time' and the newest visit is 200; MIN(id) OVER (PARTITION BY href ORDER BY time) picks the earliest-created row regardless of time, and the existing v1 test only counts rows so it passes either way"
     }
   ],
   "measures": {

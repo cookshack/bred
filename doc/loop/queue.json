@@ -4857,6 +4857,20 @@
       ],
       "repro": "with .git/hooks/pre-commit exiting 1 (bred's husky hook runs npm run check and test-fast, and can be red for a reason a queue write did not cause), 'bin/loop.mjs file --title x --files a.js' exits 1 and leaves the row staged in doc/loop/queue.json. Observed live at 22:22Z: the th31 row written and staged by 'file' was swept into a peer worker's 'loop: settle 1 merge' commit (37d6a3b8) minutes later, so the row is on main in a commit that does not name it; the same failure is recorded in th30's note (the watch rows could not commit their own queue write). commitQueue's commit is doc-only and cannot break code, so it must not be gated like a code commit.",
       "proof": "npx mocha --exit test/loop.mjs --grep \"failing pre-commit hook\""
+    },
+    {
+      "id": "th33",
+      "area": "tooling",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "hunt",
+      "title": "css-hunt reports a class read back through a selector argument as dead: ch98 moved bred-welcome-recent-files into repaint(selector), so the hunt's only finding is a false row",
+      "files": [
+        "bin/css-hunt.mjs",
+        "test/css-hunt.mjs"
+      ],
+      "repro": "node bin/css-hunt.mjs prints 'row  bred-welcome-recent-files  1 site(s)', yet js/welcome.mjs reads that class back: repaint('.bred-welcome-recent-files', rfs) passes the selector to view.ele.querySelector(selector). Rule 3 only scans literal querySelector('.x') calls, so a selector held in an argument is invisible and the class is reported dead."
     }
   ],
   "measures": {

@@ -51,6 +51,12 @@ before.
 | ch92 | core | a3 | next | x | a, b |
 | ch93 | core | a3 | next | t | a |
 
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| th33 | tooling | a2 | triage | css-hunt reports a class read back through a selector argument as dead: ch98 moved bred-welcome-recent-files into repaint(selector), so the hunt's only finding is a false row | bin/css-hunt.mjs, test/css-hunt.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

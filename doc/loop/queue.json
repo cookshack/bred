@@ -4729,14 +4729,17 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "a file whose absolute path contains a colon cannot be opened: expand() reads the part before it as an alien scheme",
       "files": [
         "js/loc.mjs",
         "test/loc.mjs"
       ],
-      "repro": "Loc.make('/tmp/a:b').expand() throws 'Alien path scheme: /tmp/a'; Enter on such a file in the dir view goes through Pane.open -> Loc.make(path).expand(), so the click throws instead of opening the file"
+      "repro": "Loc.make('/tmp/a:b').expand() throws 'Alien path scheme: /tmp/a'; Enter on such a file in the dir view goes through Pane.open -> Loc.make(path).expand(), so the click throws instead of opening the file",
+      "note": "Loc.expand()'s scheme regex was unanchored -- '([^:]*):' captures the longest colon-free run anywhere in the string -- so Loc.make('/tmp/a:b').expand() threw 'Alien path scheme: /tmp/a', and the dir view hands Enter a full path through Pane.open -> Loc.make(path).expand(), so a file whose name holds a colon could not be opened. The pattern is now /^([^:/]*):(.*)/: a scheme is the text before the first colon only when that text has no slash, so '/tmp/a:b' and 'dir/x:y' are paths, while ':', ':z', 'home:z', 'file:/a', 'file:///a/b' still expand and 'other:x' is still an alien scheme. Measured red at base: npx mocha --exit test/loc.mjs failed the new case with 'Error: Alien path scheme: /tmp/a' from js/loc.mjs:250; after the change 72 passing, test/law-loc.mjs 1 passing, npm run check clean, and the merge gate ran the suite ok and landed at cedb47b6. Supply note: my own pick found the ready set empty, so I took the row a peer had just filed rather than filing a duplicate; the row I did file from the module reading (ch96, an unreadable session store leaving the Code Sessions search on 'Searching...') stays in triage for the next pick.",
+      "doneHash": "cedb47b6",
+      "proof": "npx mocha --exit test/loc.mjs"
     },
     {
       "id": "ch96",

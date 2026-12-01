@@ -60,6 +60,22 @@ test('updateUsage', 'a nearly empty pool is critical',
        equal(u.el.querySelector('span').className, 'code-usage-crit', 'remaining is low, so the ramp flips')
      })
 
+test('updateUsage', 'the wait takes the percentage colour',
+     () => {
+       let u, rows, weekly
+
+       setupDom()
+       u = makeUsage({})
+       weekly = { percentRemaining: 8.6,
+                  nextRegenPercent: 2,
+                  nextRegenAt: new Date(Date.now() + (41 * 60000)).toISOString() }
+       rows = CodeUtil.syntheticUsage({ planWeeklyLimit: weekly })
+       Ui.updateUsage(u.buf, rows)
+       equal(u.el.children.length, 2)
+       equal(u.el.children[0].className, 'code-usage-crit')
+       equal(u.el.children[1].className, 'code-usage-crit', 'one reading, so one colour')
+     })
+
 test('updateUsage', 'a full pool has no tick to wait for',
      () => {
        let u, rows, weekly

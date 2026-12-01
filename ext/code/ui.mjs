@@ -662,10 +662,11 @@ function renderUsage
                       return
                     }
                     parts.push(span(u.key + ':' + u.pct + '%', Util.usageCls(u.pct, u.low)))
-                    // at a full pool the next tick adds nothing
+                    // The wait is part of the same reading, not a separate
+                    // one, so it takes the percentage's colour.
                     if (u.nextAt > Date.now())
                       parts.push(span(' +' + u.nextPct + '%:' + Util.fmtDurShort(u.nextAt - Date.now()),
-                                      'code-usage-sep'))
+                                      Util.usageCls(u.pct, u.low)))
                   })
   append(el, parts)
 }

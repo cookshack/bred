@@ -16,7 +16,7 @@ import * as PaneUtil from './pane-util.mjs'
 
 import * as PaneOn from './pane-on.mjs'
 
-let bootBuf, id
+let boot, id
 
 function chPx
 (el, char) {
@@ -32,14 +32,18 @@ function chPx
   return context.measureText(char).width
 }
 
-function getBootBuf
+// The empty buffer a pane shows when it has nothing else: a new pane starts on
+// it, and closing the last buffer lands on it (`Buf.remove`), so a pane is
+// never left holding a buffer that no longer exists.
+export
+function bootBuf
 () {
   // delayed til needed, so that iwd is set
   d('using boot buf')
-  if (bootBuf)
-    return bootBuf
+  if (boot)
+    return boot
   d('Making boot buf')
-  return bootBuf = Buf.make({ dir: Loc.iwd().path })
+  return boot = Buf.make({ dir: Loc.iwd().path })
 }
 
 export
@@ -338,7 +342,7 @@ function add
   inputQueue = []
   frame = frame || Frame.current()
 
-  b = b || Buf.top() || getBootBuf()
+  b = b || Buf.top() || bootBuf()
 
   ele = divCl('pane',
               [],

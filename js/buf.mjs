@@ -95,7 +95,12 @@ function make
     sh = shared()
     sh.buffers.removeIf(e => e == b)
     sh.ring.removeIf(e => e == b)
-    buf = BufCommon.top()
+    // The ring is the only list a successor can come from, so the last buffer
+    // has none. `setBuf` treats a falsy argument as a no-op, which would leave
+    // the pane drawing a buffer that no longer exists: its tab still names it,
+    // and neither Buf.find nor the switch prompt can reach it. Fall back to the
+    // empty buffer a new pane starts on, the same way Pane.add does.
+    buf = BufCommon.top() || Pane.bootBuf()
     Pane.forEach(p2 => {
                    if (p2.buf && (p2.buf.id == b.id))
                      p2.setBuf(buf)

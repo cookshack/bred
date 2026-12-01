@@ -2,6 +2,7 @@ import { equal } from 'node:assert/strict'
 import * as Buf from '../js/Buf.mjs'
 import * as BufCommon from '../js/buf-common.mjs'
 import * as Cmd from '../js/cmd.mjs'
+import * as Loc from '../js/loc.mjs'
 import Mk from '../js/mk.mjs'
 import * as Mode from '../js/mode.mjs'
 
@@ -374,6 +375,60 @@ test('onRemove', 'runs cbs and clears on remove',
        b.remove()
        equal(n, 1)
        equal(Buf.find(x => x == b), undefined)
+     })
+
+// A pane keeps showing whatever buffer it holds, so removing the buffer has to
+// put a live one in its place. With no ring entry left there is nothing to
+// pick, and the empty boot buffer Pane.add already installs in a new pane is
+// what the pane must fall back to.
+test('remove', 'the last buffer leaves a live buffer in its pane',
+     () => {
+       let b, pane, ring, wins
+
+       ring = Buf.getRing()
+       ring.splice(0, ring.length)
+       wins = _shared.win.wins
+       Loc.iwdSet('/tmp/x/')
+       b = Buf.add('m-last', 'div', 0, '/tmp/x/')
+       // mirrors Pane.setBuf: a falsy argument is a no-op, so the pane keeps
+       // whatever it holds
+       pane = { buf: b,
+                setBuf
+                (b2) {
+                  if (b2)
+                    this.buf = b2
+                } }
+       _shared.win.wins = [ { areas: [ { tabs: [ { frames: [ { panes: [ pane ] } ] } ] } ] } ]
+       b.remove()
+       _shared.win.wins = wins
+       equal(Buf.getRing().length, 0)
+       // the pane must not be left holding the buffer it just removed, and what
+       // it holds instead must be a drawable empty buffer
+       equal(pane.buf == b, false)
+       equal(pane.buf.mode.key, 'div')
+     })
+
+test('remove', 'the remaining ring buffer replaces the removed one',
+     () => {
+       let a, b, pane, ring, wins
+
+       ring = Buf.getRing()
+       ring.splice(0, ring.length)
+       wins = _shared.win.wins
+       a = Buf.add('m-keep', 'div', 0, '/tmp/x/')
+       b = Buf.add('m-gone', 'div', 0, '/tmp/x/')
+       // mirrors Pane.setBuf: a falsy argument is a no-op, so the pane keeps
+       // whatever it holds
+       pane = { buf: b,
+                setBuf
+                (b2) {
+                  if (b2)
+                    this.buf = b2
+                } }
+       _shared.win.wins = [ { areas: [ { tabs: [ { frames: [ { panes: [ pane ] } ] } ] } ] } ]
+       b.remove()
+       _shared.win.wins = wins
+       equal(pane.buf, a)
      })
 
 test('onRemove', 'cb errors caught',

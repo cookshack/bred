@@ -12,6 +12,7 @@ import * as PaneUtil from './pane-util.mjs'
 
 import { add } from './pane.mjs'
 export { add } from './pane.mjs'
+export { bootBuf } from './pane.mjs'
 export { onSetBuf } from './pane-on.mjs'
 export { current } from './pane-util.mjs'
 

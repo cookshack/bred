@@ -537,6 +537,55 @@ function goatUsage
   return usage
 }
 
+// Synthetic publishes only what is left of the weekly pool and when the next
+// regen tick lands, so a row is percent remaining — the opposite sense to
+// goat's percent used, which is why usageCls takes the `low` flag below.
+// Nothing in the payload needs the grant size or the 2% cadence: the tick time
+// and its size come straight from the response.
+export
+function syntheticUsage
+(quotas) {
+  let w, pct
+
+  w = quotas?.planWeeklyLimit || quotas?.weeklyTokenLimit
+  if (w?.percentRemaining == null)
+    return []
+  pct = Math.min(100, Math.max(0, Math.round(w.percentRemaining)))
+  return [ { key: 'wk',
+             pct,
+             low: 1,
+             nextPct: w.nextRegenPercent || 0,
+             nextAt: (pct == 100 ? 0 : resetMs(w.nextRegenAt)) } ]
+}
+
+// One acmd fetch serves whichever provider the buffer is on, so the normaliser
+// picks by the tag the main process echoes back.
+export
+function usageFor
+(res) {
+  if (res?.provider == 'synthetic')
+    return syntheticUsage(res.quotas)
+  if (res?.provider == 'goat')
+    return goatUsage(res.credits, res.planId, res.periodEnd)
+  return []
+}
+
+// The next regen tick is at most a few hours away, so this never draws days.
+export
+function fmtDurShort
+(ms) {
+  let mins, h, m
+
+  if (ms <= 0)
+    return '0m'
+  mins = Math.ceil(ms / 60000)
+  h = Math.floor(mins / 60)
+  m = mins % 60
+  if (h > 0)
+    return h + 'h' + (m > 0 ? m + 'm' : '')
+  return m + 'm'
+}
+
 export
 function fmtResetIn
 (at, now) {
@@ -580,9 +629,20 @@ function usageHover
     + '</table>'
 }
 
+// Goat's rows are percent used and Synthetic's are percent left, so `low`
+// flips which end of the ramp is the bad one. Both sides warn at 20% of the
+// plan's headroom and go critical at 10%, so a colour means the same thing
+// whichever provider the buffer is on.
 export
 function usageCls
-(pct) {
+(pct, low) {
+  if (low) {
+    if (pct < 10)
+      return 'code-usage-crit'
+    if (pct < 20)
+      return 'code-usage-warn'
+    return ''
+  }
   if (pct > 90)
     return 'code-usage-crit'
   if (pct > 80)

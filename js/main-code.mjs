@@ -92,8 +92,10 @@ function onSearchSessions
   return Search.search(dir, search)
 }
 
-function getGoatKey
-() {
+// opencode stores one entry per provider id in auth.json, with an api key
+// under `.key` for api providers (oauth providers keep a different shape).
+function getAuthKey
+(providerId) {
   let file, json
 
   file = process.env.HOME + '/.local/share/opencode/auth.json'
@@ -103,7 +105,7 @@ function getGoatKey
   catch {
     return ''
   }
-  return json.goat?.key || ''
+  return json[providerId]?.key || ''
 }
 
 async function billingGet
@@ -119,14 +121,27 @@ async function billingGet
   return { data: JSON.parse(text) }
 }
 
+async function syntheticGet
+(path, key) {
+  let res, text
+
+  res = await fetch('https://api.synthetic.new' + path,
+                    { headers: { Authorization: 'Bearer ' + key,
+                                 Accept: 'application/json' },
+                      signal: AbortSignal.timeout(5000) })
+  text = await res.text()
+  if (res.ok == 0)
+    return { err: 'HTTP ' + res.status }
+  return { data: JSON.parse(text) }
+}
+
 // Command Code's alpha billing endpoints, the same ones the cmd CLI uses.
 // Undocumented, so the caller treats any error as "show nothing".
-export
-async function onUsage
+async function goatUsage
 () {
   let key
 
-  key = getGoatKey()
+  key = getAuthKey('goat')
   if (key.length == 0)
     return { err: 'no goat key' }
 
@@ -137,13 +152,53 @@ async function onUsage
     if (credits.err)
       return credits
     subs = await billingGet('/alpha/billing/subscriptions', key)
-    return { credits: credits.data,
+    return { provider: 'goat',
+             credits: credits.data,
              planId: subs.data?.data?.planId || '',
              periodEnd: subs.data?.data?.currentPeriodEnd || '' }
   }
   catch (err) {
     return { err: err.message }
   }
+}
+
+// The quota endpoint is documented, free, and does not draw on the plan. One
+// call answers with the weekly pool and the next regen tick; the caller reads
+// `planWeeklyLimit` (older accounts spell it `weeklyTokenLimit`).
+async function syntheticUsage
+() {
+  let key
+
+  key = getAuthKey('synthetic')
+  if (key.length == 0)
+    return { err: 'no synthetic key' }
+
+  try {
+    let res
+
+    res = await syntheticGet('/v2/quotas', key)
+    if (res.err)
+      return res
+    return { provider: 'synthetic', quotas: res.data }
+  }
+  catch (err) {
+    return { err: err.message }
+  }
+}
+
+// Whatever the buffer's provider can say about the plan's remaining budget.
+// An unknown provider returns nothing, and the renderer draws no usage.
+export
+async function onUsage
+(e, args) {
+  let provider
+
+  provider = args?.[0]
+  if (provider == 'synthetic')
+    return syntheticUsage()
+  if (provider == 'goat')
+    return goatUsage()
+  return {}
 }
 
 export

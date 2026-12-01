@@ -33,7 +33,7 @@ import { blockPaste } from './md.mjs'
 
 import VopenCode from './lib/opencode/version.json' with { type: 'json' }
 
-let agentCycle, hist, chatHist, stopTimeout, tools, events, mostRecentAgents, goatUsageCache, goatUsageAt, goatUsagePending, netWatchStarted
+let agentCycle, hist, chatHist, stopTimeout, tools, events, mostRecentAgents, usageCache, usageAt, usagePending, netWatchStarted
 
 function getSubagentIds
 (buf) {
@@ -254,52 +254,57 @@ function updateCredits
     updateDeepinfraCredits(buf)
 }
 
-// Goat quota is account-wide, so one fetch and one cache serve every code
-// buffer. The billing endpoints are tiny but undocumented, so failures only
-// log, and a 60s floor keeps turn ends from hitting them repeatedly.
-function refreshGoatUsage
+// Plan quota is account-wide, so one fetch and one cache serve every code
+// buffer on that provider. Goat's billing endpoints are undocumented and
+// Synthetic's quota endpoint is free to call, but a 60s floor keeps turn ends
+// from hitting either one repeatedly.
+function refreshUsage
 (buf) {
-  if (Util.getProvider(buf) == 'goat') {
-    let cached, now
+  let provider, now
 
-    cached = goatUsageCache
-    if (cached) {
-      buf.vars('code').goatUsage = cached
-      Ui.updateUsage(buf, cached)
-    }
-
-    now = Date.now()
-    if (goatUsagePending || ((goatUsageAt > 0) && ((now - goatUsageAt) < 60000)))
-      return
-
-    goatUsageAt = now
-    goatUsagePending = 1
-    Tron.acmd('code.usage').then(res => {
-                                   let usage
-
-                                   goatUsagePending = 0
-                                   if (res?.err) {
-                                     d('CO usage: ' + res.err)
-                                     return
-                                   }
-                                   usage = Util.goatUsage(res.credits, res.planId, res.periodEnd)
-                                   goatUsageCache = usage
-                                   Buf.forEach(b => {
-                                                 if (b.mode.key == 'code' && (Util.getProvider(b) == 'goat')) {
-                                                   b.vars('code').goatUsage = usage
-                                                   Ui.updateUsage(b, usage)
-                                                 }
-                                               })
-                                 })
-      .catch(err => {
-               goatUsagePending = 0
-               d('CO usage failed: ' + err.message)
-             })
-  }
-  else {
-    buf.vars('code').goatUsage = 0
+  provider = Util.getProvider(buf)
+  if ([ 'goat', 'synthetic' ].includes(provider) == 0) {
+    buf.vars('code').usage = 0
     Ui.updateUsage(buf, 0)
+    return
   }
+
+  usageCache = usageCache || {}
+  usageAt = usageAt || {}
+  usagePending = usagePending || {}
+
+  if (usageCache[provider]) {
+    buf.vars('code').usage = usageCache[provider]
+    Ui.updateUsage(buf, usageCache[provider])
+  }
+
+  now = Date.now()
+  if (usagePending[provider] || (usageAt[provider] > 0 && ((now - usageAt[provider]) < 60000)))
+    return
+
+  usageAt[provider] = now
+  usagePending[provider] = 1
+  Tron.acmd('code.usage', [ provider ]).then(res => {
+                                               let usage
+
+                                               usagePending[provider] = 0
+                                               if (res?.err) {
+                                                 d('CO usage: ' + res.err)
+                                                 return
+                                               }
+                                               usage = Util.usageFor(res)
+                                               usageCache[provider] = usage
+                                               Buf.forEach(b => {
+                                                             if (b.mode.key == 'code' && (Util.getProvider(b) == provider)) {
+                                                               b.vars('code').usage = usage
+                                                               Ui.updateUsage(b, usage)
+                                                             }
+                                                           })
+                                             })
+    .catch(err => {
+             usagePending[provider] = 0
+             d('CO usage failed: ' + err.message)
+           })
 }
 
 // The candidate mount list is fetched once per buffer. The checkboxes only
@@ -523,7 +528,7 @@ function updateIdle
   let stopped
 
   Ui.updateStatus(buf, 'OK', '', tokenInfo, VopenCode.version)
-  refreshGoatUsage(buf)
+  refreshUsage(buf)
   // The stop marker belongs to the turn being ended, so it goes before the
   // model footer (which reads as the turn's end line).
   stopped = 0
@@ -2192,7 +2197,7 @@ function setModel
   buf.opts.set('code.variant.agent', variant || '')
   Hist.ensure('code.model').add(modelID)
   updateModelContextLimit(buf, providerID, modelID)
-  refreshGoatUsage(buf)
+  refreshUsage(buf)
   updateModelPromptLabel(buf)
 }
 
@@ -2449,7 +2454,7 @@ function code
     if (buf) {
       pane.setBuf(buf)
       updateModelContextLimit(buf, Util.getProvider(buf), Util.getModel(buf))
-      refreshGoatUsage(buf)
+      refreshUsage(buf)
       refreshMounts(buf)
       if (provider == 'openrouter' || provider == 'deepinfra')
         updateCredits(buf, provider)
@@ -2515,7 +2520,7 @@ function viewInit
   applyNav(view)
   Ui.syncOuts(view.buf)
   Ui.applyTab(view)
-  refreshGoatUsage(view.buf)
+  refreshUsage(view.buf)
   if (view.buf?.vars('code')?.thinkingHidden) {
     w = view.ele?.querySelector?.('.code-w')
     if (w) {

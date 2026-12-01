@@ -475,6 +475,71 @@ test('goatUsage', 'missing data yields no windows',
        equal(CodeUtil.goatUsage(0, 'individual-goat', '').length, 0)
      })
 
+test('syntheticUsage', 'weekly remaining and the next tick',
+     () => {
+       let usage
+
+       usage = CodeUtil.syntheticUsage({ planWeeklyLimit:
+                                           { percentRemaining: 95.42032165714286,
+                                             nextRegenPercent: 2,
+                                             nextRegenAt: '2026-12-02T00:18:45.000Z' } })
+       equal(usage.length, 1)
+       equal(usage[0].key, 'wk')
+       equal(usage[0].pct, 95)
+       equal(usage[0].low, 1)
+       equal(usage[0].nextPct, 2)
+       equal(usage[0].nextAt, Date.parse('2026-12-02T00:18:45.000Z'))
+     })
+
+test('syntheticUsage', 'old accounts spell the window weeklyTokenLimit',
+     () => {
+       equal(CodeUtil.syntheticUsage({ weeklyTokenLimit: { percentRemaining: 4.4 } })[0].pct, 4)
+     })
+
+test('syntheticUsage', 'rounds to nearest',
+     () => {
+       equal(CodeUtil.syntheticUsage({ planWeeklyLimit: { percentRemaining: 95.5 } })[0].pct, 96)
+     })
+
+test('syntheticUsage', 'a full pool has no tick to wait for',
+     () => {
+       let usage
+
+       usage = CodeUtil.syntheticUsage({ planWeeklyLimit:
+                                           { percentRemaining: 100,
+                                             nextRegenPercent: 2,
+                                             nextRegenAt: '2026-12-02T00:18:45.000Z' } })
+       equal(usage[0].pct, 100)
+       equal(usage[0].nextAt, 0)
+     })
+
+test('syntheticUsage', 'missing quota yields no rows',
+     () => {
+       equal(CodeUtil.syntheticUsage({}).length, 0)
+       equal(CodeUtil.syntheticUsage(0).length, 0)
+       equal(CodeUtil.syntheticUsage({ planWeeklyLimit: {} }).length, 0)
+     })
+
+test('usageFor', 'picks the normaliser by provider tag',
+     () => {
+       equal(CodeUtil.usageFor({ provider: 'synthetic',
+                                 quotas: { planWeeklyLimit: { percentRemaining: 50 } } })[0].key, 'wk')
+       equal(CodeUtil.usageFor({ provider: 'goat',
+                                 credits: { windowLimits: { weekly: { used: 1, cap: 2 } } } })[0].key, '1w')
+       equal(CodeUtil.usageFor({}).length, 0)
+       equal(CodeUtil.usageFor(0).length, 0)
+     })
+
+test('fmtDurShort', 'hours and minutes, never days',
+     () => {
+       equal(CodeUtil.fmtDurShort(179 * 60000), '2h59m')
+       equal(CodeUtil.fmtDurShort(202 * 60000), '3h22m')
+       equal(CodeUtil.fmtDurShort(59 * 60000), '59m')
+       equal(CodeUtil.fmtDurShort(120 * 60000), '2h')
+       equal(CodeUtil.fmtDurShort(0), '0m')
+       equal(CodeUtil.fmtDurShort(-5), '0m')
+     })
+
 test('usageCls', 'warn above 80, crit above 90',
      () => {
        equal(CodeUtil.usageCls(0), '')
@@ -483,6 +548,15 @@ test('usageCls', 'warn above 80, crit above 90',
        equal(CodeUtil.usageCls(90), 'code-usage-warn')
        equal(CodeUtil.usageCls(91), 'code-usage-crit')
        equal(CodeUtil.usageCls(100), 'code-usage-crit')
+     })
+
+test('usageCls', 'a remaining percentage flips the ramp',
+     () => {
+       equal(CodeUtil.usageCls(95, 1), '')
+       equal(CodeUtil.usageCls(20, 1), '')
+       equal(CodeUtil.usageCls(19, 1), 'code-usage-warn')
+       equal(CodeUtil.usageCls(10, 1), 'code-usage-warn')
+       equal(CodeUtil.usageCls(9, 1), 'code-usage-crit')
      })
 
 test('fmtResetIn', 'duration shapes',

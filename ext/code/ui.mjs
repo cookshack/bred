@@ -618,9 +618,11 @@ function updateStatus
   updateTokens(buf, tokenInfo)
 }
 
-// Goat quota windows (5h/weekly/monthly), shown as eg 12%/34%/56%. The hover
-// text is recomputed on mouseenter so its countdown stays current without a
-// timer or another request.
+// Goat rows are used percentages (`12%/34%/56%`). A Synthetic row is what is
+// left of the weekly pool plus the wait for the next regen tick
+// (`wk:95% +2%:2h59m`). The countdown is drawn from an absolute timestamp, so
+// re-rendering on mouseenter keeps it honest without a timer or a request —
+// the same trick the goat hover text uses.
 export
 function updateUsage
 (buf, usage) {
@@ -629,30 +631,43 @@ function updateUsage
 
                       el = view.eleOrReserved?.querySelector('.code-under-usage')
                       if (el) {
-                        let parts
-
-                        parts = []
-                        el.innerText = ''
-                        if (usage)
-                          usage.forEach((u, i) => {
-                                          if (i > 0)
-                                            parts.push(span('/', 'code-usage-sep'))
-                                          parts.push(span(u.pct + '%', Util.usageCls(u.pct)))
-                                        })
-                        append(el, parts)
-                        if (usage)
+                        renderUsage(el, usage)
+                        if (usage && (usage[0].nextPct == null))
                           el.dataset.hover = Util.usageHover(usage, Date.now())
                         else
                           delete el.dataset.hover
                         el.onmouseenter = () => {
                                             let current
 
-                                            current = buf.vars('code').goatUsage
+                                            current = buf.vars('code').usage
                                             if (current)
-                                              el.dataset.hover = Util.usageHover(current, Date.now())
+                                              renderUsage(el, current)
                                           }
                       }
                     })
+}
+
+function renderUsage
+(el, usage) {
+  let parts
+
+  parts = []
+  el.innerText = ''
+  if (usage)
+    usage.forEach((u, i) => {
+                    if (i > 0)
+                      parts.push(span('/', 'code-usage-sep'))
+                    if (u.nextPct == null) {
+                      parts.push(span(u.pct + '%', Util.usageCls(u.pct)))
+                      return
+                    }
+                    parts.push(span(u.key + ':' + u.pct + '%', Util.usageCls(u.pct, u.low)))
+                    // at a full pool the next tick adds nothing
+                    if (u.nextAt > Date.now())
+                      parts.push(span(' +' + u.nextPct + '%:' + Util.fmtDurShort(u.nextAt - Date.now()),
+                                      'code-usage-sep'))
+                  })
+  append(el, parts)
 }
 
 // Render the mount checkbox grid into el. state is { candidates, mounts, locked }

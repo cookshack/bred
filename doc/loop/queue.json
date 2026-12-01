@@ -4795,14 +4795,17 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "a merged line cut is not written back to the system clipboard",
       "files": [
         "js/cut.mjs",
         "test/cut.mjs"
       ],
-      "repro": "cut a line with two consecutive Cut Line runs: Bred's own ring holds both lines, but the CLIPBOARD was written only for the first, so a paste outside Bred gets one line where insert cut gives two"
+      "repro": "cut a line with two consecutive Cut Line runs: Bred's own ring holds both lines, but the CLIPBOARD was written only for the first, so a paste outside Bred gets one line where insert cut gives two",
+      "note": "Two consecutive Cut Line runs append to the ring's head, and that branch grew the cuts view but never re-wrote the system clipboard, so the ring held both lines while a paste outside bred got only the first. add() now calls clip.write with the merged entry after grow(). Measured red at base: npx mocha --exit test/cut.mjs failed the new case with '' !== 'basex'; after the change 15 passing, npx mocha test/cut.mjs green, npm run check clean, and the gate's suite ran green at the merged tip. Oddity worth recording: the first merge attempt landed on a dirty doc tree because ch100's file had been staged but never committed (loop: file ch100 left it staged); I committed that staged row as loop: file ch100 so land could proceed, then re-ran merge ch99 and it landed at eb6a29dc.",
+      "doneHash": "fcc2e255",
+      "proof": "npx mocha --exit test/cut.mjs"
     },
     {
       "id": "ch100",

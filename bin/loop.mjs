@@ -433,7 +433,7 @@ function status
   else
     console.log('verified   ' + t.verified + '  (' + ahead + ' lane commit(s) since the last record)')
   console.log('state      ' + (Fs.existsSync(loopDir) ? loopDir : loopDir + '  (missing)'))
-  console.log('clock      ' + (budget == 0 ? 'missing (add run.start, run.deadline and run.stopNew to queue.json)'
+  console.log('clock      ' + (budget == 0 ? 'missing (arm one with `bin/hours N`)'
                                            : Clock.summary(budget)))
   console.log('lanes      ' + (lanes.length > 0 ? '' : 'none'))
   lanes.forEach(p => {
@@ -1854,19 +1854,14 @@ function recordRoundDuration
   return ms
 }
 
-// The run's clock lives in the tracked queue, so a fresh session inherits it.
-// A missing clock is not an open-ended run: `round` refuses it.
+// The run's clock lives in the loop's untracked state directory, so a fresh
+// session inherits it. A missing clock is not an open-ended run: `round` refuses
+// it.
 function clockBudget
 () {
-  let c, q
+  let c
 
-  try {
-    q = loadQueue()
-  }
-  catch {
-    return 0
-  }
-  c = Clock.read(q)
+  c = Clock.load()
   if (c == 0)
     return 0
   return Clock.budget(c, Date.now(), lastRoundMs())
@@ -1878,7 +1873,7 @@ function clockCmd
 
   b = clockBudget()
   if (b == 0) {
-    console.error('loop: no run clock; add run.start, run.deadline and run.stopNew to ' + queueFile())
+    console.error('loop: no run clock; arm one with `bin/hours N` (' + Clock.path() + ')')
     return 1
   }
   console.log(Clock.format(b))
@@ -2227,7 +2222,7 @@ function roundCmd
   // starts after stopNew is a run that lies about its deadline.
   b = clockBudget()
   if (b == 0) {
-    console.error('loop: no run clock; add run.start, run.deadline and run.stopNew to ' + queueFile())
+    console.error('loop: no run clock; arm one with `bin/hours N` (' + Clock.path() + ')')
     if (flag('--force') == 0)
       return 1
   }

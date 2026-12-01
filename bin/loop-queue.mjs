@@ -32,7 +32,7 @@ sources = [ 'measure', 'lane', 'triage', 'hunt', 'human' ]
 export
 function empty
 () {
-  return { schema, run: {}, items: [] }
+  return { schema, items: [] }
 }
 
 export
@@ -44,6 +44,11 @@ function load
   if (queue.schema == schema) {
     if (Array.isArray(queue.items) == 0)
       queue.items = []
+    // `run` was the clock until it moved to the loop's own untracked state
+    // (bin/loop-clock.mjs). Dropping it here means a queue written by the old
+    // tool loses its stale clock on the next save instead of carrying a second,
+    // contradicting one.
+    delete queue.run
     return queue
   }
   throw new Error('queue schema ' + queue.schema + ', expected ' + schema)

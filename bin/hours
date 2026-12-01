@@ -5,19 +5,23 @@
 //   bin/hours 8
 //   bin/hours 0                stop new work now; the running workers finish
 //   bin/hours 8 --dry          say what it would write, change nothing
-//   bin/hours 8 --no-commit    write the clock, leave the commit to me
 //
-// It does the four things a run needs and nothing else:
+// It does the three things a run needs and nothing else:
 //
-//   1. refuses from a lane (the clock lives in the canonical checkout's queue),
+//   1. refuses from a lane, where the supervisor check cannot see the rig,
 //   2. refuses to ARM a new run while a supervisor is running (see below),
-//   3. writes start/stopNew/deadline and `main` at the current tip,
-//   4. commits the queue, so a worker landing an item - which commits to main -
-//      does not have to cope with a dirty queue it did not write.
+//   3. writes the clock: `start`, `stopNew` and `deadline`.
+//
+// It does not commit. The clock is `<checkout>/out/loop/clock.json`, untracked,
+// next to `supervisor.json` -- so arming cannot leave `doc/` dirty, and it cannot
+// fail on anything to do with git. `doc/` dirty is not a cosmetic problem:
+// `bin/loop-merge.mjs` refuses every settle on it, so a clock write that did not
+// commit would stop the rig landing work. That is exactly what tracking the clock
+// used to cost, and it is why it is a file of its own now. See bin/loop-clock.mjs.
 //
 // `bin/hours 0` is the exception to 2, and it is the graceful stop. The
 // supervisor re-reads this clock every pass (`budget()` in bin/loop-run.mjs calls
-// `loadQueue` at the top of the loop), so writing `stopNew` in the past reaches a
+// `Clock.load` at the top of the loop), so writing `stopNew` in the past reaches a
 // rig that is already running: it stops starting workers and, since the clock's
 // stop is a drain, lets the ones in flight finish their items. Arming a *new* run
 // under a live supervisor stays refused -- rewriting a running run's start and
@@ -40,6 +44,8 @@ import { spawnSync } from 'node:child_process'
 import Fs from 'node:fs'
 import Path from 'node:path'
 import { fileURLToPath } from 'node:url'
+
+import * as Clock from './loop-clock.mjs'
 
 let root, args
 
@@ -71,23 +77,9 @@ function die
   return 1
 }
 
-function git
-(...argv) {
-  let res
-
-  // `maxBuffer` is not optional here. The pre-commit hook runs `npm run check` and
-  // the loop test suite, whose output is megabytes; `spawnSync` kills the child at
-  // its 1 MB default and reports `status: null` with empty output. That is how the
-  // commit that stops a run came to silently not happen -- and then the old check,
-  // which looked at `HEAD`, inspected the *previous* commit and reset it away.
-  res = spawnSync('git', argv,
-                  { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
-  return { code: res.status, out: (res.stdout || '').trim(), err: (res.stderr || '').trim() }
-}
-
-// The same, asked about the directory the user is standing in. The distinction
-// matters: asking `cwd: root` always reports the canonical repository, so a lane
-// check written that way can never see a lane and never refuses one.
+// Asked about the directory the user is standing in, not about `root`: asking
+// `cwd: root` always reports the canonical repository, so a lane check written
+// that way can never see a lane and never refuses one.
 function gitHere
 (...argv) {
   let res
@@ -96,13 +88,14 @@ function gitHere
   return { code: res.status, out: (res.stdout || '').trim(), err: (res.stderr || '').trim() }
 }
 
-// The canonical checkout, not a lane. A lane has its own queue file, so a clock
-// written here would be a clock nothing reads.
+// The canonical checkout, not a lane. The clock file itself is shared, so a lane
+// write would reach the right file -- but `supervisorRunning` reads the canonical
+// checkout's `out/loop`, and from a lane it would find nothing and happily re-arm
+// a live run. One refusal, in the place it can be explained.
 function inCanonical
 () {
   let common, dir
 
-  // Both are relative to the directory being asked about, so resolve against it.
   dir = Path.resolve(process.cwd(), gitHere('rev-parse', '--git-dir').out)
   common = Path.resolve(process.cwd(), gitHere('rev-parse', '--git-common-dir').out)
   return common == dir
@@ -142,72 +135,19 @@ function duration
   return (h > 0 ? h + 'h' : '') + (m > 0 || h == 0 ? (h > 0 ? (m < 10 ? '0' + m : m) : m) + 'm' : '')
 }
 
-// Write the run block, leaving every other byte of the queue as it was.
-//
-// The file is 330KB of rows and a `JSON.parse`/`stringify` round trip happens to
-// be byte-identical here -- checked, including the non-ASCII in the notes -- but
-// this replaces only the block, so a future row that does not round trip cannot
-// be silently rewritten by arming a clock.
-function writeClock
-(text, block) {
-  let at, end, start
-
-  at = text.indexOf('"run": {')
-  if (at < 0)
-    throw new Error('no "run" block in doc/loop/queue.json')
-  start = at
-  // The block ends at the line `  },` that closes it. The new block supplies its
-  // own closing brace, so the slice resumes at the comma that follows -- keeping
-  // the original brace produced `}  },` and the parse guard below caught it.
-  end = text.indexOf('\n  },', at)
-  if (end < 0)
-    throw new Error('the "run" block is not shaped as expected')
-  return text.slice(0, start) + block + text.slice(end + 4)
-}
-
-function runBlock
-(now, hours, stopBeforeMs, main, start) {
-  let deadline, stopNew
-
-  // `hours 0` is a stop, not an arm: stopNew is now (which the supervisor reads as
-  // "already passed" on its next pass) and the deadline is the margin the running
-  // workers are given to finish. The start is the run's own, supplied by the
-  // caller, so stopping a run does not rewrite when it began.
-  if (hours == 0) {
-    deadline = now + stopBeforeMs
-    stopNew = now
-  }
-  else {
-    deadline = now + (hours * 3600000)
-    stopNew = deadline - stopBeforeMs
-  }
-  return '"run": {\n' +
-         '    "start": "' + stamp(start) + '",\n' +
-         '    "deadline": "' + stamp(deadline) + '",\n' +
-         '    "stopNew": "' + stamp(stopNew) + '",\n' +
-         '    "state": "active",\n' +
-         '    "round": 0,\n' +
-         '    "main": "' + main + '"\n' +
-         '  }'
-}
-
-function queuePath
-() {
-  return Path.join(root, 'doc', 'loop', 'queue.json')
-}
-
 export
 function main
 (argv) {
-  let block, before, foreign, hours, made, now, queue, res, staged, start, stopBefore, text, tip, touched, wrong
+  let current, deadline, hours, now, start, stopBefore, stopMs, stopNew
 
   args = argv || process.argv.slice(2)
   if (flag('--help') || args.length == 0) {
-    say('usage: bin/hours N [--stop-before MIN] [--dry] [--no-commit]')
+    say('usage: bin/hours N [--stop-before MIN] [--dry]')
     say('')
-    say('  Arms the loop for N hours from now. Writes the run clock in')
-    say('  doc/loop/queue.json and commits it, so the next step is just')
-    say('  `bin/loop-prompt.mjs --workers 3`.')
+    say('  Arms the loop for N hours from now: writes start, stopNew and deadline')
+    say('  to the run clock (' + Path.relative(process.cwd(), Clock.path()) + '),')
+    say('  untracked. The next step is just `bin/loop-prompt.mjs --workers 3`, or')
+    say('  `bin/loop-run.mjs` for the process rig.')
     say('')
     say('  0 stops a run that is running: no new worker starts, and the ones in')
     say('  flight finish their items before the rig exits.')
@@ -215,7 +155,6 @@ function main
     say('  --stop-before MIN  stop starting new work this long before the')
     say('                     deadline (default 30)')
     say('  --dry              print the clock, write nothing')
-    say('  --no-commit        write the clock but do not commit it')
     return args.length == 0 ? 2 : 0
   }
 
@@ -231,8 +170,8 @@ function main
     return die('--stop-before must be a non-negative number of minutes shorter than the run')
 
   if (inCanonical() == 0)
-    return die('run this from the main checkout: the clock lives in its queue, and a ' +
-               'lane has its own copy of it')
+    return die('run this from the main checkout: the clock is shared, but the supervisor it ' +
+               'checks for is only visible from there')
 
   // `hours 0` is the graceful stop and is the one arm a live supervisor is
   // supposed to see: it re-reads this clock every pass, so writing stopNew in the
@@ -245,39 +184,34 @@ function main
                'finish, or `bin/loop.mjs drain` for the same thing.')
 
   now = Date.now()
-  tip = git('rev-parse', '--short=8', 'HEAD').out
-  queue = queuePath()
-  text = Fs.readFileSync(queue, 'utf8')
+  stopMs = stopBefore * 60000
+
   // `hours 0` stops the run that is already on the clock, so it keeps that run's
-  // start and main: rewriting them would say the run began now, and the deadline
-  // it reports would be a lie about a run that has been going for hours.
+  // start: rewriting it would say the run began now, and the elapsed time it
+  // reports would be a lie about a run that has been going for hours.
   start = now
-  if (hours == 0) {
-    let current
+  current = (hours == 0) ? Clock.load() : 0
+  if (current)
+    start = current.start
 
-    try {
-      current = JSON.parse(text).run || {}
-    }
-    catch (e) {
-      return die('cannot read the clock being stopped: ' + e.message)
-    }
-    start = Date.parse(current.start || '') || now
-    tip = (current.main == undefined) ? tip : current.main
-  }
-  block = runBlock(now, hours, stopBefore * 60000, tip, start)
-
-  say('start      ' + stamp(start) + (hours == 0 ? '   (the run being stopped)' : ''))
   if (hours == 0) {
-    say('stopNew    ' + stamp(now) + '   (now: no new worker starts)')
-    say('deadline   ' + stamp(now + (stopBefore * 60000)) +
-        '   (' + duration(stopBefore * 60000) + ' for the running workers to finish)')
+    deadline = now + stopMs
+    stopNew = now
   }
   else {
-    say('stopNew    ' + stamp(now + (hours * 3600000) - (stopBefore * 60000)) +
-        '   (' + duration((hours * 3600000) - (stopBefore * 60000)) + ' of new work)')
-    say('deadline   ' + stamp(now + (hours * 3600000)))
+    deadline = now + (hours * 3600000)
+    stopNew = deadline - stopMs
   }
-  say('main       ' + tip)
+
+  say('start      ' + stamp(start) + (current ? '   (the run being stopped)' : ''))
+  if (hours == 0) {
+    say('stopNew    ' + stamp(now) + '   (now: no new worker starts)')
+    say('deadline   ' + stamp(deadline) + '   (' + duration(stopMs) + ' for the running workers to finish)')
+  }
+  else {
+    say('stopNew    ' + stamp(stopNew) + '   (' + duration((hours * 3600000) - stopMs) + ' of new work)')
+    say('deadline   ' + stamp(deadline))
+  }
 
   if (flag('--dry')) {
     say('')
@@ -285,105 +219,15 @@ function main
     return 0
   }
 
-  Fs.writeFileSync(queue, writeClock(text, block))
-
-  // The clock must parse before anything is committed: a corrupt queue would be
-  // committed and every worker would then fail to read the run it is in.
   try {
-    JSON.parse(Fs.readFileSync(queue, 'utf8'))
+    Clock.save({ start, deadline, stopNew, state: current ? current.state : 'active' })
   }
   catch (e) {
-    return die('the queue no longer parses after writing the clock: ' + e.message)
+    // It must fail and say so: a silent failure leaves the previous run's
+    // deadline in place while the person believes a fresh one is armed.
+    return die('could not write the clock (' + Clock.path() + '): ' + e.message)
   }
-
-  if (flag('--no-commit')) {
-    say('written    ' + Path.relative(root, queue) + ' (not committed)')
-    return 0
-  }
-
-  // Commit the queue ALONE, from a clean index.
-  //
-  // `git commit -- <path>` looks like it does this, but it only does when the
-  // index is otherwise empty: with anything staged, git commits the whole index
-  // and silently ignores the path. That is not hypothetical -- this script did it
-  // and deleted 705 files from main, because the test suite had left an index
-  // behind. So: refuse while anything else is staged, and stage and commit
-  // explicitly rather than trusting a pathspec to narrow the commit.
-  staged = git('diff', '--cached', '--name-only').out.split('\n').filter(l => l.length > 0)
-  foreign = staged.filter(f => f != 'doc/loop/queue.json')
-  if (foreign.length > 0)
-    return die('refusing to commit: ' + foreign.length + ' file(s) staged that are not the ' +
-               'queue, and a commit would include them (' + foreign.slice(0, 3).join(', ') +
-               (foreign.length > 3 ? ', ...' : '') + ').\n' +
-               '       Unstage them (`git reset`) and re-run. The clock is already written.')
-
-  res = git('add', '--', 'doc/loop/queue.json')
-  if (res.code)
-    return die('could not stage the queue: ' + (res.err || res.out))
-  // Commit the index itself, with no pathspec. `--only <path>` is the other form
-  // and it misbehaved in the real checkout: it committed a tree missing 705 files
-  // while the same code in a fresh clone committed one. Whatever the cause, the
-  // index is the thing this wants to commit, so say that and let the check below
-  // verify the result rather than trusting a pathspec to narrow it.
-  staged = git('diff', '--cached', '--name-only').out.split('\n').filter(l => l.length > 0)
-  if ((staged.length == 1) == 0 || staged[ 0 ] != 'doc/loop/queue.json')
-    return die('refusing to commit: the index holds ' + staged.length + ' file(s), not just ' +
-               'the queue. Unstage them (`git reset`) and re-run.')
-  // The commit this script makes is identified by the hash git prints for it, NOT
-  // by `HEAD` afterwards. `HEAD` moves under a concurrent worker: a `settle` that
-  // lands between the commit and the check made this script verify the *settle*,
-  // find it touched doc/Loop-queue.md as well as the queue, and `reset --hard
-  // HEAD^` -- destroying a real commit that was not its own. That happened.
-  //
-  // So: read the hash from the commit's own output, verify that hash, and only ever
-  // undo it when it is still the tip. A commit that something else has built on is
-  // left alone and reported, because a reset there would drop somebody's work.
-  before = git('rev-parse', 'HEAD').out
-  res = git('commit', '-m',
-            (hours == 0 ? 'loop: stop the run clock now'
-                        : 'loop: arm the run clock for ' + hours + ' hour' + (hours == 1 ? '' : 's')) +
-            '\n\n' +
-            (hours == 0
-               ? 'Stopped by bin/hours 0: stopNew is now, so no new worker starts and the ' +
-                 'ones running finish their items before the rig exits.'
-               : 'Armed by bin/hours from ' + tip + ': new work stops ' +
-                 duration(stopBefore * 60000) + ' before the deadline, so the last items'))
-  if (res.code != 0)
-    return die('could not commit the clock: ' + (res.err || res.out || 'the commit exited ' +
-               res.code + ' with no output -- the pre-commit hook may have been killed'))
-
-  // `[main abc1234] msg`, or `[main (root-commit) abc1234] msg`.
-  made = /\[[^\]]*?\b([0-9a-f]{7,40})\]/.exec(res.out)
-  if (made == undefined)
-    return die('could not read the hash of the commit it just made, so it cannot check ' +
-               'what that commit contains (' + res.out + ').')
-  made = git('rev-parse', made[ 1 ]).out
-  if (made.length == 0)
-    return die('the commit it made is not in the repository any more; check `git log`.')
-
-  // Check what *that* commit contains, and undo it only if the answer is not "the
-  // queue and nothing else". The guards above are the fix; this is the proof, and
-  // it is here because the guards were not enough once: the real checkout had
-  // something staged between the check and the commit, and the result deleted 705
-  // files. A script that can rewrite the repository must verify its own result
-  // rather than trust that a precondition still held a moment later.
-  touched = git('show', '--name-only', '--format=', made).out.split('\n').filter(l => l.length > 0)
-  wrong = touched.filter(f => f != 'doc/loop/queue.json')
-  if (wrong.length > 0) {
-    if (git('rev-parse', 'HEAD').out != made)
-      return die('the commit it made (' + made.slice(0, 8) + ') touched ' + wrong.length +
-                 ' file(s) that are not the queue, but it is no longer the tip -- ' +
-                 'something was committed on top of it, so undoing it here would drop ' +
-                 'that work. It has been LEFT IN PLACE.\n' +
-                 '       Check `git show ' + made.slice(0, 8) + '` and `git log`, and revert ' +
-                 'it by hand if that is what you want.')
-    git('reset', '--hard', before)
-    return die('the commit touched ' + wrong.length + ' file(s) that are not the queue, so it ' +
-               'has been undone.\n' +
-               '       This means something staged work between the check and the commit;\n' +
-               '       check `git status` and re-run. Nothing of yours was changed.')
-  }
-  say('committed  ' + git('log', '-1', '--format=%h %s').out)
+  say('written    ' + Clock.path())
 
   say('')
   if (hours == 0)

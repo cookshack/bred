@@ -150,7 +150,7 @@ running the rig.
 
 `round` still exists for batched work and for anything that needs a written
 record, but it is no longer the only road to `main`. The clock in
-`doc/loop/queue.json` still exists and `bin/loop.mjs clock` still reports it, but
+`out/loop/clock.json` still exists and `bin/loop.mjs clock` still reports it, but
 a worker does not consult it: a worker takes one item, and the supervisor decides
 when to start more.
 

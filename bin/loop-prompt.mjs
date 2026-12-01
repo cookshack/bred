@@ -86,25 +86,13 @@ function parentID
   return (id == undefined || id.length == 0) ? 0 : id
 }
 
-function queueFile
-() {
-  return Path.join(root, 'doc', 'loop', 'queue.json')
-}
-
 function budget
 () {
-  let clock, q
+  let clock
 
-  try {
-    q = JSON.parse(Fs.readFileSync(queueFile(), 'utf8'))
-  }
-  catch (e) {
-    return { why: 'cannot read ' + Path.relative(root, queueFile()) + ': ' + e.message }
-  }
-  clock = Clock.read(q)
+  clock = Clock.load()
   if (clock == 0)
-    return { why: 'no run clock; add run.start, run.deadline and run.stopNew to ' +
-                  Path.relative(root, queueFile()) }
+    return { why: 'no run clock; arm one with `bin/hours N` (' + Clock.path() + ')' }
   return Clock.budget(clock, Date.now(), 0)
 }
 

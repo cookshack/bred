@@ -141,8 +141,8 @@ stopping" has an answer.
     bin/loop.mjs drain --cancel    # take a drain request back
 
 `bin/hours 0` writes `stopNew` as now, and a supervisor already running sees it:
-the clock is re-read from `doc/loop/queue.json` on every pass (`budget()` calls
-`loadQueue` at the top of the loop), so a rig armed for twelve hours can be wound
+the clock is re-read from `out/loop/clock.json` on every pass (`budget()` calls
+`Clock.load` at the top of the loop), so a rig armed for twelve hours can be wound
 down without restarting it. The clock's stop is a *drain*: it starts no new
 worker and leaves once the ones in flight finish their items. It is not a kill,
 because a worker killed mid-item leaves its lease holding the lane for the full
@@ -154,7 +154,7 @@ that would rewrite the start and deadline of a run already underway, which is
 mutating a run rather than arming one.
 
 `bin/loop.mjs drain` is the same request as a file, `out/loop/drain`, for a rig
-you would rather not touch the tracked clock for. It is a file and not a signal
+you would rather not touch the clock for. It is a file and not a signal
 because the rig is normally started with `setsid` from a shell that has since
 closed: there is no terminal to signal from and no pid to find. `out/loop/` is in
 the checkout, so the request reaches the supervisor from any container or from

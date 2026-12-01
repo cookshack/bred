@@ -157,32 +157,16 @@ function canonical
   return (dirs.length == 2) && (dirs[ 0 ] == dirs[ 1 ]) ? 1 : 0
 }
 
-function queueFile
-() {
-  return Path.join(root, 'doc', 'loop', 'queue.json')
-}
-
-function loadQueue
-() {
-  return JSON.parse(Fs.readFileSync(queueFile(), 'utf8'))
-}
-
 // The clock, read the same way `bin/loop.mjs clock` reads it, so the supervisor
-// and the command disagree only if the queue changed under them.
+// and the command disagree only if the file changed under them. It is the loop's
+// own untracked state, not the queue: a clock write must not dirty `doc/`.
 function budget
 () {
-  let clock, q
+  let clock
 
-  try {
-    q = loadQueue()
-  }
-  catch (e) {
-    return { why: 'cannot read ' + Path.relative(root, queueFile()) + ': ' + e.message }
-  }
-  clock = Clock.read(q)
+  clock = Clock.load()
   if (clock == 0)
-    return { why: 'no run clock; add run.start, run.deadline and run.stopNew to ' +
-                  Path.relative(root, queueFile()) }
+    return { why: 'no run clock; arm one with `bin/hours N` (' + Clock.path() + ')' }
   return Clock.budget(clock, Date.now(), 0)
 }
 

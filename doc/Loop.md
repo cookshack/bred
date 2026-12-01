@@ -30,9 +30,8 @@ Run 1, 2026-11-25: the run armed at 15:15Z for eight hours (stopNew 22:30Z) was
 stopped on the human's instruction after round 63, at 15:48Z — 6h42m before
 stopNew, with that round landed and `check` clean, not at a named failure.
 Nothing was left unlanded: both groom helpers' proposals are filed. A fresh
-session must re-arm the `run` block (`state: active` plus a fresh
-start/deadline/stopNew) before its first round, because the clock is then
-`stopped`.
+session must re-arm the clock (`bin/hours N`) before its first round, because it
+is then `stopped`.
 
 `$LOOP` below is that directory:
 
@@ -69,9 +68,10 @@ Tracked (the record, survives anything):
 - `doc/Loop.md` — this file: protocol, prompt, round history, current numbers.
 - `doc/Loop-queue.md` — the queue: every item, its files, its status and its
   `done:<hash>`. Losing the session costs the briefs, not the queue.
-- `doc/loop/queue.json` `run` — the run's clock: `start`, `deadline`,
-  `stopNew`, `state`, and the round/main after each land. It is the one
-  source; nothing else is a clock.
+- `out/loop/clock.json` — the run's clock: `start`, `deadline`, `stopNew`,
+  `state`. It is the one source; nothing else is a clock. Untracked (see below):
+  arming it with `bin/hours N` writes a file and nothing else, so a clock write
+  cannot dirty `doc/` and cannot fail on a commit.
 - `doc/loop/round-<n>.md` — one short record per round: lanes, tips, parked
   branches, the measurement and what it was measured on.
 - the commits themselves; every merged round is a fast-forward on `main`.
@@ -82,10 +82,15 @@ so it is visible on the host and outlives the container. Two places that do
 wiped mid-run once), and `~` is container-local too — only `src/bred`,
 `worktrees/<session>`, `sessions` and `fresh/main` are shared with the host.
 
+- `out/loop/clock.json` — the *clock*: start, deadline, stopNew, state. A fresh
+  session inherits it and `bin/loop.mjs clock` can refuse a round. It is written
+  by `bin/hours N` and read by `bin/loop.mjs clock`, `round`, `bin/loop-run.mjs`
+  and `bin/loop-prompt.mjs`, all of which resolve it from the *git common
+  directory*, so a lane reads the live clock instead of the copy its branch
+  happened to commit. Untracked on purpose: it was tracked in `queue.json` `run`
+  until round 48's design was replaced, and that made every arming a commit.
 - `state` — scratch only: `last-round.json` holds the round's start and its
-  measured duration, which is what the budget's ETA uses. The *clock* (start,
-  deadline, stopNew, state) is tracked in `queue.json` `run`, so a fresh
-  session inherits it and `bin/loop.mjs clock` can refuse a round.
+  measured duration, which is what the budget's ETA uses.
 - `claims/<id>` — a directory per item an agent is working on, created with
   `mkdir` so two lanes cannot take the same item.
 - `rules.md` — the contract every lane agent reads.
@@ -349,6 +354,7 @@ lane, or to another area, if its files are free.
 | 68 | a space key | `8fed11c0` | `Em.seq` joins between events so `' '` and `'C- '` round-trip (and `test/ed.mjs` stops enshrining the trim); `Cmd.get` agrees with `getAll`; `\h(`/`\l(` get their paren forms |
 | 69 | a span and a modifier | `c199a505` | a vertical span is one cell with a `rowspan` (proven against a first-column span); a ctrl/alt key with no submap reaches `otherwise` |
 | 63 | macro arguments | `aa5130e6` | a single-backslash `\$1` expands at definition time, a `\c` inside an interpolated argument cuts the body line, a bar does not end an mdoc argument list; a reconnect text delta no longer draws a thinking block; man unchanged |
+| 70 | the clock is a file | `pending` | the clock moves out of `queue.json` `run` into untracked `out/loop/clock.json`: arming is a file write, so it cannot dirty `doc/` (which refuses every settle) and cannot fail on the pre-commit suite, which is flaky under load; `run.main`/`run.round` went, being read by nothing |
 | 62 | joins and a finished part | `596bc1a7` | a `\c` survives one blank line and a define-only request; `toText` draws space blocks; a finished text part re-renders even without its step (re-gated after the helper commit moved main) |
 | 61 | references | `49156f7` | an `%A`-only `.Rs` ends with a comma, as groff does |
 | 60 | done hashes, again | `ad68333` | the rule is the commit's diff, not its trailer: a done hash must touch a file the row owns |
@@ -461,8 +467,9 @@ history.
   tip they were measured on.
 - **The clock is a command, not a feeling.** A run that set a stopNew and then
   declared it reached four hours early lost three rounds of work. `clock` is
-  the only source, `round` enforces it, and the queue's `run` block carries it
-  so a fresh session inherits the deadline rather than inventing one.
+  the only source and `round` enforces it. `out/loop/clock.json` carries it so a
+  fresh session inherits the deadline rather than inventing one, and it is
+  untracked so arming it is a file write rather than a commit.
 - **A number names its tip and its population.** A package update changes the
   corpus (4150 pages here) without touching the parser; a number without the
   commit and the page count cannot be compared with the last one.

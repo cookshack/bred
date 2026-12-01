@@ -102,13 +102,15 @@ function repo
 
   Fs.mkdirSync(Path.join(dir, 'doc', 'loop'), { recursive: true })
   Fs.writeFileSync(Path.join(dir, 'doc', 'loop', 'queue.json'),
-                   JSON.stringify({ schema: 1,
-                                    run: { start: '2020-01-01T00:00:00Z',
-                                           deadline: '2099-01-01T00:00:00Z',
-                                           stopNew: '2099-01-01T00:00:00Z',
-                                           state: 'active' },
-                                    items: [] }, null, 2) + '\n')
+                   JSON.stringify({ schema: 1, items: [] }, null, 2) + '\n')
+  // The clock and the supervisor records are untracked run state, as they are in
+  // the real checkout, where `/out/` is ignored. A tracked one would make every
+  // clock write dirty the tree, which is the coupling this design removes.
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'out/\n')
+  armClock(dir, liveRun())
   commit(dir, 'init', 'a.txt')
+  git(dir, [ 'add', '.gitignore' ])
+  git(dir, [ 'commit', '-qm', 'ignore the run state' ])
   // Commit the queue that was just written, rather than using `commit`, which
   // writes its own name into the file: that turned queue.json into the word
   // "queue", which no test noticed until one read the queue before writeRows.
@@ -128,9 +130,40 @@ function withRepo
   return wrapper.bind(0, cb)
 }
 
+// The fixture's clock file. `Clock.path()` resolves from the module's own
+// checkout, which in a test is the real worktree, so a test reads the fixture's
+// file rather than asking the module -- `bin/hours` and `bin/loop.mjs` are run
+// inside the fixture and resolve it correctly there.
+function clockFile
+(dir) {
+  return Path.join(dir, 'out', 'loop', 'clock.json')
+}
+
+function armClock
+(dir, run) {
+  Fs.mkdirSync(Path.dirname(clockFile(dir)), { recursive: true })
+  Fs.writeFileSync(clockFile(dir), JSON.stringify(run, null, 2) + '\n')
+}
+
+// `Clock.read` takes the queue shape it was written against; the file holds the
+// run block itself, which is what `load` parses. Wrapped here so a test asserts on
+// the file the tool wrote without needing the module's own `LOOP_ROOT`.
+function readClock
+(dir) {
+  return Clock.read({ run: JSON.parse(Fs.readFileSync(clockFile(dir), 'utf8')) })
+}
+
+function liveRun
+() {
+  return { start: '2020-01-01T00:00:00Z',
+           deadline: '2099-01-01T00:00:00Z',
+           stopNew: '2099-01-01T00:00:00Z',
+           state: 'active' }
+}
+
 // Returns the callback's result, which matters for an async test: discarding the
-// promise deleted the scratch repo out from under a test that had not finished,
-// so the test passed vacuously against a directory being removed.
+// promise deleted the scratch repo from under a test that had not finished (and a
+// wrapper that returned early left the clock behind for the next one to read).
 function wrapper
 (cb) {
   let dir, res
@@ -535,12 +568,7 @@ function cliRound
 
   Fs.mkdirSync(Path.join(dir, 'doc', 'loop'), { recursive: true })
   Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\n')
-  q = { schema: 1,
-        run: { start: '2020-01-01T00:00:00Z',
-               deadline: '2099-01-01T00:00:00Z',
-               stopNew: '2099-01-01T00:00:00Z',
-               state: 'active' },
-        items: [] }
+  q = { schema: 1, items: [] }
   q.items.push({ id: 'p1', lane: 'a1', status: 'ready', title: 'smoke', files: [ 'allowed.js', 'test/allowed.mjs' ], proof: 'test -f allowed.js' })
   Fs.writeFileSync(Path.join(dir, 'doc', 'loop', 'queue.json'), JSON.stringify(q))
   git(dir, [ 'add', '-A' ])
@@ -1186,11 +1214,7 @@ test('measure', 'every area runs, and one failing does not hide another', withRe
 // lying about its deadline, and the 2026-11-25 run did exactly that.
 function writeRun
 (dir, run) {
-  let q
-
-  Fs.mkdirSync(Path.join(dir, 'doc', 'loop'), { recursive: true })
-  q = { schema: 1, run, items: [] }
-  Fs.writeFileSync(Path.join(dir, 'doc', 'loop', 'queue.json'), JSON.stringify(q, null, 2) + '\n')
+  armClock(dir, run)
 }
 
 function pastRun
@@ -2680,7 +2704,13 @@ function supervisor
                     // An undefine is deliberate: a test that passes `env` is
                     // testing what the supervisor does with a parent session, and
                     // the caller's own OPENCODE_SESSION_ID must not leak into it.
-                    env: Object.assign({}, process.env, { LOOP_ROOT: dir }, env || {}) })
+                    //
+                    // `BRED_WORKTREE_ROOT` is the fixture's too: the clock is
+                    // `out/loop/clock.json` written by `repo()`, and the real
+                    // checkout's value must not leak in beside `LOOP_ROOT`.
+                    env: Object.assign({}, process.env,
+                                       { LOOP_ROOT: dir, BRED_WORKTREE_ROOT: Path.join(dir, 'wt') },
+                                       env || {}) })
   return { code: res.status, out: (res.stdout || '') + (res.stderr || '') }
 }
 
@@ -2800,54 +2830,123 @@ function supervisorSettles
 }
 
 // Arming the clock was four decisions and a commit, so an agent handed "run the
-// loop for 8 hours" spent its time on them. `bin/hours N` is those four, and the
-// properties that matter are: it writes a clock the tool accepts, it does not
-// touch a byte outside the run block, and it refuses where writing would be wrong.
+// loop for 8 hours" spent its time on them. `bin/hours N` is those decisions, and
+// the properties that matter are: it writes a clock the tool accepts, it touches
+// nothing else in the tree, and it refuses where writing would be wrong.
+//
+// It used to write the queue's `run` block, which meant a commit -- arming dirtied
+// `doc/`, and `bin/loop-merge.mjs` refuses every settle on a dirty doc tree. That
+// commit ran the pre-commit hook's whole suite, which is flaky under load, and a
+// rejected commit left `doc/` dirty: a red test in the editor could stop the rig
+// landing work. The clock is now `out/loop/clock.json`, untracked, so arming has
+// no commit to fail.
 function hoursArms
 (dir) {
-  let before, clock, after
+  let after, before, clock, file
 
   loop(dir, [ 'lanes-up' ])
   before = Fs.readFileSync(Path.join(dir, 'doc', 'loop', 'queue.json'), 'utf8')
-  Fs.writeFileSync(Path.join(dir, 'doc', 'loop', 'queue.json'), before)
   git(dir, [ 'add', '-A' ])
   git(dir, [ 'commit', '-qm', 'queue' ])
+  file = clockFile(dir)
 
   equal(hours(dir, [ '8' ]).code, 0, 'arming succeeds')
-  after = Fs.readFileSync(Path.join(dir, 'doc', 'loop', 'queue.json'), 'utf8')
-  clock = Clock.read(JSON.parse(after))
+  equal(Fs.existsSync(file), true, 'the clock is a file of its own: ' + file)
+  clock = readClock(dir)
   equal((clock == 0) == 0, true, 'the tool can read the clock it wrote')
   equal(Clock.budget(clock, Date.now(), 0).canStart, 1, 'and a round may start')
   // Eight hours of run, with the last 30 minutes reserved for finishing.
   equal(Math.round((clock.deadline - clock.start) / 3600000), 8, 'the run is eight hours')
   equal(Math.round((clock.deadline - clock.stopnew) / 60000), 30,
         'new work stops 30 minutes before the deadline')
-  // The queue is 330KB of rows: arming a clock must not rewrite them.
-  equal(after.replace(/"run": \{[^}]*\}/, ''), before.replace(/"run": \{[^}]*\}/, ''),
-        'nothing outside the run block changed')
-  equal(git(dir, [ 'log', '-1', '--format=%s' ]).startsWith('loop: arm the run clock'), true,
-        'and it is committed, so a worker landing an item is not blocked by a dirty queue')
+  // The queue is 330KB of rows: arming a clock must not touch it at all.
+  after = Fs.readFileSync(Path.join(dir, 'doc', 'loop', 'queue.json'), 'utf8')
+  equal(after, before, 'the queue is byte-for-byte unchanged')
+  equal(git(dir, [ 'status', '--porcelain', '--', 'doc/' ]), '',
+        'doc/ is clean, so a settle is not refused by arming')
 }
 
 function hours
-(dir, argv) {
+(dir, argv, env) {
   let res
 
   res = spawnSync('node', [ Path.join(dir, 'bin', 'hours') ].concat(argv),
                   { cwd: dir,
                     encoding: 'utf8',
                     env: { ...gitEnv(),
+                           ...(env || {}),
                            BRED_WORKTREE_ROOT: Path.join(dir, 'wt'),
                            BRED_WORKSPACE: 'test1234' } })
   return { code: res.status, out: (res.stdout || '') + (res.stderr || '') }
 }
 
-test('hours', 'arms a readable clock and commits only the run block', withRepo(hoursArms))
+test('hours', 'arms a readable clock and touches nothing in the tree', withRepo(hoursArms))
 
-// The two places arming is wrong. A lane has its own queue, so a clock written
-// there is a clock nothing reads; and arming a NEW run under a live supervisor
-// rewrites the start and deadline of a run that is already underway. Stopping a
-// live run is the exception -- see `hoursStops`.
+// Arming must not be hostage to the test suite. The commit that used to carry the
+// clock ran `/bin/pre-commit` (the check and the whole fast suite), and that is
+// where the real incident came from: the suite was red on four flaky tests, so
+// `git commit` refused, left doc/loop/queue.json staged, and every settle was
+// refused until somebody noticed. There is no commit any more, so a red hook
+// cannot even be asked.
+function hoursIgnoresTheHook
+(dir) {
+  let marker, res
+
+  loop(dir, [ 'lanes-up' ])
+  marker = Path.join(dir, 'hook-ran.txt')
+  Fs.writeFileSync(Path.join(dir, '.git', 'hooks', 'pre-commit'),
+                   '#!/bin/sh\ntouch "' + marker + '"\nexit 1\n', { mode: 0o755 })
+
+  res = hours(dir, [ '8' ])
+  equal(res.code, 0, 'a red hook does not stop arming: ' + res.out)
+  equal(Fs.existsSync(marker), false, 'and git was not asked to commit anything')
+  equal(git(dir, [ 'status', '--porcelain', '--', 'doc/' ]), '', 'doc/ is clean')
+}
+
+test('hours', 'arms even when a pre-commit hook would fail', withRepo(hoursIgnoresTheHook))
+
+// It may fail -- a read-only state directory, a full disk -- but then it must say
+// so and exit non-zero. A silent failure would leave the previous run's deadline
+// in place while the person believed they had armed a fresh one.
+function hoursSaysWhyItCouldNotWrite
+(dir) {
+  let res
+
+  loop(dir, [ 'lanes-up' ])
+  Fs.mkdirSync(Path.join(dir, 'out', 'loop'), { recursive: true })
+  Fs.chmodSync(Path.join(dir, 'out', 'loop'), 0o500)
+
+  res = hours(dir, [ '8' ])
+  Fs.chmodSync(Path.join(dir, 'out', 'loop'), 0o700)
+  equal((res.code == 0) == 0, true, 'a clock that cannot be written fails: ' + res.out)
+  equal(res.out.includes('could not write'), true, 'and names what failed: ' + res.out)
+  equal(res.out.includes('clock.json'), true, 'and the file: ' + res.out)
+}
+
+test('hours', 'fails loudly when the clock cannot be written',
+     withRepo(hoursSaysWhyItCouldNotWrite))
+
+// `--dry` is how a person checks the arithmetic without moving the deadline they
+// are already running on.
+function hoursDryWritesNothing
+(dir) {
+  let before, res
+
+  loop(dir, [ 'lanes-up' ])
+  before = Fs.readFileSync(clockFile(dir), 'utf8')
+  res = hours(dir, [ '8', '--dry' ])
+
+  equal(res.code, 0, res.out)
+  equal(res.out.includes('dry run'), true, 'it says nothing was written')
+  equal(Fs.readFileSync(clockFile(dir), 'utf8'), before, 'and the clock is unchanged')
+}
+
+test('hours', '--dry prints the clock without writing it', withRepo(hoursDryWritesNothing))
+
+// The two places arming is wrong. A lane cannot see the canonical supervisor, so
+// it could re-arm a live run; and arming a NEW run under a live supervisor
+// rewrites the start and deadline of a run already underway. Stopping a live run
+// is the exception -- see `hoursStops`.
 function hoursRefuses
 (dir) {
   let res
@@ -2875,18 +2974,15 @@ test('hours', 'refuses from a lane and while a supervisor runs', withRepo(hoursR
 // `bin/hours 0` is the graceful stop: it writes stopNew as now, so a running
 // supervisor stops starting workers on its next pass and drains the ones in
 // flight. Two things must hold for that to be a wind-down rather than a reset:
-// the run's own start and main are kept (this is a stop, not a new run), and the
-// clock the tool writes is one its own budget reads as "may not start".
+// the run's own start is kept (this is a stop, not a new run), and the clock the
+// tool writes is one its own budget reads as "may not start".
 function hoursStops
 (dir) {
-  let before, clock, out
+  let after, before, out
 
   loop(dir, [ 'lanes-up' ])
   equal(hours(dir, [ '8' ]).code, 0, 'arm first, so there is a run to stop')
-  before = Clock.read(JSON.parse(Fs.readFileSync(Path.join(dir, 'doc', 'loop', 'queue.json'),
-                                                 'utf8')))
-  git(dir, [ 'add', '-A' ])
-  git(dir, [ 'commit', '-qm', 'armed' ])
+  before = readClock(dir)
 
   // A live supervisor: the one case where 0 is allowed and 8 is not.
   Fs.mkdirSync(Path.join(dir, 'out', 'loop'), { recursive: true })
@@ -2900,163 +2996,38 @@ function hoursStops
   equal(out.code, 0, 'a live run can be stopped: ' + out.out)
   equal(out.out.includes('(now: no new worker starts)'), true, 'it says stopNew is now: ' + out.out)
 
-  clock = Clock.read(JSON.parse(Fs.readFileSync(Path.join(dir, 'doc', 'loop', 'queue.json'), 'utf8')))
-  equal(clock.stopnew <= Date.now(), true, 'stopNew is in the past, so nothing new starts')
-  equal(Clock.budget(clock, Date.now(), 0).canStart, 0, 'and the budget refuses a round')
-  equal(clock.start, before.start, 'the run being stopped keeps its own start')
-  equal(clock.deadline > clock.stopnew, true, 'with time after it for the workers to finish')
-  equal(git(dir, [ 'log', '-1', '--format=%s' ]).startsWith('loop: stop the run clock'), true,
-        'the stop is committed like any other clock write')
+  after = readClock(dir)
+  equal(after.stopnew <= Date.now(), true, 'stopNew is in the past, so nothing new starts')
+  equal(Clock.budget(after, Date.now(), 0).canStart, 0, 'and the budget refuses a round')
+  equal(after.start, before.start, 'the run being stopped keeps its own start')
+  equal(after.deadline > after.stopnew, true, 'with time after it for the workers to finish')
 }
 
 test('hours', 'hours 0 stops a running run instead of arming one', withRepo(hoursStops))
 
-// The bug this test exists for, in its real shape. `git commit -- <path>` looks
-// like it commits one path, but it only does when the index is otherwise empty:
-// with anything staged, git commits the WHOLE index and ignores the path. The
-// test suite leaves an index behind, so `bin/hours` deleted 705 files from main.
-// Arming must refuse a dirty index, and a clean one must commit the queue alone.
-function hoursRefusesDirtyIndex
+// A queue written by the old tool carries the clock in its `run` block. Left
+// there, it is a second clock that contradicts the real one -- and `status` reads
+// the file, so the stale block would be invisible until somebody read the json.
+// `Queue.load` drops it, which means the next save rewrites it away.
+function queueDropsTheOldRunBlock
 (dir) {
-  let res, head, queue
+  let file, loaded, text
 
-  loop(dir, [ 'lanes-up' ])
-  queue = Path.join(dir, 'doc', 'loop', 'queue.json')
-  Fs.writeFileSync(queue, Fs.readFileSync(queue, 'utf8'))
-  git(dir, [ 'add', '-A' ])
-  git(dir, [ 'commit', '-qm', 'queue' ])
-  head = git(dir, [ 'log', '-1', '--format=%h' ])
+  file = Path.join(dir, 'doc', 'loop', 'queue.json')
+  text = JSON.parse(Fs.readFileSync(file, 'utf8'))
+  text.run = { start: '2020-01-01T00:00:00Z',
+               deadline: '2020-01-01T00:00:00Z',
+               stopNew: '2020-01-01T00:00:00Z',
+               state: 'active' }
+  Fs.writeFileSync(file, JSON.stringify(text, null, 2) + '\n')
 
-  // Someone else's work, staged: exactly the state that made the commit sweep.
-  Fs.writeFileSync(Path.join(dir, 'stray.txt'), 'not mine\n')
-  git(dir, [ 'add', 'stray.txt' ])
-
-  res = hours(dir, [ '8' ])
-  equal((res.code == 0) == 0, true, 'a dirty index refuses: ' + res.out)
-  equal(res.out.includes('not the queue'), true, 'and says why')
-  equal(git(dir, [ 'log', '-1', '--format=%h' ]), head, 'nothing was committed')
-  equal(Fs.existsSync(Path.join(dir, 'stray.txt')), true, 'the stray file survives')
+  loaded = Queue.load(file)
+  equal(loaded.run, undefined, 'the stale run block does not survive the load')
+  equal(Array.isArray(loaded.items), true, 'and the rows do')
 }
 
-test('hours', 'refuses to commit while something else is staged',
-     withRepo(hoursRefusesDirtyIndex))
-
-// And the positive half: a clean index commits the queue and nothing else.
-function hoursCommitsOnlyQueue
-(dir) {
-  let changed
-
-  loop(dir, [ 'lanes-up' ])
-  Fs.writeFileSync(Path.join(dir, 'stray.txt'), 'untracked\n')
-  equal(hours(dir, [ '8' ]).code, 0, 'a clean index arms')
-  changed = git(dir, [ 'show', '--name-only', '--format=', 'HEAD' ])
-  changed = changed.split('\n').filter(l => l.length > 0)
-  equal(JSON.stringify(changed), JSON.stringify([ 'doc/loop/queue.json' ]),
-        'the commit contains the queue and nothing else')
-  equal(Fs.existsSync(Path.join(dir, 'stray.txt')), true,
-        'an untracked file is left alone, not committed')
-}
-
-// The last line of defence, and the one that would have saved the real checkout:
-// whatever the guards decided, a commit that touched anything else is undone and
-// reported. A script allowed to rewrite the repository must check its own result.
-function hoursUndoesAWrongCommit
-(dir) {
-  let before, res
-
-  loop(dir, [ 'lanes-up' ])
-  Fs.writeFileSync(Path.join(dir, 'stray.txt'), 'not mine\n')
-  git(dir, [ 'add', 'stray.txt' ])
-  git(dir, [ 'commit', '-qm', 'stray' ])
-  before = git(dir, [ 'log', '-1', '--format=%h' ])
-
-  // Make the commit sweep without going through the guard: a post-commit that
-  // stages an unrelated file, which is exactly the shape of a racing process.
-  Fs.writeFileSync(Path.join(dir, '.git', 'hooks', 'pre-commit'),
-                   '#!/bin/sh\ngit add stray2.txt 2>/dev/null || true\n', { mode: 0o755 })
-  Fs.writeFileSync(Path.join(dir, 'stray2.txt'), 'swept in\n')
-  res = hours(dir, [ '8' ])
-  equal((res.code == 0) == 0, true, 'a commit that touched more is refused: ' + res.out)
-  equal(res.out.includes('has been undone'), true, 'and says it was undone')
-  equal(git(dir, [ 'log', '-1', '--format=%h' ]), before, 'main is left where it was')
-}
-
-test('hours', 'undoes a commit that touched anything but the queue',
-     withRepo(hoursUndoesAWrongCommit))
-
-// The one that destroyed real work. `hours` used to verify `HEAD` after committing,
-// so a `settle` landing between the two made it inspect the *settle*, find it touched
-// doc/Loop-queue.md as well as the queue, and `reset --hard HEAD^` -- throwing away
-// the settle, a commit that was not its own. It happened on this checkout.
-//
-// The fix has two halves, and this pins the second: verify the commit by the hash it
-// just made, and never reset when something has been committed on top of it, because
-// a reset there drops whatever that was.
-//
-// The concurrent commit is planted by a post-commit hook, which is the same shape as
-// a worker landing a settle at that moment.
-function hoursNeverDropsACommitOnTop
-(dir) {
-  let before, res, tip
-
-  loop(dir, [ 'lanes-up' ])
-  Fs.writeFileSync(Path.join(dir, '.git', 'hooks', 'pre-commit'),
-                   '#!/bin/sh\ngit add stray2.txt 2>/dev/null || true\n', { mode: 0o755 })
-  Fs.writeFileSync(Path.join(dir, 'stray2.txt'), 'swept in\n')
-  // The racing commit: lands on top of the clock commit, before it is verified.
-  // Guarded by an env var because a post-commit hook that commits fires itself.
-  Fs.writeFileSync(Path.join(dir, '.git', 'hooks', 'post-commit'),
-                   '#!/bin/sh\n' +
-                   '[ -n "$HOURS_RACED" ] && exit 0\n' +
-                   'HOURS_RACED=1 git commit -q --allow-empty -m "a settle that landed on top" ' +
-                   '2>/dev/null || true\n', { mode: 0o755 })
-  before = git(dir, [ 'log', '-1', '--format=%h' ])
-
-  res = hours(dir, [ '8' ])
-  tip = git(dir, [ 'log', '-1', '--format=%h' ])
-
-  equal((res.code == 0) == 0, true, 'a commit it cannot safely undo is refused: ' + res.out)
-  equal(res.out.includes('LEFT IN PLACE'), true, 'and it says so: ' + res.out)
-  equal((tip == before) == 0, true, 'the racing commit was not dropped')
-  equal(git(dir, [ 'log', '-1', '--format=%s' ]).includes('landed on top'), true,
-        'it is still the tip: ' + git(dir, [ 'log', '--oneline', '-3' ]))
-}
-
-test('hours', 'never drops a commit that landed on top of the clock commit',
-     withRepo(hoursNeverDropsACommitOnTop))
-
-// The root cause of that same incident. The pre-commit hook runs the check and the
-// loop suite, whose output is megabytes; `spawnSync`'s 1 MB default killed the
-// commit and reported `status: null` with no output. The old code read that as fine
-// and then verified `HEAD`, which was still the *previous* commit.
-//
-// So the commit must survive a hook that prints far more than 1 MB, and its hash
-// must still be readable afterwards.
-function hoursSurvivesAFloodOfHookOutput
-(dir) {
-  let res
-
-  loop(dir, [ 'lanes-up' ])
-  Fs.writeFileSync(Path.join(dir, '.git', 'hooks', 'pre-commit'),
-                   '#!/bin/sh\n' +
-                   'i=0\n' +
-                   'while [ $i -lt 20000 ]; do\n' +
-                   '  printf "%0100d\\n" $i\n' +
-                   '  i=$((i+1))\n' +
-                   'done\n' +
-                   'exit 0\n', { mode: 0o755 })
-  res = hours(dir, [ '8' ])
-
-  equal(res.code, 0, 'a chatty hook does not fail the commit: ' + res.out.slice(-400))
-  equal(git(dir, [ 'log', '-1', '--format=%s' ]).startsWith('loop: arm the run clock'), true,
-        'and the clock commit is the tip')
-}
-
-test('hours', 'commits even when the pre-commit hook prints megabytes',
-     withRepo(hoursSurvivesAFloodOfHookOutput))
-
-test('hours', 'commits the queue alone, from a clean index',
-     withRepo(hoursCommitsOnlyQueue))
+test('queue', 'a stale run block in the queue is dropped on load',
+     withRepo(queueDropsTheOldRunBlock))
 
 test('loop-run', 'runs a worker, records it, and stops at --once', withRepo(supervisorSettles))
 
@@ -3128,13 +3099,11 @@ test('loop-run', 'stops after --fail-limit failures and logs the tail', withRepo
 // start at all when it says so -- rather than running one worker first.
 function supervisorHonoursClock
 (dir) {
-  let q, res
+  let res
 
-  q = JSON.parse(Fs.readFileSync(Path.join(dir, 'doc', 'loop', 'queue.json'), 'utf8'))
-  q.run.stopNew = '2020-01-02T00:00:00Z'
-  Fs.writeFileSync(Path.join(dir, 'doc', 'loop', 'queue.json'), JSON.stringify(q, null, 2) + '\n')
-  git(dir, [ 'add', 'doc/loop/queue.json' ])
-  git(dir, [ 'commit', '-qm', 'expire the clock' ])
+  // The clock is untracked run state, so expiring it is a file write and not a
+  // commit: it has to survive a plain restart without any git step at all.
+  armClock(dir, { ...liveRun(), stopNew: '2020-01-02T00:00:00Z' })
 
   res = supervisor(dir, [ '--once', '--cmd', 'exit 0' ])
   equal(res.code, 1, res.out)
@@ -3154,16 +3123,12 @@ test('loop-run', 'refuses to start when the clock says stop', withRepo(superviso
 function supervisorClockDrains
 (dir) {
   return new Promise(resolve => {
-                       let child, q
+                       let child
 
-                       q = JSON.parse(Fs.readFileSync(Path.join(dir, 'doc', 'loop', 'queue.json'), 'utf8'))
-                       q.run.stopNew = new Date(Date.now() + 600000).toISOString()
-                       q.run.deadline = new Date(Date.now() + 3600000).toISOString()
-                       q.run.start = new Date().toISOString()
-                       Fs.writeFileSync(Path.join(dir, 'doc', 'loop', 'queue.json'),
-                                        JSON.stringify(q, null, 2) + '\n')
-                       git(dir, [ 'add', 'doc/loop/queue.json' ])
-                       git(dir, [ 'commit', '-qm', 'clock ahead' ])
+                       armClock(dir, { start: new Date().toISOString(),
+                                       deadline: new Date(Date.now() + 3600000).toISOString(),
+                                       stopNew: new Date(Date.now() + 600000).toISOString(),
+                                       state: 'active' })
 
                        // Two slots: the first exits almost at once, which is the
                        // moment the supervisor re-reads the clock, and the second
@@ -3177,13 +3142,9 @@ function supervisorClockDrains
                        // Expire the clock while both workers are still running: this
                        // is what `bin/hours 0` does to a live rig.
                        setTimeout(() => {
-                                    let now
-
-                                    now = JSON.parse(Fs.readFileSync(Path.join(dir, 'doc', 'loop', 'queue.json'),
-                                                                     'utf8'))
-                                    now.run.stopNew = new Date(Date.now() - 1000).toISOString()
-                                    Fs.writeFileSync(Path.join(dir, 'doc', 'loop', 'queue.json'),
-                                                     JSON.stringify(now, null, 2) + '\n')
+                                    armClock(dir, { ...liveRun(),
+                                                    start: new Date().toISOString(),
+                                                    stopNew: new Date(Date.now() - 1000).toISOString() })
                                   },
                                   300)
                        child.on('exit', code => {

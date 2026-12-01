@@ -4284,6 +4284,21 @@
         "test/check-css-vars.mjs"
       ],
       "repro": "theme.fg('attribute.name') and theme.fg('text') are undefined in both themes because copy('attribute.name', meanings.syntax3) passes a colour where a token name belongs and the default rule's token is the empty string, so js/wode-theme.mjs's themeStyles entries for tags.attributeName and tags.variableName have color: undefined"
+    },
+    {
+      "id": "ch74",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "hunt",
+      "title": "three exported functions have no caller anywhere, one of them misspelled, and nothing notices a fourth",
+      "files": [
+        "js/wode.mjs",
+        "js/vc.mjs"
+      ],
+      "repro": "A rule that needs no judgement: an exported function is dead when its name occurs once in the file that exports it (the definition) and never in js/, ext/, bin/ or test/. Run over the tree at bcb3d7e9 it reports 38 unreferenced exports; 35 are called in their own file and are only needlessly exported, and three occur nowhere else: js/wode.mjs prevWrappedLine (line 749) and nextWrapedLine (line 755, also misspelled -- the live motions are prevLine/nextLine), and js/vc.mjs applyHunkTooPrecise (line 1743, an earlier hunk applier whose debug d() calls remain; the live one is applyH, nested in initEqual). grep -rn 'prevWrappedLine\\|nextWrapedLine\\|applyHunkTooPrecise' js ext bin test prints exactly those three definitions and nothing else, and coverage/js/vc.mjs.html shows applyHunkTooPrecise as a function never covered.",
+      "notes": "Two ways to resolve each: delete it, or bind it if it was meant to be reachable. The evidence favours deleting: nextWrapedLine is never mentioned, and prevLine/nextLine already do the job (CM's LineUp/LineDown move visual lines, so the wrapped variants add nothing). The proof is the grep -- red at base because it prints the definitions, green after because it prints nothing. If a triage worker wants it to stay zero, a test/dead-exports.mjs asserting the rule above (own-file count 1 and no other reference) is the check shape doc/Loop-workers.md describes, and it passes on the rest of the tree today."
     }
   ],
   "measures": {

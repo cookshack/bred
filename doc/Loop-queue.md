@@ -36,6 +36,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | th31 | tooling | a3 | ready | step 4 of the workers rig is unbuilt: nothing checks that a data-run or Cmd.run name is a command Cmd.add registers, so a renamed command is a silent dead click | bin/check-cmd-names.mjs, test/check-cmd-names.mjs, package.json |
+| th32 | tooling | a1 | ready | a failing pre-commit hook blocks a queue write: file/note/apply/settle/retract leave doc/loop/queue.json staged, and the row then lands in an unrelated commit | bin/loop.mjs, test/loop.mjs |
 
 ## Backlog
 
@@ -49,12 +50,6 @@ before.
 | ch70 | code | a1 | next | code-msg-tab-link is a dead class: the word already reads as a link through data-run, so the name goes rather than gaining a rule | ext/code/ui.mjs |
 | ch92 | core | a3 | next | x | a, b |
 | ch93 | core | a3 | next | t | a |
-
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| th32 | tooling | a1 | triage | a failing pre-commit hook blocks a queue write: file/note/apply/settle/retract leave doc/loop/queue.json staged, and the row then lands in an unrelated commit | bin/loop.mjs, test/loop.mjs |
 
 ## Done
 

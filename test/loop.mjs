@@ -2845,8 +2845,9 @@ function hours
 test('hours', 'arms a readable clock and commits only the run block', withRepo(hoursArms))
 
 // The two places arming is wrong. A lane has its own queue, so a clock written
-// there is a clock nothing reads; and a supervisor already running keeps the
-// stopNew it started with, so re-arming only rewrites the record.
+// there is a clock nothing reads; and arming a NEW run under a live supervisor
+// rewrites the start and deadline of a run that is already underway. Stopping a
+// live run is the exception -- see `hoursStops`.
 function hoursRefuses
 (dir) {
   let res
@@ -2866,10 +2867,49 @@ function hoursRefuses
                    JSON.stringify({ job: 'supervisor',
                                     at: new Date().toISOString(),
                                     step: 'running' }))
-  equal((hours(dir, [ '8' ]).code == 0) == 0, true, 'a live supervisor refuses')
+  equal((hours(dir, [ '8' ]).code == 0) == 0, true, 'a live supervisor refuses to be re-armed')
 }
 
 test('hours', 'refuses from a lane and while a supervisor runs', withRepo(hoursRefuses))
+
+// `bin/hours 0` is the graceful stop: it writes stopNew as now, so a running
+// supervisor stops starting workers on its next pass and drains the ones in
+// flight. Two things must hold for that to be a wind-down rather than a reset:
+// the run's own start and main are kept (this is a stop, not a new run), and the
+// clock the tool writes is one its own budget reads as "may not start".
+function hoursStops
+(dir) {
+  let before, clock, out
+
+  loop(dir, [ 'lanes-up' ])
+  equal(hours(dir, [ '8' ]).code, 0, 'arm first, so there is a run to stop')
+  before = Clock.read(JSON.parse(Fs.readFileSync(Path.join(dir, 'doc', 'loop', 'queue.json'),
+                                                 'utf8')))
+  git(dir, [ 'add', '-A' ])
+  git(dir, [ 'commit', '-qm', 'armed' ])
+
+  // A live supervisor: the one case where 0 is allowed and 8 is not.
+  Fs.mkdirSync(Path.join(dir, 'out', 'loop'), { recursive: true })
+  Fs.writeFileSync(Path.join(dir, 'out', 'loop', 'supervisor.json'),
+                   JSON.stringify({ job: 'supervisor',
+                                    at: new Date().toISOString(),
+                                    step: 'running',
+                                    workers: 3,
+                                    running: 2 }))
+  out = hours(dir, [ '0' ])
+  equal(out.code, 0, 'a live run can be stopped: ' + out.out)
+  equal(out.out.includes('(now: no new worker starts)'), true, 'it says stopNew is now: ' + out.out)
+
+  clock = Clock.read(JSON.parse(Fs.readFileSync(Path.join(dir, 'doc', 'loop', 'queue.json'), 'utf8')))
+  equal(clock.stopnew <= Date.now(), true, 'stopNew is in the past, so nothing new starts')
+  equal(Clock.budget(clock, Date.now(), 0).canStart, 0, 'and the budget refuses a round')
+  equal(clock.start, before.start, 'the run being stopped keeps its own start')
+  equal(clock.deadline > clock.stopnew, true, 'with time after it for the workers to finish')
+  equal(git(dir, [ 'log', '-1', '--format=%s' ]).startsWith('loop: stop the run clock'), true,
+        'the stop is committed like any other clock write')
+}
+
+test('hours', 'hours 0 stops a running run instead of arming one', withRepo(hoursStops))
 
 // The bug this test exists for, in its real shape. `git commit -- <path>` looks
 // like it commits one path, but it only does when the index is otherwise empty:
@@ -3031,6 +3071,69 @@ function supervisorHonoursClock
 }
 
 test('loop-run', 'refuses to start when the clock says stop', withRepo(supervisorHonoursClock))
+
+// A clock whose stopNew has passed while workers are running is a wind-down, not
+// a kill: the same thing `bin/hours 0` writes. A supervisor that stopped the round
+// here would kill a worker mid-item, leaving its lease holding the lane for the
+// full ttl and its patch in a worktree nobody will look at -- which is the
+// opposite of what "stop when the current workers finish" means.
+//
+// The clock is expired while the worker runs, and the file it writes proves it was
+// allowed to finish.
+function supervisorClockDrains
+(dir) {
+  return new Promise(resolve => {
+                       let child, q
+
+                       q = JSON.parse(Fs.readFileSync(Path.join(dir, 'doc', 'loop', 'queue.json'), 'utf8'))
+                       q.run.stopNew = new Date(Date.now() + 600000).toISOString()
+                       q.run.deadline = new Date(Date.now() + 3600000).toISOString()
+                       q.run.start = new Date().toISOString()
+                       Fs.writeFileSync(Path.join(dir, 'doc', 'loop', 'queue.json'),
+                                        JSON.stringify(q, null, 2) + '\n')
+                       git(dir, [ 'add', 'doc/loop/queue.json' ])
+                       git(dir, [ 'commit', '-qm', 'clock ahead' ])
+
+                       // Two slots: the first exits almost at once, which is the
+                       // moment the supervisor re-reads the clock, and the second
+                       // is still running then. That is the only moment the drain
+                       // path can be reached -- the loop blocks on the next exit,
+                       // so a single worker is gone before the clock is looked at.
+                       child = spawnSupervisor([ '--workers', '2',
+                                                 '--cmd',
+                                                 'sleep 1; touch out/short-$$; sleep 3; echo done > out/long-$$' ],
+                                               dir)
+                       // Expire the clock while both workers are still running: this
+                       // is what `bin/hours 0` does to a live rig.
+                       setTimeout(() => {
+                                    let now
+
+                                    now = JSON.parse(Fs.readFileSync(Path.join(dir, 'doc', 'loop', 'queue.json'),
+                                                                     'utf8'))
+                                    now.run.stopNew = new Date(Date.now() - 1000).toISOString()
+                                    Fs.writeFileSync(Path.join(dir, 'doc', 'loop', 'queue.json'),
+                                                     JSON.stringify(now, null, 2) + '\n')
+                                  },
+                                  300)
+                       child.on('exit', code => {
+                                          resolve({ code,
+                                                    out: child.out(),
+                                                    longs: Fs.readdirSync(Path.join(dir, 'out'))
+                                                           .filter(f => f.startsWith('long-')).length,
+                                                    events: supervisorLog(dir).map(e => e.event) })
+                                        })
+                     }).then(res => {
+                               equal(res.code, 0, res.out)
+                               equal(res.longs, 2,
+                                     'both running workers finished their items before the rig left: ' +
+                                      res.out)
+                               equal(res.events.includes('drain'), true,
+                                     'the passed clock drained rather than stopped: ' + res.out)
+                             })
+}
+
+test('loop-run', 'a clock that passes while workers run drains them',
+     withRepo(supervisorClockDrains))
 
 // `--once` fills the pool and waits, so a run of one round does not kill the
 // other workers mid-item and leave their claims and lane edits behind.

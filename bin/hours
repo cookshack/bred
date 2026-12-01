@@ -3,17 +3,26 @@
 // Arm the loop for N hours. One command, no decisions.
 //
 //   bin/hours 8
+//   bin/hours 0                stop new work now; the running workers finish
 //   bin/hours 8 --dry          say what it would write, change nothing
 //   bin/hours 8 --no-commit    write the clock, leave the commit to me
 //
 // It does the four things a run needs and nothing else:
 //
 //   1. refuses from a lane (the clock lives in the canonical checkout's queue),
-//   2. refuses while a supervisor is running (the supervisor reads the clock it
-//      started with, so re-arming under it changes nothing but the record),
+//   2. refuses to ARM a new run while a supervisor is running (see below),
 //   3. writes start/stopNew/deadline and `main` at the current tip,
 //   4. commits the queue, so a worker landing an item - which commits to main -
 //      does not have to cope with a dirty queue it did not write.
+//
+// `bin/hours 0` is the exception to 2, and it is the graceful stop. The
+// supervisor re-reads this clock every pass (`budget()` in bin/loop-run.mjs calls
+// `loadQueue` at the top of the loop), so writing `stopNew` in the past reaches a
+// rig that is already running: it stops starting workers and, since the clock's
+// stop is a drain, lets the ones in flight finish their items. Arming a *new* run
+// under a live supervisor stays refused -- rewriting a running run's start and
+// deadline is mutating it, not arming one -- and the reason is that, not the
+// false claim that the supervisor keeps the clock it started with.
 //
 // The clock is the tool's, not a promise: `bin/loop.mjs clock --can-start` and
 // `bin/loop.mjs pick` refuse after stopNew, and `bin/loop-prompt.mjs` stops
@@ -151,13 +160,23 @@ function writeClock
 }
 
 function runBlock
-(now, hours, stopBeforeMs, main) {
+(now, hours, stopBeforeMs, main, start) {
   let deadline, stopNew
 
-  deadline = now + (hours * 3600000)
-  stopNew = deadline - stopBeforeMs
+  // `hours 0` is a stop, not an arm: stopNew is now (which the supervisor reads as
+  // "already passed" on its next pass) and the deadline is the margin the running
+  // workers are given to finish. The start is the run's own, supplied by the
+  // caller, so stopping a run does not rewrite when it began.
+  if (hours == 0) {
+    deadline = now + stopBeforeMs
+    stopNew = now
+  }
+  else {
+    deadline = now + (hours * 3600000)
+    stopNew = deadline - stopBeforeMs
+  }
   return '"run": {\n' +
-         '    "start": "' + stamp(now) + '",\n' +
+         '    "start": "' + stamp(start) + '",\n' +
          '    "deadline": "' + stamp(deadline) + '",\n' +
          '    "stopNew": "' + stamp(stopNew) + '",\n' +
          '    "state": "active",\n' +
@@ -174,7 +193,7 @@ function queuePath
 export
 function main
 (argv) {
-  let block, foreign, hours, now, queue, res, staged, stopBefore, text, tip, touched, wrong
+  let block, foreign, hours, now, queue, res, staged, start, stopBefore, text, tip, touched, wrong
 
   args = argv || process.argv.slice(2)
   if (flag('--help') || args.length == 0) {
@@ -184,6 +203,9 @@ function main
     say('  doc/loop/queue.json and commits it, so the next step is just')
     say('  `bin/loop-prompt.mjs --workers 3`.')
     say('')
+    say('  0 stops a run that is running: no new worker starts, and the ones in')
+    say('  flight finish their items before the rig exits.')
+    say('')
     say('  --stop-before MIN  stop starting new work this long before the')
     say('                     deadline (default 30)')
     say('  --dry              print the clock, write nothing')
@@ -192,34 +214,63 @@ function main
   }
 
   hours = Number(args[ 0 ])
-  if (Number.isFinite(hours) == 0 || hours <= 0)
-    return die('expected a number of hours, e.g. `bin/hours 8`, not "' + args[ 0 ] + '"')
+  if (Number.isFinite(hours) == 0 || hours < 0)
+    return die('expected a number of hours, e.g. `bin/hours 8` (0 stops a run that is ' +
+               'running), not "' + args[ 0 ] + '"')
   if (hours > 48)
     return die('refusing more than 48 hours; that is a different kind of rig')
 
   stopBefore = Number(option('--stop-before', 30))
-  if (Number.isFinite(stopBefore) == 0 || stopBefore < 0 || (stopBefore * 60000) >= (hours * 3600000))
+  if (Number.isFinite(stopBefore) == 0 || stopBefore < 0 || ((hours > 0) && ((stopBefore * 60000) >= (hours * 3600000))))
     return die('--stop-before must be a non-negative number of minutes shorter than the run')
 
   if (inCanonical() == 0)
     return die('run this from the main checkout: the clock lives in its queue, and a ' +
                'lane has its own copy of it')
 
-  if (supervisorRunning())
-    return die('a supervisor is already running. It stops at the stopNew it started ' +
-               'with, so re-arming now would only rewrite the record -- stop it first, ' +
-               'or let it finish.')
+  // `hours 0` is the graceful stop and is the one arm a live supervisor is
+  // supposed to see: it re-reads this clock every pass, so writing stopNew in the
+  // past stops it starting workers and drains the ones in flight. Arming a new
+  // run under a live supervisor is still refused -- that would rewrite the start
+  // and deadline of a run that is already underway.
+  if ((supervisorRunning()) && (hours > 0))
+    return die('a supervisor is already running and this would re-arm its run. ' +
+               'Use `bin/hours 0` to have it stop when the workers it is running ' +
+               'finish, or `bin/loop.mjs drain` for the same thing.')
 
   now = Date.now()
   tip = git('rev-parse', '--short=8', 'HEAD').out
-  block = runBlock(now, hours, stopBefore * 60000, tip)
   queue = queuePath()
   text = Fs.readFileSync(queue, 'utf8')
+  // `hours 0` stops the run that is already on the clock, so it keeps that run's
+  // start and main: rewriting them would say the run began now, and the deadline
+  // it reports would be a lie about a run that has been going for hours.
+  start = now
+  if (hours == 0) {
+    let current
 
-  say('start      ' + stamp(now))
-  say('stopNew    ' + stamp(now + (hours * 3600000) - (stopBefore * 60000)) +
-      '   (' + duration((hours * 3600000) - (stopBefore * 60000)) + ' of new work)')
-  say('deadline   ' + stamp(now + (hours * 3600000)))
+    try {
+      current = JSON.parse(text).run || {}
+    }
+    catch (e) {
+      return die('cannot read the clock being stopped: ' + e.message)
+    }
+    start = Date.parse(current.start || '') || now
+    tip = (current.main == undefined) ? tip : current.main
+  }
+  block = runBlock(now, hours, stopBefore * 60000, tip, start)
+
+  say('start      ' + stamp(start) + (hours == 0 ? '   (the run being stopped)' : ''))
+  if (hours == 0) {
+    say('stopNew    ' + stamp(now) + '   (now: no new worker starts)')
+    say('deadline   ' + stamp(now + (stopBefore * 60000)) +
+        '   (' + duration(stopBefore * 60000) + ' for the running workers to finish)')
+  }
+  else {
+    say('stopNew    ' + stamp(now + (hours * 3600000) - (stopBefore * 60000)) +
+        '   (' + duration((hours * 3600000) - (stopBefore * 60000)) + ' of new work)')
+    say('deadline   ' + stamp(now + (hours * 3600000)))
+  }
   say('main       ' + tip)
 
   if (flag('--dry')) {
@@ -273,9 +324,14 @@ function main
     return die('refusing to commit: the index holds ' + staged.length + ' file(s), not just ' +
                'the queue. Unstage them (`git reset`) and re-run.')
   res = git('commit', '-q', '-m',
-            'loop: arm the run clock for ' + hours + ' hour' + (hours == 1 ? '' : 's') +
-            '\n\nArmed by bin/hours from ' + tip + ': new work stops ' +
-            duration(stopBefore * 60000) + ' before the deadline, so the last items')
+            (hours == 0 ? 'loop: stop the run clock now'
+                        : 'loop: arm the run clock for ' + hours + ' hour' + (hours == 1 ? '' : 's')) +
+            '\n\n' +
+            (hours == 0
+               ? 'Stopped by bin/hours 0: stopNew is now, so no new worker starts and the ' +
+                 'ones running finish their items before the rig exits.'
+               : 'Armed by bin/hours from ' + tip + ': new work stops ' +
+                 duration(stopBefore * 60000) + ' before the deadline, so the last items'))
   if (res.code)
     return die('could not commit the clock: ' + (res.err || res.out))
 
@@ -297,7 +353,10 @@ function main
   say('committed  ' + git('log', '-1', '--format=%h %s').out)
 
   say('')
-  say('next       bin/loop-prompt.mjs --workers 3')
+  if (hours == 0)
+    say('next       the rig stops starting workers now; watch it with `bin/loop.mjs status`')
+  else
+    say('next       bin/loop-prompt.mjs --workers 3')
   return 0
 }
 

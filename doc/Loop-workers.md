@@ -136,26 +136,32 @@ stopping" has an answer.
 
 ### Stopping a rig that is already running
 
-    bin/loop.mjs drain            # start nothing new; stop when the workers finish
-    bin/loop.mjs drain --cancel   # take the request back
+    bin/hours 0                    # stopNew is now: no new work, the running ones finish
+    bin/loop.mjs drain             # the same thing without touching the clock
+    bin/loop.mjs drain --cancel    # take a drain request back
 
-`drain` is the graceful stop: it asks the supervisor to start no new worker and to
-leave once the ones running finish the item they are on. Every other stop --
-`stopNew`, the idle and failure limits, a signal -- ends the round and `killAll`s
-the workers, which is right for a stop and wrong for a person who just wants the
-rig to wind down: a worker killed mid-item leaves its lease holding the lane for
-the full ttl and its patch in a worktree nobody will look at.
+`bin/hours 0` writes `stopNew` as now, and a supervisor already running sees it:
+the clock is re-read from `doc/loop/queue.json` on every pass (`budget()` calls
+`loadQueue` at the top of the loop), so a rig armed for twelve hours can be wound
+down without restarting it. The clock's stop is a *drain*: it starts no new
+worker and leaves once the ones in flight finish their items. It is not a kill,
+because a worker killed mid-item leaves its lease holding the lane for the full
+ttl and its patch in a worktree nobody will look at. `status` shows `DRAINING`
+while it waits, and the run ends with `stopped ... (drained)`.
 
-It is a file, `out/loop/drain`, and not a signal, because the rig is normally
-started with `setsid` from a shell that has since closed: there is no terminal to
-send a signal from and no pid anyone can find. `out/loop/` is in the checkout, so
-the request reaches the supervisor from any container or from the host. The
-supervisor notices it on the pass after its next worker exits, records `drain` in
-the log, removes the file when it is honoured, and exits with `stopped ...
-(drained)`. `status` shows `DRAINING` on the supervisor line meanwhile. A drain
-that outlives its workers (a turn that never ends) is abandoned after
-`--drain-limit` minutes (90 by default) with a `<stop>` rather than a silent
-hang.
+Arming a *new* run (`bin/hours 8`) under a live supervisor is still refused --
+that would rewrite the start and deadline of a run already underway, which is
+mutating a run rather than arming one.
+
+`bin/loop.mjs drain` is the same request as a file, `out/loop/drain`, for a rig
+you would rather not touch the tracked clock for. It is a file and not a signal
+because the rig is normally started with `setsid` from a shell that has since
+closed: there is no terminal to signal from and no pid to find. `out/loop/` is in
+the checkout, so the request reaches the supervisor from any container or from
+the host. The supervisor records `drain` in the log, removes the file when it is
+honoured, and exits. A drain that outlives its workers (a turn that never ends)
+is abandoned after `--drain-limit` minutes (90 by default) with a `<stop>` rather
+than a silent hang.
 
 A signal (`SIGINT`/`SIGTERM`) still means stop now, and still kills.
 

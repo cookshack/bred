@@ -643,6 +643,18 @@ function nextExit
 // work is deliberate: a worker's `settle` must not land while another's merge is
 // mid-flight, and while the integration lock already refuses a second merge, a
 // supervisor that fights the lock spends its time on retries instead of items.
+// Whether the clock has passed its stopNew on a run that is otherwise active --
+// the one stop that drains instead of killing. Split out of the loop so the rule
+// reads as one thing rather than a chain of negations.
+function passingClock
+(b) {
+  if (b.clock == undefined)
+    return 0
+  if ((b.clock.state == 'active') == 0)
+    return 0
+  return (b.stopNewInMs <= 0) ? 1 : 0
+}
+
 async function runLoop
 () {
   let once, started
@@ -676,6 +688,20 @@ async function runLoop
     b = budget()
     why = stopWhy(b)
     if (why.length > 0) {
+      // `stopNew` is a drain, not a kill: it is the clock's own way of saying "no
+      // more new work", and `bin/hours 0` writes it while workers are running and
+      // expects them to finish. A run that also had to be killed here would make
+      // the documented graceful stop (`bin/hours 0`, `doc/Loop-workers.md`) strand
+      // every in-flight item instead of landing it.
+      //
+      // Every other reason to stop is still a stop: a stopped run (`state`), an
+      // unreadable clock, and the idle/park/fail limits below end the round, and
+      // the workers go with it. Those are refusals to continue, not an instruction
+      // to finish what is started.
+      if (passingClock(b) && (Object.keys(state.running).length > 0)) {
+        drain()
+        continue
+      }
       stop(why)
       break
     }

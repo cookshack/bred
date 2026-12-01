@@ -88,6 +88,24 @@ div.code-thought:hover {
   border-bottom: 1px solid var(--clr-fill);
 }
 
+/* The way back to Main, at the left of a lane's own head. Clickable, so it is
+   emphasized the way `[data-run]` does it everywhere. */
+.code-out-main-link {
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.15em;
+  margin-right: 0.5rem;
+}
+
+/* The model a lane runs on. Same colour the main view gives its own under-bar
+   model, so a lane and the turn that made it name the model the same way. */
+.code-out-model {
+  font-family: var(--font-monospace);
+  font-size: 0.9rem;
+  color: var(--clr-nb3);
+}
+
 /* The task prompt the subagent was started with. It is too long to repeat in
    the main transcript, so it lives above the subagent's own output. */
 .code-out-prompt {

@@ -154,7 +154,11 @@ function translate
       out.push(legacy('session.spawned', { sessionID: data.sessionID,
                                            parentID: data.parentID,
                                            title: data.title,
-                                           agent: data.agent }))
+                                           agent: data.agent,
+                                           // A child's own model updates are not routed
+                                           // to the buffer, so this is where a lane's
+                                           // model comes from.
+                                           model: data.model }))
     break
   case 'session.usage.updated':
     // Tokens here are cumulative for the whole session, so they would read as a

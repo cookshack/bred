@@ -32,6 +32,25 @@ function modelName
   return model + (variant ? ':' + variant : '')
 }
 
+// The model a lane runs on, as the tab head shows it: the same
+// `provider/model:variant` shape the main view's under-bar draws, read from the
+// model ref a `session.created` carries. Absent for a lane whose creation this
+// buffer never saw (a stored transcript, a reconnect), so the caller decides
+// whether an empty string is worth drawing.
+export
+function laneModelName
+(modelRef) {
+  let model, provider
+
+  if (modelRef == null)
+    return ''
+  provider = modelRef.providerID
+  model = modelRef.id || modelRef.modelID
+  if (model == null)
+    return ''
+  return modelName(provider ? provider + '/' + model : model, modelRef.variant)
+}
+
 export
 function fmtCost
 (cost) {
@@ -372,6 +391,7 @@ function subagentLane
   return { desc: desc || '',
            agent: subagentAgent(part),
            callID: part.callID || part.id,
+           sessionID: subagentChildId(part),
            status: status == 'completed' ? 'done' : (status == 'error' ? 'error' : 'running') }
 }
 

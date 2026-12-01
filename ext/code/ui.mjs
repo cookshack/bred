@@ -247,7 +247,13 @@ function addOut
   if (w.querySelector('.code-out[data-sessionid="' + sub.sessionID + '"]'))
     return
   box = divCl('code-out',
-              [ divCl('code-out-head', sub.head),
+              [ divCl('code-out-head',
+                      [ span('Main', 'code-out-main-link',
+                             { 'data-run': 'code lane tab',
+                               'data-bufid': view.buf.id,
+                               'title': 'Back to the main transcript (m)' }),
+                        ' ',
+                        span(sub.head, 'code-out-head-text') ]),
                 sub.prompt ? divCl('code-out-prompt', sub.prompt) : 0 ],
               { 'data-sessionid': sub.sessionID })
   {
@@ -291,6 +297,9 @@ function updateOutPrompt
     el.remove()
 }
 
+// The model a lane runs on, drawn where the main view draws its own: under the
+// transcript rather than in the tab head, so a lane and the turn that made it
+// read the same way. Its own element so a head rewrite leaves it alone.
 export
 function updateOut
 (buf, sessionID) {
@@ -300,12 +309,25 @@ function updateOut
   sub = subs?.get(sessionID)
   if (sub)
     Util.eachCodeW(buf, (view, w) => {
-                          let box, el
+                          let box, el, modelEl
 
                           box = w.querySelector('.code-out[data-sessionid="' + sessionID + '"]')
-                          el = box?.querySelector('.code-out-head')
-                          if (el)
+                          el = box?.querySelector('.code-out-head-text')
+                          // Only the text, not the whole head: the Main link is the
+                          // head's other child and would be dropped.
+                          if (el && (el.innerText == sub.head) == 0)
                             el.innerText = sub.head
+                          modelEl = box?.querySelector('.code-out-model')
+                          if (box && (sub.model || '').length > 0) {
+                            if (modelEl == null) {
+                              modelEl = divCl('code-out-model')
+                              box.querySelector('.code-out-head')?.after(modelEl)
+                            }
+                            if ((modelEl.innerText == sub.model) == 0)
+                              modelEl.innerText = sub.model
+                          }
+                          else if (modelEl)
+                            modelEl.remove()
                           updateOutPrompt(box, sub)
                         })
 }
@@ -872,16 +894,30 @@ function subagentLabel
 // has this one as its parent, so it reads `Subsession:`. Without that word the
 // two look identical in the transcript, which is exactly how a script-created
 // lane was mistaken for a called one.
+// The word itself is the link to the lane's tab, the way the tab's head carries
+// a link back to Main: clicking `Subsession` here opens that lane, so the line
+// the lane leaves in the transcript is also the way to read it.
+//
+// `sessionID` is the lane's own and is what the click switches to; it is passed
+// separately from the lane because a label is built for lanes that are only a
+// tool part (no lane registered yet), and it comes from the same place the tab
+// key does.
 export
 function subagentLaneLabel
 (lane) {
-  let title
+  let sessionID, title, word
 
-  title = Util.subagentTitle(lane.desc, lane.agent, Util.laneWord(lane))
-  return [ span(Util.laneWord(lane), 'code-msg-subagent-task'),
+  word = Util.laneWord(lane)
+  sessionID = lane.sessionID || ''
+  title = Util.subagentTitle(lane.desc, lane.agent, word)
+  return [ span(word, 'code-msg-subagent-task code-msg-tab-link',
+                sessionID ? { 'data-run': 'code lane tab',
+                              'data-sessionid': sessionID,
+                              'title': 'Open this lane' }
+                          : {}),
            // `subagentTitle` is `<word>: <desc> (<agent> agent)`; drop the word,
            // keeping the colon, which the span above does not draw.
-           title.slice(Util.laneWord(lane).length) + ' ',
+           title.slice(word.length) + ' ',
            laneMark(lane.status, 'code-msg-mark') ]
 }
 

@@ -2028,6 +2028,60 @@ function selectSubagent
   Ui.setTab(buf, view, row.dataset.sessionid)
 }
 
+// Switch to a lane's tab, or back to Main. Clicked from three places -- a tab
+// head's Main link, the word on a lane's line in the transcript, and the `m`
+// key -- so it is one command rather than a handler per caller.
+//
+// The view is chosen the way `selectSubagent` chooses it when the sidebar row
+// names one: by id when the caller has it (the link carries the buffer it was
+// drawn for), else the one showing this buffer. A row of the sidebar names both,
+// which is what keeps two views of one buffer from switching each other.
+export
+function laneTab
+(buf, we) {
+  let row, sessionID, view
+
+  row = we?.e?.target?.closest?.('[data-run="code lane tab"]')
+  if (row) {
+    buf = Buf.find(b => b.id == +row.dataset.bufid)
+    sessionID = row.dataset.sessionid || 0
+  }
+  else
+    // The key: whatever tab this buffer is showing is the one to leave, and
+    // whatever view has focus is the one to leave it in.
+    sessionID = 0
+  if (buf == null)
+    return
+  view = (row?.dataset.viewid ? buf.views.find(v => v.vid == +row.dataset.viewid) : 0)
+         || paneView(buf)
+  if (view == null)
+    return
+  Ui.setTab(buf, view, sessionID)
+}
+
+// The view of `buf` a bare command acts on: the focused pane's when it shows
+// this buffer, else the first. A key pressed in a code buffer has focus in it,
+// so that is the common case, and two views of one buffer differ only in which
+// tab each is showing.
+function paneView
+(buf) {
+  let p, view
+
+  p = Pane.current()
+  view = (p?.buf == buf) ? p.view : 0
+  return view || buf.views[0]
+}
+
+// Back to the main transcript.
+function toMain
+(buf) {
+  let view
+
+  view = paneView(buf)
+  if (view)
+    Ui.setTab(buf, view, 0)
+}
+
 function toggleThinking
 () {
   let p
@@ -3339,8 +3393,16 @@ function init
                                   } },
              'message.updated': { onArrive
                                   (buf, event) {
-                                    if (event.properties.info.sessionID == buf.vars('code').sessionID)
+                                    let info
+
+                                    info = event.properties.info
+                                    if (info.sessionID == buf.vars('code').sessionID)
                                       handleMessageUpdated(buf, event)
+                                    // A lane can be switched to another model after it
+                                    // was created, and its tab shows the model, so the
+                                    // child's own update has to reach it.
+                                    else if (Util.isChildSession(buf, info.sessionID) && info.model)
+                                      Subagent.setModel(buf, info.sessionID, info.model)
                                   } },
              'message.part.updated': { onArrive
                                        (buf, event) {
@@ -3506,6 +3568,10 @@ function init
   // global rather than part of the code mode.
   Cmd.add('code subagent', (u, we) => selectSubagent(u, we))
   Cmd.add('code subagents filter', (u, we) => toggleSubagentFilter(u, we))
+  // A lane's tab, from the Main link in its head or the word on its line, and
+  // back to Main from `m`.
+  Cmd.add('code lane tab', (u, we) => laneTab(u, we))
+  Cmd.add('code main tab', buf => toMain(buf), mo)
 
   Cmd.add('respond', () => next(), mo)
 
@@ -3524,6 +3590,7 @@ function init
   Em.on(' ', 'scroll down', mo)
   Em.on('b', 'set agent build', mo)
   Em.on('p', 'set agent planner', mo)
+  Em.on('m', 'code main tab', mo)
   Em.on('q', 'bury', mo)
   Em.on('s', 'skip question or stop', mo)
   Em.on('t', 'toggle thinking', mo)

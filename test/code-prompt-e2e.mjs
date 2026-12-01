@@ -1712,17 +1712,25 @@ test('subagent', 'a session created with a parent becomes a lane that ends',
          fake.push(Fake.event('session.created', { sessionID: 'ses-sub',
                                                    parentID: created.vars('code').sessionID,
                                                    title: 'list 10 animals',
-                                                   agent: 'build' }))
+                                                   agent: 'build',
+                                                   model: { id: 'test-model', providerID: 'goat' } }))
          w = created.views[0].ele.querySelector('.code-w')
          await waitFor(() => w.querySelector('.code-out[data-sessionid="ses-sub"]'))
          // A tab is not enough: without routing the child's parts are dropped at
          // `isSessionMatch`, so its text lands in main and it never ends.
          equal(created.vars('code').subagentIds.get('ses-sub'), 1, 'the lane is routed to')
          box = w.querySelector('.code-out[data-sessionid="ses-sub"]')
-         equal(box.querySelector('.code-out-head').textContent.startsWith('Subsession'), true,
-               'the tab does not claim to be a Task: ' + box.querySelector('.code-out-head').textContent)
-         equal(box.querySelector('.code-out-head').textContent.includes('◌'), true,
+         equal(box.querySelector('.code-out-main-link').textContent, 'Main',
+               'the tab links back to the transcript it came from')
+         equal(box.querySelector('.code-out-head-text').textContent.startsWith('Subsession'), true,
+               'the tab does not claim to be a Task: ' + box.querySelector('.code-out-head-text').textContent)
+         equal(box.querySelector('.code-out-head-text').textContent.includes('◌'), true,
                'the tab starts running')
+         // The model the lane runs on, in the shape the main view's under-bar uses.
+         // A child's `message.updated` is not routed to the buffer, so the creation
+         // event is the only place this comes from.
+         equal(box.querySelector('.code-out-model').textContent, 'goat/test-model',
+               'the tab names the model the lane runs on')
 
          // the child's output belongs to the tab, not the main transcript
          fake.push(Fake.event('session.step.started', { sessionID: 'ses-sub', assistantMessageID: 'c1', agent: 'build', model: { id: 'test-model', providerID: 'goat' } }))
@@ -1734,8 +1742,8 @@ test('subagent', 'a session created with a parent becomes a lane that ends',
 
          // the child's turn ends
          fake.push(Fake.event('session.execution.succeeded', { sessionID: 'ses-sub' }))
-         await waitFor(() => box.querySelector('.code-out-head').textContent.includes('✔'))
-         equal(box.querySelector('.code-out-head').textContent.includes('◌'), false,
+         await waitFor(() => box.querySelector('.code-out-head-text').textContent.includes('✔'))
+         equal(box.querySelector('.code-out-head-text').textContent.includes('◌'), false,
                'the tab head stops saying running')
        }
        finally {

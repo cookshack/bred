@@ -390,6 +390,18 @@ test('subagentLabel', 'task line with status marks',
        equal(CodeUtil.subagentLabel(part), 'Task: Look around (explore agent) ✘')
      })
 
+test('laneModelName', 'the model a lane runs on, as a tab head draws it',
+     () => {
+       equal(CodeUtil.laneModelName({ id: 'test-model', providerID: 'goat' }), 'goat/test-model')
+       equal(CodeUtil.laneModelName({ id: 'test-model', providerID: 'goat', variant: 'fast' }),
+             'goat/test-model:fast')
+       equal(CodeUtil.laneModelName({ modelID: 'old-shape', providerID: 'goat' }), 'goat/old-shape',
+             'a stored ref may use modelID')
+       equal(CodeUtil.laneModelName({ id: 'bare' }), 'bare', 'no provider is still a name')
+       equal(CodeUtil.laneModelName(), '', 'a lane whose creation we never saw says nothing')
+       equal(CodeUtil.laneModelName({}), '', 'nor does a ref that names no model')
+     })
+
 test('subagentMark', 'one mono glyph per lane state',
      () => {
        equal(CodeUtil.subagentMark('running'), '◌')

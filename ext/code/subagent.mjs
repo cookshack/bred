@@ -75,6 +75,21 @@ function repaint
   }
 }
 
+// The model a lane runs on, when the server tells us: a lane can be switched to
+// another model after it was created, and the tab says so rather than keeping
+// whatever `session.created` said.
+export
+function setModel
+(buf, sessionID, modelRef) {
+  let sub
+
+  sub = all(buf).get(sessionID)
+  if (sub == null)
+    return
+  sub.model = Util.laneModelName(modelRef)
+  Ui.updateOut(buf, sessionID)
+}
+
 // Adopt a child session that no tool call started.
 //
 // A `subagent` call registers its lane through `ensure`, because the tool part
@@ -108,6 +123,11 @@ function adopt
           adopted: 1,
           agent: meta.agent || 'general',
           desc: meta.title || '' }
+  // The creation event carries the model the lane runs on, which nothing else
+  // reports for a child: a `message.updated` for it is not routed to the buffer.
+  // Kept apart from `head` so the tab can draw it where the main view draws its
+  // own, without a second round of rewriting when it arrives.
+  sub.model = Util.laneModelName(meta.model)
   subs.set(sessionID, sub)
   sub.head = head(sub)
   // Draw the line the lane leaves in the main transcript. A called lane gets one

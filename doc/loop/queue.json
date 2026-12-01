@@ -4822,7 +4822,8 @@
         "ext/code/sessions.mjs",
         "test/code-sessions.mjs"
       ],
-      "repro": "make the session store unreadable (truncate it to garbage, or chmod 000) and open Code Sessions: fetchSessions rejects (ch96 measured the same store failing for the search), viewInit's promise chain has no rejection handler, so the pane keeps the 'Fetching...' line it was built with and never draws a row or a reason"
+      "repro": "make the session store unreadable (truncate it to garbage, or chmod 000) and open Code Sessions: fetchSessions rejects (ch96 measured the same store failing for the search), viewInit's promise chain has no rejection handler, so the pane keeps the 'Fetching...' line it was built with and never draws a row or a reason",
+      "note": "Opening Code Sessions set the pane to 'Fetching...' and drew only on resolve: the list crosses IPC to the session store, and a store that will not open (SQLITE_CANTOPEN) or a query that throws ('file is not a database') rejects instead of answering, so nothing replaced the placeholder and the buffer read as still fetching, with no row and no reason, for as long as it stayed open -- the same failure ch96 fixed for the search in this file. The fetch is now fetchSessionList(view, showSubagents), which sets the placeholder and ends in a draw whichever way the chain goes, and showSessions(view, answer) draws either the rows or 'Could not read sessions: <reason>' from one place, so the resolve and reject halves cannot drift; viewInit keeps only the mode/header setup and the call. Measured: test/code-sessions.mjs 32 passing with three new cases (a rejecting store client leaves the reason instead of the placeholder; an answering store draws its rows and clears it; showSessions draws rows, the count label and the cut-list line) -- planting the base behaviour back (the chain with no rejection argument) makes the first fail with the store's error and leaves the pane untouched, and at base the export is missing altogether; test/main-code-search.mjs still 15 passing; npm run check clean; the merge gate's red-at-base, suite and check passed at 1699cd92 and landed c545f14b."
     },
     {
       "id": "th31",
@@ -4839,6 +4840,20 @@
       ],
       "repro": "node bin/check-cmd-names.mjs: the module does not exist. Today 'Cmd.run' on an unknown name only Mess.warns at click time (js/cmd.mjs execOrRun), and a 'data-run' value that names no command renders as a clickable element that does nothing. Rule: a literal Cmd.run/exec/get/getMo/runMo first argument, and a literal data-run/data-after/data-runaux/data-afteraux value, must name a command Cmd.add registers (Mode.add also registers '<key> mode'); dynamic arguments, comments and the vendored lib/ trees are skipped. Population at 5d888509: 45 references and 218 attribute values, 0 dead. Proof: npx mocha --exit test/check-cmd-names.mjs (red at base: the check module it imports does not exist).",
       "proof": "npx mocha --exit test/check-cmd-names.mjs"
+    },
+    {
+      "id": "th32",
+      "area": "tooling",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a failing pre-commit hook blocks a queue write: file/note/apply/settle/retract leave doc/loop/queue.json staged, and the row then lands in an unrelated commit",
+      "files": [
+        "bin/loop.mjs",
+        "test/loop.mjs"
+      ],
+      "repro": "with .git/hooks/pre-commit exiting 1 (bred's husky hook runs npm run check and test-fast, and can be red for a reason a queue write did not cause), 'bin/loop.mjs file --title x --files a.js' exits 1 and leaves the row staged in doc/loop/queue.json. Observed live at 22:22Z: the th31 row written and staged by 'file' was swept into a peer worker's 'loop: settle 1 merge' commit (37d6a3b8) minutes later, so the row is on main in a commit that does not name it; the same failure is recorded in th30's note (the watch rows could not commit their own queue write). commitQueue's commit is doc-only and cannot break code, so it must not be gated like a code commit."
     }
   ],
   "measures": {

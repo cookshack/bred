@@ -4954,6 +4954,20 @@
         "test/loop.mjs"
       ],
       "repro": "ch103 was filed at 23:04Z onto lane a1 while ch102 held a1's lease (started 23:01:29Z, ttl 12h), so pick --claim --triage skipped it ('lane a1: claimed by ch102') and exited 2: the filer could not take its own row. bin/loop.mjs suggestLane picks the least loaded lane by open-row count only; a lane with a live claim is the busiest it can be, and the doc's own reason for the rule ('a filing cannot pile onto a busy one') is violated. Rule: a lane holding a live claim is not a candidate for a new report unless every lane is claimed. Proof: npx mocha --exit test/loop.mjs --grep \"leased lane\" (red at base: file puts the row on a1, the leased lane)."
+    },
+    {
+      "id": "mh7",
+      "area": "man",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "bin/man-audit --list over-reports refusals: the static tables refuse pc/cp/LINKSTYLE and every mso, which the interpreter accepts",
+      "files": [
+        "js/man-roff.mjs",
+        "test/man-roff.mjs"
+      ],
+      "repro": "Roff.scan('.TH X 1\\n.SH NAME\\n.pc \"\"\\ntext\\n') reports macro pc unknown, yet ManParse.parse of the same page returns ok, and js/man-parse.mjs has an explicit 'pc'/'cp' case (also LINKSTYLE, and mso for www.tmac/an-ext.tmac). Live at e0ad5729: bin/man-audit --list says 366 refused (pc 218 pages, mso 122, LINKSTYLE 121, cp 11) while bin/man-audit --parse says 20 refused, and man-roff.mjs's contract is that the static audit predicts the parser. Rule: every construct js/man-parse.mjs accepts as presentation-only must be tolerated by Roff.scan."
     }
   ],
   "measures": {

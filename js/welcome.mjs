@@ -13,6 +13,39 @@ import * as Recent from './recent.mjs'
 import * as Win from './win.mjs'
 import { d } from './mess.mjs'
 
+// The commands the welcome page lists, newest first. `hist` is
+// `Cmd.hist.items`, which `Hist.add` unshifts into, so index 0 is the command
+// used most recently and the list is that array read from the front. The loop
+// this replaces asked for `at(-i)`, ie index length-i, which starts at the far
+// end: the page showed the ten OLDEST commands, oldest first, and a newer
+// command could never appear at all once ten were registered.
+export
+function recentCommands
+(hist, get, limit) {
+  let seen, out
+
+  limit = limit || 10
+  seen = new Set()
+  out = []
+  for (let i = 0; i < hist.length; i++) {
+    let name, cmd
+
+    name = hist.at(i)
+    if (name == 'Universal Argument')
+      continue
+    if (seen.has(name))
+      continue
+    cmd = get(name)
+    if (cmd) {
+      seen.add(name)
+      out.push(name)
+      if (out.length == limit)
+        break
+    }
+  }
+  return out
+}
+
 export
 function init
 () {
@@ -35,26 +68,7 @@ function init
     rcs = divCl('bred-welcome-recent',
                 div('Recent commands'))
 
-    {
-      let hist, seen
-
-      seen = new Set()
-      hist = Cmd.hist.items
-      for (let i = 1, item, cmd; i <= hist.length; i++) {
-        item = hist.at(-i)
-        if (item == 'Universal Argument')
-          continue
-        if (seen.has(item))
-          continue
-        cmd = Cmd.get(item)
-        if (cmd) {
-          seen.add(item)
-          rcs.append(div(item, { 'data-run': hist.at(-i) }))
-          if (seen.size == 10)
-            break
-        }
-      }
-    }
+    recentCommands(Cmd.hist.items, Cmd.get).forEach(name => rcs.append(div(name, { 'data-run': name })))
 
     rds = divCl('bred-welcome-recent-dirs bred-welcome-recent',
                 div('Loading...'))

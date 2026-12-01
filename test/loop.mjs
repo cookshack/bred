@@ -2984,6 +2984,47 @@ function hoursUndoesAWrongCommit
 test('hours', 'undoes a commit that touched anything but the queue',
      withRepo(hoursUndoesAWrongCommit))
 
+// The one that destroyed real work. `hours` used to verify `HEAD` after committing,
+// so a `settle` landing between the two made it inspect the *settle*, find it touched
+// doc/Loop-queue.md as well as the queue, and `reset --hard HEAD^` -- throwing away
+// the settle, a commit that was not its own. It happened on this checkout.
+//
+// The fix has two halves, and this pins the second: verify the commit by the hash it
+// just made, and never reset when something has been committed on top of it, because
+// a reset there drops whatever that was.
+//
+// The concurrent commit is planted by a post-commit hook, which is the same shape as
+// a worker landing a settle at that moment.
+function hoursNeverDropsACommitOnTop
+(dir) {
+  let before, res, tip
+
+  loop(dir, [ 'lanes-up' ])
+  Fs.writeFileSync(Path.join(dir, '.git', 'hooks', 'pre-commit'),
+                   '#!/bin/sh\ngit add stray2.txt 2>/dev/null || true\n', { mode: 0o755 })
+  Fs.writeFileSync(Path.join(dir, 'stray2.txt'), 'swept in\n')
+  // The racing commit: lands on top of the clock commit, before it is verified.
+  // Guarded by an env var because a post-commit hook that commits fires itself.
+  Fs.writeFileSync(Path.join(dir, '.git', 'hooks', 'post-commit'),
+                   '#!/bin/sh\n' +
+                   '[ -n "$HOURS_RACED" ] && exit 0\n' +
+                   'HOURS_RACED=1 git commit -q --allow-empty -m "a settle that landed on top" ' +
+                   '2>/dev/null || true\n', { mode: 0o755 })
+  before = git(dir, [ 'log', '-1', '--format=%h' ])
+
+  res = hours(dir, [ '8' ])
+  tip = git(dir, [ 'log', '-1', '--format=%h' ])
+
+  equal((res.code == 0) == 0, true, 'a commit it cannot safely undo is refused: ' + res.out)
+  equal(res.out.includes('LEFT IN PLACE'), true, 'and it says so: ' + res.out)
+  equal((tip == before) == 0, true, 'the racing commit was not dropped')
+  equal(git(dir, [ 'log', '-1', '--format=%s' ]).includes('landed on top'), true,
+        'it is still the tip: ' + git(dir, [ 'log', '--oneline', '-3' ]))
+}
+
+test('hours', 'never drops a commit that landed on top of the clock commit',
+     withRepo(hoursNeverDropsACommitOnTop))
+
 test('hours', 'commits the queue alone, from a clean index',
      withRepo(hoursCommitsOnlyQueue))
 

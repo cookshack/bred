@@ -193,7 +193,7 @@ function queuePath
 export
 function main
 (argv) {
-  let block, foreign, hours, now, queue, res, staged, start, stopBefore, text, tip, touched, wrong
+  let block, before, foreign, hours, made, now, queue, res, staged, start, stopBefore, text, tip, touched, wrong
 
   args = argv || process.argv.slice(2)
   if (flag('--help') || args.length == 0) {
@@ -323,7 +323,17 @@ function main
   if ((staged.length == 1) == 0 || staged[ 0 ] != 'doc/loop/queue.json')
     return die('refusing to commit: the index holds ' + staged.length + ' file(s), not just ' +
                'the queue. Unstage them (`git reset`) and re-run.')
-  res = git('commit', '-q', '-m',
+  // The commit this script makes is identified by the hash git prints for it, NOT
+  // by `HEAD` afterwards. `HEAD` moves under a concurrent worker: a `settle` that
+  // lands between the commit and the check made this script verify the *settle*,
+  // find it touched doc/Loop-queue.md as well as the queue, and `reset --hard
+  // HEAD^` -- destroying a real commit that was not its own. That happened.
+  //
+  // So: read the hash from the commit's own output, verify that hash, and only ever
+  // undo it when it is still the tip. A commit that something else has built on is
+  // left alone and reported, because a reset there would drop somebody's work.
+  before = git('rev-parse', 'HEAD').out
+  res = git('commit', '-m',
             (hours == 0 ? 'loop: stop the run clock now'
                         : 'loop: arm the run clock for ' + hours + ' hour' + (hours == 1 ? '' : 's')) +
             '\n\n' +
@@ -335,16 +345,32 @@ function main
   if (res.code)
     return die('could not commit the clock: ' + (res.err || res.out))
 
-  // Check what was actually committed, and undo it if the answer is not "the
+  // `[main abc1234] msg`, or `[main (root-commit) abc1234] msg`.
+  made = /\[[^\]]*?\b([0-9a-f]{7,40})\]/.exec(res.out)
+  if (made == undefined)
+    return die('could not read the hash of the commit it just made, so it cannot check ' +
+               'what that commit contains (' + res.out + ').')
+  made = git('rev-parse', made[ 1 ]).out
+  if (made.length == 0)
+    return die('the commit it made is not in the repository any more; check `git log`.')
+
+  // Check what *that* commit contains, and undo it only if the answer is not "the
   // queue and nothing else". The guards above are the fix; this is the proof, and
   // it is here because the guards were not enough once: the real checkout had
   // something staged between the check and the commit, and the result deleted 705
   // files. A script that can rewrite the repository must verify its own result
   // rather than trust that a precondition still held a moment later.
-  touched = git('show', '--name-only', '--format=', 'HEAD').out.split('\n').filter(l => l.length > 0)
+  touched = git('show', '--name-only', '--format=', made).out.split('\n').filter(l => l.length > 0)
   wrong = touched.filter(f => f != 'doc/loop/queue.json')
   if (wrong.length > 0) {
-    git('reset', '--hard', 'HEAD^')
+    if (git('rev-parse', 'HEAD').out != made)
+      return die('the commit it made (' + made.slice(0, 8) + ') touched ' + wrong.length +
+                 ' file(s) that are not the queue, but it is no longer the tip -- ' +
+                 'something was committed on top of it, so undoing it here would drop ' +
+                 'that work. It has been LEFT IN PLACE.\n' +
+                 '       Check `git show ' + made.slice(0, 8) + '` and `git log`, and revert ' +
+                 'it by hand if that is what you want.')
+    git('reset', '--hard', before)
     return die('the commit touched ' + wrong.length + ' file(s) that are not the queue, so it ' +
                'has been undone.\n' +
                '       This means something staged work between the check and the commit;\n' +

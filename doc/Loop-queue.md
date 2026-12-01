@@ -44,9 +44,9 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| th23 | tooling | a1 | triage | bin/loop.mjs's git() keeps spawnSync's 1 MB maxBuffer, so a commit through note/file/apply dies with ENOBUFS when the pre-commit hook prints its mode list | bin/loop.mjs, test/loop.mjs |
 | th24 | tooling | a1 | triage | lane provisioning dies on a dangling symlink in lib/: copyMissing lstat's it as a non-directory, copies it, and ENOENT aborts lanes-up for the whole workspace | bin/loop-merge.mjs, test/loop.mjs |
 | ch68 | code | a3 | triage | the word on a lane's line in the transcript is a link that opens nothing | ext/code/code.mjs, test/code-prompt-e2e.mjs |
+| ch69 | code | a2 | triage | the word on a lane's line in the transcript is dressed by no rule: code-msg-tab-link is written on the Task:/Subsession: span and no stylesheet defines it, so the link the word is does not look like one | ext/code/code.css, test/code-css.mjs |
 
 ## Done
 
@@ -312,5 +312,6 @@ before.
 | ch65 | core | a3 | done:6bb0f37a | doc/Dependencies.md's Init Order is a hand-copied list that has drifted from js/bred.mjs: it names Opt, which initPackages does not call (Opt.init runs earlier, in Bred.init), and omits View and Compare, which it does | doc/Dependencies.md, test/dependencies-doc.mjs |
 | ch66 | core | a2 | done:9fc0e5c8 | an extension's free() leaves its global commands live: disabling it unregisters the mode but not the command, so the command still runs against nothing | js/cmd.mjs, js/ext.mjs, test/ext-commands.mjs |
 | ch67 | core | a1 | done:91854fb8 | the loop tools cannot commit or provision in the agent container: git() has no maxBuffer (ENOBUFS on a commit whose hook prints the suite), and provision copies a lib/ symlink as a file (ENOENT or EISDIR) | bin/loop.mjs, bin/loop-merge.mjs, test/loop.mjs |
+| th23 | tooling | a1 | done:5aeb8eb8 | bin/loop.mjs's git() keeps spawnSync's 1 MB maxBuffer, so a commit through note/file/apply dies with ENOBUFS when the pre-commit hook prints its mode list | bin/loop.mjs, test/loop.mjs |
 
 <!-- /loop:queue -->

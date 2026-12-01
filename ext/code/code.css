@@ -98,10 +98,12 @@ div.code-thought:hover {
 
 /* The bar under a lane's transcript, laid out like the main one: status on the
    left, the model in the middle column, an empty third so the model stays
-   centred rather than drifting right. */
+   centred rather than drifting right.
+
+   No font-size of its own: the main strip sets none either and inherits the
+   root size, so the two bars' models read at the same size. */
 .code-out-foot {
   font-family: var(--font-monospace);
-  font-size: 0.9rem;
   display: grid;
   grid-template-columns: 1fr min-content 1fr;
   gap: 0.5rem;

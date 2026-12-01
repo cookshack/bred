@@ -4271,7 +4271,8 @@
         "js/recent.mjs",
         "test/recent.mjs"
       ],
-      "repro": "with 12 distinct dirs in the hist db, Recent.get(1) returns them in rowid (creation) order: the welcome page takes the first ten, so a dir opened after the first ten never appears, and re-visiting an old one updates its last but not its position. main-profile get() is 'SELECT * FROM urls;' and js/recent.mjs:49 hands data to welcome unchanged, while the xbel branch above sorts by visited."
+      "repro": "with 12 distinct dirs in the hist db, Recent.get(1) returns them in rowid (creation) order: the welcome page takes the first ten, so a dir opened after the first ten never appears, and re-visiting an old one updates its last but not its position. main-profile get() is 'SELECT * FROM urls;' and js/recent.mjs:49 hands data to welcome unchanged, while the xbel branch above sorts by visited.",
+      "note": "Recent.get's dirs branch now sorts profile.hist.get's rows by last, descending, before handing them on; the SQL is an unordered SELECT * FROM urls, so sqlite's rowid order (creation) was reaching welcome.mjs, which takes the first ten -- a dir opened after those never appeared and a re-visit raised last without moving it. New test/recent.mjs (3 tests) fails at base on all three: newest-first order, a re-visited old dir at the front, and the first ten being the ten most recently visited; green after. Full suite 2652 passing. Lane a2's carried commit 3feb7a03 was reset away: it is ch71's pre-rebase commit, already in main as af633c5f with an identical diff to js/theme-solarized.js, js/wode-theme.mjs and test/check-css-vars.mjs, so there was nothing left to merge."
     },
     {
       "id": "ch73",

@@ -4719,7 +4719,37 @@
         "js/main-file.mjs",
         "test/main-file.mjs"
       ],
-      "repro": "MainFile.onModify on a file 'abcd' with edit {type:'replace',from:4,to:4,text:'e'} gives 'abce' (the trailing 'd' is gone); from=6 gives 'abce' too. Both should append at the end: 'abcde'. The query extension's modifyFile subtool sends exactly this shape, since its schema says from/to are character positions from the start, so from == to == length is how it appends."
+      "repro": "MainFile.onModify on a file 'abcd' with edit {type:'replace',from:4,to:4,text:'e'} gives 'abce' (the trailing 'd' is gone); from=6 gives 'abce' too. Both should append at the end: 'abcde'. The query extension's modifyFile subtool sends exactly this shape, since its schema says from/to are character positions from the start, so from == to == length is how it appends.",
+      "note": "js/main-file.mjs's replace edit clamped `from` to `out.length - 1`, so a replace at the end of a file overwrote the final character instead of appending after it, and one that overshot the end did the same: on a file holding 'abcd', a replace from 4 to 4 with 'e' wrote 'abce', and from 6 to 9 also wrote 'abce', where both should write 'abcde'. Only the remove branch in that function had been fixed for this (its comment states the exclusive-at-both-ends rule); replace is the branch the query extension's modifyFile subtool drives, since its schema says from and to are character positions counted from the start of the file, so from == to == length is exactly how it appends. from now clamps to out.length instead of out.length - 1, using the same reading as remove, and a replace that truly covers the last character still replaces it. Measured red at base: npx mocha --exit test/main-file.mjs failed both new append tests with 'abce' !== 'abcde'; after the fix 30 passing, test/query-subtool.mjs 5 passing, npm run check clean. Supply note: the filed row came from reading a module, not a hunt -- bin/css-hunt reports 0 dead classes, every Opt.get name is declared, and the queue's ready set is empty."
+    },
+    {
+      "id": "ch95",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a file whose absolute path contains a colon cannot be opened: expand() reads the part before it as an alien scheme",
+      "files": [
+        "js/loc.mjs",
+        "test/loc.mjs"
+      ],
+      "repro": "Loc.make('/tmp/a:b').expand() throws 'Alien path scheme: /tmp/a'; Enter on such a file in the dir view goes through Pane.open -> Loc.make(path).expand(), so the click throws instead of opening the file"
+    },
+    {
+      "id": "ch96",
+      "area": "code",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "code: an unreadable session store makes the Code Sessions search hang on 'Searching...' and report nothing",
+      "files": [
+        "js/main-code-search.mjs",
+        "test/main-code-search.mjs",
+        "ext/code/sessions.mjs"
+      ],
+      "repro": "with the session store unreadable (truncated to garbage, or mode 000), search() throws instead of answering: HOME=/tmp/fh node -e \"import('./js/main-code-search.mjs').then(s=>s.search('/w','x'))\" prints 'corrupt threw: file is not a database', and with the file chmod 000 'SQLITE_CANTOPEN unable to open database file'; onAcmd turns that into a rejected ipcRenderer.invoke, and ext/code/sessions.mjs:706 keeps no rejection handler, so the pane stays on 'Searching...' forever and the result label never appears"
     }
   ],
   "measures": {

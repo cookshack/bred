@@ -3501,6 +3501,37 @@ test('loop-run', 'leaves a stopped record, not a stale alive one',
 
 test('loop-run', 'refuses to run from a lane worktree', withRepo(supervisorRefusesLane))
 
+// A rig that cannot write its own run state has to say which file and stop, the
+// way `hours` does: an unattended run reaches a full disk or a read-only state
+// directory through no fault of the queue, and the supervisor's own line is the
+// only account anyone gets. It used to die in a raw stack from inside
+// `RunState.log`, which reads as a Node crash and names no rig, no file and no
+// reason -- and `status` would keep showing the last heartbeat as if the rig
+// were still alive until the stale window passed.
+function supervisorSaysWhatItCouldNotWrite
+(dir) {
+  let res, state
+
+  state = Path.join(dir, 'out', 'loop')
+  Fs.chmodSync(state, 0o500)
+  try {
+    res = supervisor(dir, [ '--workers', '1', '--once', '--cmd', 'true' ])
+  }
+  finally {
+    Fs.chmodSync(state, 0o700)
+  }
+
+  equal((res.code == 0) == 0, true, 'a state directory that cannot be written fails: ' + res.out)
+  equal(res.out.includes('could not write'), true,
+        'and says so, rather than printing a raw stack: ' + res.out)
+  equal(res.out.includes('log.jsonl'), true, 'naming the file it could not write: ' + res.out)
+  equal(/^\s+at /m.test(res.out), false,
+        'with no stack frame standing in for a message: ' + res.out)
+}
+
+test('loop-run', 'names the file it could not write instead of dying in a stack',
+     withRepo(supervisorSaysWhatItCouldNotWrite))
+
 // The CSS hunt's rule, tested on a planted case rather than the real tree:
 // hunt whose rule is wrong files false rows, and that is the failure mode we
 // killed laws over. This pins the three parts of the rule.

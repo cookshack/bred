@@ -49,6 +49,36 @@ function ensure
   Fs.mkdirSync(dir(repo), { recursive: true })
 }
 
+// A write that fails names the file it could not write. A rig that cannot record
+// its own state has to stop -- a heartbeat nobody can read is a rig `status`
+// cannot see -- but the one thing it must not do is die in a raw stack from
+// inside a logger: the run is unattended, and its own line is the only account
+// anyone gets. `bin/hours` reports the same failure the same way (test/loop.mjs's
+// hoursSaysWhyItCouldNotWrite), and the supervisor prints this message as
+// `loop-run: <message>`.
+function write
+(file, text, spec) {
+  try {
+    if (spec)
+      Fs.writeFileSync(file, text, spec)
+    else
+      Fs.writeFileSync(file, text)
+  }
+  catch (err) {
+    throw new Error('could not write ' + file + ': ' + (err?.message || err))
+  }
+}
+
+function rename
+(from, to) {
+  try {
+    Fs.renameSync(from, to)
+  }
+  catch (err) {
+    throw new Error('could not write ' + to + ': ' + (err?.message || err))
+  }
+}
+
 function fileOf
 (repo, job) {
   return Path.join(dir(repo), job + '.json')
@@ -62,8 +92,8 @@ function put
   ensure(repo)
   // Written and renamed, so a reader never sees half a record.
   tmp = fileOf(repo, job) + '.tmp'
-  Fs.writeFileSync(tmp, JSON.stringify(Object.assign({ job, at: new Date().toISOString() }, extra), null, 2) + '\n')
-  Fs.renameSync(tmp, fileOf(repo, job))
+  write(tmp, JSON.stringify(Object.assign({ job, at: new Date().toISOString() }, extra), null, 2) + '\n')
+  rename(tmp, fileOf(repo, job))
 }
 
 export
@@ -181,7 +211,16 @@ function log
 
   ensure(repo)
   file = Path.join(dir(repo), 'log.jsonl')
-  Fs.appendFileSync(file, JSON.stringify(Object.assign({ ts: new Date().toISOString() }, event)) + '\n')
+  // The append is not guarded: a log that cannot be written is the rig's own
+  // state failing, and `log()`'s caller turns the throw into one line (see
+  // `write` above). The trim below can be skipped -- a log that cannot be
+  // trimmed is still a log.
+  try {
+    Fs.appendFileSync(file, JSON.stringify(Object.assign({ ts: new Date().toISOString() }, event)) + '\n')
+  }
+  catch (err) {
+    throw new Error('could not write ' + file + ': ' + (err?.message || err))
+  }
 
   // Cap by rewriting, which is safe because only one supervisor writes here and
   // a cap is housekeeping rather than a guarantee.

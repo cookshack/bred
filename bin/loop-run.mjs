@@ -80,6 +80,18 @@ function say
   console.log(text)
 }
 
+// A write of the rig's own state failing is a failure to run: `RunState.log` and
+// `RunState.beat` name the file they could not write, and this prints that one
+// line and stops. Without it the throw came out of a logger as a raw Node stack,
+// which names no rig, no file and no reason -- and an unattended run's own line
+// is the only account anyone gets. `bin/hours` reports the same failure the same
+// way (test/loop.mjs's hoursSaysWhyItCouldNotWrite).
+function fail
+(err) {
+  console.error('loop-run: ' + (err?.message || err))
+  return 1
+}
+
 // The server both halves of a worker use: the one `openSession` creates the
 // child on, and the one `opencode run` joins it through.
 //
@@ -758,7 +770,12 @@ async function main
             fails: 0,
             parks: 0,
             rounds: 0 }
-  Fs.mkdirSync(RunState.dir(root), { recursive: true })
+  try {
+    Fs.mkdirSync(RunState.dir(root), { recursive: true })
+  }
+  catch (err) {
+    return fail(err)
+  }
 
   if (canonical() == 0) {
     console.error('loop-run: runs from the main checkout; a lane has its own queue, so every ' +
@@ -780,12 +797,22 @@ async function main
   }
 
   installSignal()
-  RunState.log(root, { event: 'start',
-                       workers: state.workers,
-                       stopNew: new Date(b.clock.stopnew).toISOString() })
+  try {
+    RunState.log(root, { event: 'start',
+                         workers: state.workers,
+                         stopNew: new Date(b.clock.stopnew).toISOString() })
+  }
+  catch (err) {
+    return fail(err)
+  }
   say('start      ' + state.workers + ' worker(s), stopNew in ' + Clock.duration(b.stopNewInMs) +
       ', deadline in ' + Clock.duration(b.deadlineInMs))
-  beat()
+  try {
+    beat()
+  }
+  catch (err) {
+    return fail(err)
+  }
 
   // The heartbeat is what makes the rig visible from another container while it
   // works: a record whose `at` stops advancing is a rig that is gone.
@@ -794,6 +821,13 @@ async function main
 
   try {
     await runLoop()
+  }
+  catch (err) {
+    // A run-state write that fails mid-run -- a full disk, a state directory made
+    // read-only under a run -- stops the rig here rather than crashing it out of
+    // a heartbeat. The `finally` below still kills the workers and consumes a
+    // drain request, which is what every other stop path does.
+    return fail(err)
   }
   finally {
     clearInterval(timer)

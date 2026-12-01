@@ -5043,7 +5043,8 @@
       ],
       "repro": "mkdir /tmp/loop; ln -s self /tmp/loop/self; list /tmp/loop in Bred: the listing never finishes. In js/main-dir.mjs onGet, make() calls stat(), whose Fs.statSync(path, {throwIfNoEntry:false}) still throws ELOOP for a self-referential link (throwIfNoEntry only suppresses ENOENT). That throw escapes the Fs.readdir callback in ok(), so e.sender.send is never reached and Tron.cmd('dir.get') only settles on a reply. Probe at base: one uncaught ELOOP and zero sends.",
       "doneHash": "36f80122",
-      "proof": "npx mocha --exit test/main-dir.mjs"
+      "proof": "npx mocha --exit test/main-dir.mjs",
+      "note": "Fixed a listing that could never finish: js/main-dir.mjs onGet builds its reply inside the Fs.readdir callback, and its symlink branch followed the link with statSync(..., { throwIfNoEntry: false }), which suppresses only ENOENT -- a self-link (or any cycle) throws ELOOP, escaped the callback, so e.sender.send was never reached and Tron.cmd('dir.get') never settled. Measured at base with a probe dir holding 'ln -s self self': one uncaught ELOOP from js/main-dir.mjs and zero sends; the new test in test/main-dir.mjs failed with exactly that ELOOP. After the fix an unfollowable link is answered as linkBroken, the test file is 13 passing, npm run check is clean, and the merge gate re-ran the proof red at base and green after the rebase with the suite ok at 36f80122."
     }
   ],
   "measures": {

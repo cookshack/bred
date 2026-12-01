@@ -182,16 +182,24 @@ function make
 export
 function init
 () {
+  // A response can arrive with no payload: `onAcmd` answers `{ err }` for a name
+  // it does not know, and a handler that throws rejects the invoke instead. Prompt
+  // history that cannot be read is not an error, the same way a failed option read
+  // is not one in js/opt.mjs. Dereferencing it here threw from inside a discarded
+  // promise, which reached the window as an unhandled rejection and skipped
+  // `data.prompts.forEach` without saying anything.
   Tron.acmd('profile.prompt.load').then(data => {
-                                          data.prompts.forEach(p => {
-                                                                 let h
+                                          if (data?.prompts)
+                                            data.prompts.forEach(p => {
+                                                                   let h
 
-                                                                 h = ensure(p.name)
-                                                                 h.save = 1
-                                                                 h.items = h.items || []
-                                                                 h.items.push(p.text)
-                                                               })
-                                        })
+                                                                   h = ensure(p.name)
+                                                                   h.save = 1
+                                                                   h.items = h.items || []
+                                                                   h.items.push(p.text)
+                                                                 })
+                                        },
+                                        err => console.warn('Error loading prompts: ' + err.message))
 }
 
 hists = []

@@ -456,6 +456,56 @@ test('init', 'loads prompts into histories',
        equal(h.nth(0), 'hi')
      })
 
+// `Profile.onPromptLoad` is reached through `onAcmd`, which answers `{ err }`
+// for a name it does not know, and a handler that throws rejects the invoke. So
+// a load can arrive with no payload, and js/opt.mjs guards exactly that shape
+// with the comment "a response can arrive without a payload ... no options is
+// not an error". Prompt history that cannot be read is not an error either, and
+// naming it one here took the window down with an unhandled rejection.
+function noRejections
+(acmd) {
+  let caught, prev, onRej, restore
+
+  caught = []
+  onRej = reason => caught.push(reason?.message || String(reason))
+  process.on('unhandledRejection', onRej)
+  prev = globalThis.tron
+  globalThis.tron = { acmd }
+  Hist.init()
+  restore = () => {
+              globalThis.tron = prev
+              process.removeListener('unhandledRejection', onRej)
+              return caught
+            }
+  return new Promise(r => setTimeout(r, 20)).then(restore)
+}
+
+function missingLoad
+() {
+  return { err: { message: 'missing' } }
+}
+
+function failedLoad
+() {
+  throw new Error('read failed')
+}
+
+test('init', 'a response with no prompts loads nothing and raises nothing',
+     async () => {
+       let caught
+
+       caught = await noRejections(missingLoad)
+       equal(caught.length, 0, 'init raised an unhandled rejection: ' + caught.join(', '))
+     })
+
+test('init', 'a failed load is reported, not left as an unhandled rejection',
+     async () => {
+       let caught
+
+       caught = await noRejections(failedLoad)
+       equal(caught.length, 0, 'init raised an unhandled rejection: ' + caught.join(', '))
+     })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,
                                                                                                      t.cb))))

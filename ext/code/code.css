@@ -106,6 +106,15 @@ div.code-thought:hover {
   color: var(--clr-nb3);
 }
 
+/* A lane's own status, beside its model. It exists so the strip at the bottom of
+   the pane -- which belongs to the main session -- cannot be mistaken for the
+   lane's: a lane that is streaming says so here, and one that is between steps
+   says nothing, rather than showing whichever turn the main transcript is on. */
+.code-out-status {
+  font-family: var(--font-monospace);
+  font-size: 0.9rem;
+}
+
 /* The task prompt the subagent was started with. It is too long to repeat in
    the main transcript, so it lives above the subagent's own output. */
 .code-out-prompt {

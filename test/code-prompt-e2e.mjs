@@ -1732,6 +1732,24 @@ test('subagent', 'a session created with a parent becomes a lane that ends',
          equal(box.querySelector('.code-out-model').textContent, 'goat/test-model',
                'the tab names the model the lane runs on')
 
+         // A lane's own status, beside that model. The strip at the bottom of the
+         // pane belongs to the main session, and a lane tab showing it read as the
+         // lane's: three workers ran under a main-turn OK for the whole of their
+         // work. What a lane says about itself has to be its own.
+         equal(box.querySelector('.code-out-status'), null,
+               'a lane that has not started streaming says nothing')
+
+         fake.push(Fake.event('session.execution.started', { sessionID: 'ses-sub' }))
+         await waitFor(() => box.querySelector('.code-out-status'))
+         equal(box.querySelector('.code-out-status').textContent, '🌊',
+               'a lane whose model is answering says so, in the main bar\'s glyph')
+         // The lane's status is its own element, in its own box: the child's
+         // activity must never move the main under-bar, or the two read as one.
+         equal(box.querySelector('.code-out-status').closest('.code-out[data-sessionid="ses-sub"]') ? 1 : 0,
+               1, 'the lane status lives in the lane\'s tab')
+         equal(w.querySelector('.code-under-status').contains(box.querySelector('.code-out-status')),
+               false, 'and not in the main bar')
+
          // the child's output belongs to the tab, not the main transcript
          fake.push(Fake.event('session.step.started', { sessionID: 'ses-sub', assistantMessageID: 'c1', agent: 'build', model: { id: 'test-model', providerID: 'goat' } }))
          fake.push(Fake.event('session.text.started', { sessionID: 'ses-sub', assistantMessageID: 'c1', ordinal: 0 }))
@@ -1743,6 +1761,8 @@ test('subagent', 'a session created with a parent becomes a lane that ends',
          // the child's turn ends
          fake.push(Fake.event('session.execution.succeeded', { sessionID: 'ses-sub' }))
          await waitFor(() => box.querySelector('.code-out-head-text').textContent.includes('✔'))
+         equal(box.querySelector('.code-out-status'), null,
+               'a lane that has ended drops its status, so a finished lane never reads as working')
          equal(box.querySelector('.code-out-head-text').textContent.includes('◌'), false,
                'the tab head stops saying running')
        }

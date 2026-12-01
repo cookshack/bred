@@ -296,6 +296,10 @@ function childStatus
     sub.stopped = 0
     if ((sub.status == 'done') || (sub.status == 'stopped'))
       setStatus(buf, sub, 'running')
+    else
+      // Already running, so `setStatus` would return early and leave the status
+      // line saying nothing is arriving while the model streams.
+      Ui.updateOut(buf, sessionID)
     return 0
   }
   if (type == 'idle') {
@@ -313,6 +317,11 @@ function childStatus
     repaint()
     return 1
   }
+  // Still running, and it just stopped streaming: an idle by itself does not
+  // always end the lane (a call is still to report its result), so the status
+  // line has to drop the wave here rather than only on the way out.
+  if ((sub.busy == 0) && ((sub.idle || 0) == 1) && (sub.status == 'running'))
+    Ui.updateOut(buf, sessionID)
   return 0
 }
 

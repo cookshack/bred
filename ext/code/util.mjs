@@ -270,6 +270,23 @@ function isSubagentActive
   return (sub?.status == 'running') && ((sub.idle || 0) == 0) ? 1 : 0
 }
 
+// Whether a lane is *streaming* right now, which is what its own status line
+// shows.
+//
+// This is not the same question as `isSubagentActive`. That one is liveness --
+// is the turn still going -- and it is what the tab head and the sidebar mark
+// say. A lane can be live and between steps, and on a slow model that gap is
+// minutes; a reader watching one work needs to tell "the model is answering"
+// from "the turn is alive but nothing is arriving". The wave is the main
+// under-bar's glyph for exactly the first, so the two bars read alike.
+export
+function isSubagentBusy
+(sub) {
+  if (sub == undefined)
+    return 0
+  return (((sub.idle || 0) == 0) && sub.busy) ? 1 : 0
+}
+
 // Which kind of lane this is: 'call' for one a `subagent` tool call started,
 // 'adopt' for a subsession (a session parented to this one, no tool part).
 //

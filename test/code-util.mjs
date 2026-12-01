@@ -544,6 +544,21 @@ test('subagent', 'the active filter keeps only running lanes',
        equal(CodeUtil.isSubagentActive({ status: 'running', idle: 1 }), 0)
      })
 
+// Streaming is a different question from liveness, and the one a lane's own
+// status line answers. A lane can be live and between steps -- on a slow model
+// that gap is minutes -- so "still going" must not light the wave, or the mark
+// means nothing.
+test('subagents', 'busy is streaming, not merely alive',
+     () => {
+       equal(CodeUtil.isSubagentBusy({ status: 'running', busy: 1 }), 1, 'a child that is answering')
+       equal(CodeUtil.isSubagentBusy({ status: 'running', busy: 1, idle: 1 }), 0,
+             'an idle child is not streaming, whatever busy said before')
+       equal(CodeUtil.isSubagentBusy({ status: 'running' }), 0,
+             'a live lane between steps says nothing')
+       equal(CodeUtil.isSubagentBusy({ status: 'done' }), 0, 'a finished lane says nothing')
+       equal(CodeUtil.isSubagentBusy(undefined), 0, 'and no lane at all is not streaming')
+     })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,
                                                                                                      t.cb))))

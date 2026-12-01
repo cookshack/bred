@@ -300,6 +300,13 @@ function updateOutPrompt
 // The model a lane runs on, drawn where the main view draws its own: under the
 // transcript rather than in the tab head, so a lane and the turn that made it
 // read the same way. Its own element so a head rewrite leaves it alone.
+//
+// A lane's own status goes beside it, for the same reason: the strip at the
+// bottom of the pane belongs to the *main* session, and a lane tab showing it
+// read as the lane's -- so a worker streaming away under a 🌊, or sitting on OK
+// while it worked, was reporting the other session's turn. What tells a lane
+// apart is its own line: the wave while its model is answering, and nothing
+// while it is between steps.
 export
 function updateOut
 (buf, sessionID) {
@@ -309,7 +316,7 @@ function updateOut
   sub = subs?.get(sessionID)
   if (sub)
     Util.eachCodeW(buf, (view, w) => {
-                          let box, el, modelEl
+                          let box, el, modelEl, statusEl
 
                           box = w.querySelector('.code-out[data-sessionid="' + sessionID + '"]')
                           el = box?.querySelector('.code-out-head-text')
@@ -328,6 +335,17 @@ function updateOut
                           }
                           else if (modelEl)
                             modelEl.remove()
+                          statusEl = box?.querySelector('.code-out-status')
+                          if (box && Util.isSubagentBusy(sub)) {
+                            if (statusEl == null) {
+                              statusEl = divCl('code-out-status')
+                              ;(box.querySelector('.code-out-model') || box.querySelector('.code-out-head'))?.after(statusEl)
+                            }
+                            if ((statusEl.innerText == '🌊') == 0)
+                              statusEl.innerText = '🌊'
+                          }
+                          else if (statusEl)
+                            statusEl.remove()
                           updateOutPrompt(box, sub)
                         })
 }

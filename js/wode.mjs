@@ -745,18 +745,6 @@ function syntaxBackward
   utimes(u, () => vexec(View.current(), CMComm.cursorSyntaxLeft, CMComm.selectSyntaxLeft))
 }
 
-export
-function prevWrappedLine
-(v, u) {
-  utimes(u, () => vexec(v, CMComm.cursorLineUp, CMComm.selectLineUp))
-}
-
-export
-function nextWrapedLine
-(v, u) {
-  utimes(u, () => vexec(v, CMComm.cursorLineDown, CMComm.selectLineDown))
-}
-
 function prevLine1
 (v) {
   let bep, col, goalCol, line

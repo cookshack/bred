@@ -1740,42 +1740,6 @@ function gitFile
 }
 
 export
-function applyHunkTooPrecise
-(view, hunk) {
-  let off
-
-  off = hunk.oldStart
-  hunk.lines.forEach(line => {
-                       d('off ' + off)
-                       d(line)
-                       if (line.startsWith(' '))
-                         off += line.length - 1 /* space */ + 1 /* nl */
-                       else if (line.startsWith('-')) {
-                         let from, to
-
-                         from = off
-                         to = from + line.length - 1 /* - */ + 1 /* nl */
-                         d('remove ' + from + '-' + to)
-                         Ed.makeRange(view, from, to).remove()
-                       }
-                       else if (line.startsWith('+')) {
-                         let text
-
-                         text = line.slice(1) + '\n'
-                         d('insert at ' + off + ': ' + text)
-                         Ed.Backend.vinsertAt(view,
-                                              Ed.Backend.offToBep(off),
-                                              1,
-                                              text)
-                         off += text.length
-                       }
-                       else
-                         Mess.log('applyHunk: weird line: ' + line)
-                     })
-  d('off ' + off)
-}
-
-export
 function initEqual
 () {
   let mo

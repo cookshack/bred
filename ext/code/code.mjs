@@ -2045,7 +2045,12 @@ function laneTab
   // different one that happens to be under the pointer.
   row = we?.e?.target?.closest?.('[data-run="code lane tab"]')
   if (row) {
-    buf = Buf.find(b => b.id == +row.dataset.bufid)
+    // The tab head's Main link and a sidebar row name the buffer they were
+    // drawn for. The word on a lane's line in the transcript cannot: it is a
+    // label, built without a view, so its buffer is the one whose pane the
+    // click landed in.
+    buf = row.dataset.bufid ? Buf.find(b => b.id == +row.dataset.bufid)
+                            : Pane.holding(row)?.buf
     sessionID = row.dataset.sessionid || 0
     if (buf == null)
       return

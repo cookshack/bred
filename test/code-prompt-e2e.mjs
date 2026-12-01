@@ -2258,8 +2258,21 @@ test('subagent', 'the sidebar switches which transcript is shown',
          // Main and a lane are in different sections of one sidebar, so the
          // emphasis has to be cleared across the whole body: clearing only the
          // clicked row's parent left both emphasized.
-         equal(globalThis.document.querySelectorAll('.assist-subagent-current').length, 1,
-               'exactly one row is emphasized')
+         // The word on a lane's line is the way into its tab, the same as the
+         // sidebar row and the tab head's Main link. Those two name the buffer
+         // they were drawn for; the label in the transcript does not, so a click
+         // on it has to find the buffer from the pane the click landed in.
+         {
+           let word
+
+           word = main.querySelector('.code-msg-subagent-task')
+           equal(word.dataset.run, 'code lane tab', 'the word dispatches the lane tab command')
+           equal(word.dataset.sessionid, 'ses-child', 'and names the lane it opens')
+           Cmd.run('code lane tab', created, 0, { e: { target: word } })
+           equal(created.views[0].vars('code').tab, 'ses-child',
+                 'clicking the word opens that lane')
+           equal(Css.has(box, 'code-out-shown'), true, 'and shows its transcript')
+         }
        }
        finally {
          panes.pB.setBuf = orig

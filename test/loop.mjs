@@ -2292,14 +2292,17 @@ let loopRunPath
 loopRunPath = join(dirname(loopPath), 'loop-run.mjs')
 
 function supervisor
-(dir, argv) {
+(dir, argv, env) {
   let res
 
   res = spawnSync('node', [ loopRunPath ].concat(argv),
                   { cwd: dir,
                     encoding: 'utf8',
                     timeout: 120000,
-                    env: Object.assign({}, process.env, { LOOP_ROOT: dir }) })
+                    // An undefine is deliberate: a test that passes `env` is
+                    // testing what the supervisor does with a parent session, and
+                    // the caller's own OPENCODE_SESSION_ID must not leak into it.
+                    env: Object.assign({}, process.env, { LOOP_ROOT: dir }, env || {}) })
   return { code: res.status, out: (res.stdout || '') + (res.stderr || '') }
 }
 
@@ -2488,6 +2491,34 @@ function supervisorStopsOnIdle
 }
 
 test('loop-run', 'stops after --idle-limit empty workers', withRepo(supervisorStopsOnIdle))
+
+// A `--cmd` worker is a stand-in: it cannot join a session, so the supervisor
+// must not create one for it. It used to, and because the suite inherits
+// OPENCODE_SESSION_ID from the shell that runs it, every `supervisor(...)` call
+// created child chats of the caller's own Code buffer -- 68 empty "Loop worker"
+// sessions appeared in the UI when the post-merge hook ran the suite.
+//
+// The parent id is set and the server is unreachable, so a supervisor that tried
+// to create a session would say so on the "no child session" line. That line
+// being absent is the difference between asking the server and not asking it.
+function supervisorCmdCreatesNoSession
+(dir) {
+  let res, spawns
+
+  res = supervisor(dir, [ '--once', '--workers', '2', '--backoff', '0', '--cmd', 'exit 2' ],
+                   { OPENCODE_SESSION_ID: 'ses_parent_for_this_test',
+                     OPENCODE_URL: 'http://127.0.0.1:1' })
+  spawns = supervisorLog(dir).filter(e => e.event == 'spawn')
+
+  equal(res.code, 0, res.out)
+  equal(spawns.length, 2, 'both slots spawned a worker: ' + res.out)
+  spawns.forEach(s => equal(s.sessionID, undefined, 'and neither carries a session'))
+  equal(res.out.includes('no child session'), false,
+        'a stand-in is never offered a session: ' + res.out)
+}
+
+test('loop-run', 'a --cmd worker is never given a child session',
+     withRepo(supervisorCmdCreatesNoSession))
 
 // A failure is the one an unattended rig must not hide: the log carries the
 // worker's own last lines, so "it kept stopping" has an answer without the

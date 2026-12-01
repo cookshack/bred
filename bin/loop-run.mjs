@@ -97,8 +97,15 @@ function parentSession
 // run its workers as top-level sessions rather than not run at all.
 async function openSession
 (n) {
-  let parent, res
+  let parent, cmd, res
 
+  // A `--cmd` worker is a stand-in, not `opencode run`: it cannot join a session,
+  // and creating one would leave an empty child chat behind for every spawn. The
+  // tests drive the supervisor this way on purpose, so this is also what keeps a
+  // suite run from filling the project's session store.
+  cmd = option('--cmd')
+  if (typeof cmd == 'string')
+    return { sessionID: 0, why: 'a --cmd worker has no session', quiet: 1 }
   parent = parentSession()
   if (parent == 0)
     return { sessionID: 0, why: 'no parent session' }
@@ -339,7 +346,10 @@ function begin
                   sessionID: open.sessionID || undefined,
                   since: new Date(started).toISOString() })
   RunState.log(root, { event: 'spawn', worker: n, sessionID: open.sessionID || undefined })
-  if (open.sessionID == 0)
+  // `quiet` is for a `--cmd` stand-in, which has no session by design; the real
+  // rig saying it has no parent is worth a line, and saying that once per worker
+  // for a worker that never had a session is just noise in every test run.
+  if ((open.sessionID == 0) && (open.quiet == undefined))
     say('worker ' + n + '  no child session (' + open.why + '); running top-level')
   // The worker's pid, where `pick` can find it. The pid only exists after the
   // fork, so it cannot be in the environment the fork was given: `pick` reads

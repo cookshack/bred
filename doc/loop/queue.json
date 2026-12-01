@@ -4872,7 +4872,8 @@
         "bin/css-hunt.mjs",
         "test/css-hunt.mjs"
       ],
-      "repro": "node bin/css-hunt.mjs prints 'row  bred-welcome-recent-files  1 site(s)', yet js/welcome.mjs reads that class back: repaint('.bred-welcome-recent-files', rfs) passes the selector to view.ele.querySelector(selector). Rule 3 only scans literal querySelector('.x') calls, so a selector held in an argument is invisible and the class is reported dead."
+      "repro": "node bin/css-hunt.mjs prints 'row  bred-welcome-recent-files  1 site(s)', yet js/welcome.mjs reads that class back: repaint('.bred-welcome-recent-files', rfs) passes the selector to view.ele.querySelector(selector). Rule 3 only scans literal querySelector('.x') calls, so a selector held in an argument is invisible and the class is reported dead.",
+      "note": "css-hunt's rule 3 ('nothing reads it back as a hook') only saw literal querySelector/closest/matches/classList calls. ch98 moved the three welcome sections' selectors into a repaint(selector) helper that queries with a variable, so bred-welcome-recent-files -- still read at three call sites -- became the hunt's only finding: a false row of exactly the kind rule 3 exists to prevent. A dot-prefixed string literal is a selector wherever it appears, so the hunt now counts it as a read; the real tree goes from 1 dead class to 0, which is the honest answer. test/css-hunt.mjs pins both halves: a planted class named only by a selector argument must not be dead (red at base: 'read-by-helper,nobody-reads' vs 'nobody-reads'), and node bin/css-hunt.mjs must not print the regressed row (red at base: it printed 'row  bred-welcome-recent-files  1 site(s)'). Green after, npm run check clean, merge gate red then green, suite ok, landed e9052e47."
     },
     {
       "id": "th34",

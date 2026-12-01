@@ -96,6 +96,31 @@ function onExists
   e.sender.send(ch, { exists: Fs.existsSync(path) })
 }
 
+// The reply to a read is built after it finishes, and both calls that build it
+// can fail on a path that moved under the read: `realpathSync` throws ENOENT for
+// a file removed between the read and the reply (a rotated log, a temp file
+// renamed off), and `statSync` throws anything its throwIfNoEntry flag does not
+// cover (an unreadable parent). A throw out of a read callback sends nothing at
+// all, and the renderer's `Tron.cmd('file.get')` settles only on a reply -- so
+// the caller waits forever (the welcome page stays on Loading... forever, a
+// buffer never opens) with an uncaught exception in main as the only trace.
+function replyRead
+(e, ch, path, text) {
+  let realpath, stat
+
+  try {
+    stat = Fs.statSync(path, { throwIfNoEntry: false })
+    realpath = Fs.realpathSync(path)
+  }
+  catch (err) {
+    e.sender.send(ch, makeErr(err))
+    return
+  }
+  e.sender.send(ch, { data: text,
+                      stat,
+                      realpath })
+}
+
 // ASYNC: file system - read file (blocking I/O)
 export
 function onGet
@@ -110,16 +135,23 @@ function onGet
   else if (U.compressedExt(path)) {
     d('FILE read compressed')
     Fs.readFile(path, (err, data) => {
-                        if (err)
-                          e.sender.send(ch, { err })
-                        else {
-                          let decompressed
+                        let text
 
-                          decompressed = decompress(data, path)
-                          e.sender.send(ch, { data: decompressed.toString('utf8'),
-                                              stat: Fs.statSync(path, { throwIfNoEntry: false }),
-                                              realpath: Fs.realpathSync(path) })
+                        if (err) {
+                          e.sender.send(ch, { err })
+                          return
                         }
+                        // decompress throws for a truncated archive, which is the
+                        // same "the read is over, so answer" case as the
+                        // realpath above.
+                        try {
+                          text = decompress(data, path).toString('utf8')
+                        }
+                        catch (err2) {
+                          e.sender.send(ch, makeErr(err2))
+                          return
+                        }
+                        replyRead(e, ch, path, text)
                       })
     return
   }
@@ -129,9 +161,7 @@ function onGet
                               if (err)
                                 e.sender.send(ch, { err })
                               else
-                                e.sender.send(ch, { data,
-                                                    stat: Fs.statSync(path, { throwIfNoEntry: false }),
-                                                    realpath: Fs.realpathSync(path) })
+                                replyRead(e, ch, path, data)
                             })
 }
 

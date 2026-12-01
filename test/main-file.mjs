@@ -387,6 +387,96 @@ test('onSaveTmp', 'writes temp file',
        Fs.rmSync(got.dir, { recursive: true, force: true })
      })
 
+// The reply is built after the read, and `realpathSync` is the one call there
+// that throws for a path that went away: a log rotated mid-read, a temp file
+// renamed off, a directory replaced by something that cannot be walked. A throw
+// out of a read callback sends nothing at all, and the renderer's
+// `Tron.cmd('file.get')` settles only on a reply -- so the caller waits forever
+// (the welcome page stays on Loading...) with an uncaught exception in main as
+// the only trace. The failure has to be the answer.
+//
+// The read is stubbed to call back at once so the throw reaches this test
+// instead of landing on whichever test happens to be running when a real read
+// finishes.
+function readAtOnce
+(content) {
+  let prev
+
+  prev = Fs.readFile
+  Fs.readFile = (path, enc, cb) => {
+                  if (typeof enc == 'function')
+                    cb = enc
+                  cb(null, content)
+                }
+  return prev
+}
+
+function realpathThrows
+(err) {
+  let prev
+
+  prev = Fs.realpathSync
+  Fs.realpathSync = () => {
+                      throw err
+                    }
+  return prev
+}
+
+function vanishedError
+() {
+  let err
+
+  err = new Error('ENOENT: vanished')
+  err.code = 'ENOENT'
+  return err
+}
+
+test('onGet', 'a path that vanishes before the realpath is answered, not thrown',
+     () => {
+       let e, path, prevRead, prevReal, thrown
+
+       path = tmpFile('a.txt', 'hi')
+       e = fakeE()
+       thrown = 0
+       prevReal = realpathThrows(vanishedError())
+       prevRead = readAtOnce('hi\n')
+       try {
+         MainFile.onGet(e, 'ch', [ path, 0 ])
+       }
+       catch {
+         thrown = 1
+       }
+       finally {
+         Fs.realpathSync = prevReal
+         Fs.readFile = prevRead
+       }
+       equal(thrown, 0, 'onGet threw at its caller instead of answering it')
+       equal(lastSend()?.err?.message, 'ENOENT: vanished', 'the read answered with the failure')
+     })
+
+test('onGet', 'the compressed branch answers a vanished path too',
+     () => {
+       let e, path, prevRead, prevReal, thrown
+
+       path = tmpFile('a.gz')
+       e = fakeE()
+       thrown = 0
+       prevReal = realpathThrows(vanishedError())
+       prevRead = readAtOnce(Zlib.gzipSync('hello'))
+       try {
+         MainFile.onGet(e, 'ch', [ path, 0 ])
+       }
+       catch {
+         thrown = 1
+       }
+       finally {
+         Fs.realpathSync = prevReal
+         Fs.readFile = prevRead
+       }
+       equal(thrown, 0, 'the compressed read threw at its caller instead of answering it')
+       equal(lastSend()?.err?.message, 'ENOENT: vanished', 'the compressed read answered with the failure')
+     })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,
                                                                                                      t.cb))))

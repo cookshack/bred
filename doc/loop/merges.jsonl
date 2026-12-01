@@ -158,3 +158,4 @@
 {"ts":"2026-12-01T23:11:16.069Z","id":"ch102","lane":"a1","hash":"dabe62fa","tip":"dabe62fa1ea6d68f0e83eaadd4f848111615bc03","proof":"npx mocha --exit test/main-file.mjs"}
 {"ts":"2026-12-01T23:20:27.386Z","id":"mh7","lane":"a1","hash":"48662ed4","tip":"48662ed49c06863d20e658986d1e03805685e963","proof":"npx mocha --exit test/man-roff.mjs"}
 {"ts":"2026-12-01T23:26:46.074Z","id":"ch104","lane":"a2","hash":"4b1e437c","tip":"4b1e437c1ef5895841cba8e720b9f1852e73a127","proof":"npx mocha test/switch.mjs"}
+{"ts":"2026-12-01T23:33:03.348Z","id":"th35","lane":"a2","hash":"f3205519","tip":"f3205519aa8b2a71df9280037451295f76d677c9","proof":"npx mocha --exit test/loop.mjs --grep \"does not file onto a lane\""}

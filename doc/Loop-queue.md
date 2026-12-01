@@ -50,13 +50,13 @@ before.
 | ch92 | core | a3 | next | x | a, b |
 | ch93 | core | a3 | next | t | a |
 | ch103 | core | a1 | next | the switch prompt hides one of two buffers that share a name: it moves the current buffer to the end by comparing names, so both twins leave the ring list and only the last one comes back | js/switch.mjs, test/switch.mjs |
+| ch106 | core | a1 | next | a directory holding a symlink loop never lists: onGet's stat follows the link with statSync, so ELOOP escapes the readdir callback and no reply is sent | js/main-dir.mjs, test/main-dir.mjs |
 
 ## Triage
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch105 | core | a1 | triage | closing the only buffer leaves a dead buffer in its pane: remove() reads the ring after splicing, so the fallback is undefined and setBuf keeps the buffer it just removed | js/buf.mjs, js/pane.mjs, js/Pane.mjs, test/buf-make.mjs |
-| ch106 | core | a1 | triage | a directory holding a symlink loop never lists: onGet's stat follows the link with statSync, so ELOOP escapes the readdir callback and no reply is sent | js/main-dir.mjs, test/main-dir.mjs |
 
 ## Done
 

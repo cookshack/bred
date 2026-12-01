@@ -4204,7 +4204,8 @@
       "files": [
         "ext/code/ui.mjs"
       ],
-      "repro": "node bin/css-hunt.mjs reports one row: code-msg-tab-link, written once at ext/code/ui.mjs:994. Measured in Chromium against the real css/bred.css and ext/code/code.css, the word computes identically with the class and without it: linked 89.6875x19, colour rgb(0,43,54) (the same emph colour and pointer .code-out-main-link gets), unlinked 34.53125x19, colour rgb(133,153,0) and no pointer. Nothing defines or reads the class, so deleting it is layout-neutral."
+      "repro": "node bin/css-hunt.mjs reports one row: code-msg-tab-link, written once at ext/code/ui.mjs:994. Measured in Chromium against the real css/bred.css and ext/code/code.css, the word computes identically with the class and without it: linked 89.6875x19, colour rgb(0,43,54) (the same emph colour and pointer .code-out-main-link gets), unlinked 34.53125x19, colour rgb(133,153,0) and no pointer. Nothing defines or reads the class, so deleting it is layout-neutral.",
+      "note": "Superseded before it landed: ch69 (055be1c2, merged while this item was in its gate) added .code-msg-tab-link[data-run] to ext/code/code.css and a test in test/code-css.mjs that depends on the class, so the deletion on branch agent/bred-bb8618ad-a1 is no longer the right change -- it would orphan that rule and its test, and at the new base node bin/css-hunt.mjs already reports dead 0, so this row's proof is no longer red at base. The branch keeps the measured deletion for the record (Chromium, real css/bred.css and ext/code/code.css: the linked word computes 89.6875x19, rgb(0,43,54), pointer, and the unlinked word 34.53125x19, rgb(133,153,0), auto, identically with and without the class). Do not merge it as is; retract ch70 or reset lane a1."
     },
     {
       "id": "th25",
@@ -4218,7 +4219,8 @@
         "bin/loop.mjs",
         "test/loop.mjs"
       ],
-      "repro": "in a checkout whose worktree root has no lane worktrees (a fresh container has a fresh BRED_WORKSPACE, and bin/codesh mints one per container), 'bin/loop.mjs pick --claim --n 1 --triage' prints 'skip lane a1: no worktree at ...' for all three and exits 2; only a manual 'bin/loop.mjs lanes-up' makes it work, and neither the supervisor (bin/loop-run.mjs) nor doc/Loop-prompt.md runs it"
+      "repro": "in a checkout whose worktree root has no lane worktrees (a fresh container has a fresh BRED_WORKSPACE, and bin/codesh mints one per container), 'bin/loop.mjs pick --claim --n 1 --triage' prints 'skip lane a1: no worktree at ...' for all three and exits 2; only a manual 'bin/loop.mjs lanes-up' makes it work, and neither the supervisor (bin/loop-run.mjs) nor doc/Loop-prompt.md runs it",
+      "note": "A worker's container has its own worktree root (bin/codesh mints a fresh workspace per container) and nothing in the worker rig runs lanes-up: the supervisor spawns and settles, the prompt only names pick. So pick --claim in such a container skipped a1-a3 as 'no worktree at' and exited 2 while the queue held ready work; this run's own workers hit it, and one ran lanes-up by hand to get moving. pick --claim now provisions a lane whose worktree is missing, using the same per-lane step lanes-up uses (branch, bringUp, provision), split out as laneUp; a peer creating the lane at the same moment is tolerated, and the free/dirty question after it decides. Measured: a new test in test/loop.mjs starts from a repo with no lane worktree, a ready row and no lanes-up, and fails at base with 'loop: nothing available: no ready item' (exit 2); after the change it is green, the lane exists at main and the item is claimed. test/loop.mjs 120 passing; npm run check clean; the merge gate saw red at base and green after the rebase, suite ok at 850224f7."
     }
   ],
   "measures": {

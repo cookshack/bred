@@ -4424,14 +4424,17 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "a failed profile.hist.get raises an unhandled rejection and never calls Recent's callback, so the welcome page's Recent dirs list silently stays empty",
       "files": [
         "js/recent.mjs",
         "test/recent.mjs"
       ],
-      "repro": "stub Tron.acmd('profile.hist.get') to reject, then call Recent.get(1, cb): the window gets an unhandled rejection and cb is never called, so js/welcome.mjs renders no recent dirs or links and reports nothing. The files branch (the xbel read) reports the same failure through cb, and js/hist.mjs guards the payload-less shape for that reason. Probe against base: 'UNHANDLED: hist.db is unreadable', 'callback called: 0'"
+      "repro": "stub Tron.acmd('profile.hist.get') to reject, then call Recent.get(1, cb): the window gets an unhandled rejection and cb is never called, so js/welcome.mjs renders no recent dirs or links and reports nothing. The files branch (the xbel read) reports the same failure through cb, and js/hist.mjs guards the payload-less shape for that reason. Probe against base: 'UNHANDLED: hist.db is unreadable', 'callback called: 0'",
+      "note": "js/recent.mjs's dirs branch asked main for the urls table and assumed the answer was a list: [ ...data ] sat inside a .then with no reject handler, so a failed or payload-less profile.hist.get threw from inside a discarded promise -- the window logged an unhandled rejection, the caller's callback was never called, and the welcome page rendered no recent dirs or links and said nothing. Measured against base with a stubbed bridge before writing the fix: a rejecting acmd gave 'UNHANDLED: hist.db is unreadable' and 'callback called: 0', and an {err} answer gave 'UNHANDLED: data is not iterable'. Two in-tree paths produce that answer: Tron.acmd rejects when the main handler throws (hist.get runs a synchronous sqlite read) and onAcmd answers {err} for a name it does not know; the xbel branch below reports the same failure through cb. Both shapes now go to one failed(), which calls cb with the error and console.warns when there is none (not Mess.warn, which throws when core.throwOnWarn.enabled is on). Two new tests stub each shape and assert the observable consequence -- no unhandledRejection event and the callback receives the error; at base both fail with 'the read raised an unhandled rejection' and no callback. proof npx mocha --exit test/recent.mjs: 5 passing; test/recent.mjs+test/welcome.mjs+test/hist.mjs 54 passing; npm run check clean; merged suite ok at 4adfcce2.",
+      "doneHash": "4adfcce2",
+      "proof": "npx mocha --exit test/recent.mjs"
     },
     {
       "id": "ch81",
@@ -4447,6 +4450,20 @@
         "test/code-events.mjs"
       ],
       "repro": "bred never translates permission.replied. The server publishes it for requests bred did not answer: rejecting one permission rejects every other pending permission in the session (src/opencode packages/core/src/permission.ts, reply with reply==='reject'), an always-allow settles the rest that become allowed, and server close rejects all. The reference client removes the request on this event (packages/client/src/solid/data.ts removePermission, TUI stream-v2.transport.ts), and the TUI does too. bred's local reply path only slices the head it answered, so the queued request stays in buf.vars('code').permissions: Util.promptBlocked returns 'Permission check pending' forever, and the user's reply for it fails with NotFound, which ynRespond only logs. Two parallel asks where the first is rejected is enough to hit it."
+    },
+    {
+      "id": "ch82",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a failed profile.prompt.add is thrown at the window and never reported, so a command is silently missing from the saved history",
+      "files": [
+        "js/hist.mjs",
+        "test/hist.mjs"
+      ],
+      "repro": "Hist.add sends the prompt with Tron.acmd('profile.prompt.add', ...) and keeps neither the returned promise nor its rejection, while its own sibling load path (fixed in ch77) handles both the { err } payload and a thrown handler. A handler that throws (better-sqlite3 INSERT failing on a locked or unwritable profile db) rejects the invoke, so the renderer raises an unhandled rejection and the entry is never persisted, with no message: the command looks saved and is gone after a restart. Probe: stub tron.acmd to reject, call Hist.ensure('cmd').add('x'), and an unhandledRejection fires while nothing reports it."
     }
   ],
   "measures": {

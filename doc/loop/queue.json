@@ -4781,14 +4781,17 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "the welcome page's Recent sections say 'Loading...' forever when the read fails",
       "files": [
         "js/welcome.mjs",
         "test/welcome.mjs"
       ],
-      "repro": "start with no ~/.local/share/recently-used.xbel, or any failing profile.hist.get: the Recent files/dirs/links sections keep the 'Loading...' child the page is built with, because each error branch logs and returns without clearing it -- the page looks like a read still in progress for the life of the window"
+      "repro": "start with no ~/.local/share/recently-used.xbel, or any failing profile.hist.get: the Recent files/dirs/links sections keep the 'Loading...' child the page is built with, because each error branch logs and returns without clearing it -- the page looks like a read still in progress for the life of the window",
+      "doneHash": "2f399b4a",
+      "proof": "npx mocha test/welcome.mjs --exit",
+      "note": "The three Recent sections are built with a 'Loading...' child and filled by an async read; each error branch now clears that child, says '<section> could not be read: <reason>' and repaints any view that already cloned the buffer content, instead of logging and leaving the page looking mid-read for the life of the window. Proof: npx mocha test/welcome.mjs --exit, red at base (recentFailed missing) and green after the rebase; full suite 2749 passing, 7 pending, npm run check clean."
     },
     {
       "id": "ch99",
@@ -4820,6 +4823,21 @@
         "test/code-sessions.mjs"
       ],
       "repro": "make the session store unreadable (truncate it to garbage, or chmod 000) and open Code Sessions: fetchSessions rejects (ch96 measured the same store failing for the search), viewInit's promise chain has no rejection handler, so the pane keeps the 'Fetching...' line it was built with and never draws a row or a reason"
+    },
+    {
+      "id": "th31",
+      "area": "tooling",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "step 4 of the workers rig is unbuilt: nothing checks that a data-run or Cmd.run name is a command Cmd.add registers, so a renamed command is a silent dead click",
+      "files": [
+        "bin/check-cmd-names.mjs",
+        "test/check-cmd-names.mjs",
+        "package.json"
+      ],
+      "repro": "node bin/check-cmd-names.mjs: the module does not exist. Today 'Cmd.run' on an unknown name only Mess.warns at click time (js/cmd.mjs execOrRun), and a 'data-run' value that names no command renders as a clickable element that does nothing. Rule: a literal Cmd.run/exec/get/getMo/runMo first argument, and a literal data-run/data-after/data-runaux/data-afteraux value, must name a command Cmd.add registers (Mode.add also registers '<key> mode'); dynamic arguments, comments and the vendored lib/ trees are skipped. Population at 5d888509: 45 references and 218 attribute values, 0 dead. Proof: npx mocha --exit test/check-cmd-names.mjs (red at base: the check module it imports does not exist)."
     }
   ],
   "measures": {

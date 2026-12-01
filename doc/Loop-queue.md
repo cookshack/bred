@@ -48,8 +48,8 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch98 | core | a1 | triage | the welcome page's Recent sections say 'Loading...' forever when the read fails | js/welcome.mjs, test/welcome.mjs |
 | ch100 | code | a2 | triage | the Code Sessions list stays on 'Fetching...' when the session store cannot be read | ext/code/sessions.mjs, test/code-sessions.mjs |
+| th31 | tooling | a3 | triage | step 4 of the workers rig is unbuilt: nothing checks that a data-run or Cmd.run name is a command Cmd.add registers, so a renamed command is a silent dead click | bin/check-cmd-names.mjs, test/check-cmd-names.mjs, package.json |
 
 ## Done
 
@@ -350,6 +350,7 @@ before.
 | ch95 | core | a1 | done:cedb47b6 | a file whose absolute path contains a colon cannot be opened: expand() reads the part before it as an alien scheme | js/loc.mjs, test/loc.mjs |
 | ch96 | code | a2 | done:c152101d | code: an unreadable session store makes the Code Sessions search hang on 'Searching...' and report nothing | js/main-code-search.mjs, test/main-code-search.mjs, ext/code/sessions.mjs |
 | ch97 | core | a3 | done:bb6af720 | Open prompt Tab completion inserts the bare listing name: an absolute path never completes and a home path loses its ~/ prefix | js/prompt-file.mjs, test/prompt-file.mjs |
+| ch98 | core | a1 | done:2f399b4a | the welcome page's Recent sections say 'Loading...' forever when the read fails | js/welcome.mjs, test/welcome.mjs |
 | ch99 | core | a3 | done:fcc2e255 | a merged line cut is not written back to the system clipboard | js/cut.mjs, test/cut.mjs |
 
 <!-- /loop:queue -->

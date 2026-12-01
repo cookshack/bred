@@ -45,15 +45,18 @@ function migrate
   if (ver == 1) {
     d('Migrating: 1 to 2')
     db.transaction(() => {
-                     // distinct hrefs with most recent access time
+                     // One row per href, carrying that href's most recent visit.
+                     // It used to take MIN(id) per href, which is the row created
+                     // first, so a migrated url's `last` was its FIRST visit --
+                     // and Recent, which sorts on `last`, put a url you opened
+                     // this morning behind one you had not touched in a year.
                      db.prepare(`WITH ranked_table AS (SELECT *,
-                                        MIN(id) OVER (PARTITION BY href ORDER BY time) AS first_occurrence_id
+                                        ROW_NUMBER() OVER (PARTITION BY href ORDER BY time DESC, id DESC) AS rn
                                         FROM visits)
                                   INSERT INTO urls (type, href, title, hostname, port, pathname, search, hash, last, count)
                                   SELECT type, href, title, hostname, port, pathname, search, hash, time, 1
                                   FROM ranked_table
-                                  WHERE id = first_occurrence_id
-                                  ORDER BY time DESC`)
+                                  WHERE rn = 1`)
                        .run()
                      setVersion(db, 2)
                    })()

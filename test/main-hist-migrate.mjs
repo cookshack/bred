@@ -161,6 +161,21 @@ test('v1', 'populates urls from visits',
        equal(version(d), 2)
      })
 
+test('v1', 'keeps the latest visit, not the first, per url',
+     () => {
+       let d, row
+
+       d = db()
+       makeV1(d)
+       d.prepare('INSERT INTO visits (type, href, title, time) VALUES (?, ?, ?, ?)').run('url', 'http://a', 'first', 100)
+       d.prepare('INSERT INTO visits (type, href, title, time) VALUES (?, ?, ?, ?)').run('url', 'http://a', 'second', 200)
+       d.prepare('INSERT INTO visits (type, href, title, time) VALUES (?, ?, ?, ?)').run('url', 'http://b', 'B', 300)
+       migrate(d)
+       row = d.prepare("SELECT title, last FROM urls WHERE href = 'http://a'").get()
+       equal(row.last, 200)
+       equal(row.title, 'second')
+     })
+
 test('v2', 'preserves urls data',
      () => {
        let d

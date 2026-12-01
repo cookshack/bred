@@ -4155,6 +4155,20 @@
         "test/loop.mjs"
       ],
       "repro": "on a fresh workspace (no lane worktrees) with a broken symlink under lib/ (here lib/svg -> ../../all-the-icons.el/svg, from an old install), bin/loop.mjs lanes-up dies at bin/loop-merge.mjs:255 with ENOENT: no such file or directory, copyfile '.../lib/svg' -> '.../bred-a1/lib/svg'. copyMissing sees lstat(from).isDirectory() == false and calls copyFileSync, which fails on a dangling link; provision has no guard and lanesUp has no catch, so a1 is created but unprovisioned and pick then skips every lane with 'no worktree'. Removing the broken link by hand is the only way forward and nothing records that."
+    },
+    {
+      "id": "ch68",
+      "area": "code",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the word on a lane's line in the transcript is a link that opens nothing",
+      "files": [
+        "ext/code/code.mjs",
+        "test/code-prompt-e2e.mjs"
+      ],
+      "repro": "click Task:/Subsession: on a lane's line in the main transcript: no tab opens. laneTab reads data-bufid from the clicked [data-run=\"code lane tab\"], and only the tab head and sidebar rows set it, so Buf.find(+undefined) is undefined and the command returns"
     }
   ],
   "measures": {

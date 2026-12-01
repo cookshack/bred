@@ -52,6 +52,7 @@ before.
 |----|------|------|--------|-------|-------|
 | th23 | tooling | a1 | triage | bin/loop.mjs's git() keeps spawnSync's 1 MB maxBuffer, so a commit through note/file/apply dies with ENOBUFS when the pre-commit hook prints its mode list | bin/loop.mjs, test/loop.mjs |
 | th24 | tooling | a1 | triage | lane provisioning dies on a dangling symlink in lib/: copyMissing lstat's it as a non-directory, copies it, and ENOENT aborts lanes-up for the whole workspace | bin/loop-merge.mjs, test/loop.mjs |
+| ch68 | code | a3 | triage | the word on a lane's line in the transcript is a link that opens nothing | ext/code/code.mjs, test/code-prompt-e2e.mjs |
 
 ## Done
 

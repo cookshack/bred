@@ -527,9 +527,9 @@ function fill
                               else if (sort == 'time-desc')
                                 co = co.sort((f1,f2) => f2.stat?.mtimeMs - f1.stat?.mtimeMs)
                               else if (sort == 'name-asc')
-                                co = co.sort()
+                                co = co.sort((f1,f2) => String(f1.name).localeCompare(String(f2.name)))
                               else if (sort == 'name-desc')
-                                co = co.sort().reverse()
+                                co = co.sort((f1,f2) => String(f2.name).localeCompare(String(f1.name)))
 
                               lines = co.map(makeF)
                               buf.vars('dir').lines = lines

@@ -1,0 +1,233 @@
+import { equal } from 'node:assert/strict'
+import Fs from 'node:fs'
+import Os from 'node:os'
+import Path from 'node:path'
+
+import * as MainFile from '../js/main-file.mjs'
+import * as Mess from '../js/mess.mjs'
+import * as Watch from '../js/wode-watch.mjs'
+
+// The watch a buffer opens on its file must die with the buffer. It used to
+// outlive it on both sides: the renderer removed its listener and told main
+// nothing, and main had no channel to close one with, so every file ever opened
+// kept an inotify watch that sent changes on a dead channel until
+// `max_user_watches` ran out. These tests pin the two ends of that: the message
+// the renderer sends when its last user goes, and the close it lands on.
+//
+// `wode-watch` runs against a fake `tron`, as test/hist.mjs does: the point is
+// which calls it makes and in what order, and no ipc is needed to see that.
+
+let tests
+
+tests = {}
+
+function test
+(group, name, cb) {
+  tests[ group ] = tests[ group ] || []
+  tests[ group ].push({ name, cb })
+}
+
+function tick
+(ms) {
+  return new Promise(r => setTimeout(r, ms || 20))
+}
+
+async function until
+(cb, ms) {
+  let start
+
+  start = Date.now()
+  while ((Date.now() - start) < (ms || 4000)) {
+    if (cb())
+      return 1
+    await tick(20)
+  }
+  return cb() ? 1 : 0
+}
+
+// A `tron` that records what was asked of it and answers `file.watch` with a
+// channel name, the way `wrapOn` answers with the request's own channel.
+function fakeTron
+() {
+  let tron, calls, offs, handlers, reply
+
+  calls = []
+  offs = []
+  handlers = []
+  reply = { ch: 'onCmd1' }
+  tron = { cmd
+           (name, args) {
+             calls.push({ name, args })
+             if (reply.err)
+               return Promise.reject(reply.err)
+             return Promise.resolve(name == 'file.watch' ? reply.ch : 'onCmd9')
+           },
+           acmd
+           () {
+             return Promise.resolve({})
+           },
+           receive
+           () {
+           },
+           send
+           () {
+           },
+           on
+           (ch, cb) {
+             handlers.push({ ch, cb })
+             return () => offs.push(ch)
+           } }
+  return { tron, calls, offs, handlers, reply }
+}
+
+function unwatches
+(calls) {
+  return calls.filter(c => c.name == 'file.unwatch')
+}
+
+function bufWith
+(removers) {
+  return { onRemove: cb => removers.push(cb) }
+}
+
+test('watch', 'closing a buffer stops the watch and tells main which one',
+     async () => {
+       let f, removers
+
+       f = fakeTron()
+       globalThis.tron = f.tron
+       Watch.init()
+       removers = []
+       Watch.watch(bufWith(removers), '/tmp/bred-watch-closing.mjs')
+       await tick()
+
+       equal(f.handlers.length, 1, 'the channel is subscribed: ' + JSON.stringify(f.calls))
+       equal(f.handlers[ 0 ].ch, 'onCmd1', 'to the channel main answered with')
+
+       removers.forEach(cb => cb())
+
+       equal(f.offs.length, 1, 'the listener goes with the buffer')
+       equal(unwatches(f.calls).length, 1, 'and main is told to close it: ' + JSON.stringify(f.calls))
+       equal(unwatches(f.calls)[ 0 ].args[ 0 ], 'onCmd1', 'by the channel it watches on')
+     })
+
+test('watch', 'a second view during the reply gap shares the one watch',
+     async () => {
+       let before, f, removersA, removersB
+
+       f = fakeTron()
+       globalThis.tron = f.tron
+       Watch.init()
+       removersA = []
+       removersB = []
+       // Both ask before main has answered the first, which is the window the
+       // map used to be written after: the second watch overwrote the first
+       // one's off, and only one buffer ever got the change flag.
+       Watch.watch(bufWith(removersA), '/tmp/bred-watch-same.mjs')
+       Watch.watch(bufWith(removersB), '/tmp/bred-watch-same.mjs')
+       await tick()
+
+       equal(f.calls.filter(c => c.name == 'file.watch').length, 1,
+             'one watch for one file: ' + JSON.stringify(f.calls))
+
+       // The first user leaving does not close a watch the second still uses.
+       before = f.offs.length
+       removersA.forEach(cb => cb())
+       equal(f.offs.length, before, 'still watching for the second view')
+       equal(unwatches(f.calls).length, 0, 'and main is not told to close it')
+
+       removersB.forEach(cb => cb())
+       equal(f.offs.length, before + 1, 'the last view out closes it')
+       equal(unwatches(f.calls).length, 1, 'once')
+     })
+
+test('watch', 'a buffer closed before main answers does not keep the watch',
+     async () => {
+       let f, removers
+
+       f = fakeTron()
+       globalThis.tron = f.tron
+       Watch.init()
+       removers = []
+       Watch.watch(bufWith(removers), '/tmp/bred-watch-closed-early.mjs')
+       removers.forEach(cb => cb())
+       await tick()
+
+       equal(f.handlers.length, 0, 'nothing is subscribed for a buffer that is gone')
+       equal(unwatches(f.calls).length, 1, 'the watch main just made is handed back: ' + JSON.stringify(f.calls))
+     })
+
+test('watch', 'a failed watch is reported with its reason',
+     async () => {
+       let f, last
+
+       f = fakeTron()
+       f.reply.err = new Error('ENOSPC: System limit for number of file watchers reached')
+       globalThis.tron = f.tron
+       Watch.init()
+       Watch.watch(bufWith([]), '/tmp/bred-watch-failing.mjs')
+       await tick()
+
+       last = Mess.messages().filter(m => m.text.includes('watch failed')).pop()
+       equal(last == undefined, false, 'the failure is reported')
+       equal(last?.text.includes('ENOSPC'), true, 'with its reason: ' + last?.text)
+     })
+
+// `onCmdCh` hands the watch its own request channel, so `onWatch` keys the
+// live watch by that name and the renderer sends it back to unwatch.
+test('file.watch', 'an unwatch closes the watch so the file goes quiet',
+     async () => {
+       let dir, e, got, path
+
+       dir = Fs.mkdtempSync(Path.join(Os.tmpdir(), 'bred-watch-'))
+       path = Path.join(dir, 'f.txt')
+       Fs.writeFileSync(path, 'a\n')
+       got = []
+       e = { sender: { send: (ch, d) => got.push({ ch, d }) } }
+
+       try {
+         MainFile.onWatch(e, 'onCmd1', [ path ])
+         Fs.appendFileSync(path, 'b\n')
+         equal(await until(() => got.some(g => (g.ch == 'onCmd1') && (g.d.type == 'change'))), 1,
+               'the watch reports a change while it is live')
+
+         got.length = 0
+         MainFile.onUnwatch(e, 'onCmd2', [ 'onCmd1' ])
+         equal(got.find(g => g.ch == 'onCmd2')?.d.ok, 1, 'main dropped a watch it had')
+
+         got.length = 0
+         Fs.appendFileSync(path, 'c\n')
+         equal(await until(() => got.some(g => g.ch == 'onCmd1'), 1500), 0,
+               'no change is sent after the unwatch')
+       }
+       finally {
+         Fs.rmSync(dir, { recursive: true, force: true })
+       }
+     })
+
+test('file.watch', 'an unwatch for a watch main does not have answers 0',
+     () => {
+       let e, got
+
+       got = []
+       e = { sender: { send: (ch, d) => got.push({ ch, d }) } }
+       MainFile.onUnwatch(e, 'onCmd3', [ 'onCmd-none' ])
+       equal(got.length, 1)
+       equal(got[ 0 ].ch, 'onCmd3')
+       equal(got[ 0 ].d.ok, 0, 'nothing was closed because nothing was held')
+     })
+
+// The last assertion waits out a silence to prove a closed watch stopped
+// reporting, so it spends its window rather than returning early; mocha's 2s
+// default would call that a failure under load.
+let timeout
+
+timeout = 15000
+
+Object.entries(tests).forEach(group => globalThis.describe(group[0],
+                                                           () => group[1].forEach(t => globalThis.it(t.name,
+                                                                                                     function
+                                                                                                     () {
+                                                                                                       this.timeout(timeout)
+                                                                                                       return t.cb()
+                                                                                                     }))))

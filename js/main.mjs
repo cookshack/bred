@@ -507,6 +507,9 @@ function onCmdCh
   if (name == 'file.watch')
     return wrapOn(e, ch, args, MainFile.onWatch)
 
+  if (name == 'file.unwatch')
+    return wrapOn(e, ch, args, MainFile.onUnwatch)
+
   if (name == 'files.lines')
     return wrapOn(e, ch, args, Files.onLines)
 

@@ -9,6 +9,15 @@ import Zlib from 'node:zlib'
 import * as Diff from '../lib/diff.js'
 import * as U from './common-util.mjs'
 
+// The live watches, by the channel their changes are sent on: `file.watch`
+// answers with that channel and the renderer subscribes to it. Kept so
+// `file.unwatch` can find the `Fs.watch` again -- without it the watch outlived
+// the buffer that asked for it, and main held one inotify watch per file ever
+// opened, sending on a channel the renderer no longer listened to.
+let watchers
+
+watchers = new Map()
+
 function decompress
 (data, path) {
   if (path.toLowerCase().endsWith('.gz') || path.toLowerCase().endsWith('.tgz'))
@@ -597,11 +606,38 @@ function onWatch
       err.message.includes('Object has been destroyed')
         || log(err.message)
       watcher.close()
+      watchers.delete(ch)
     }
   }
 
-  if (path.startsWith('/'))
+  if (path.startsWith('/')) {
     watcher = Fs.watch(path, { recursive: false }, handle)
+    watchers.set(ch, { watcher, path })
+  }
   else
     e.sender.send(ch, errMsg('Path must be absolute'))
+}
+
+// ASYNC: file system - stop watching a file
+//
+// The channel `file.watch` answered with, sent back when the last buffer using
+// it closes. `ok` says whether this was a watch main had: a second unwatch for
+// the same channel answers 0, so a caller can tell "closed" from "never had it".
+export
+function onUnwatch
+(e, ch, onArgs) {
+  let [ watchCh ] = onArgs
+  let rec
+
+  rec = watchers.get(watchCh)
+  if (rec) {
+    try {
+      rec.watcher.close()
+    }
+    catch (err) {
+      log('watch close: ' + err.message)
+    }
+    watchers.delete(watchCh)
+  }
+  e.sender.send(ch, { ok: rec ? 1 : 0 })
 }

@@ -4476,7 +4476,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "the Execute prompt's C-p at the first result highlights the needle line, so Enter runs nothing",
       "files": [
@@ -4484,7 +4484,9 @@
         "test/exec.mjs"
       ],
       "repro": "with M-x open on a list of commands the first result carries execute-cmd-current; pressing C-p runs previous(), which steps to current.previousElementSibling and marks it current without checking it is a command. The list's first child is the .execute-needle line, so the highlight lands there. Enter (select) then reads current.dataset.name off the needle div (undefined), Cmd.exec warns 'run missing', and the prompt closes with nothing run. next() is safe because the last command has no nextElementSibling; previous() is not, because the needle is a preceding sibling. Proof: drive the Execute view and run 'previous line' on the first result, then assert .execute-cmd-current is a .execute-cmd.",
-      "note": "The Execute prompt's C-p at the first result highlighted the needle line: previous() stepped to current.previousElementSibling and marked it execute-cmd-current without checking it was a command result, so Enter read dataset.name off the needle div (undefined), Cmd.exec warned 'run missing' and the prompt closed with nothing run; next() was safe only because the last result has no nextElementSibling. next/previous now share a move(dir) that steps only through .execute-cmd siblings, so a step with no result to land on stays put. Measured: two new tests in test/exec.mjs drive the real Execute view (setupPanes + setBuf) and run 'previous line'; at base the first failed with 'a highlighted line is a command result, not the needle line above it', after the fix both pass (20 passing in that file). The first merge attempt's suite was red at 5c9b5ff9 for a reason worth keeping: my new test called Cmd.init() at run time, which wipes the commands later test files register at load (scib's 'run this line'), and eighteen pane e2e/delete/rerun tests then timed out; dropping that call (pane-helpers already inits Cmd at load) fixed it, and the gate's full suite was green at the merged tip 90382631, with 2687 passing and 2 pending in the lane worktree."
+      "note": "The Execute prompt's C-p at the first result highlighted the needle line: previous() stepped to current.previousElementSibling and marked it execute-cmd-current without checking it was a command result, so Enter read dataset.name off the needle div (undefined), Cmd.exec warned 'run missing' and the prompt closed with nothing run; next() was safe only because the last result has no nextElementSibling. next/previous now share a move(dir) that steps only through .execute-cmd siblings, so a step with no result to land on stays put. Measured: two new tests in test/exec.mjs drive the real Execute view (setupPanes + setBuf) and run 'previous line'; at base the first failed with 'a highlighted line is a command result, not the needle line above it', after the fix both pass (20 passing in that file). The first merge attempt's suite was red at 5c9b5ff9 for a reason worth keeping: my new test called Cmd.init() at run time, which wipes the commands later test files register at load (scib's 'run this line'), and eighteen pane e2e/delete/rerun tests then timed out; dropping that call (pane-helpers already inits Cmd at load) fixed it, and the gate's full suite was green at the merged tip 90382631, with 2687 passing and 2 pending in the lane worktree.",
+      "doneHash": "90382631",
+      "proof": "npx mocha test/exec.mjs --exit"
     },
     {
       "id": "ch84",

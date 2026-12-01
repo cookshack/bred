@@ -34,6 +34,17 @@ function lastSend
   return sends.at(-1).data
 }
 
+// A handler's reply as the renderer receives it. Electron carries a handler's
+// payload across the IPC boundary with structured clone, which keeps an Error's
+// standard properties (message, stack, name) and drops the rest, so `code` only
+// arrives when the handler put it in a plain object. Callers branch on
+// `err.code` (js/dir-ops.mjs's copy/rename, js/ed.mjs vsave, js/man.mjs,
+// js/vc.mjs), so a reply that loses it is one they cannot read.
+function acrossIpc
+(obj) {
+  return structuredClone(obj)
+}
+
 async function send
 (handler, args) {
   let e, i
@@ -139,6 +150,9 @@ test('onStat', 'missing file returns err',
 
        got = await send(MainFile.onStat, Path.join(tmp, 'nope'))
        equal(got.err ? 1 : 0, 1)
+       // `dir-ops`/`ed`/`man`/`vc` tell a missing file from a failed stat by
+       // `err.code`, so it has to survive the trip to the renderer.
+       equal(acrossIpc(got).err.code, 'ENOENT')
      })
 
 test('onStat', 'symlink to a dir resolves the target',
@@ -177,6 +191,9 @@ test('onStat', 'broken symlink returns err',
        Fs.symlinkSync(Path.join(tmp, 'nope'), link)
        got = await send(MainFile.onStat, link)
        equal(got.err ? 1 : 0, 1)
+       // Same contract as the lstat branch above: the target is missing, which
+       // is ENOENT, and that is what the renderer's `err.code` test reads.
+       equal(acrossIpc(got).err.code, 'ENOENT')
      })
 
 test('onRm', 'removes file',

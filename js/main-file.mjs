@@ -535,17 +535,24 @@ async function onSaveTmp
 }
 
 // ASYNC: file system - get file stats (follows symlinks)
+//
+// Every error reply here goes through `makeErr` so the renderer receives
+// `{ message, code, stack }` rather than a raw Error: IPC carries a payload with
+// structured clone, which keeps an Error's standard properties and drops the
+// rest, so a raw Error arrives with no `code` and the callers that tell a
+// missing file from a failed stat by `err.code` (js/dir-ops.mjs's copy/rename,
+// js/ed.mjs vsave, js/man.mjs, js/vc.mjs) read a dangling symlink's ENOENT as an
+// unknown failure.
 export
 function onStat
 (e, ch, onArgs) {
   Fs.lstat(onArgs, (err, data) => {
                      if (err)
-                       e.sender.send(ch, { err: { message: err.message,
-                                                  code: err.code } })
+                       e.sender.send(ch, makeErr(err))
                      else if (data.isSymbolicLink())
                        Fs.readlink(onArgs, (err2, string) => {
                                              if (err2)
-                                               e.sender.send(ch, { err: err2 })
+                                               e.sender.send(ch, makeErr(err2))
                                              else {
                                                let dest
 
@@ -553,7 +560,7 @@ function onStat
                                                dest = Path.resolve(Path.dirname(onArgs), string)
                                                Fs.stat(dest, (err3, data3) => {
                                                                if (err3)
-                                                                 e.sender.send(ch, { err: err3 })
+                                                                 e.sender.send(ch, makeErr(err3))
                                                                else
                                                                  e.sender.send(ch, { data: data3,
                                                                                      link: 1,

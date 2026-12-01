@@ -235,13 +235,15 @@ function subagentCalls
   return calls
 }
 
-// Load the transcripts of every child session a stored subagent call started.
+// Load the transcripts of every child session a stored subagent call started,
+// plus the sessions this one adopted (see `fetchAdoptedChildren`).
 export
 async function fetchSubagentMessages
-(c, messages) {
-  let children, calls
+(c, messages, adopt) {
+  let children, infos, calls
 
   children = new Map()
+  infos = new Map()
   calls = subagentCalls(messages)
   for (let call of calls)
     try {
@@ -250,7 +252,69 @@ async function fetchSubagentMessages
     catch (err) {
       d('CO subagent fetch failed: ' + err.message)
     }
-  return children
+  if (adopt)
+    await fetchAdoptedChildren(c, adopt, calls, children, infos)
+  return { children, infos }
+}
+
+// The subsessions this session adopted, which a stored transcript cannot name.
+//
+// A child a tool call started is found again by reading the call out of the
+// parent's messages. A child created on the server with `parentID` set (a
+// subsession, the loop rig's workers) left no such call: the only record is the
+// parent id on the child. So the children are asked for directly, and every one
+// no call named is a subsession -- which is what has to happen for a reopened
+// session to show the workers it started at all. They were adopted on arrival
+// and never mentioned again, so reopening a session dropped them: the tabs came
+// back empty, and the sidebar listed lanes with nothing behind them.
+//
+// `adopt` is { sessionID, dir } of the parent, and a missing one means the caller
+// has no server / no session and only wants the calls. `infos` collects the
+// session record of each adopted child, which is all a replayed lane has to say
+// what it is: there is no tool part to carry a description or an agent.
+async function fetchAdoptedChildren
+(c, adopt, calls, children, infos) {
+  let seen
+
+  seen = new Set(calls.map(call => call.sessionID))
+  try {
+    for (let child of await childSessions(c, adopt))
+      if ((child.id) && ((child.id == adopt.sessionID) == 0) && (seen.has(child.id) == 0)) {
+        seen.add(child.id)
+        infos.set(child.id, child)
+        children.set(child.id, (await fetchMessages(c, child.id)).data)
+      }
+  }
+  catch (err) {
+    d('CO adopted children fetch failed: ' + err.message)
+  }
+}
+
+// The sessions this one is the parent of. The list is paged like every other,
+// and a loop round makes a worker per slot, so it is walked rather than asked
+// for in one page.
+async function childSessions
+(c, adopt) {
+  let cursor, data, guard
+
+  data = []
+  guard = 0
+  while (1) {
+    let params, res
+
+    params = { parentID: adopt.sessionID, limit: 200 }
+    if (adopt.dir)
+      params.directory = adopt.dir
+    if (cursor)
+      params = { cursor, limit: params.limit }
+    res = await c.session.list(params)
+    data = data.concat(res.data || [])
+    cursor = res.cursor?.next
+    guard++
+    if ((cursor == null) || (guard >= 200))
+      break
+  }
+  return data
 }
 
 function toolLabel
@@ -335,10 +399,13 @@ function groupByParent
 }
 
 // Render a stored transcript into a code buffer. `children` maps child session
-// IDs to their messages so subagent output can be replayed where it happened.
+// IDs to their messages so subagent output can be replayed where it happened,
+// and `infos` maps the ones this session adopted to their session record (see
+// `fetchAdoptedChildren`): a subsession has no call to replay, so its lane is
+// built from that record and its output is what the map above holds.
 export
 function renderHistory
-(buf, messages, children, done) {
+(buf, messages, children, done, infos) {
   let pendingModel
 
   function flushModel
@@ -441,6 +508,7 @@ function renderHistory
       globalThis.requestAnimationFrame(() => processBatch(end))
     else {
       flushModel()
+      infos.forEach((info, childID) => renderChild(childID))
       if (done)
         done()
     }
@@ -448,6 +516,15 @@ function renderHistory
 
   messages = messages || []
   children = children || new Map()
+  infos = infos || new Map()
+
+  // An adopted subsession has no call in the transcript, so its lane is drawn
+  // from its own record before the messages: what it is (a title) and where its
+  // output goes. `adopt` leaves one line in the main transcript, the way a
+  // running session does, and the tab is filled by `renderChild`.
+  infos.forEach((info, childID) => {
+                  Subagent.adopt(buf, childID, buf.vars('code').sessionID, { title: info.title, agent: info.agent })
+                })
 
   if (messages.length == 0) {
     if (done)
@@ -691,11 +768,11 @@ function init
         }
 
         function afterChildren
-        (children) {
-          renderHistory(buf, res.data, children, afterHistory)
+        (fetched) {
+          renderHistory(buf, res.data, fetched.children, afterHistory, fetched.infos)
         }
 
-        fetchSubagentMessages(c, res.data).then(afterChildren)
+        fetchSubagentMessages(c, res.data, { sessionID, dir: sessionDir }).then(afterChildren)
       }
 
       provider = Util.getProvider()

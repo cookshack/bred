@@ -2573,6 +2573,60 @@ function supervisorOnceIsOneRound
 
 test('loop-run', '--once runs the whole pool once, then stops', withRepo(supervisorOnceIsOneRound))
 
+// Two servers over one session store, and a worker that joins the wrong one is
+// invisible where it matters. `opencode run` defaults to the background service;
+// the child session is created on this process's server, so bred adopts a lane
+// whose events never arrive, and `session.active` there does not list it either.
+// The tab stays empty and the lane reconciles to finished while the worker works.
+//
+// A stand-in `opencode` on PATH is the only way to read the real argv without a
+// model in the loop: the supervisor spawns `opencode` by name, so a stub script
+// that prints its arguments is exactly what the worker would have been handed.
+function supervisorStubPrintsArgv
+(dir, argv) {
+  let stub
+
+  stub = Path.join(dir, 'stub')
+  Fs.mkdirSync(stub, { recursive: true })
+  Fs.writeFileSync(Path.join(stub, 'opencode'), '#!/bin/sh\necho "$@"\n', { mode: 0o755 })
+  return supervisor(dir, [ '--once', '--workers', '1', '--backoff', '0' ].concat(argv || []),
+                    { PATH: stub + ':' + process.env.PATH,
+                      OPENCODE_SESSION_ID: undefined,
+                      OPENCODE_URL: undefined })
+}
+
+function supervisorTellsTheWorkerTheServer
+(dir) {
+  let log, res
+
+  res = supervisorStubPrintsArgv(dir, [ '--server', 'http://127.0.0.1:4999' ])
+  log = Fs.readFileSync(Path.join(dir, 'out', 'loop', 'worker-1.log'), 'utf8')
+
+  equal(res.code, 0, res.out)
+  equal(log.includes('run --auto'), true, 'the worker ran: ' + log)
+  equal(log.includes('--server http://127.0.0.1:4999'), true,
+        'and was told the server its session lives on: ' + log)
+}
+
+test('loop-run', 'a worker is told which server to join', withRepo(supervisorTellsTheWorkerTheServer))
+
+// The default is the server `bin/loop-subagent.mjs` creates the child on, so the
+// two halves agree out of the box rather than only when a flag is passed.
+function supervisorDefaultsToBredsServer
+(dir) {
+  let log, res
+
+  res = supervisorStubPrintsArgv(dir)
+  log = Fs.readFileSync(Path.join(dir, 'out', 'loop', 'worker-1.log'), 'utf8')
+
+  equal(res.code, 0, res.out)
+  equal(log.includes('--server http://127.0.0.1:4096'), true,
+        'with no flag it is the one bred talks to: ' + log)
+}
+
+test('loop-run', 'with no flag a worker joins the server bred watches',
+     withRepo(supervisorDefaultsToBredsServer))
+
 // The subsession rig has no pid to put in a lease (every agent shares one server
 // process), so its leases are kept alive by renewal on a timer. Two ways that
 // went wrong, both found by running it:

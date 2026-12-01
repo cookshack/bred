@@ -80,6 +80,22 @@ function say
   console.log(text)
 }
 
+// The server both halves of a worker use: the one `openSession` creates the
+// child on, and the one `opencode run` joins it through.
+//
+// They must be the same one, and by default they are not. `opencode run` talks to
+// the *background service* unless told otherwise, which is a second server with
+// its own event bus over the same session store: the child is created on bred's
+// server, so bred adopts it and draws a tab, and then every part of its turn is
+// published on a stream bred never subscribes to. The tab stays empty for the
+// whole run and `session.active` on bred's server does not list the child, so the
+// lane reconciles to "finished" while its worker is still working -- which is
+// exactly what made three live workers read as empty, ticked tabs.
+function serverUrl
+() {
+  return option('--server', process.env.OPENCODE_URL || 'http://127.0.0.1:4096')
+}
+
 // The session the workers are children of. `--parent` wins, then this process's
 // own `OPENCODE_SESSION_ID`, which is set when the supervisor is started from a
 // Code buffer -- that is what makes a worker a lane in that buffer's UI. Zero
@@ -114,6 +130,7 @@ async function openSession
                               title: 'Loop worker ' + n,
                               agent: option('--agent', 'build'),
                               model: model(),
+                              url: serverUrl(),
                               dir: root })
   }
   catch (err) {
@@ -245,7 +262,10 @@ function spawnWorker
                'run',
                '--auto',
                '--agent', option('--agent', 'build'),
-               '--model', model() ]
+               '--model', model(),
+               // Named explicitly, because the default is the background service
+               // rather than this server: see `serverUrl`.
+               '--server', serverUrl() ]
              .concat(session ? [ '--session', session ] : [])
              .concat([ message ])
            : [ 'sh', '-c', cmd ]
@@ -616,7 +636,7 @@ async function main
   args = argv || process.argv.slice(2)
   if (flag('--help')) {
     console.log('usage: bin/loop-run.mjs [--workers N] [--once] [--model ID] [--cmd CMD] ' +
-                '[--parent SESSION] [--agent NAME] [--backoff SEC] ' +
+                '[--parent SESSION] [--agent NAME] [--server URL] [--backoff SEC] ' +
                 '[--idle-limit N] [--fail-limit N] [--park-limit N]')
     return 0
   }

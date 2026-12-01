@@ -1767,14 +1767,15 @@ async function removeFromMessage
 // removed messages.
 async function reloadTranscript
 (buf, c) {
-  let children, fetched
+  let fetched, loaded
 
   Ui.clearMsgs(buf)
   Subagent.repaint()
   Ui.updateStatus(buf, '🔃 Loading session...', '', '', '')
   fetched = await Sessions.fetchMessages(c, buf.vars('code').sessionID)
-  children = await Sessions.fetchSubagentMessages(c, fetched.data)
-  await new Promise(resolve => Sessions.renderHistory(buf, fetched.data, children, resolve))
+  loaded = await Sessions.fetchSubagentMessages(c, fetched.data,
+                                                { sessionID: buf.vars('code').sessionID, dir: buf.dir })
+  await new Promise(resolve => Sessions.renderHistory(buf, fetched.data, loaded.children, resolve, loaded.infos))
   Ui.appendSkipped(buf, fetched.dropped)
 }
 

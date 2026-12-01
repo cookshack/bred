@@ -254,6 +254,9 @@ function ended
 
 // The child session's own status: the only end a background lane has. Returns 1
 // when this status ended the lane, so the caller can stop routing its output.
+//
+// Any status at all is the lane speaking through this app's stream, which is
+// what `reconcile` needs before it may treat silence as an ending (see there).
 export
 function childStatus
 (buf, sessionID, type) {
@@ -262,6 +265,7 @@ function childStatus
   sub = all(buf).get(sessionID)
   if (sub == null)
     return 0
+  sub.seen = 1
   if (type == 'busy') {
     // Busy is the lane running again. It has to undo an idle, or a lane that was
     // swept while it was quiet (see `reconcile`) -- or one that was steered
@@ -311,6 +315,19 @@ function childStatus
 // lane completed, so it ends as stopped -- the distinction the transcript's
 // `...stopped` line already makes -- and not as a tick.
 //
+// `session.active` only answers for sessions on the server this buffer talks to.
+// A lane created on that server but driven by a process talking to another one
+// (two servers over one store: bred's and the background service `opencode run`
+// uses) is running and absent from `active`, which reads as "finished" for the
+// whole of its work. A lane that has never said a word through this stream is
+// therefore left running: silence this app has never heard is not evidence of an
+// ending, and a tick over live work is the worse failure of the two.
+//
+// A stop is different, and is why the rule above is conditional. `s s` is an
+// explicit act on this buffer rather than an inference from what the stream did
+// or did not carry, so the lanes of a stopped turn are ended whether they ever
+// spoke or not. One that is alive elsewhere reopens on its next status.
+//
 // Returns how many lanes it ended.
 export
 function reconcile
@@ -319,6 +336,8 @@ function reconcile
 
   count = 0
   all(buf).forEach(sub => {
+                     if ((sub.status == 'running') && ((sub.idle || 0) == 0) && ((sub.seen || 0) == 0) && (stopped == 0))
+                       return
                      if ((sub.status == 'running') && ((sub.idle || 0) == 0) && (active?.[ sub.sessionID ] == null)) {
                        sub.idle = 1
                        sub.busy = 0

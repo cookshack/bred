@@ -295,6 +295,10 @@ testDom('subagent', 'a lane the server is not running is ended, and one it is is
           buf.vars('code').sessionID = 'main'
           done = Subagent.adopt(buf, 'gone', 'main', { title: 'finished while we looked away' })
           running = Subagent.adopt(buf, 'live', 'main', { title: 'still working' })
+          // Both lanes spoke through this stream, which is what makes their
+          // silence evidence: see the test below for the ones that did not.
+          Subagent.childStatus(buf, 'gone', 'busy')
+          Subagent.childStatus(buf, 'live', 'busy')
 
           equal(Subagent.reconcile(buf, { live: { type: 'running' } }, 0), 1,
                 'only the lane the server is not draining is ended')
@@ -303,6 +307,66 @@ testDom('subagent', 'a lane the server is not running is ended, and one it is is
           equal(running.status, 'running', 'a lane the server still runs keeps working')
           equal(Util.subagentMark(running.status), '◌', 'and keeps its running mark')
           equal(Util.isSubagentActive(running), 1, 'the filter still lists it')
+        })
+
+// The failure this test exists for, in its real shape. The rig creates its
+// workers' sessions on bred's server and then runs them through `opencode run`,
+// which talks to the background service unless told otherwise -- a second server
+// with its own event bus over one store. The child is real, running, and absent
+// from `active()` here, and it has never sent this app a single event. Ending it
+// put a ✔ over three working lanes for the whole run, and their tabs stayed
+// empty while it happened.
+testDom('subagent', 'a lane this stream has never heard from is not ended by silence',
+        () => {
+          let buf, lane
+
+          buf = makeBuf()
+          buf.vars('code').sessionID = 'main'
+          lane = Subagent.adopt(buf, 'elsewhere', 'main', { title: 'working on another server' })
+
+          equal(Subagent.reconcile(buf, {}, 0), 0, 'silence is not an ending: nothing was ended')
+          equal(lane.status, 'running', 'it keeps working')
+          equal(Util.subagentMark(lane.status), '◌', 'and keeps its running mark')
+          equal(Util.isSubagentActive(lane), 1, 'the filter still lists it')
+
+          // Once it does speak, the answer is evidence again and the sweep works.
+          Subagent.childStatus(buf, 'elsewhere', 'busy')
+          equal(Subagent.reconcile(buf, {}, 0), 1, 'a lane that has spoken is swept')
+          equal(lane.status, 'done', 'and ends as it always did')
+        })
+
+// The other half of "silence is not evidence": an idle is a statement, not a
+// silence, so a child that goes idle still ends its lane even if this app missed
+// everything else it did. `session.execution.succeeded` arrives on the server the
+// child runs on -- the whole source of these events -- so the idle is exactly as
+// trustworthy as a busy, and a lane that died before its first part (a failed
+// turn, a crash) would otherwise sit on ◌ for ever.
+testDom('subagent', 'a child\'s idle ends a lane that never reported anything else',
+        () => {
+          let buf, lane
+
+          buf = makeBuf()
+          buf.vars('code').sessionID = 'main'
+          lane = Subagent.adopt(buf, 'quiet', 'main', { title: 'died before it spoke' })
+
+          equal(Subagent.childStatus(buf, 'quiet', 'idle'), 1, 'the idle is the end')
+          equal(lane.status, 'done', 'and the lane ends')
+          equal(Util.subagentMark(lane.status), '✔', 'with the finished mark')
+        })
+
+// But a stop is an act on this buffer, not an inference from silence, so it ends
+// the lanes of its turn whether or not they ever spoke here.
+testDom('subagent', 'a stopped turn ends a lane that never spoke',
+        () => {
+          let buf, lane
+
+          buf = makeBuf()
+          buf.vars('code').sessionID = 'main'
+          lane = Subagent.adopt(buf, 'elsewhere', 'main', { title: 'working on another server' })
+
+          equal(Subagent.reconcile(buf, {}, 1), 1, 'the stop ends it')
+          equal(lane.status, 'stopped', 'as stopped, not as a finish')
+          equal(Util.subagentMark(lane.status), '▪', 'the small square')
         })
 
 // A stop is not a finish: nothing recorded that the lane completed, and it is
@@ -913,7 +977,7 @@ test('subagents', 'child sessions are collected from stored task parts',
 
 test('subagents', 'fetchSubagentMessages loads each child transcript',
      async () => {
-       let c, children, lists
+       let c, children, infos, lists, loaded
 
        lists = []
        c = { message: { list: async input => {
@@ -922,13 +986,65 @@ test('subagents', 'fetchSubagentMessages loads each child transcript',
            return { data: [ { id: 'c1' } ], cursor: { next: null } }
          return { data: [], cursor: {} }
        } } }
-       children = await Sessions.fetchSubagentMessages(c,
-                                                       [ { type: 'assistant',
-                                                           content: [ { type: 'tool',
-                                                                        name: 'task',
-                                                                        state: { metadata: { sessionId: 'kid1' } } } ] } ])
+       loaded = await Sessions.fetchSubagentMessages(c,
+                                                     [ { type: 'assistant',
+                                                         content: [ { type: 'tool',
+                                                                      name: 'task',
+                                                                      state: { metadata: { sessionId: 'kid1' } } } ] } ])
+       children = loaded.children
+       infos = loaded.infos
        equal(children.get('kid1')[0].id, 'c1')
        equal(lists[0], 'kid1')
+       equal(infos.size, 0, 'a call is not an adopted child')
+     })
+
+// The other half, and the one a reopened loop session needs: a subsession leaves
+// no call in the parent's transcript, so the only record of it is the parent id
+// on the child. Without asking for the children, a reopened session dropped the
+// rig's workers entirely -- their tabs came back empty because nothing had
+// replayed them, and nothing could: there was no call to find them by.
+test('subagents', 'fetchSubagentMessages finds the children a call did not name',
+     async () => {
+       let c, lists, loaded
+
+       lists = []
+       c = { message: { list: async input => {
+         lists.push('msg:' + input.sessionID)
+         return { data: [], cursor: {} }
+       } },
+             session: { list: async input => {
+               lists.push('sess:' + input.parentID)
+               if (input.cursor)
+                 return { data: [], cursor: {} }
+               return { data: [ { id: 'kid1', title: 'Loop worker 1', agent: 'build' },
+                                { id: 'main', title: 'the parent' } ],
+                        cursor: { next: 'page2' } }
+             } } }
+       loaded = await Sessions.fetchSubagentMessages(c, [], { sessionID: 'main', dir: '/repo' })
+
+       equal(loaded.infos.size, 1, 'the child is an adopted lane')
+       equal(loaded.infos.get('kid1').title, 'Loop worker 1', 'and carries its own title')
+       equal(loaded.children.has('kid1'), true, 'and its transcript was fetched')
+       equal(lists.includes('sess:main'), true, 'the children were asked for by parent')
+       equal(lists.includes('msg:kid1'), true, 'and their messages read')
+       equal(lists.includes('msg:main'), false, 'the parent is not replayed as a child')
+       equal(lists.filter(l => l.startsWith('sess:')).length, 2, 'both pages were walked')
+     })
+
+test('subagents', 'a child a call named is not adopted a second time',
+     async () => {
+       let c, kids, messages, loaded, part
+
+       part = { type: 'tool', name: 'task', id: 'c1', state: { metadata: { sessionId: 'kid1' } } }
+
+       messages = [ { type: 'assistant', content: [ part ] } ]
+       kids = [ { id: 'kid1', title: 'Explore' } ]
+       c = { message: { list: async () => ({ data: [ { id: 'c1' } ], cursor: {} }) },
+             session: { list: async () => ({ data: kids, cursor: {} }) } }
+       loaded = await Sessions.fetchSubagentMessages(c, messages, { sessionID: 'main' })
+
+       equal(loaded.infos.size, 0, 'the call already owns that lane')
+       equal(loaded.children.get('kid1')[0].id, 'c1', 'and its transcript is loaded once')
      })
 
 test('pipeline', 'reconnects in place after a stream drop',

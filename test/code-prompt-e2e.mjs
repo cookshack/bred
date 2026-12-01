@@ -2265,6 +2265,46 @@ test('subagent', 'reopened session replays child output into its tab',
              'the parent transcript is still in main')
      })
 
+// The case the loop rig creates every round, and the one that made a reopened
+// session look empty: a child with no tool call to find it by. `sessions.mjs`
+// asks for the children by parent id and treats the ones no call named as
+// subsessions, so the lane and its output come back with the session.
+test('subagent', 'reopened session replays a subsession that no call named',
+     async () => {
+       let buf, box, infos, kids, main, messages, panes, w
+
+       ({ panes, buf } = await setup())
+       buf.vars('code').sessionID = 'main'
+       messages = []
+       messages.push({ id: 'u1', type: 'user', text: 'run the loop' })
+       messages.push({ id: 'm1',
+                       type: 'assistant',
+                       model: { modelID: 'm', providerID: 'p' },
+                       content: [ { type: 'text', text: 'started three workers' } ] })
+       kids = new Map()
+       kids.set('kid1', [ { id: 'c1',
+                            type: 'assistant',
+                            content: [ { type: 'text', text: 'worker says hi' } ] } ])
+       infos = new Map()
+       infos.set('kid1', { id: 'kid1', title: 'Loop worker 1', agent: 'build' })
+
+       Sessions.renderHistory(buf, messages, kids, undefined, infos)
+
+       await waitFor(() => panes.pB.view.ele.querySelector('.code-out[data-sessionid="kid1"] .code-msg-assistant'))
+       w = panes.pB.view.ele.querySelector('.code-w')
+       main = w.querySelector('.code-out-main')
+       box = w.querySelector('.code-out[data-sessionid="kid1"]')
+       equal(box.querySelector('.code-out-head').textContent.includes('Subsession: Loop worker 1 (build agent)'),
+             true,
+             'the tab head names it as a subsession: ' +
+             JSON.stringify(box.querySelector('.code-out-head').textContent))
+       equal(box.textContent.includes('worker says hi'), true, 'and its output is replayed')
+       equal(main.textContent.includes('Subsession: Loop worker 1'), true,
+             'the lane leaves its line in the main transcript, as it does live')
+       equal(main.textContent.includes('started three workers'), true,
+             'and the parent transcript is still there')
+     })
+
 test('scroll', 'a tab left at the end comes back at the end',
      async () => {
        let buf, client, height, panes, w

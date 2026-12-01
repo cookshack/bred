@@ -4519,7 +4519,7 @@
       "area": "tooling",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "a profile write whose rejection is dropped loses it silently: the query history's save, and its suggest read, are two live ones and no check sees the next",
       "files": [
@@ -4529,7 +4529,9 @@
         "package.json"
       ],
       "repro": "ext/query/query.mjs:75 sends 'profile.hist.add' and keeps neither the promise nor its rejection, so a profile db that cannot be written reaches the window as an unhandled rejection with no message and the search leaves no saved history; :1730 reads 'profile.hist.suggest' through a one-argument .then, which is the same drop. The same shape was fixed one call site at a time in ch82 (prompt save) and ch84 (Recent dir); nothing checks the class, so the next one is silent too.",
-      "note": "The search history's save and suggest read now report a rejection instead of dropping it: Tron.acmd('profile.hist.add') and the suggest chain in ext/query/query.mjs each gained a .catch(err => console.warn(...)), which is how js/hist.mjs and js/recent.mjs report the same profile failures (an unwritable profile db is not fatal). The class is guarded by a new bin/check-tron-promises.mjs, wired into npm run check: it scans js/ and ext/ and reports a Tron.acmd on a profile.* channel that is neither awaited/returned nor given a .catch or a two-argument .then; the non-profile fire-and-forget callers are out of scope by design. Measured: at base the check reported exactly the two live sites (ext/query/query.mjs:75 and :1730) and the new test's independent source pin failed on the save; after the fix node bin/check-tron-promises.mjs is 0 and test/check-tron-promises.mjs is 9 passing, with red at base and green after the rebase recorded by the gate at 94554bd8 (suite ok, check ok)."
+      "note": "The search history's save and suggest read now report a rejection instead of dropping it: Tron.acmd('profile.hist.add') and the suggest chain in ext/query/query.mjs each gained a .catch(err => console.warn(...)), which is how js/hist.mjs and js/recent.mjs report the same profile failures (an unwritable profile db is not fatal). The class is guarded by a new bin/check-tron-promises.mjs, wired into npm run check: it scans js/ and ext/ and reports a Tron.acmd on a profile.* channel that is neither awaited/returned nor given a .catch or a two-argument .then; the non-profile fire-and-forget callers are out of scope by design. Measured: at base the check reported exactly the two live sites (ext/query/query.mjs:75 and :1730) and the new test's independent source pin failed on the save; after the fix node bin/check-tron-promises.mjs is 0 and test/check-tron-promises.mjs is 9 passing, with red at base and green after the rebase recorded by the gate at 94554bd8 (suite ok, check ok).",
+      "doneHash": "94554bd8",
+      "proof": "npx mocha --exit test/check-tron-promises.mjs"
     },
     {
       "id": "ch86",

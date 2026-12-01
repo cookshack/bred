@@ -121,6 +121,8 @@ function main
   switch (args[ 0 ]) {
   case 'status':
     return status()
+  case 'drain':
+    return drainCmd()
   case 'carry':
     return carryCmd()
   case 'lanes-up':
@@ -200,6 +202,8 @@ function help
   console.log('  status      the tip, the record\'s tip, the trailers, the parked, the run')
   console.log('              branches, the lane worktrees, the dirty paths, and the run')
   console.log('              in out/loop (--json for a machine-readable form)')
+  console.log('  drain       ask a running rig to start no new worker and stop once')
+  console.log('              the ones running finish their items (--cancel withdraws)')
   console.log('  lanes-up    bring bred-a1..a3 to main; never resets a branch with')
   console.log('              unmerged commits; provisions node_modules and ext/*/lib')
   console.log('  pick        three disjoint items from doc/loop/queue.json, skipping')
@@ -659,6 +663,57 @@ function loadQueue
 // container. This is the half of "how is the run doing" that crosses containers;
 // the queue crosses in git and the claims stay in the root because a lease names
 // a pid.
+// Ask the running supervisor to stop starting workers and leave once the ones
+// running finish their items.
+//
+// A file, not a signal: the rig is usually started with `setsid` from a shell the
+// person has since closed, so there is no terminal to send a signal from and no
+// reliably discoverable pid. `out/loop/` is in the checkout, which every container
+// and the host share, so the request reaches the supervisor wherever it is.
+//
+// The supervisor notices it on the pass after its next worker exits, and removes
+// the file when the drain is honoured. `--cancel` withdraws the request before
+// that happens, for a drain asked for by mistake.
+function drainCmd
+() {
+  let file, sup, now, running
+
+  file = Path.join(RunState.dir(root), 'drain')
+  if (args.includes('--cancel')) {
+    try {
+      Fs.unlinkSync(file)
+    }
+    catch {
+      return console.log('drain      no request to cancel')
+    }
+    return console.log('drain      request cancelled')
+  }
+
+  sup = RunState.all(root).filter(j => j.job == 'supervisor')[ 0 ]
+  now = Date.now()
+  if ((sup == undefined) || (RunState.live(sup, now, 300000) == 0))
+    return console.log('drain      no live rig in this checkout; nothing to ask')
+
+  Fs.mkdirSync(RunState.dir(root), { recursive: true })
+  Fs.writeFileSync(file, new Date().toISOString() + '\n')
+  RunState.log(root, { event: 'drain-requested' })
+  running = sup.running || 0
+  if (running == 0)
+    return console.log('drain      asked; no worker is running, so it stops on its next pass')
+  return console.log('drain      asked; waiting for ' + running + ' worker(s) to finish')
+}
+
+// Whether the run currently in the log is draining: the last `drain` event with no
+// `stopped` after it. The log is the only state a reader in another container can
+// see, and a drain in progress must not look like an ordinary run.
+function draining
+() {
+  let events
+
+  events = RunState.lines(root, 50).filter(e => ((e.event == 'drain') || (e.event == 'stopped')))
+  return (events.length > 0) && (events[ events.length - 1 ].event == 'drain') ? 1 : 0
+}
+
 function runLines
 () {
   let jobs, now, sup, workers
@@ -679,6 +734,7 @@ function runLines
     console.log('supervisor ' + (RunState.live(sup, now, 300000) ? 'alive' : 'STALE') +
                 '  ' + Math.round(RunState.age(sup, now) / 1000) + 's ago' +
                 '  ' + (sup.workers || '?') + ' worker(s)' +
+                (draining() ? '  DRAINING' : '') +
                 (sup.until ? ', until ' + sup.until : ''))
 
   console.log('workers    ' + (workers.length == 0 ? 'none' : ''))

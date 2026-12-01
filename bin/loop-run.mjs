@@ -502,6 +502,56 @@ function stop
   return 0
 }
 
+// Stop starting new work, and let the workers that are running finish the item
+// they are on. Unlike `stop`, this is a request and not a kill: a worker is
+// mid-item, has a lease on its lane, and killing it strands both (the lease
+// holds the lane for the full ttl and the patch is left in a worktree nobody
+// will look at). Every other stop path ends the *round*, by design; this ends the
+// *rig* without costing the work in flight.
+//
+// It is a file request rather than a signal because a signal has to be delivered
+// to this process specifically, and the common case is a person who started the
+// rig from a shell they have since closed. `bin/loop.mjs drain` writes the file,
+// and the supervisor's own loop notices it after the next worker exit.
+function drainPath
+() {
+  return Path.join(RunState.dir(root), 'drain')
+}
+
+function drainRequested
+() {
+  try {
+    return Fs.existsSync(drainPath()) ? 1 : 0
+  }
+  catch {
+    return 0
+  }
+}
+
+function drain
+() {
+  if (state.stopping)
+    return 0
+  say('drain      no new work; waiting for ' + Object.keys(state.running).length +
+      ' worker(s) to finish')
+  RunState.log(root, { event: 'drain', workers: Object.keys(state.running).length })
+  state.draining = 1
+  state.drainingSince = Date.now()
+  return 0
+}
+
+// A drain that outlives its workers is a rig that will never be seen to stop. A
+// turn is bounded (the worker's own `--timeout`, and `opencode run` gives up on
+// its own), so this is a backstop for something already broken rather than the
+// normal path; when it fires the rig says so instead of exiting quietly.
+function drainExpired
+() {
+  let limit
+
+  limit = num('--drain-limit', 90 * 60) * 1000
+  return (state.draining == 1) && ((Date.now() - state.drainingSince) > limit)
+}
+
 // Longer after a failure than after an empty queue: an empty queue may fill from
 // a worker's own `file`, whereas a failure is usually the model or a broken
 // build, and hammering either burns the run.
@@ -516,18 +566,25 @@ function sleep
 }
 
 // Sleep in slices so a stop request is honoured quickly rather than after a
-// two-minute backoff, and so the heartbeat keeps flowing while it waits.
+// two-minute backoff, and so the heartbeat keeps flowing while it waits. A drain
+// ends the sleep too: it means "start nothing new", and the point of honouring it
+// here is that the loop reaches its drain branch and exits instead of waiting out
+// a backoff for a worker it is not going to start.
 async function sleepBeating
 (ms) {
   let end
 
   end = Date.now() + ms
-  while ((Date.now() < end) && (state.stopping == 0)) {
+  while ((Date.now() < end) && (state.stopping == 0) && (drainRequested() == 0)) {
     beat()
     await sleep(Math.max(200, Math.min(5000, end - Date.now())))
   }
 }
 
+// Kill every running worker. Called from the signal handler, where the user
+// asked for the rig to stop now, and from the failure paths. NOT called when a
+// drain ends the run: letting the in-flight workers finish is the whole point of
+// a drain, and killing them there would be the stranding this exists to avoid.
 function killAll
 () {
   Object.keys(state.running).forEach(n => {
@@ -546,6 +603,9 @@ function installSignal
 () {
   let onSignal
 
+  // A signal is "stop now", not "drain": the caller is a person at a terminal or
+  // a service manager, and they can see the workers. The graceful path is
+  // `bin/loop.mjs drain`, which is a file request and survives a closed shell.
   onSignal = sig => {
                say('signal     ' + sig + '; stopping workers')
                state.stopping = 1
@@ -593,6 +653,26 @@ async function runLoop
   while (state.stopping == 0) {
     let b, why, done
 
+    // A drain is noticed here rather than in a separate watcher: the loop already
+    // re-enters this test after every exit, and a request that arrives while a
+    // worker is running is honoured on the next pass.
+    if ((drainRequested() == 1) && (state.draining == 0))
+      drain()
+    if (drainExpired()) {
+      stop('drain did not finish in ' + Clock.duration(Date.now() - state.drainingSince) +
+           '; gave up waiting for ' + Object.keys(state.running).length + ' worker(s)')
+      break
+    }
+    // While draining, no new worker is started, the clock no longer refuses a
+    // finish, and the loop leaves as soon as the last one exits.
+    if (state.draining == 1) {
+      if (Object.keys(state.running).length == 0)
+        break
+      done = await nextExit()
+      afterExit(done)
+      continue
+    }
+
     b = budget()
     why = stopWhy(b)
     if (why.length > 0) {
@@ -625,6 +705,9 @@ async function runLoop
       await sleepBeating(backoffMs())
   }
 
+  // A drain ends the run with the workers it waited for, so the supervisor must
+  // not kill them on the way out: `main`'s `finally` calls `killAll`, and it has
+  // to know the difference between leaving after a drain and being killed.
   return 0
 }
 
@@ -645,6 +728,8 @@ async function main
             exits: [],
             waiters: [],
             stopping: 0,
+            draining: 0,
+            drainingSince: 0,
             why: '',
             workers: num('--workers', 3),
             idle: 0,
@@ -690,11 +775,27 @@ async function main
   }
   finally {
     clearInterval(timer)
-    killAll()
+    // A drained run has already waited for its workers, so killing here would
+    // hit either nothing or a worker it deliberately let finish. Every other way
+    // out of `runLoop` is a stop, where the workers must go.
+    if (state.draining == 0)
+      killAll()
+    // The request is spent once it is honoured, or the next rig on this checkout
+    // would drain on its first pass.
+    if (drainRequested() == 1)
+      try {
+        Fs.unlinkSync(drainPath())
+      }
+      catch {
+        // Nothing to remove.
+      }
   }
 
-  say('stopped    ' + state.rounds + ' worker(s) run')
-  RunState.log(root, { event: 'stopped', rounds: state.rounds, why: state.why || '(end of run)' })
+  say('stopped    ' + state.rounds + ' worker(s) run' +
+      (state.draining ? ' (drained)' : ''))
+  RunState.log(root, { event: 'stopped',
+                       rounds: state.rounds,
+                       why: state.why || (state.draining ? 'drained' : '(end of run)') })
   RunState.beat(root, 'supervisor',
                 { workers: state.workers, running: 0, step: 'stopped', rounds: state.rounds })
   return 0

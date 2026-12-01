@@ -134,6 +134,31 @@ failures. Each worker's output goes to `out/loop/worker-<n>.log`, and the tail o
 a failed one is copied into `out/loop/log.jsonl` with the exit, so "it kept
 stopping" has an answer.
 
+### Stopping a rig that is already running
+
+    bin/loop.mjs drain            # start nothing new; stop when the workers finish
+    bin/loop.mjs drain --cancel   # take the request back
+
+`drain` is the graceful stop: it asks the supervisor to start no new worker and to
+leave once the ones running finish the item they are on. Every other stop --
+`stopNew`, the idle and failure limits, a signal -- ends the round and `killAll`s
+the workers, which is right for a stop and wrong for a person who just wants the
+rig to wind down: a worker killed mid-item leaves its lease holding the lane for
+the full ttl and its patch in a worktree nobody will look at.
+
+It is a file, `out/loop/drain`, and not a signal, because the rig is normally
+started with `setsid` from a shell that has since closed: there is no terminal to
+send a signal from and no pid anyone can find. `out/loop/` is in the checkout, so
+the request reaches the supervisor from any container or from the host. The
+supervisor notices it on the pass after its next worker exits, records `drain` in
+the log, removes the file when it is honoured, and exits with `stopped ...
+(drained)`. `status` shows `DRAINING` on the supervisor line meanwhile. A drain
+that outlives its workers (a turn that never ends) is abandoned after
+`--drain-limit` minutes (90 by default) with a `<stop>` rather than a silent
+hang.
+
+A signal (`SIGINT`/`SIGTERM`) still means stop now, and still kills.
+
 ### Subsessions, for watching one work
 
 A worker started by `bin/loop-prompt.mjs` is a child session of the chat that

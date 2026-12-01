@@ -8,7 +8,7 @@ import * as Measure from '../bin/loop-measure.mjs'
 import * as Prompt from '../bin/loop-prompt.mjs'
 import * as Queue from '../bin/loop-queue.mjs'
 import { land, matches, mergeOne, mergeRound, provision } from '../bin/loop-merge.mjs'
-import { spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import Fs from 'node:fs'
 import Os from 'node:os'
 import Path from 'node:path'
@@ -128,17 +128,26 @@ function withRepo
   return wrapper.bind(0, cb)
 }
 
+// Returns the callback's result, which matters for an async test: discarding the
+// promise deleted the scratch repo out from under a test that had not finished,
+// so the test passed vacuously against a directory being removed.
 function wrapper
 (cb) {
-  let dir
+  let dir, res
 
   dir = repo()
   try {
-    cb(dir)
+    res = cb(dir)
   }
-  finally {
+  catch (err) {
     Fs.rmSync(dir, { recursive: true, force: true })
+    throw err
   }
+  if ((res instanceof Promise) == false) {
+    Fs.rmSync(dir, { recursive: true, force: true })
+    return res
+  }
+  return res.finally(() => Fs.rmSync(dir, { recursive: true, force: true }))
 }
 
 function createsLanes
@@ -207,6 +216,34 @@ function namesLanes
 }
 
 test('status', 'names the lanes and says there is no verified tip', withRepo(namesLanes))
+
+// `drain` is the graceful stop, and the rig is usually started with `setsid` from
+// a shell the person has since closed -- so it is a file request in `out/loop/`
+// rather than a signal to a pid nobody can find. The command must write that file
+// (a live supervisor picks it up), refuse to pretend it asked a rig that is not
+// running, and be withdrawable, because a drain asked for by mistake otherwise
+// stops a long run at its next exit.
+function drainsARig
+(dir) {
+  let out
+
+  // No supervisor record: there is no rig, so the command says so instead of
+  // leaving a request that the *next* rig would honour on its first pass.
+  out = loop(dir, [ 'drain' ])
+  equal(out.includes('no live rig'), true, 'it refuses to drain nothing: ' + out)
+  equal(Fs.existsSync(Path.join(dir, 'out', 'loop', 'drain')), false, 'and writes no request')
+
+  RunState.beat(dir, 'supervisor', { workers: 3, running: 2, step: 'running' })
+  out = loop(dir, [ 'drain' ])
+  equal(out.includes('waiting for 2 worker(s)'), true, 'it names what it is waiting for: ' + out)
+  equal(Fs.existsSync(Path.join(dir, 'out', 'loop', 'drain')), true, 'the request is on disk')
+
+  out = loop(dir, [ 'drain', '--cancel' ])
+  equal(out.includes('cancelled'), true, 'it can be withdrawn: ' + out)
+  equal(Fs.existsSync(Path.join(dir, 'out', 'loop', 'drain')), false, 'and the file is gone')
+}
+
+test('status', 'drain asks a live rig and can be withdrawn', withRepo(drainsARig))
 
 function countsSince
 (dir) {
@@ -2651,6 +2688,102 @@ function supervisorLog
 (dir) {
   return RunState.lines(dir, 200)
 }
+
+// A drain must let a running worker finish, not kill it: a worker is mid-item with
+// a lease on a lane, and killing it strands both (the lease holds the lane for the
+// full ttl and the patch sits in a worktree nobody will look at). Every other stop
+// path calls `killAll`, so the drain path has to be distinguishable from them --
+// that is what this pins.
+//
+// The worker sleeps and then writes a file, so a supervisor that killed it would
+// leave that file missing. The drain is requested while it is running, which is the
+// only moment that tells the two behaviours apart.
+function spawnSupervisor
+(argv, dir) {
+  let child, text
+
+  text = ''
+  child = spawn(process.execPath, [ loopRunPath ].concat(argv),
+                { cwd: dir, env: Object.assign({}, process.env, { LOOP_ROOT: dir }) })
+  child.stdout.on('data', d => {
+                            text += d
+                          })
+  child.stderr.on('data', d => {
+                            text += d
+                          })
+  child.out = () => text
+  return child
+}
+
+function supervisorDrainTest
+(dir) {
+  return new Promise(resolve => {
+                       let child
+
+                       child = spawnSupervisor([ '--workers', '1',
+                                                 '--cmd', 'sleep 2; echo finished > out/finished' ],
+                                               dir)
+                       setTimeout(() => {
+                                    Fs.mkdirSync(Path.join(dir, 'out', 'loop'), { recursive: true })
+                                    Fs.writeFileSync(Path.join(dir, 'out', 'loop', 'drain'), 'asked\n')
+                                  },
+                                  1200)
+                       child.on('exit', code => {
+                                          resolve({ code,
+                                                    out: child.out(),
+                                                    finished: Fs.existsSync(Path.join(dir, 'out', 'finished')),
+                                                    drainFile: Fs.existsSync(Path.join(dir, 'out', 'loop', 'drain')),
+                                                    events: supervisorLog(dir).map(e => e.event) })
+                                        })
+                     }).then(res => {
+                               equal(res.code, 0, res.out)
+                               equal(res.finished, true,
+                                     'the running worker finished its item: ' + res.out)
+                               equal(res.drainFile, false, 'and the request was consumed: ' + res.out)
+                               equal(res.events.includes('drain'), true, 'the drain was recorded')
+                               equal(res.events[ res.events.length - 1 ], 'stopped',
+                                     'and the run ended as stopped: ' + res.out)
+                             })
+}
+
+test('loop-run', 'drains: lets a running worker finish instead of killing it',
+     withRepo(supervisorDrainTest))
+
+// A drain that arrives while the rig is backing off must not wait the backoff out
+// and then start the worker it just declined to start. The backoff is the idle
+// exit path, which is a normal thing for a drain to interrupt.
+function supervisorDrainsDuringBackoff
+(dir) {
+  return new Promise(resolve => {
+                       let child
+
+                       child = spawnSupervisor([ '--workers', '1', '--backoff', '60',
+                                                 '--idle-limit', '5', '--cmd', 'exit 2' ],
+                                               dir)
+                       // Long enough for the first idle exit and the start of the
+                       // 60-second backoff; a rig that slept it out would take a
+                       // minute and spawn again.
+                       setTimeout(() => {
+                                    Fs.mkdirSync(Path.join(dir, 'out', 'loop'), { recursive: true })
+                                    Fs.writeFileSync(Path.join(dir, 'out', 'loop', 'drain'), 'asked\n')
+                                  },
+                                  600)
+                       child.on('exit', code => {
+                                          resolve({ code,
+                                                    out: child.out(),
+                                                    spawns: supervisorLog(dir)
+                                                           .filter(e => e.event == 'spawn').length })
+                                        })
+                     }).then(res => {
+                               equal(res.code, 0, res.out)
+                               equal(res.spawns, 1, 'no worker started after the drain: ' + res.out)
+                               equal(res.out.includes('drained'), true,
+                                     'and it says it drained: ' + res.out)
+                             })
+}
+
+test('loop-run', 'drains: a request during the backoff stops at once',
+     withRepo(supervisorDrainsDuringBackoff))
 
 // A worker that exits 0 means "did work", so the supervisor settles. The queue
 // write is the proof it ran the command rather than just logging the exit.

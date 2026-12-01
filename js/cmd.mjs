@@ -6,7 +6,7 @@ import * as U from './common-util.mjs'
 
 import getCurrentLine from '../lib/get-current-line.js'
 
-let cmds, $universal, $last, lastFlags, flaggedDuringCmd
+let cmds, $universal, $last, lastFlags, flaggedDuringCmd, cmdOwner
 
 export let hist
 
@@ -244,6 +244,9 @@ function add
                        cb }
 
   commands[name].source = getCurrentLine({ frames: 2 })
+  // Which extension added it, if any. Undefined for the app's own commands,
+  // which no unload touches.
+  commands[name].owner = cmdOwner
 
   fname = fName(name)
   //d("cmd.add: " + (mo ? (mo.key + ": ") : "") + fname + (cb ? "" : " (to be defined)"))
@@ -287,4 +290,66 @@ function remove
                  if (m.cmds)
                    delete m.cmds[name]
                })
+}
+
+// The extension whose `init` is running, if any. `Cmd.remove` answers "drop this
+// name" by walking every mode, which is right for a command the app itself added
+// and wrong for an extension: hex and rich both put 'edit' and 'save' on their own
+// modes, so removing one extension by name would take the other's commands with
+// it. Ownership is recorded per entry instead, so an unload drops exactly what
+// that extension added.
+export
+function setOwner
+(name) {
+  cmdOwner = name || 0
+}
+
+// Everything the owner added, wherever it lives. This is what makes an
+// extension's `free` advisory rather than load-bearing: the lists drift (spell
+// removes two of its three commands, query three of its seventeen), and a command
+// left behind is a binding that still fires against nothing.
+export
+function removeOwned
+(who) {
+  if (who == undefined)
+    return
+  dropOwned(cmds, who)
+  Mode.forEach(mo => dropOwned(mo.cmds, who))
+}
+
+// One map of commands -- the global registry, or one mode's `cmds`: drop every
+// entry the owner added. A mode may have no commands at all.
+function dropOwned
+(commands, who) {
+  let names, i
+
+  if (commands == undefined)
+    return
+  names = Object.keys(commands)
+  i = 0
+  while (i < names.length) {
+    if (commands[ names[ i ] ]?.owner == who)
+      drop(commands, names[ i ])
+    i += 1
+  }
+}
+
+// One entry out of the map it lives in, and its callback out of the console
+// buckets, which are keyed by the camel-case name.
+function drop
+(commands, name) {
+  let fname
+
+  fname = fName(name)
+  delete commands[ name ]
+  if (globalThis.cmds)
+    delete globalThis.cmds[ fname ]
+  if (globalThis.modes)
+    Object.values(globalThis.modes).forEach(bucket => dropBucket(bucket, fname))
+}
+
+function dropBucket
+(bucket, fname) {
+  if (bucket?.cmds)
+    delete bucket.cmds[ fname ]
 }

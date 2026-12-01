@@ -26,8 +26,18 @@ function load
   function onLoad
   (extName, ext) {
     exts[extName] = ext
-    if (ext.init)
-      ext.init()
+    // Everything `init` registers belongs to the extension, so unloading it can
+    // take it all back. `free` is the extension's own account of what it added
+    // and it drifts, so what it forgets is dropped by the registry instead
+    // (`Cmd.removeOwned`).
+    Cmd.setOwner(extName)
+    try {
+      if (ext.init)
+        ext.init()
+    }
+    finally {
+      Cmd.setOwner(0)
+    }
     Mess.log('Loading extension ' + extName + ' JS... done')
     if (cb)
       cb(extName)
@@ -113,6 +123,30 @@ export
 function get
 (name) {
   return exts[canon(name)]
+}
+
+// Take an extension out: its `free` first, so it can undo what it made outside
+// the registry (timers, watchers), then every command it added while it was
+// loading. The mode goes with `free` in practice (Mode.remove), but a command it
+// added globally is in neither place, which is how 'spell check word at click'
+// survived the spell checker being disabled.
+export
+function unload
+(name) {
+  let ext
+
+  ext = exts[name]
+  if (ext == undefined)
+    return 0
+  delete exts[name]
+  try {
+    if (ext.free)
+      ext.free()
+  }
+  finally {
+    Cmd.removeOwned(name)
+  }
+  return 1
 }
 
 export
@@ -208,15 +242,11 @@ function init
     if (name) {
       Css.disable(target)
       Tron.cmd('ext.remove', [ name ], err => {
-                                         let free
-
                                          Css.enable(target)
                                          if (err)
                                            Mess.toss('Error removing extension: ' + err.message)
 
-                                         free = exts[name].free
-                                         delete exts[name]
-                                         free && free()
+                                         unload(name)
 
                                          target.innerText = 'Add'
                                          target.dataset.run = 'Add Extension'

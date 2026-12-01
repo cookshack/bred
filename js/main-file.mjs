@@ -348,8 +348,16 @@ function onModify
                                         e.sender.send(ch, errMsg('Error in to field of edit ' + i))
                                         return
                                       }
-                                      if (from >= out.length)
-                                        from = out.length - 1
+                                      // Same frame as the remove branch above:
+                                      // both ends are exclusive, so an offset
+                                      // at `length` is the end of the file and
+                                      // not the last character. Clamping a
+                                      // replace to `length - 1` overwrote the
+                                      // final character instead of appending
+                                      // (the query extension's `modifyFile`
+                                      // sends `from == to == length` to append).
+                                      if (from > out.length)
+                                        from = out.length
                                       if (to > out.length)
                                         to = out.length
                                       if (to < from)

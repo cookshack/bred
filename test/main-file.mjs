@@ -342,6 +342,42 @@ test('onModify', 'removes through the end of a file',
        equal(Fs.readFileSync(path, 'utf8'), 'ab')
      })
 
+// `replace` is the one edit the query extension's `modifyFile` tool sends, and
+// its schema says `from` and `to` are character positions counted from the
+// start of the file. So appending to a file is `from == to == length`, and a
+// model that overshoots sends something past the end. Both must land at the
+// end: the remove branch above was fixed for exactly this, and `replace` kept
+// the `length - 1` clamp.
+test('onModify', 'a replace at the end of a file appends',
+     async () => {
+       let got, path
+
+       path = tmpFile('a.txt', 'abcd')
+       got = await send(MainFile.onModify, [ path, [ { type: 'replace', from: 4, to: 4, text: 'e' } ] ])
+       equal(got.err, undefined)
+       equal(Fs.readFileSync(path, 'utf8'), 'abcde')
+     })
+
+test('onModify', 'a replace past the end of a file appends',
+     async () => {
+       let got, path
+
+       path = tmpFile('a.txt', 'abcd')
+       got = await send(MainFile.onModify, [ path, [ { type: 'replace', from: 6, to: 9, text: 'e' } ] ])
+       equal(got.err, undefined)
+       equal(Fs.readFileSync(path, 'utf8'), 'abcde')
+     })
+
+test('onModify', 'a replace of the last character still replaces it',
+     async () => {
+       let got, path
+
+       path = tmpFile('a.txt', 'abcd')
+       got = await send(MainFile.onModify, [ path, [ { type: 'replace', from: 3, to: 4, text: 'X' } ] ])
+       equal(got.err, undefined)
+       equal(Fs.readFileSync(path, 'utf8'), 'abcX')
+     })
+
 test('onSaveTmp', 'writes temp file',
      async () => {
        let got

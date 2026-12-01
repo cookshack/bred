@@ -41,12 +41,6 @@ before.
 | ch59 | core | a2 | next | RETRACTED: the filed symptom was false -- saveWindowState does clear 'maximized' on unmaximize, and the window reopens unmaximized. Do not pick. | js/main-window-state.mjs, test/window-bounds.mjs |
 | ch70 | code | a1 | next | code-msg-tab-link is a dead class: the word already reads as a link through data-run, so the name goes rather than gaining a rule | ext/code/ui.mjs |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| th30 | tooling | a2 | triage | check-namespaces reports the wrong line after a multi-line block comment: stripComments drops the newlines inside /* */, so every reference below one is reported too high | bin/check-namespaces.mjs, test/check-namespaces.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -339,5 +333,6 @@ before.
 | ch87 | core | a1 | done:860aab65 | closing a directory buffer never stops its watch: main keeps one inotify watch per directory ever listed and keeps sending changes to a channel the renderer stopped listening to | js/dir.mjs, js/main-dir.mjs, js/main.mjs, test/main-dir.mjs, test/dir-watch.mjs |
 | ch88 | core | a1 | done:7e38ef95 | an extension whose init() throws is registered as loaded, leaves an unhandled rejection, and never says why | js/ext.mjs, test/ext-load.mjs, test/fixtures/ext-bad/* |
 | ch89 | core | a3 | done:a3f3e819 | the watch tests fail the whole suite when the container's inotify budget is spent, so every lane's gate and every commit reads red for a reason outside the tree | test/watch.mjs, test/dir-watch.mjs, test/main-dir.mjs |
+| th30 | tooling | a2 | done:916e885b | check-namespaces reports the wrong line after a multi-line block comment: stripComments drops the newlines inside /* */, so every reference below one is reported too high | bin/check-namespaces.mjs, test/check-namespaces.mjs |
 
 <!-- /loop:queue -->

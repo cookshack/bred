@@ -4510,14 +4510,17 @@
       "area": "code",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "an event for another directory is logged as skipped and then handled anyway",
       "files": [
         "ext/code/event.mjs",
         "test/code-events.mjs"
       ],
-      "repro": "handle() tests ev.location.directory against buf.dir, logs 'CO skip, for dir ...' when they differ, and then runs translate+dispatch with no return; an event for a location this buffer is not in still reaches the code.mjs handler map. Proof: drive startSub with a fake client and push session.idle for /tmp/there then /tmp/here into a buf whose dir is /tmp/here/; the handler sees the /tmp/there session first."
+      "repro": "handle() tests ev.location.directory against buf.dir, logs 'CO skip, for dir ...' when they differ, and then runs translate+dispatch with no return; an event for a location this buffer is not in still reaches the code.mjs handler map. Proof: drive startSub with a fake client and push session.idle for /tmp/there then /tmp/here into a buf whose dir is /tmp/here/; the handler sees the /tmp/there session first.",
+      "note": "event.mjs's handle() compared each event's location directory with the buffer's, logged 'CO skip, for dir ...' when they differed, and then translated and dispatched anyway: the skip was a log line with no return. Every buffer shares one event stream, so another project's session events reached this buffer's handler map -- a session.idle for a different directory ended this buffer's turn. The skip is now a return, with the reason written down; events with no location (server.connected and friends) still pass. Proven by a new test in test/code-events.mjs that drives startSub with the fake client, pushes session.idle for /tmp/there then /tmp/here into a buf whose dir is /tmp/here/, and asserts the handler saw exactly one event, the /tmp/here one; it failed 2 !== 1 before the change and the file is green after (63 passing). Suite at the tip: 2685 passing, 2 pending; npm run check clean.",
+      "doneHash": "da06c58a",
+      "proof": "npx mocha test/code-events.mjs --exit"
     },
     {
       "id": "th28",

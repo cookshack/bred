@@ -2093,11 +2093,11 @@ function carryOne
                        at: new Date().toISOString() }
     return
   }
-  ahead = tryGit(wt, 'rev-list', '--count', 'main..' + branch)
-  if (ahead == 0)
+  ahead = laneAhead(wt, branch, n)
+  if (ahead.ahead == 0)
     return
-  tip = git(wt, 'rev-parse', branch)
-  item = itemForLane(n)
+  tip = ahead.tip
+  item = ahead.item
   out.push({ lane: 'a' + n, kind: 'commit', item: item || branch, tip })
   all[ 'a' + n ] = { kind: 'commit',
                      ref: branch,

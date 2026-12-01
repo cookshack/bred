@@ -847,6 +847,38 @@ function pickAnnouncesCarry
 
 test('carry', 'a worker is told what its lane inherited', withRepo(pickAnnouncesCarry))
 
+// The lane's first open row is a guess; the commit's own `Loop-item:` trailer is
+// the worker's statement of which item it was doing. When they disagree the
+// trailer wins, or the next worker is told it inherited one item's commit while
+// the row it is actually for says another -- and its own merge then parks for a
+// diff it did not write.
+function carryNamesTheTrailersItem
+(dir) {
+  let carry, out
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\nout/\n')
+  writeRowsCommitted(dir, [ queueRow('p1', { status: 'ready',
+                                             files: [ 'a.txt' ],
+                                             proof: 'true' }),
+                            queueRow('p2', { status: 'ready',
+                                             files: [ 'a.txt' ],
+                                             proof: 'true' }) ])
+  loop(dir, [ 'lanes-up' ])
+  Fs.writeFileSync(Path.join(lane(dir, 1), 'a.txt'), 'work for p2\n')
+  git(lane(dir, 1), [ 'add', 'a.txt' ])
+  git(lane(dir, 1), [ 'commit', '-qm', 'the fix\n\nLoop-item: p2' ])
+  loop(dir, [ 'carry', '--worker', '5' ])
+  carry = JSON.parse(Fs.readFileSync(Path.join(dir, 'out', 'loop', 'carry.json'), 'utf8'))
+  equal(carry.a1.item, 'p2', 'the carry names the trailer, not the first open row: ' +
+        JSON.stringify(carry.a1))
+  out = loop(dir, [ 'pick', '--claim', '--n', '1' ])
+  equal(out.includes('for p2 on this branch'), true,
+        'and the worker is told the commit is for p2: ' + out)
+}
+
+test('carry', 'the commit\'s Loop-item trailer names the carry, not the first open row',
+     withRepo(carryNamesTheTrailersItem))
+
 // A carry describes a moment. Nothing used to clear the record, so an entry
 // survived its work landing and the next worker was told to verify a commit that
 // no longer existed -- worse than silence, because it sends them looking.

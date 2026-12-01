@@ -47,6 +47,7 @@ before.
 |----|------|------|--------|-------|-------|
 | ch88 | core | a1 | triage | an extension whose init() throws is registered as loaded, leaves an unhandled rejection, and never says why | js/ext.mjs, test/ext-load.mjs, test/fixtures/ext-bad/* |
 | ch89 | core | a3 | triage | the watch tests fail the whole suite when the container's inotify budget is spent, so every lane's gate and every commit reads red for a reason outside the tree | test/watch.mjs, test/dir-watch.mjs, test/main-dir.mjs |
+| th30 | tooling | a2 | triage | check-namespaces reports the wrong line after a multi-line block comment: stripComments drops the newlines inside /* */, so every reference below one is reported too high | bin/check-namespaces.mjs, test/check-namespaces.mjs |
 
 ## Done
 

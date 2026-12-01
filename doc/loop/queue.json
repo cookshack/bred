@@ -4618,6 +4618,20 @@
         "test/main-dir.mjs"
       ],
       "repro": "with no inotify instance available, `node -e \"require('fs').watch('/tmp',()=>{})\"` throws EMFILE before any bred code runs, and the suite reports 5 failing: onWatch 1-4 in test/main-dir.mjs and 'an unwatch closes the watch' in test/watch.mjs, all EMFILE/ENOSPC. Measured at fcd8c9ef: 2527 passing, 5 failing, all five this; the same five failed the pre-commit suite, so `bin/loop.mjs file` could not commit its own queue write and left doc/ staged until it was committed by hand."
+    },
+    {
+      "id": "th30",
+      "area": "tooling",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "check-namespaces reports the wrong line after a multi-line block comment: stripComments drops the newlines inside /* */, so every reference below one is reported too high",
+      "files": [
+        "bin/check-namespaces.mjs",
+        "test/check-namespaces.mjs"
+      ],
+      "repro": "with js/b.mjs = \"import * as A from './a.mjs'\\n/*\\n x\\n y\\n*/\\nA.nope()\\n\" the check reports js/b.mjs:3 though A.nope is on line 6: stripComments copies a // comment's newline but skips the ones inside a /* */ block, so body.slice(0,index).split('\\n').length undercounts"
     }
   ],
   "measures": {

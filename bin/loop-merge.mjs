@@ -178,11 +178,19 @@ function exists
 
 function link
 (src, dst) {
+  Fs.symlinkSync(src, dst, 'dir')
+}
+
+// One provisioning step: a path that cannot be written is recorded against
+// itself and the next step runs anyway.
+function attempt
+(problems, path, step) {
   try {
-    Fs.symlinkSync(src, dst, 'dir')
+    step()
   }
   catch (e) {
-    console.error('loop: ' + dst + ': cannot link: ' + e.message)
+    problems.push(path + ': ' + e.message)
+    console.error('loop: ' + path + ': cannot provision: ' + e.message)
   }
 }
 
@@ -191,28 +199,37 @@ function link
 // resolution, which the red gate would read as "red" and the suite as a broken
 // round. lib/ is copied file by file, because its tracked sources are part of
 // the lane's tree; the ignored directories are linked.
+//
+// Nothing here throws for one path it cannot write. `lanes-up` provisions every
+// lane in one loop, so a throw leaves the lanes after it unbuilt and `pick`
+// reports them as "no worktree", with the reason only in a stack trace (th24:
+// one dangling link in lib/ stopped the whole workspace). The path and the
+// error are printed and returned instead. A caller that runs a suite turns a
+// non-empty list into its own refusal, because a half-provisioned tree fails
+// for the wrong reason.
 export
 function provision
 (repo, dir) {
-  let nodeModules, lib, ext, names, i, source
+  let problems, nodeModules, lib, ext, names, i, source
 
+  problems = []
   if (exists(dir) == 0)
-    return
+    return problems
   // The generated files live in the primary checkout, not in whichever
   // worktree this was called from: `npm run check` and the suite can be run
   // from a lane, and a lane has no lib/ev-parser.mjs of its own.
   source = primary(repo)
   nodeModules = Path.join(dir, 'node_modules')
   if (exists(nodeModules) == 0)
-    link(Path.join(source, 'node_modules'), nodeModules)
+    attempt(problems, nodeModules, () => link(Path.join(source, 'node_modules'), nodeModules))
 
   lib = Path.join(source, 'lib')
   if (Fs.existsSync(lib))
-    copyMissing(lib, Path.join(dir, 'lib'))
+    attempt(problems, Path.join(dir, 'lib'), () => copyMissing(lib, Path.join(dir, 'lib'), problems))
 
   ext = Path.join(source, 'ext')
   if (Fs.existsSync(ext) == 0)
-    return
+    return problems
 
   names = Fs.readdirSync(ext)
 
@@ -221,23 +238,30 @@ function provision
 
     src = Path.join(ext, names[ i ], 'lib')
     dst = Path.join(dir, 'ext', names[ i ], 'lib')
-    if (Fs.existsSync(src)) {
-      // Copied, not linked: a linked ext/*/lib resolves its own relative
-      // imports (`../../../../lib/@codemirror/state.js`) outside the worktree,
-      // so the test and the extension get two copies of the module and
-      // `instanceof` fails. Refreshed rather than filled, because these are
-      // generated and a package update would otherwise leave them stale.
-      Fs.rmSync(dst, { recursive: true, force: true })
-      copyMissing(src, dst)
-    }
+    // Copied, not linked: a linked ext/*/lib resolves its own relative imports
+    // (`../../../../lib/@codemirror/state.js`) outside the worktree, so the test
+    // and the extension get two copies of the module and `instanceof` fails.
+    // Refreshed rather than filled, because these are generated and a package
+    // update would otherwise leave them stale.
+    if (Fs.existsSync(src))
+      attempt(problems, dst, () => refresh(src, dst, problems))
   }
+
+  return problems
+}
+
+function refresh
+(src, dst, problems) {
+  Fs.rmSync(dst, { recursive: true, force: true })
+  copyMissing(src, dst, problems)
 }
 
 // Copy only what the worktree lacks: its own tracked files must stay its own.
 // Recursive; existing files win, so a worktree's own tracked sources are never
-// overwritten. Callers that own the whole directory remove it first.
+// overwritten. Callers that own the whole directory remove it first. Each entry
+// is attempted on its own, so one unreadable file does not cost its siblings.
 function copyMissing
-(src, dst) {
+(src, dst, problems) {
   let names, i
 
   Fs.mkdirSync(dst, { recursive: true })
@@ -245,19 +269,26 @@ function copyMissing
   i = 0
 
   while (i < names.length) {
-    let from, to, stat
+    let from, to
 
     from = Path.join(src, names[ i ])
     to = Path.join(dst, names[ i ])
-    stat = Fs.lstatSync(from)
-    if (stat.isSymbolicLink())
-      copyLink(from, to)
-    else if (stat.isDirectory())
-      copyMissing(from, to)
-    else if (exists(to) == 0)
-      Fs.copyFileSync(from, to)
+    attempt(problems, to, () => copyEntry(from, to, problems))
     i += 1
   }
+}
+
+function copyEntry
+(from, to, problems) {
+  let stat
+
+  stat = Fs.lstatSync(from)
+  if (stat.isSymbolicLink())
+    copyLink(from, to)
+  else if (stat.isDirectory())
+    copyMissing(from, to, problems)
+  else if (exists(to) == 0)
+    Fs.copyFileSync(from, to)
 }
 
 // A link is recreated, not read through. `lib/svg` is the README's optional
@@ -521,13 +552,17 @@ function redGate
   scratch = Path.join(opts.logDir || repo, 'verify-red')
 
   try {
+    let problems
+
     if (Fs.existsSync(scratch) == 0)
       git(repo, 'worktree', 'add', '--detach', scratch, work)
     else {
       git(scratch, 'checkout', '--detach', work)
       git(scratch, 'reset', '--hard', '--quiet', work)
     }
-    provision(repo, scratch)
+    problems = provision(repo, scratch)
+    if (problems.length > 0)
+      return { status: 'error: could not provision: ' + problems.join(', ') }
     for (let i = 0; i < tests.length; i += 1)
       git(scratch, 'checkout', lane.branch, '--', tests[ i ])
   }
@@ -607,13 +642,19 @@ function suiteAt
   provisioned = 0
 
   try {
+    let problems
+
     if (Fs.existsSync(dir) == 0)
       git(repo, 'worktree', 'add', '--detach', dir, tip)
     else {
       git(dir, 'checkout', '--detach', tip)
       git(dir, 'reset', '--hard', '--quiet', tip)
     }
-    provision(repo, dir)
+    problems = provision(repo, dir)
+    // A suite in a half-provisioned tree fails on module resolution, which
+    // reads as a broken change rather than as a broken worktree.
+    if (problems.length > 0)
+      return { ok: 0, tip, why: 'verify worktree: ' + problems.join(', ') }
     provisioned = 1
   }
   catch (e) {

@@ -682,6 +682,40 @@ function provisionsLibLinks
 test('provision', 'recreates a lib symlink instead of copying through it',
      withRepo(provisionsLibLinks))
 
+// The other half of th24: a path provision cannot write stopped `lanes-up` at
+// the first lane, because provision threw and lanesUp has no catch. The lanes
+// after it were never created, `pick` reported them as "no worktree", and the
+// reason existed only in a stack trace. A part that cannot be provisioned is
+// named and skipped; the parts after it still run, and the callers that run a
+// suite refuse on the returned list.
+function provisionReportsWithoutThrowing
+(dir) {
+  let problems, scratch
+
+  // A directory in the primary that the lane already has as a plain file: the
+  // copy cannot write inside it, and it cannot be swallowed into the next part.
+  Fs.mkdirSync(Path.join(dir, 'lib', 'zd'), { recursive: true })
+  Fs.writeFileSync(Path.join(dir, 'lib', 'zd', 'gen.mjs'), 'x\n')
+  Fs.mkdirSync(Path.join(dir, 'ext', 'ex', 'lib'), { recursive: true })
+  Fs.writeFileSync(Path.join(dir, 'ext', 'ex', 'lib', 'api.mjs'), 'y\n')
+  scratch = Path.join(dir, 'scratch')
+  Fs.mkdirSync(Path.join(scratch, 'lib'), { recursive: true })
+  Fs.writeFileSync(Path.join(scratch, 'lib', 'zd'), 'not a directory\n')
+
+  problems = provision(dir, scratch)
+
+  equal(Array.isArray(problems), true, 'provision returns what it could not do')
+  equal(problems.length, 1, 'one path failed, and it is reported once: ' +
+        JSON.stringify(problems))
+  equal(problems[ 0 ].includes(Path.join('lib', 'zd')), true,
+        'the report names the path: ' + problems[ 0 ])
+  equal(Fs.existsSync(Path.join(scratch, 'ext', 'ex', 'lib', 'api.mjs')), true,
+        'the part after the failed one is still provisioned')
+}
+
+test('provision', 'reports a path it cannot write and provisions the rest',
+     withRepo(provisionReportsWithoutThrowing))
+
 // `git commit` runs the pre-commit hook, and bred's hook runs the suite, whose
 // debug output is ~1.3 MB. execFileSync's 1 MB default killed the commit with
 // ENOBUFS *after* the row was written, leaving doc/loop/queue.json staged: in

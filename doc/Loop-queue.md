@@ -48,7 +48,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch96 | code | a2 | triage | code: an unreadable session store makes the Code Sessions search hang on 'Searching...' and report nothing | js/main-code-search.mjs, test/main-code-search.mjs, ext/code/sessions.mjs |
 | ch98 | core | a1 | triage | the welcome page's Recent sections say 'Loading...' forever when the read fails | js/welcome.mjs, test/welcome.mjs |
 | ch99 | core | a3 | triage | a merged line cut is not written back to the system clipboard | js/cut.mjs, test/cut.mjs |
 
@@ -349,6 +348,7 @@ before.
 | ch91 | core | a1 | done:19f07465 | the query subtools' path guard is path.startsWith('.'), so it refuses paths inside the buffer's dir and accepts ones that escape it | ext/query/query.mjs, test/query-path.mjs |
 | ch94 | core | a1 | done:8fe928e2 | file.modify's replace clamps from to length - 1, so a replace at or past the end overwrites the last character instead of appending: the twin of the remove bug in the same function | js/main-file.mjs, test/main-file.mjs |
 | ch95 | core | a1 | done:cedb47b6 | a file whose absolute path contains a colon cannot be opened: expand() reads the part before it as an alien scheme | js/loc.mjs, test/loc.mjs |
+| ch96 | code | a2 | done:c152101d | code: an unreadable session store makes the Code Sessions search hang on 'Searching...' and report nothing | js/main-code-search.mjs, test/main-code-search.mjs, ext/code/sessions.mjs |
 | ch97 | core | a3 | done:bb6af720 | Open prompt Tab completion inserts the bare listing name: an absolute path never completes and a home path loses its ~/ prefix | js/prompt-file.mjs, test/prompt-file.mjs |
 
 <!-- /loop:queue -->

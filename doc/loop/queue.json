@@ -4371,14 +4371,17 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "Hist.init() throws on a profile.prompt.load response with no prompts, so the window reports an unhandled rejection and loads no prompt history",
       "files": [
         "js/hist.mjs",
         "test/hist.mjs"
       ],
-      "repro": "js/main.mjs's onAcmd returns { err: { message } } for a name it does not know and ipcRenderer.invoke rejects when a handler throws, so a profile.prompt.load response can arrive with no payload; js/opt.mjs guards exactly that shape with a comment saying a response can arrive without a payload and no options is not an error. js/hist.mjs:186 dereferences data.prompts inside a discarded .then, so at base stubbing globalThis.tron.acmd = async () => ({ err: { message: 'missing' } }) then calling Hist.init() raises an unhandledRejection 'Cannot read properties of undefined (reading forEach)' and no prompt history is loaded. Measured: node, unhandled = 1."
+      "repro": "js/main.mjs's onAcmd returns { err: { message } } for a name it does not know and ipcRenderer.invoke rejects when a handler throws, so a profile.prompt.load response can arrive with no payload; js/opt.mjs guards exactly that shape with a comment saying a response can arrive without a payload and no options is not an error. js/hist.mjs:186 dereferences data.prompts inside a discarded .then, so at base stubbing globalThis.tron.acmd = async () => ({ err: { message: 'missing' } }) then calling Hist.init() raises an unhandledRejection 'Cannot read properties of undefined (reading forEach)' and no prompt history is loaded. Measured: node, unhandled = 1.",
+      "note": "js/hist.mjs's init dereferenced data.prompts inside a .then whose promise nobody keeps, so a profile.prompt.load response with no payload threw from inside a discarded promise: the window got an unhandled rejection and loaded no prompt history, silently. Two in-tree paths produce that response (onAcmd answers { err } for a name it does not know; a handler that throws rejects the invoke), and js/opt.mjs already guards the same shape with the comment that a response can arrive without a payload and no options is not an error. init now loads the prompts only when the response carries them and reports a rejected load through console.warn (opt.mjs's choice, since Mess.warn throws when core.throwOnWarn.enabled is on). Two tests pin it by asserting the observable consequence, an unhandledRejection event, for both response shapes: at base both fail with 'init raised an unhandled rejection' (verified before the fix, and the merge gate recorded red at base), after the fix npx mocha --exit test/hist.mjs is 43 passing, npm run check is clean, and the integrated suite is ok at the merge tip. Supply note: bin/css-hunt reports 0 dead classes, every Opt.get name is declared, every icon path exists, and the --clr-* names that look undefined are generated at runtime by js/ed.mjs; this row came from reading modules, not from a hunt.",
+      "doneHash": "5b8b8a5a",
+      "proof": "npx mocha --exit test/hist.mjs"
     }
   ],
   "measures": {

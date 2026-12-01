@@ -46,7 +46,6 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch73 | core | a2 | triage | the editor theme asks fg() for two tokens no rule defines, so those parts of the syntax get no colour | js/theme-solarized.js, js/wode-theme.mjs, test/check-css-vars.mjs |
-| ch77 | core | a3 | triage | Hist.init() throws on a profile.prompt.load response with no prompts, so the window reports an unhandled rejection and loads no prompt history | js/hist.mjs, test/hist.mjs |
 
 ## Done
 
@@ -324,5 +323,6 @@ before.
 | th27 | tooling | a1 | done:86535c15 | a row retracted in its own note is still offered by pick --triage and keeps its lane reserved to it | bin/loop.mjs, test/loop.mjs |
 | ch75 | core | a3 | done:41467cfe | the dir listing's sort-by-name does nothing: fill() calls co.sort() on file objects, so every comparison stringifies to '[object Object]' and the order never changes | js/dir.mjs, test/dir-sort.mjs |
 | ch76 | core | a2 | done:7aca1a6f | the welcome page's Recent commands list shows the OLDEST commands, not the newest: it walks Cmd.hist.items with at(-i), which starts at the far end of a newest-first array | js/welcome.mjs, test/welcome.mjs |
+| ch77 | core | a3 | done:5b8b8a5a | Hist.init() throws on a profile.prompt.load response with no prompts, so the window reports an unhandled rejection and loads no prompt history | js/hist.mjs, test/hist.mjs |
 
 <!-- /loop:queue -->

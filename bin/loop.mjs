@@ -143,6 +143,8 @@ function main
     return mergeCmd()
   case 'note':
     return noteCmd()
+  case 'retract':
+    return retractCmd()
   case 'settle':
     return settleCmd()
   case 'file':
@@ -170,7 +172,7 @@ function main
 
 function usage
 () {
-  console.log('usage: bin/loop.mjs [status|lanes-up|carry|pick|claim|release|reap|check|round|merge|land|measure|mark|note|settle|apply|file|report|help]')
+  console.log('usage: bin/loop.mjs [status|lanes-up|carry|pick|claim|release|reap|check|round|merge|land|measure|mark|note|retract|settle|apply|file|report|help]')
   return 2
 }
 
@@ -215,6 +217,9 @@ function help
   console.log('  merge <id>  gate one claimed item onto loop/i<id>, land it, mark it done')
   console.log('              (--no-suite, --allow-no-proof, --no-land)')
   console.log('  note <id> <text>  one paragraph about what the item did and what it measured')
+  console.log('  retract <id> --why "..."  retire a row this session holds the claim on')
+  console.log('              (or --force): status next plus the reason, so pick stops')
+  console.log('              offering it and its stranded commit parks the lane')
   console.log('  settle      apply doc/loop/merges.jsonl to the queue, idempotently')
   console.log('  file --title "..." --files a,b [--area x] [--lane a1] [--repro "..."]')
   console.log('       [--notes "..."] [--source human|hunt]')
@@ -567,18 +572,17 @@ function cleanTree
 //
 // A branch ahead of main is kept, because an unmerged commit may be the whole
 // fix. There is one shape where keeping it strands the lane for good: the commit
-// names a row that is already `done`, so no pick can ever hand the lane out
-// again (`canTake` opens only ready/triage), and `merge` refuses without a live
-// claim on that row. `carry` records the commit and this function kept the
-// branch, and no other command clears it -- the lane was out for the rest of the
-// run (th14). So park that branch the way a failed merge parks one: rename it to
-// `<branch>-r<round>-aborted` so the commit stays reachable by name, and reset
-// the lane to main so the next worker can use it. Never a plain reset: the park
-// is what keeps the work, and a rename is free of the branch another worker may
-// be reading.
+// names a row that can never be picked again (`rowUnpickable`), so no pick can
+// hand the lane out and `merge` refuses without a live claim on that row. `carry`
+// records the commit and this function kept the branch, and no other command
+// clears it -- the lane was out for the rest of the run (th14). So park that
+// branch the way a failed merge parks one: rename it to `<branch>-r<round>-aborted`
+// so the commit stays reachable by name, and reset the lane to main so the next
+// worker can use it. Never a plain reset: the park is what keeps the work, and a
+// rename is free of the branch another worker may be reading.
 function bringUp
 (wt, br, known, lane) {
-  let merged, clean, ahead
+  let merged, clean, ahead, why
 
   if (known == 0)
     return
@@ -590,30 +594,41 @@ function bringUp
   if (merged)
     return console.log('a' + lane + '  kept     ' + br + '  (dirty tree; not reset)')
   ahead = laneAhead(wt, br, lane)
-  if (rowDone(ahead.item) == 0)
+  why = rowUnpickable(ahead.item)
+  if (why == 0)
     return console.log('a' + lane + '  kept     ' + br + '  (unmerged commits; not reset)')
-  return parkLane(wt, br, lane, ahead.item)
+  return parkLane(wt, br, lane, ahead.item, why)
 }
 
-// Whether the row a stranded commit names is already `done`, so no pick can ever
-// hand it out again (`canTake` opens only ready/triage) and `merge` refuses
-// without a live claim on it. A `next` row is not dispatchable today but may be
-// promoted to `ready`, and its commit is still the work that row needs, so it is
-// kept. An id the queue has never heard of is the orphan case `pick` refuses,
-// which has its own rule and must not silently start parking branches here.
-function rowDone
+// Why the row a stranded commit names can never be picked again, so nothing can
+// ever take that commit off the branch. `done` means its work landed by another
+// path; `retracted` means the row itself says the work must not land (see
+// `retract`). A `next` row is not dispatchable today but may be promoted, and its
+// commit is still the work that row needs, so it is kept. An id the queue has
+// never heard of is the orphan case `pick` refuses, which has its own rule and
+// must not silently start parking branches here.
+//
+// The answer is the reason word rather than 1, so a park can say which of the two
+// it was; 0 means the row is still somebody's work.
+function rowUnpickable
 (id) {
   let item
 
   item = loadQueue().items.filter(x => x.id == id)[ 0 ]
-  return (item == undefined) ? 0 : (item.status == 'done' ? 1 : 0)
+  if (item == undefined)
+    return 0
+  if (item.status == 'done')
+    return 'done'
+  if (item.retracted)
+    return 'retracted'
+  return 0
 }
 
 // Park a lane whose stranded commit names a row nobody can pick again, and bring
 // the lane back to main. The branch is renamed rather than deleted, so the work
 // is still on a named branch and `status` lists it with the other aborted ones.
 function parkLane
-(wt, br, lane, item) {
+(wt, br, lane, item, why) {
   let aborted, n
 
   aborted = br + '-r0-aborted'
@@ -622,7 +637,8 @@ function parkLane
     aborted = br + '-r0-aborted-' + (n += 1)
   git(wt, 'branch', '-m', br, aborted)
   git(wt, 'checkout', '-q', '-B', br, 'main')
-  console.log('a' + lane + '  parked   ' + br + '  (' + aborted + '; ' + item + ' is done)')
+  console.log('a' + lane + '  parked   ' + br + '  (' + aborted + '; ' + item +
+              ' is ' + (why || 'done') + ')')
 }
 
 function queueFile
@@ -1920,13 +1936,26 @@ function laneFree
   if (dirt.paths.length > 0)
     return { free: 0, why: 'dirty: ' + dirt.paths.slice(0, 3).join(', ') }
   ahead = laneAhead(wt, br, n)
-  if (ahead.ahead)
+  if (ahead.ahead) {
+    let why
+
+    // A commit whose row can never be picked again cannot be taken off the
+    // branch by any worker, so reserving the lane to that row puts the lane out
+    // for the rest of the run -- and `pick --triage` keeps offering the row that
+    // cannot use it (th14, th27). Park the commit on a named branch, as
+    // `lanes-up` does, and hand the lane out at main instead of refusing it.
+    why = rowUnpickable(ahead.item)
+    if (why) {
+      parkLane(wt, br, n, ahead.item, why)
+      return { free: 1, wt, branch: br }
+    }
     return { free: 0,
              wt,
              branch: br,
              owner: ahead.item || 0,
              why: 'unmerged commit for ' + (ahead.item || 'an unknown item') +
                   '; only that row may take it' }
+  }
   return { free: 1, wt, branch: br }
 }
 
@@ -2469,6 +2498,87 @@ function noteCmd
   item.note = text
   commitQueue(q, 'loop: note ' + id)
   console.log('noted    ' + id)
+  return 0
+}
+
+// A row can be repudiated by its own note -- superseded by work that landed
+// first, or already fixed by another row -- and then no worker should be handed
+// it. The queue had no way to say so: the row stayed `triage`, `pick --triage`
+// kept offering it, and a lane holding its stranded commit kept the lane reserved
+// to a row that could never take the commit off the branch (th27). Editing the
+// queue by hand was the only answer, and a worker may not write the queue.
+//
+// So retirement is a verb. `next` is the status a pick never opens and may still
+// promote, so the row is kept for the record; `retracted` carries the reason, and
+// that field is what tells `rowUnpickable` the row will never be promoted -- which
+// is what lets the next pick park its lane instead of refusing it.
+function retractCmd
+() {
+  let claim, force, id, item, q, why
+
+  // A queue write must happen in the canonical checkout. `root` is resolved
+  // from the script's directory, so a worker running this from its lane
+  // worktree would edit the LANE's queue -- committing a retired row to a branch
+  // that is about to be discarded, and leaving main's queue untouched.
+  if (canonical() == 0) {
+    console.error('loop: retract runs from the main checkout; the lanes have their own worktrees')
+    return 1
+  }
+
+  id = args[ 1 ]
+  if (id == undefined)
+    return usage()
+  // An empty reason reads as "somebody decided" when the truth is "nobody wrote
+  // it down", and the reason is the whole point: it is what the next worker
+  // checks the retraction against.
+  why = option('--why')
+  if ((why == undefined) || (why.trim().length == 0)) {
+    console.error('loop: retract wants --why "what superseded it"')
+    return 1
+  }
+  q = loadQueue()
+  item = q.items.filter(x => x.id == id)[ 0 ]
+  if (item == undefined) {
+    console.error('loop: no queue item ' + id)
+    return 1
+  }
+  if (item.status == 'done') {
+    console.error('loop: retract refuses ' + id + ': it is done, and its hash is the record')
+    return 1
+  }
+  // Retiring a row is deciding that its work must not land, so it is never a
+  // stranger's call: a live lease makes the row its holder's, and `--force` is
+  // the operator's override.
+  force = flag('--force')
+  claim = Claims.list(loopDir).filter(c => (c.id == id) && Claims.live(c))[ 0 ]
+  if (claim && (ownClaim(claim) == 0) && (force == 0)) {
+    console.error('loop: retract refuses ' + id + ': it is held by ' + holderOf(claim))
+    console.error('      a row is its holder\'s to retire, or pass --force')
+    return 1
+  }
+  item.retracted = why.trim()
+  item.status = 'next'
+  item.notes = ((item.notes || '').replace(/\s+$/, '').length > 0
+                  ? item.notes.replace(/\s+$/, '') + ' '
+                  : '') + 'RETRACTED: ' + why.trim()
+  commitQueue(q, 'loop: retract ' + id + '\n\nLoop-retract: ' + id)
+  console.log('retracted ' + id + '  ' + item.retracted)
+  return 0
+}
+
+// Whether this process is the one a lease names: the agent's session id, or the
+// pid the supervisor recorded for it. `retract` asks, so a worker can retire its
+// own lane's obsolete row without `--force` and cannot retire another's.
+function ownClaim
+(claim) {
+  let pid, session
+
+  session = process.env.OPENCODE_SESSION_ID
+  pid = workerPid()
+  if (session && (claim.sessionID == session))
+    return 1
+  if (pid && (claim.pid == pid))
+    return 1
   return 0
 }
 

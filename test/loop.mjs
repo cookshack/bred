@@ -1800,6 +1800,124 @@ function lanesUpParksLaneDoneOwner
 test('lanes-up', 'parks a lane whose stranded commit names a row that is already done',
      withRepo(lanesUpParksLaneDoneOwner))
 
+// The same shape with a row that is not `done`: a worker read its own row, found
+// the note saying "superseded, do not merge this" or "already fixed, close it",
+// and had no verb to retire it. The row stayed `triage`, so `pick --triage` kept
+// handing it out, and the stranded commit kept its lane reserved to a row that
+// could never take the commit off the branch.
+//
+// `retract` is the missing verb: status `next` (a pick never opens it, and the
+// row stays for the record) plus the reason, and a lane whose unmerged commit
+// names a retired row is parked like one whose owner is done -- so the lane comes
+// back into service and the commit stays reachable by name.
+function retractRetires
+(dir) {
+  let out, parked, q, tip
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\n')
+  writeRowsCommitted(dir, [ queueRow('p1', { lane: 'a1',
+                                             status: 'triage',
+                                             files: [ 'css/buffers.css' ] }),
+                            queueRow('p2', { lane: 'a1',
+                                             status: 'ready',
+                                             files: [ 'js/other.mjs' ],
+                                             proof: 'test -f js/other.mjs' }) ])
+  loop(dir, [ 'lanes-up' ])
+  Fs.mkdirSync(Path.join(lane(dir, 1), 'css'), { recursive: true })
+  Fs.writeFileSync(Path.join(lane(dir, 1), 'css', 'buffers.css'), 'x\n')
+  git(lane(dir, 1), [ 'add', 'css/buffers.css' ])
+  git(lane(dir, 1), [ 'commit', '-qm', 'stranded\n\nLoop-item: p1' ])
+  tip = git(lane(dir, 1), [ 'rev-parse', 'HEAD' ])
+
+  out = loop(dir, [ 'retract', 'p1', '--why', 'fixed by p9' ])
+  equal(out.includes('retracted p1'), true, 'the row is retired: ' + out)
+
+  q = queueOf(dir)
+  equal(q.items[ 0 ].status, 'next', 'a retired row is not offered by any pick')
+  equal(q.items[ 0 ].retracted, 'fixed by p9', 'the reason travels with the row')
+  equal(q.items[ 0 ].notes.includes('RETRACTED: fixed by p9'), true,
+        'and it is in the notes, where the next reader looks: ' + q.items[ 0 ].notes)
+  equal(git(dir, [ 'status', '--porcelain', '--',
+                   'doc/loop/queue.json', 'doc/Loop-queue.md' ]), '',
+        'the queue write is committed, so the next merge does not die on it')
+
+  out = loop(dir, [ 'pick', '--claim', '--n', '1' ])
+  equal(out.includes('claimed  p2'), true, 'the lane comes back for the next row: ' + out)
+  equal(out.includes('claimed  p1'), false, 'and the retired row is not offered: ' + out)
+  parked = git(dir, [ 'branch', '--list', '*-aborted', '--format=%(refname:short)' ])
+  equal(parked.length > 0, true, 'its stranded commit is parked, not lost: ' + out)
+  equal(git(dir, [ 'rev-parse', parked.split('\n')[ 0 ] ]), tip,
+        'the parked branch keeps the commit: ' + out)
+  equal(git(lane(dir, 1), [ 'rev-parse', 'HEAD' ]), git(dir, [ 'rev-parse', 'main' ]),
+        'the lane is at main again')
+}
+
+test('retract', 'retires a worker\'s own obsolete row and parks the lane it stranded',
+     withRepo(retractRetires))
+
+// Retiring a row is deciding that work must not land, so it is never a stranger's
+// call: a live lease on the row makes it its holder's, unless the operator says
+// `--force`.
+function retractRefusesALiveClaim
+(dir) {
+  let res
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\n')
+  writeRowsCommitted(dir, [ queueRow('p1', { lane: 'a1',
+                                             status: 'triage',
+                                             files: [ 'css/buffers.css' ] }) ])
+  Claims.claim(Path.join(dir, 'wt', 'bred-loop'), 'p1',
+               { lane: 'a1',
+                 branch: 'agent/bred-test1234-a1',
+                 sessionID: 'ses_someone_else',
+                 host: Os.hostname(),
+                 expires: new Date(Date.now() + 3600000).toISOString() })
+
+  res = loopRaw(dir, [ 'retract', 'p1', '--why', 'superseded' ])
+  equal(res.status, 1, 'a row another worker holds is not ours to retire: ' + res.out)
+  equal(res.out.includes('is held'), true, 'the refusal names the holder: ' + res.out)
+  equal(queueOf(dir).items[ 0 ].status, 'triage', 'and the row is untouched')
+
+  res = loopRaw(dir, [ 'retract', 'p1', '--why', 'superseded', '--force' ])
+  equal(res.status, 0, 'force is the operator\'s override: ' + res.out)
+  equal(queueOf(dir).items[ 0 ].status, 'next', 'and then the row is retired')
+}
+
+test('retract', 'refuses a row a live claim holds, unless forced',
+     withRepo(retractRefusesALiveClaim))
+
+// Three refusals that each cost the next reader something: a done row already has
+// its record and cannot be "retired" again, an unknown id is a typo that would
+// otherwise write a commit about nothing, and a retraction with no reason reads as
+// "somebody decided" -- which the next worker cannot check.
+function retractRefusals
+(dir) {
+  let res
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\n')
+  writeRowsCommitted(dir, [ queueRow('p1', { lane: 'a1',
+                                             status: 'done',
+                                             doneHash: 'deadbeef' }),
+                            queueRow('p2', { lane: 'a1', status: 'triage' }) ])
+
+  res = loopRaw(dir, [ 'retract', 'p1', '--why', 'x' ])
+  equal(res.status, 1, 'a done row is not retired: ' + res.out)
+  equal(res.out.includes('is done'), true, 'the refusal says why: ' + res.out)
+
+  res = loopRaw(dir, [ 'retract', 'px', '--why', 'x' ])
+  equal(res.status, 1, 'an unknown id is refused: ' + res.out)
+  equal(res.out.includes('no queue item'), true, 'and says what it did not find: ' + res.out)
+
+  res = loopRaw(dir, [ 'retract', 'p2' ])
+  equal(res.status, 1, 'a retraction wants a reason: ' + res.out)
+  res = loopRaw(dir, [ 'retract', 'p2', '--why', '   ' ])
+  equal(res.status, 1, 'a blank reason is no reason: ' + res.out)
+  equal(queueOf(dir).items[ 1 ].status, 'triage', 'and none of the refusals touched the row')
+}
+
+test('retract', 'refuses a done row, an unknown id and a reasonless retraction',
+     withRepo(retractRefusals))
+
 // `merge <id>` is `round` for one lane: the same gate, one fast-forward, and the
 // row marked with the lane's own hash.
 function mergeOneItem
@@ -2343,6 +2461,7 @@ function queueWritesRefuseLane
 
   for (let argv of [ [ 'note', 'p1', 'a note' ],
                      [ 'file', '--title', 'a symptom', '--files', 'a.js' ],
+                     [ 'retract', 'p1', '--why', 'superseded' ],
                      [ 'settle' ],
                      [ 'apply', Path.join(dir, 'rows.json') ] ]) {
     let out

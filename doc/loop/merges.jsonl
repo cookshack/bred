@@ -122,3 +122,4 @@
 {"ts":"2026-12-01T14:57:52.116Z","id":"ch74","lane":"a3","hash":"c67a7bd8","tip":"c67a7bd8548319d69dcfc4c6e1470d47c237bb62","proof":"! grep -rnE 'prevWrappedLine|nextWrapedLine|applyHunkTooPrecise' js ext bin test"}
 {"ts":"2026-12-01T15:02:18.337Z","id":"ch71","lane":"a2","hash":"af633c5f","tip":"af633c5f7fac889698e014d9b684d6e6ce8d9979","proof":"npx mocha --exit test/check-css-vars.mjs"}
 {"ts":"2026-12-01T15:11:41.261Z","id":"ch72","lane":"a2","hash":"db40af2f","tip":"db40af2f243abf7e74226228dc61d29bd133aecf","proof":"npx mocha --exit test/recent.mjs"}
+{"ts":"2026-12-01T15:20:15.884Z","id":"ch75","lane":"a3","hash":"41467cfe","tip":"41467cfe3ebfba49b800d7241dec20abe2234f7e","proof":"npx mocha --exit test/dir-sort.mjs"}

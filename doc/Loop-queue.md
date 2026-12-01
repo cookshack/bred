@@ -46,6 +46,8 @@ before.
 |----|------|------|--------|-------|-------|
 | ch70 | code | a1 | triage | code-msg-tab-link is a dead class: the word already reads as a link through data-run, so the name goes rather than gaining a rule | ext/code/ui.mjs |
 | th26 | tooling | a3 | triage | carry names the lane's first open row, not the commit's Loop-item trailer, so a parked commit is announced as the wrong item | bin/loop.mjs, test/loop.mjs |
+| ch71 | core | a2 | triage | the editor theme asks fg() for two tokens no rule defines, so those parts of the syntax get no colour | js/theme-solarized.js, js/wode-theme.mjs, test/check-css-vars.mjs |
+| ch72 | core | a2 | triage | welcome page's Recent dirs and links are the oldest visits, not the newest: profile.hist.get has no ORDER BY and Recent.get passes the rows straight through | js/recent.mjs, test/recent.mjs |
 
 ## Done
 

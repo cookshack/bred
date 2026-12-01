@@ -2,8 +2,8 @@
   "schema": 1,
   "run": {
     "start": "2026-12-01T12:18:58Z",
-    "deadline": "2026-12-02T12:18:58Z",
-    "stopNew": "2026-12-02T11:48:58Z",
+    "deadline": "2026-12-01T17:46:38Z",
+    "stopNew": "2026-12-01T17:16:38Z",
     "state": "active",
     "round": 0,
     "main": "8eef25d8"

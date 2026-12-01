@@ -55,6 +55,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | th33 | tooling | a2 | triage | css-hunt reports a class read back through a selector argument as dead: ch98 moved bred-welcome-recent-files into repaint(selector), so the hunt's only finding is a false row | bin/css-hunt.mjs, test/css-hunt.mjs |
+| th34 | tooling | a1 | triage | loop-run dies with a raw EACCES stack when it cannot write its run log, instead of naming the file the way hours does | bin/loop-run.mjs, bin/loop-run-state.mjs, test/loop.mjs |
 
 ## Done
 

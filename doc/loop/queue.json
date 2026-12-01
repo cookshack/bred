@@ -4571,7 +4571,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "closing a directory buffer never stops its watch: main keeps one inotify watch per directory ever listed and keeps sending changes to a channel the renderer stopped listening to",
       "files": [
@@ -4582,7 +4582,9 @@
         "test/dir-watch.mjs"
       ],
       "repro": "list 20 distinct directories in one window, close them, then count the main process's inotify watch descriptors (/proc/<pid>/fdinfo: 'inotify wd:' lines): 20 remain, one per closed buffer. Dir.stopWatching calls w.off(), which is Tron.on's off; it removes only the renderer's ipcRenderer listener (js/preload.js), and main has no unwatch channel at all, so j's Fs.watch keeps firing and every event is sent on a channel nothing reads. max_user_watches is 65536 for the whole user, so a long session leaks towards ENOSPC, after which every new watch fails and the client only logs 'watch failed on path' with no reason. Proved red at base by 'main onWatch a stopped watch stops reporting and releases its inotify watch' (MainDir.onUnwatch missing) and 'watch closing a directory buffer tells main which watch to close' (Dir.watch is not a function; no dir.unwatch is sent).",
-      "note": "A directory buffer's close hook called Tron.on's off, which removes only the renderer's ipcRenderer listener; nothing told main to close the Fs.watch. So every directory ever listed kept an inotify watch and kept sending events on a channel nothing read until the window closed — 20 listed-and-closed directories left 20 watch descriptors, against a per-user max_user_watches of 65536 that the rest of the session shares. The client now keeps the channel with the watch and sends dir.unwatch when the buffer goes, and Dir.onUnwatch closes that Fs.watch and acknowledges the stop. Proved red at base (MainDir.onUnwatch missing; Dir.watch is not a function) and green after: after the stop a write in the watched dir sends nothing and the process's inotify descriptors are back to their count before the watch; suite and check clean at 860aab65; landed at 2e380908. Note for the supervisor: the first merge attempt aborted at its pre-merge settle with 'git commit: nothing to commit' inside applyMerges, and the retry went through — a settle whose queue already matched HEAD should not fail the merge."
+      "note": "A directory buffer's close hook called Tron.on's off, which removes only the renderer's ipcRenderer listener; nothing told main to close the Fs.watch. So every directory ever listed kept an inotify watch and kept sending events on a channel nothing read until the window closed — 20 listed-and-closed directories left 20 watch descriptors, against a per-user max_user_watches of 65536 that the rest of the session shares. The client now keeps the channel with the watch and sends dir.unwatch when the buffer goes, and Dir.onUnwatch closes that Fs.watch and acknowledges the stop. Proved red at base (MainDir.onUnwatch missing; Dir.watch is not a function) and green after: after the stop a write in the watched dir sends nothing and the process's inotify descriptors are back to their count before the watch; suite and check clean at 860aab65; landed at 2e380908. Note for the supervisor: the first merge attempt aborted at its pre-merge settle with 'git commit: nothing to commit' inside applyMerges, and the retry went through — a settle whose queue already matched HEAD should not fail the merge.",
+      "doneHash": "860aab65",
+      "proof": "npx mocha --exit test/dir-watch.mjs test/main-dir.mjs"
     }
   ],
   "measures": {

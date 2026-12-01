@@ -175,6 +175,27 @@ function search
   p.setBuf(buf, {}, () => srch(p.dir, buf, query))
 }
 
+// The subtool schemas state one contract in their own words: the path "must be
+// in the current directory or a subdirectory of the current directory, so
+// absolute paths are forbidden, as are the files '.' and '..'". Every guard
+// below asks this, and none may test the first character: `startsWith('.')`
+// refused every dotname and `./src/a.js` while letting `sub/../../etc/passwd`
+// through to `Loc.join`.
+//
+// The rule is about components, and only `..` can leave the directory. A
+// leading `./` is another spelling of the directory itself, and `.gitignore` is
+// an ordinary name in it.
+export
+function pathOk
+(path) {
+  let parts
+
+  if (path.startsWith('/'))
+    return 0
+  parts = path.split('/')
+  return parts.includes('..') ? 0 : 1
+}
+
 function appendWithEnd
 (buf, text) {
   buf.vars('query').appending = 1
@@ -200,8 +221,7 @@ function readFileOrDir
   if (path == './')
     path = ''
 
-  if (path.startsWith('.')
-      || path.startsWith('/')) {
+  if (pathOk(path) == 0) {
     cb({ error: 'Error: path must be relative',
          success: false,
          subtool: 'readFileOrDir',
@@ -279,8 +299,7 @@ function readDir
   if (path == './')
     path = ''
 
-  if (path.startsWith('.')
-      || path.startsWith('/')) {
+  if (pathOk(path) == 0) {
     cb({ error: 'Error: path must be the empty string, or a relative subdirectory',
          success: false,
          subtool: 'readDir',
@@ -336,8 +355,7 @@ function createDir
 
   path = args.path
   if (path) {
-    if (path.startsWith('.')
-        || path.startsWith('/')) {
+    if (pathOk(path) == 0) {
       cb({ error: 'Error: argument path must be a relative subdirectory (e.g. src/)',
            success: false,
            subtool: 'createDir',
@@ -378,8 +396,7 @@ function createFile
 
   path = args.path
   if (path) {
-    if (path.startsWith('.')
-        || path.startsWith('/')) {
+    if (pathOk(path) == 0) {
       cb({ error: 'Error: argument path must be in the current dir or a relative subdirectory (e.g. src/eg.txt)',
            success: false,
            subtool: 'createFile',
@@ -420,8 +437,7 @@ function createFileWithContent
 
   path = args.path
   if (path) {
-    if (path.startsWith('.')
-        || path.startsWith('/')) {
+    if (pathOk(path) == 0) {
       cb({ error: 'Error: argument path must be in the current dir or a relative subdirectory (e.g. src/eg.txt)',
            success: false,
            subtool: 'createFile',
@@ -470,8 +486,7 @@ function insertText
     return
   }
 
-  if (path.startsWith('.')
-      || path.startsWith('/')) {
+  if (pathOk(path) == 0) {
     cb({ error: 'Error: path must be in the current directory or a subdirectory',
          success: false,
          subtool: 'insertText',
@@ -525,8 +540,7 @@ function modifyFile
     return
   }
 
-  if (path.startsWith('.')
-      || path.startsWith('/')) {
+  if (pathOk(path) == 0) {
     cb({ error: 'Error: path must be in the current directory or a subdirectory',
          success: false,
          subtool: 'modifyFile',
@@ -591,8 +605,7 @@ function moveFile
     return
   }
 
-  if (from.startsWith('.')
-      || from.startsWith('/')) {
+  if (pathOk(from) == 0) {
     cb({ error: 'Error: from must be in the current directory or a subdirectory',
          success: false,
          subtool: 'moveFile',
@@ -600,8 +613,7 @@ function moveFile
     return
   }
 
-  if (to.startsWith('.')
-      || to.startsWith('/')) {
+  if (pathOk(to) == 0) {
     cb({ error: 'Error: to must be in the current directory or a subdirectory',
          success: false,
          subtool: 'moveFile',
@@ -644,8 +656,7 @@ function patchFile
     return
   }
 
-  if (path.startsWith('.')
-      || path.startsWith('/')) {
+  if (pathOk(path) == 0) {
     cb({ error: 'Error: path must be in the current directory or a subdirectory',
          success: false,
          subtool: 'patchFile',
@@ -691,8 +702,7 @@ function readFile
     return
   }
 
-  if (path.startsWith('.')
-      || path.startsWith('/')) {
+  if (pathOk(path) == 0) {
     cb({ error: 'Error: path must be in the current directory or a subdirectory',
          success: false,
          subtool: 'readFile',
@@ -737,8 +747,7 @@ function removeFile
     return
   }
 
-  if (path.startsWith('.')
-      || path.startsWith('/')) {
+  if (pathOk(path) == 0) {
     cb({ error: 'Error: path must be in the current directory or a subdirectory',
          success: false,
          subtool: 'removeFile',
@@ -809,8 +818,7 @@ function removeText
     return
   }
 
-  if (path.startsWith('.')
-      || path.startsWith('/')) {
+  if (pathOk(path) == 0) {
     cb({ error: 'Error: path must be in the current directory or a subdirectory',
          success: false,
          subtool: 'removeText',
@@ -874,8 +882,7 @@ function writeFile
     return
   }
 
-  if (path.startsWith('.')
-      || path.startsWith('/')) {
+  if (pathOk(path) == 0) {
     cb({ error: 'Error: path must be in the current directory or a subdirectory',
          success: false,
          subtool: 'writeFile',

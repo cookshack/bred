@@ -45,8 +45,8 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| th29 | tooling | a3 | triage | check-namespaces is blind inside a template literal: the ${...} expression is blanked with the text, so a Ns.member there is never checked (js/shell.mjs:465 Ed.escapeForRe is one such reference) | bin/check-namespaces.mjs, test/check-namespaces.mjs |
 | ch88 | core | a1 | triage | an extension whose init() throws is registered as loaded, leaves an unhandled rejection, and never says why | js/ext.mjs, test/ext-load.mjs, test/fixtures/ext-bad/* |
+| ch89 | core | a3 | triage | the watch tests fail the whole suite when the container's inotify budget is spent, so every lane's gate and every commit reads red for a reason outside the tree | test/watch.mjs, test/dir-watch.mjs, test/main-dir.mjs |
 
 ## Done
 
@@ -336,6 +336,7 @@ before.
 | ch85 | code | a3 | done:da06c58a | an event for another directory is logged as skipped and then handled anyway | ext/code/event.mjs, test/code-events.mjs |
 | th28 | tooling | a1 | done:94554bd8 | a profile write whose rejection is dropped loses it silently: the query history's save, and its suggest read, are two live ones and no check sees the next | ext/query/query.mjs, bin/check-tron-promises.mjs, test/check-tron-promises.mjs, package.json |
 | ch86 | core | a3 | done:90210706 | closing a buffer never stops its file watch: main keeps one inotify watch per file ever opened, and keeps sending changes to a channel the renderer stopped listening to | js/wode-watch.mjs, js/main-file.mjs, js/main.mjs, test/watch.mjs |
+| th29 | tooling | a3 | done:8a6a79c6 | check-namespaces is blind inside a template literal: the ${...} expression is blanked with the text, so a Ns.member there is never checked (js/shell.mjs:465 Ed.escapeForRe is one such reference) | bin/check-namespaces.mjs, test/check-namespaces.mjs |
 | ch87 | core | a1 | done:860aab65 | closing a directory buffer never stops its watch: main keeps one inotify watch per directory ever listed and keeps sending changes to a channel the renderer stopped listening to | js/dir.mjs, js/main-dir.mjs, js/main.mjs, test/main-dir.mjs, test/dir-watch.mjs |
 
 <!-- /loop:queue -->

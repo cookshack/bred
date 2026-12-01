@@ -64,10 +64,12 @@ Win ──> Area ──> Tab ──> Frame ──> Pane ──> View ──> Buf
 
 ## Init Order (from bred.mjs:initPackages)
 
+`Opt.init()` is not a step here: `Bred.init` calls it before `initPackages` runs.
+
 ```
-Opt → Scroll → Hist → Area → Cmd → Em → Win → Buf → Frame → Pane
-→ Lsp → Ed → ViewMode → Dir → Cut → Exec → Shell → Apt → Vc
-→ About → Prompt → Open → Switch → Tab → Ext → Place → OptUi
+Scroll → Hist → Area → Cmd → Em → Win → Buf → Frame → Pane
+→ View → Lsp → Ed → ViewMode → Dir → Cut → Exec → Shell → Apt → Vc
+→ About → Prompt → Open → Switch → Compare → Tab → Ext → Place → OptUi
 ```
 
 ## Key Relationships

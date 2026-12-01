@@ -1,7 +1,13 @@
 import { equal } from 'node:assert/strict'
+import * as Buf from '../js/Buf.mjs'
+import * as Cmd from '../js/cmd.mjs'
+import * as Css from '../js/css.mjs'
+import * as Exec from '../js/exec.mjs'
 import { matches, order, overlay, rank } from '../js/exec.mjs'
+import * as Pane from '../js/Pane.mjs'
+import { setupPanes, setBuf } from './pane-helpers.mjs'
 
-let tests
+let execInited, tests
 
 function test
 (group, name, cb) {
@@ -9,6 +15,7 @@ function test
   tests[group].push({ name, cb })
 }
 
+execInited = 0
 tests = {}
 
 test('matches', 'empty needle matches everything',
@@ -174,6 +181,64 @@ test('overlay', 'no needle draws nothing',
      () => {
        equal(overlay('Add Char To Search', ''), '')
        equal(overlay('Add Char To Search', '   '), '')
+     })
+
+// The list the Execute prompt draws is the needle line first, then one element
+// per command result. Only the command elements can be picked, so the needle
+// line is not a sibling the highlight may land on even though it precedes the
+// first result.
+async function executeView
+() {
+  let buf, p
+
+  // pane-helpers has already done Cmd.init() at load, and calling it here
+  // would wipe the commands later test files registered at load (scib's 'run
+  // this line' among them).
+  setupPanes()
+  p = Pane.current()
+  if (execInited == 0) {
+    Exec.init()
+    execInited = 1
+  }
+  buf = Buf.add('Execute', 'execute', Exec.divW(), '/tmp')
+  await setBuf(p, buf)
+  return { p, buf }
+}
+
+function listOf
+(p) {
+  return p.view.ele.querySelector('.execute-w')
+}
+
+function currentOf
+(p) {
+  return listOf(p).querySelector('.execute-cmd-current')
+}
+
+test('prompt list', 'C-p at the first result never highlights the needle line',
+     async () => {
+       let buf, current, p
+
+       ({ p, buf } = await executeView())
+       equal(Css.has(currentOf(p), 'execute-cmd'), true, 'the first result starts current')
+       Cmd.run('previous line', buf, 1)
+       current = currentOf(p)
+       equal(Css.has(current, 'execute-cmd'), true,
+             'a highlighted line is a command result, not the needle line above it')
+     })
+
+test('prompt list', 'C-p on the second result comes back to the first',
+     async () => {
+       let buf, current, p
+
+       ({ p, buf } = await executeView())
+       Cmd.run('next line', buf, 1)
+       equal(currentOf(p) == listOf(p).querySelectorAll('.execute-cmd')[ 1 ], true,
+             'C-n moved to the second result')
+       Cmd.run('previous line', buf, 1)
+       current = currentOf(p)
+       equal(current == listOf(p).querySelector('.execute-cmd'), true,
+             'C-p came back to the first result')
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

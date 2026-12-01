@@ -239,30 +239,39 @@ function init
     }
   }
 
-  function next
-  () {
+  // Step the highlight to the next or previous command result. The list's first
+  // child is the needle line, not a result, so a step that would leave the
+  // results must not move: Enter reads `dataset.name` off the highlighted line,
+  // and the needle line has none, so C-p on the first result used to highlight
+  // it and then run nothing.
+  function move
+  (dir) {
     let p, w, current
 
     p = Pane.current()
     w = p.view.ele.querySelector('.execute-w')
     current = w.querySelector('.execute-cmd-current')
-    if (current?.nextElementSibling) {
-      Css.remove(current, 'execute-cmd-current')
-      Css.add(current?.nextElementSibling, 'execute-cmd-current')
+    if (current) {
+      let el
+
+      el = (dir == 'next') ? current.nextElementSibling : current.previousElementSibling
+      while (el && (Css.has(el, 'execute-cmd') == 0))
+        el = (dir == 'next') ? el.nextElementSibling : el.previousElementSibling
+      if (el) {
+        Css.remove(current, 'execute-cmd-current')
+        Css.add(el, 'execute-cmd-current')
+      }
     }
+  }
+
+  function next
+  () {
+    move('next')
   }
 
   function previous
   () {
-    let p, w, current
-
-    p = Pane.current()
-    w = p.view.ele.querySelector('.execute-w')
-    current = w.querySelector('.execute-cmd-current')
-    if (current?.previousElementSibling) {
-      Css.remove(current, 'execute-cmd-current')
-      Css.add(current?.previousElementSibling, 'execute-cmd-current')
-    }
+    move('previous')
   }
 
   function select

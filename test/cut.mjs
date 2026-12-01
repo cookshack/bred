@@ -169,6 +169,26 @@ test('add', 'Cut Line grows first view text',
        equal(el.innerText, 'got!')
      })
 
+test('add', 'Cut Line appends and rewrites the clipboard',
+     () => {
+       let ring, writes
+
+       writes = []
+       globalThis.tron.cmd = async (name, args) => {
+                               if ('clip.write' == name)
+                                 writes.push(args[0])
+                               return { err: 0, ch: 0 }
+                             }
+       setRing([ 'base' ])
+       Cmd.add('Cut Line', () => {})
+       Cmd.exec('Cut Line', undefined, 1)
+       Cut.add('x')
+       ring = _shared.cut.ring
+       globalThis.tron.cmd = async () => ({ err: 0, ch: 0 })
+       equal(ring[0], 'basex')
+       equal(writes.join(','), 'basex')
+     })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,
                                                                                                      t.cb))))

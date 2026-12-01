@@ -73,6 +73,10 @@ function add
         && ring.length) {
       ring[0] += s
       grow(s)
+      // The ring grew but the system clipboard still held the first line, so a
+      // paste outside bred took one line where two were cut. Write the merged
+      // entry, which is what the ring now holds.
+      Tron.cmd1('clip.write', [ ring[0] ])
       return
     }
     ring.unshift(s)

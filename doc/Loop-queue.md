@@ -48,6 +48,7 @@ before.
 | ch72 | core | a2 | triage | welcome page's Recent dirs and links are the oldest visits, not the newest: profile.hist.get has no ORDER BY and Recent.get passes the rows straight through | js/recent.mjs, test/recent.mjs |
 | ch73 | core | a2 | triage | the editor theme asks fg() for two tokens no rule defines, so those parts of the syntax get no colour | js/theme-solarized.js, js/wode-theme.mjs, test/check-css-vars.mjs |
 | th27 | tooling | a1 | triage | a row retracted in its own note is still offered by pick --triage and keeps its lane reserved to it | bin/loop.mjs, test/loop.mjs |
+| ch75 | core | a3 | triage | the dir listing's sort-by-name does nothing: fill() calls co.sort() on file objects, so every comparison stringifies to '[object Object]' and the order never changes | js/dir.mjs, test/dir-sort.mjs |
 
 ## Done
 

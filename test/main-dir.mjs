@@ -177,6 +177,31 @@ test('onGet', 'a symlink loop is answered, not left unresolved',
        equal(link.stat.linkBroken, 1)
      })
 
+// `throwIfNoEntry` suppresses ENOENT only, and the symlink fix above guarded
+// the follow but not the lstat itself. A directory with read but no search
+// permission still lists (readdir needs read) while lstat of each of its
+// entries throws EACCES (search), and a name whose joined path is past
+// PATH_MAX throws ENAMETOOLONG. Both escape the Fs.readdir callback that
+// builds the reply, so no send happens and the listing waits for ever. An
+// entry that cannot be stat-ed is answered like an unreadable one: its name
+// with no stat, which the dir view draws with '?'.
+test('onGet', 'a directory whose entries cannot be stat-ed is answered',
+     async () => {
+       let got
+
+       Fs.writeFileSync(Path.join(tmp, 'f'), 'x')
+       Fs.chmodSync(tmp, 0o444)
+       try {
+         got = await send(MainDir.onGet, tmp)
+       }
+       finally {
+         Fs.chmodSync(tmp, 0o755)
+       }
+       equal(got.data.length, 1)
+       equal(got.data[ 0 ].name, 'f')
+       equal(got.data[ 0 ].stat, 0)
+     })
+
 test('onMake', 'creates dir recursively',
      async () => {
        let path

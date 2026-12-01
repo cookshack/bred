@@ -41,8 +41,23 @@ function onGet
   (path) {
     let st
 
-    st = Fs.lstatSync(path,
-                      { throwIfNoEntry: false })
+    try {
+      st = Fs.lstatSync(path,
+                        { throwIfNoEntry: false })
+    }
+    catch {
+      // The reply is built inside the readdir callback that lists the
+      // directory, so a throw here escapes `ok()` and no send ever happens:
+      // the renderer's `Tron.cmd('dir.get')` waits for ever. `throwIfNoEntry`
+      // suppresses only ENOENT -- a directory with read but no search
+      // permission lists while lstat of each entry throws EACCES, and a name
+      // whose joined path is past PATH_MAX throws ENAMETOOLONG -- so an entry
+      // that cannot be stat-ed is answered with no stat, the way the link
+      // branch below answers an unfollowable link as broken. `0`, not
+      // `undefined`: the dir view calls `printMode(f.stat)`, which reads
+      // `.mode` and would throw on an undefined stat.
+      st = 0
+    }
     if (st) {
       st.link = st.isSymbolicLink()
       if (st.link) {

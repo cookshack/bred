@@ -54,7 +54,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch100 | code | a2 | triage | the Code Sessions list stays on 'Fetching...' when the session store cannot be read | ext/code/sessions.mjs, test/code-sessions.mjs |
 | th32 | tooling | a1 | triage | a failing pre-commit hook blocks a queue write: file/note/apply/settle/retract leave doc/loop/queue.json staged, and the row then lands in an unrelated commit | bin/loop.mjs, test/loop.mjs |
 
 ## Done
@@ -358,5 +357,6 @@ before.
 | ch97 | core | a3 | done:bb6af720 | Open prompt Tab completion inserts the bare listing name: an absolute path never completes and a home path loses its ~/ prefix | js/prompt-file.mjs, test/prompt-file.mjs |
 | ch98 | core | a1 | done:2f399b4a | the welcome page's Recent sections say 'Loading...' forever when the read fails | js/welcome.mjs, test/welcome.mjs |
 | ch99 | core | a3 | done:fcc2e255 | a merged line cut is not written back to the system clipboard | js/cut.mjs, test/cut.mjs |
+| ch100 | code | a2 | done:1699cd92 | the Code Sessions list stays on 'Fetching...' when the session store cannot be read | ext/code/sessions.mjs, test/code-sessions.mjs |
 
 <!-- /loop:queue -->

@@ -1,0 +1,62 @@
+#!/usr/bin/env node
+// A stand-in language server for test/main-lsp.mjs. `make()` spawns a server by
+// name (`clangd`), so the only seam the client offers is PATH: this script is
+// copied into a temp dir as `clangd` and put first on it.
+//
+// It frames its replies by the byte length, which is what Content-Length means,
+// and it records for every frame it reads whether the header it was given ends
+// at a whole message. A client that counts characters names fewer bytes than it
+// wrote, so the last characters of a non-ASCII body are left over and the JSON
+// does not parse.
+const Fs = require('fs')
+
+const report = process.env.LSP_FAKE_REPORT
+let buffer = Buffer.alloc(0)
+
+function note (record) {
+  Fs.appendFileSync(report, JSON.stringify(record) + '\n')
+}
+
+function reply (object) {
+  const text = JSON.stringify(object)
+  process.stdout.write('Content-Length: ' + Buffer.byteLength(text) + '\r\n\r\n' + text)
+}
+
+function handle () {
+  while (1) {
+    const end = buffer.indexOf('\r\n\r\n')
+    if (end < 0)
+      return
+    const header = buffer.slice(0, end).toString()
+    const match = header.match(/Content-Length: (\d+)/)
+    if (match == null) {
+      note({ header })
+      process.exit(0)
+    }
+    const declared = Number(match[1])
+    const rest = buffer.slice(end + 4)
+    if (rest.length < declared)
+      return
+    const body = rest.slice(0, declared)
+    buffer = rest.slice(declared)
+    let json = 0
+    try {
+      json = JSON.parse(body.toString())
+    }
+    catch (err) {
+      json = 0
+    }
+    note({ declared, method: json ? json.method : 0, parsed: json ? 1 : 0, leftover: buffer.length })
+    if (json == 0)
+      process.exit(0)
+    if (json.id == 1)
+      reply({ jsonrpc: '2.0', id: 1, result: { capabilities: {} } })
+    if (json.method == 'textDocument/didOpen')
+      process.exit(0)
+  }
+}
+
+process.stdin.on('data', chunk => {
+  buffer = Buffer.concat([ buffer, chunk ])
+  handle()
+})

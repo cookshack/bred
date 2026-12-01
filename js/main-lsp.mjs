@@ -104,7 +104,11 @@ function make
     str = JSON.stringify({ jsonrpc: '2.0',
                            ...json })
 
-    full = 'Content-Length: ' + str.length + '\r\n\r\n' + str
+    // Content-Length is a count of bytes, and the body is written as UTF-8, so
+    // a JavaScript string length (UTF-16 code units) names too few bytes as
+    // soon as the text holds a non-ASCII character: the server reads a
+    // truncated message and every frame after it is offset by the leftover.
+    full = 'Content-Length: ' + Buffer.byteLength(str) + '\r\n\r\n' + str
 
     if (1) {
       d('REQUEST: [' + full + ']')

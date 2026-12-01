@@ -321,6 +321,15 @@ function begin
 
   if (state.running[ n ] == undefined)
     return
+  // A stop can land while the session is being created -- a signal, the clock, or
+  // a failed settle. On main the slot was never reserved, so this function always
+  // returned early and could not spawn after a stop; now it can, and a worker
+  // started here would be one `killAll` has already passed by.
+  if (state.stopping) {
+    delete state.running[ n ]
+    drainWaiters()
+    return
+  }
   child = spawnWorker(n, open.sessionID)
   // The slot was reserved before the session existed; fill in the child rather
   // than replacing the record, so `started` stays what `runOne` recorded.

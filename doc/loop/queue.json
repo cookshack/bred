@@ -4229,14 +4229,17 @@
       "area": "tooling",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "lane",
       "title": "carry names the lane's first open row, not the commit's Loop-item trailer, so a parked commit is announced as the wrong item",
       "files": [
         "bin/loop.mjs",
         "test/loop.mjs"
       ],
-      "repro": "on a lane whose tip carries 'Loop-item: ch70' while the first open row on that lane is ch56 (a 'next' row), 'bin/loop.mjs carry --lane a1' printed 'carry a1 commit ch56 ac83c43d'; the next worker is told to adopt ch56's work. laneAhead already reads the trailer for this question, but carryOne calls itemForLane(n) instead, which takes the lane's first unfinished queue row"
+      "repro": "on a lane whose tip carries 'Loop-item: ch70' while the first open row on that lane is ch56 (a 'next' row), 'bin/loop.mjs carry --lane a1' printed 'carry a1 commit ch56 ac83c43d'; the next worker is told to adopt ch56's work. laneAhead already reads the trailer for this question, but carryOne calls itemForLane(n) instead, which takes the lane's first unfinished queue row",
+      "note": "carryOne now reads the lane tip through laneAhead, which prefers the commit's Loop-item trailer over the lane's first open row and falls back to that row only for a hand-written commit. Measured: a new test strands a commit on a1 with Loop-item: p2 while p1 is a1's first open ready row; before the fix carry.json recorded item p1 and pick announced 'for p1', after it records p2 and announces 'for p2 on this branch'. npx mocha --exit test/loop.mjs: 121 passing; npm run check clean.",
+      "doneHash": "7fa12984",
+      "proof": "npx mocha --exit test/loop.mjs"
     },
     {
       "id": "ch71",

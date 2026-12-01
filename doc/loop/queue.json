@@ -5002,7 +5002,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "closing the only buffer leaves a dead buffer in its pane: remove() reads the ring after splicing, so the fallback is undefined and setBuf keeps the buffer it just removed",
       "files": [
@@ -5012,7 +5012,9 @@
         "test/buf-make.mjs"
       ],
       "repro": "start bred so the Welcome buffer is the only ring buffer, press C-x k: buf.remove() deletes it from shared().buffers and the ring, BufCommon.top() then answers undefined (the length==1 guard is already past), and Pane.forEach's setBuf(undefined) returns early through the 'if (b2)' guard, so the pane keeps the removed buffer -- its tab still shows Welcome, but Buf.find and the switch prompt no longer see it. Rule: removing a buffer must leave every pane that showed it on a live buffer: the next in the ring, or the empty boot buffer Pane.add already falls back to when the ring is empty. Proof: npx mocha --exit test/buf-make.mjs --grep 'last buffer' (red at base: the pane still holds the removed buffer).",
-      "note": "Closing the only buffer used to leave a dead buffer in its pane. Buf.remove spliced it out of shared().buffers and the ring and only then asked BufCommon.top() for a successor; with the removed buffer as the last ring entry that is undefined (the length==1 guard is already past and ring[0] is gone), and Pane.forEach's setBuf(undefined) is a no-op through its 'if (b2)' guard, so the pane kept drawing the buffer it had just removed -- the tab still named it while Buf.find and the switch prompt no longer could. A fresh start's Welcome buffer closed with C-x k was the repro. remove() now falls back to Pane.bootBuf(), the empty buffer Pane.add already installs in a pane with nothing to show (pane.mjs exports it, js/Pane.mjs re-exports it). Measured with a fake pane whose setBuf mirrors the real guard so the test fails at base on the stale buffer, not on an undefined one; a second case pins that a remaining ring buffer still wins over the fallback. test/buf-make.mjs 58 passing, buf/switch/frame/cmd 106 passing, check clean."
+      "note": "Closing the only buffer used to leave a dead buffer in its pane. Buf.remove spliced it out of shared().buffers and the ring and only then asked BufCommon.top() for a successor; with the removed buffer as the last ring entry that is undefined (the length==1 guard is already past and ring[0] is gone), and Pane.forEach's setBuf(undefined) is a no-op through its 'if (b2)' guard, so the pane kept drawing the buffer it had just removed -- the tab still named it while Buf.find and the switch prompt no longer could. A fresh start's Welcome buffer closed with C-x k was the repro. remove() now falls back to Pane.bootBuf(), the empty buffer Pane.add already installs in a pane with nothing to show (pane.mjs exports it, js/Pane.mjs re-exports it). Measured with a fake pane whose setBuf mirrors the real guard so the test fails at base on the stale buffer, not on an undefined one; a second case pins that a remaining ring buffer still wins over the fallback. test/buf-make.mjs 58 passing, buf/switch/frame/cmd 106 passing, check clean.",
+      "doneHash": "e19d7736",
+      "proof": "npx mocha --exit test/buf-make.mjs --grep \"last buffer\""
     },
     {
       "id": "ch106",

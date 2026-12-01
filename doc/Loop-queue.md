@@ -56,7 +56,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch105 | core | a1 | triage | closing the only buffer leaves a dead buffer in its pane: remove() reads the ring after splicing, so the fallback is undefined and setBuf keeps the buffer it just removed | js/buf.mjs, js/pane.mjs, js/Pane.mjs, test/buf-make.mjs |
 | ch108 | core | a2 | triage | a listing still hangs when an entry cannot be stat-ed: onGet's lstat runs unguarded inside the readdir callback, so EACCES or ENAMETOOLONG escapes and no reply is sent | js/main-dir.mjs, test/main-dir.mjs |
 
 ## Done
@@ -369,6 +368,7 @@ before.
 | th35 | tooling | a2 | done:f3205519 | loop file files a report onto the lane a worker is in right now: suggestLane counts open rows and never looks at live claims, so the new row cannot be picked until that lease ends | bin/loop.mjs, test/loop.mjs |
 | mh7 | man | a1 | done:48662ed4 | bin/man-audit --list over-reports refusals: the static tables refuse pc/cp/LINKSTYLE and every mso, which the interpreter accepts | js/man-roff.mjs, test/man-roff.mjs |
 | ch104 | core | a2 | done:4b1e437c | the switch prompt hides one of two buffers that share a name: it moves the current buffer to the end by comparing names, so both twins leave the ring list and only the last one comes back | js/switch.mjs, test/switch.mjs |
+| ch105 | core | a1 | done:e19d7736 | closing the only buffer leaves a dead buffer in its pane: remove() reads the ring after splicing, so the fallback is undefined and setBuf keeps the buffer it just removed | js/buf.mjs, js/pane.mjs, js/Pane.mjs, test/buf-make.mjs |
 | ch107 | core | a2 | done:36f80122 | a directory holding a symlink loop never lists: onGet's stat follows the link with statSync, so ELOOP escapes the readdir callback and no reply is sent | js/main-dir.mjs, test/main-dir.mjs |
 
 <!-- /loop:queue -->

@@ -4499,7 +4499,8 @@
       ],
       "repro": "Recent.add('/tmp','inode/directory') with tron.acmd rejecting: the directory never reaches the Recent list and the window gets an unhandled rejection instead of a message. The new test in test/recent.mjs fails at base with 'the save raised an unhandled rejection: hist.db cannot be written'.",
       "doneHash": "424fb555",
-      "proof": "npx mocha --exit test/recent.mjs"
+      "proof": "npx mocha --exit test/recent.mjs",
+      "note": "Recent.add sent a directory to the profile db and dropped the promise, so a failed save (a locked or unwritable profile db: onHistAdd runs a synchronous better-sqlite3 INSERT) reached the window as an unhandled rejection and the directory was silently missing from Recent. It now keeps the promise and reports the failure with console.warn, the way Recent.get reports an unreadable list and for the same reason -- a profile db that cannot be written is not fatal. Measured: the new test in test/recent.mjs stubs tron.acmd to reject, adds a directory, and asserts no unhandled rejection and one warning naming the failure; at base (6379d5ae's test file on unmodified js/recent.mjs) it fails with 'the save raised an unhandled rejection: hist.db cannot be written, hist.db cannot be written' (the write's and add's own), and with the fix npx mocha --exit test/recent.mjs is 6 passing. npm run check clean. Two more sites of the same shape were found and left unfiled: ext/query/query.mjs:75 (profile.hist.add for a search) and :1730 (profile.hist.suggest), which need a query-extension test harness to pin."
     }
   ],
   "measures": {

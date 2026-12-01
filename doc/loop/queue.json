@@ -4490,14 +4490,16 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "a directory whose Recent save fails is reported, not dropped as an unhandled rejection: Recent.add sends profile.hist.add and keeps neither the promise nor its rejection",
       "files": [
         "js/recent.mjs",
         "test/recent.mjs"
       ],
-      "repro": "Recent.add('/tmp','inode/directory') with tron.acmd rejecting: the directory never reaches the Recent list and the window gets an unhandled rejection instead of a message. The new test in test/recent.mjs fails at base with 'the save raised an unhandled rejection: hist.db cannot be written'."
+      "repro": "Recent.add('/tmp','inode/directory') with tron.acmd rejecting: the directory never reaches the Recent list and the window gets an unhandled rejection instead of a message. The new test in test/recent.mjs fails at base with 'the save raised an unhandled rejection: hist.db cannot be written'.",
+      "doneHash": "424fb555",
+      "proof": "npx mocha --exit test/recent.mjs"
     }
   ],
   "measures": {

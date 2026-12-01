@@ -46,7 +46,6 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch83 | core | a2 | triage | the Execute prompt's C-p at the first result highlights the needle line, so Enter runs nothing | js/exec.mjs, test/exec.mjs |
-| ch84 | core | a1 | triage | a directory whose Recent save fails is reported, not dropped as an unhandled rejection: Recent.add sends profile.hist.add and keeps neither the promise nor its rejection | js/recent.mjs, test/recent.mjs |
 
 ## Done
 
@@ -331,5 +330,6 @@ before.
 | ch80 | core | a2 | done:4adfcce2 | a failed profile.hist.get raises an unhandled rejection and never calls Recent's callback, so the welcome page's Recent dirs list silently stays empty | js/recent.mjs, test/recent.mjs |
 | ch81 | code | a1 | done:da068829 | a permission the server settles without bred's reply is never dropped, so the prompt stays blocked for good | ext/code/event.mjs, ext/code/code.mjs, test/code-events.mjs |
 | ch82 | core | a3 | done:f0176c40 | a failed profile.prompt.add is thrown at the window and never reported, so a command is silently missing from the saved history | js/hist.mjs, test/hist.mjs |
+| ch84 | core | a1 | done:424fb555 | a directory whose Recent save fails is reported, not dropped as an unhandled rejection: Recent.add sends profile.hist.add and keeps neither the promise nor its rejection | js/recent.mjs, test/recent.mjs |
 
 <!-- /loop:queue -->

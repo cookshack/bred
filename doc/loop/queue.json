@@ -4189,6 +4189,33 @@
         "test/code-css.mjs"
       ],
       "repro": "node bin/css-hunt.mjs reports one dead class, code-msg-tab-link, written once at ext/code/ui.mjs:931 on the lane's word span; the tab head's link back to Main (.code-out-main-link) is underlined with cursor:pointer while this word draws as plain accent text, and the class is written even when the lane has no data-run (a lane still at the tool-part stage has no child session), so an unqualified rule would dress a word that opens nothing"
+    },
+    {
+      "id": "ch70",
+      "area": "code",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "code-msg-tab-link is a dead class: the word already reads as a link through data-run, so the name goes rather than gaining a rule",
+      "files": [
+        "ext/code/ui.mjs"
+      ],
+      "repro": "node bin/css-hunt.mjs reports one row: code-msg-tab-link, written once at ext/code/ui.mjs:994. Measured in Chromium against the real css/bred.css and ext/code/code.css, the word computes identically with the class and without it: linked 89.6875x19, colour rgb(0,43,54) (the same emph colour and pointer .code-out-main-link gets), unlinked 34.53125x19, colour rgb(133,153,0) and no pointer. Nothing defines or reads the class, so deleting it is layout-neutral."
+    },
+    {
+      "id": "th25",
+      "area": "tooling",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a worker in a fresh container can never pick: nothing provisions the lane worktrees, so pick --claim skips a1-a3 as 'no worktree at' and exits 2 while the queue holds ready work",
+      "files": [
+        "bin/loop.mjs",
+        "test/loop.mjs"
+      ],
+      "repro": "in a checkout whose worktree root has no lane worktrees (a fresh container has a fresh BRED_WORKSPACE, and bin/codesh mints one per container), 'bin/loop.mjs pick --claim --n 1 --triage' prints 'skip lane a1: no worktree at ...' for all three and exits 2; only a manual 'bin/loop.mjs lanes-up' makes it work, and neither the supervisor (bin/loop-run.mjs) nor doc/Loop-prompt.md runs it"
     }
   ],
   "measures": {

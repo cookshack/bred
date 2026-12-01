@@ -45,6 +45,8 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch69 | code | a2 | triage | the word on a lane's line in the transcript is dressed by no rule: code-msg-tab-link is written on the Task:/Subsession: span and no stylesheet defines it, so the link the word is does not look like one | ext/code/code.css, test/code-css.mjs |
+| ch70 | code | a1 | triage | code-msg-tab-link is a dead class: the word already reads as a link through data-run, so the name goes rather than gaining a rule | ext/code/ui.mjs |
+| th25 | tooling | a3 | triage | a worker in a fresh container can never pick: nothing provisions the lane worktrees, so pick --claim skips a1-a3 as 'no worktree at' and exits 2 while the queue holds ready work | bin/loop.mjs, test/loop.mjs |
 
 ## Done
 

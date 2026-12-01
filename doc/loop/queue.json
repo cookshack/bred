@@ -4299,6 +4299,21 @@
       ],
       "repro": "A rule that needs no judgement: an exported function is dead when its name occurs once in the file that exports it (the definition) and never in js/, ext/, bin/ or test/. Run over the tree at bcb3d7e9 it reports 38 unreferenced exports; 35 are called in their own file and are only needlessly exported, and three occur nowhere else: js/wode.mjs prevWrappedLine (line 749) and nextWrapedLine (line 755, also misspelled -- the live motions are prevLine/nextLine), and js/vc.mjs applyHunkTooPrecise (line 1743, an earlier hunk applier whose debug d() calls remain; the live one is applyH, nested in initEqual). grep -rn 'prevWrappedLine\\|nextWrapedLine\\|applyHunkTooPrecise' js ext bin test prints exactly those three definitions and nothing else, and coverage/js/vc.mjs.html shows applyHunkTooPrecise as a function never covered.",
       "notes": "Two ways to resolve each: delete it, or bind it if it was meant to be reachable. The evidence favours deleting: nextWrapedLine is never mentioned, and prevLine/nextLine already do the job (CM's LineUp/LineDown move visual lines, so the wrapped variants add nothing). The proof is the grep -- red at base because it prints the definitions, green after because it prints nothing. If a triage worker wants it to stay zero, a test/dead-exports.mjs asserting the rule above (own-file count 1 and no other reference) is the check shape doc/Loop-workers.md describes, and it passes on the rest of the tree today."
+    },
+    {
+      "id": "th27",
+      "area": "tooling",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "lane",
+      "title": "a row retracted in its own note is still offered by pick --triage and keeps its lane reserved to it",
+      "files": [
+        "bin/loop.mjs",
+        "test/loop.mjs"
+      ],
+      "repro": "ch70's notes end 'Do not merge it as is; retract ch70 or reset lane a1.', and the row is still status triage at 13927d67. canTake opens ready and triage, so pick --triage offers it as soon as its file is out of the 120-minute hot window, and pickClaim's queue filter reserves lane a1 to that one row -- bin/loop.mjs status shows a1 holding ac83c43d and skip lane a1: unmerged commit for ch70; only that row may take it. The carried commit cannot land: at this base node bin/css-hunt.mjs reports dead 0, so its Loop-proof is not red at base and merge parks it. Meanwhile ch56 and ch59 are retracted too, and avoid this only because their status is next, which pick never opens. bin/loop.mjs help has claim/release/file/mark/apply/settle and no verb that withdraws or retires a row, so a worker has no way to take an obsolete row out of the queue, and a1 is out of general service until a human edits the queue by hand.",
+      "notes": "Seen from the lane side: a worker on a1 today either parks a row whose own note says not to, or leaves the lane idle. Two shapes fit the rig: a 'retract <id> --why' verb that sets status next with the reason in notes (workers may retire their own lane's obsolete row, nothing else), or having canTake skip a row whose notes say retracted, which is a wording rule and the weaker of the two. test/loop.mjs is the place for the flipped test: a claimed lane holding a commit for a row that cannot merge must not be offered to the next worker."
     }
   ],
   "measures": {

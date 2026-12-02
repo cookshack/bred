@@ -58,6 +58,7 @@ before.
 |----|------|------|--------|-------|-------|
 | ch111 | code | a2 | triage | removing the code extension leaves its three modes registered: ext/code defines no free(), and the free() scan reads seven hardcoded extension names so it cannot report it | ext/code/code.mjs, test/ext-free.mjs |
 | ch112 | code | a2 | triage | a prompt sent while the event stream is reconnecting can hang forever on the stream startup step: the step ignores its timeout signal and every retry replaces streamReady | ext/code/event.mjs, ext/code/code.mjs, test/code-stream.mjs |
+| ch113 | code | a1 | triage | a decided drop is reported as dropped: the conformance measure never reads Ev.ignoredReason, and the four types translate maps to nothing on purpose are not named | bin/oc-conformance.mjs, ext/code/event.mjs, test/code-conformance.mjs, test/code-events.mjs |
 
 ## Done
 

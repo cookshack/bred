@@ -5131,6 +5131,23 @@
       ],
       "repro": "js: a prompt's startup waits for the stream with startupStep(buf, c, 'stream', () => buf.vars('code').streamReady), but startupStep only builds an AbortSignal and hands it to run() as an argument, and this run ignores it -- so the 30s startupLimits.stream timeout (and sendCtrl) never applies to the await and the step cannot time out. Meanwhile every queueReconnect creates a NEW streamReady promise (event.mjs:390) while runStream resolves only the current _resolveStreamReady (event.mjs:456). A caller that captured the promise before a second reconnect failure waits on a promise whose resolver was overwritten, so it never settles even when the stream is back: measured by reading the two paths, the send sits on 'waiting on stream' forever and not even C-g produces a rejection. Reachable exactly when the server is slow: reconnectFails>=3 with an unreachable server takes the respawn path, which retries and reassigns streamReady several times. Same reconnect path: the heartbeat-timeout/error exits of runStream return to reconnect without controller.abort(), so the old subscription is left open too. Proof shape: start startSub with a fake client (state.client set so Comm.ensureClient returns it), hold the first streamReady, drive two failed subscribes into queueReconnect, then succeed; assert the held promise settles (it does not at base) and that the first fake subscribe's signal is aborted.",
       "notes": "test/code-stream.mjs is where a fake-client stream test belongs (it already tests pacer/part-cache). The fix has two parts: keep one streamReady until it is resolved, and race the startup await against the signal so the stream step can time out."
+    },
+    {
+      "id": "ch113",
+      "area": "code",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a decided drop is reported as dropped: the conformance measure never reads Ev.ignoredReason, and the four types translate maps to nothing on purpose are not named",
+      "files": [
+        "bin/oc-conformance.mjs",
+        "ext/code/event.mjs",
+        "test/code-conformance.mjs",
+        "test/code-events.mjs"
+      ],
+      "repro": "bin/oc-conformance.mjs classify() counts every translate() that returns [] as 'dropped' and never calls Ev.ignoredReason, the table event.mjs added for exactly this ('only this function says which of those drops were decisions', event.mjs:19-22). So the three named decisions (session.step.streamed, provider.updated, model.updated) are indistinguishable from an unhandled type in the one report that feeds code-area rows, and the table has no consumer outside test/code-events.mjs. The table is also incomplete: translate() returns no legacy event on purpose for session.reasoning.started (a case that only exists to be a no-op), session.compaction.delta ('the deltas are not drawn'), session.inbox.enqueued and session.inbox.cancelled, and none of the four has a reason. Rule: a type whose translation is deliberately empty must be named in ignoredReason, and the measure must count it as a decided drop. Proof: npx mocha --exit test/code-conformance.mjs test/code-events.mjs -- at base, classify() of a recording holding session.step.streamed and session.reasoning.started reports ignored 0/undefined and format() prints them under dropped, and ignoredReason('session.reasoning.started') is undefined.",
+      "notes": "Keep the report honest rather than merely prettier: add an 'ignored' count to the record (json and the text totals and per-type lines), so a decided drop is visible and a dropped line means nobody handled it."
     }
   ],
   "measures": {

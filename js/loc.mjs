@@ -94,6 +94,23 @@ function shell
   return $shell || 'sh'
 }
 
+// The path of a `file:` URL is URI-encoded (RFC 8089), so a name with a space
+// arrives as `%20` and, used as a path, names a file that does not exist. The
+// Recent list is a list of URIs, so this is the ordinary case for it: without
+// decoding, the welcome page showed `My%20File.txt` and opening it stat'ed
+// `/home/matt/My%20File.txt`. A `%` that is not an escape is left alone -- a
+// file name may hold one, and Bred writes its own Recent entries unencoded --
+// rather than throwing a URIError out of a path expand.
+function decodeFileUri
+(p) {
+  try {
+    return decodeURIComponent(p)
+  }
+  catch {
+    return p
+  }
+}
+
 export
 function make
 (path) {
@@ -243,12 +260,12 @@ function make
 
           p = md[2].slice('//'.length)
           if ((p.length > 0) && (p[0] == '/'))
-            path = p
+            path = decodeFileUri(p)
           else
             Mess.toss("'file://' must be followed by an absolute path")
         }
         else
-          path = md[2]
+          path = decodeFileUri(md[2])
         expanded = 1
         return path
       }
@@ -435,7 +452,15 @@ function listDir
 export
 function cleanHref
 (href) {
+  let url
+
+  // `href` is a URL from the Recent list or a path from a dir view, and only the
+  // URL's path is encoded: decoding a path would turn a file literally named
+  // `a%20b` into `a b`.
+  url = href?.startsWith('file://')
   href = U.stripFilePrefix(href)
+  if (url)
+    href = decodeFileUri(href)
 
   if (href.startsWith(home()))
     href = ':' + href.slice(home().length)

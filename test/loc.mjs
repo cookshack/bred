@@ -217,6 +217,33 @@ test('expand', 'file single slash',
        equal(Loc.make('file:/a').expand(), '/a')
      })
 
+// The path of a `file:` URL is URI-encoded (RFC 8089, which the code cites), so
+// a name with a space arrives as `%20`. The xbel Recent list is a list of URIs,
+// so its rows carry the escape: without decoding, the welcome page shows
+// `My%20File.txt` and `Open.link` stats a path that does not exist.
+test('expand', 'file URL decodes percent escapes',
+     () => {
+       equal(Loc.make('file:///tmp/a%20b').expand(), '/tmp/a b')
+     })
+
+test('expand', 'file single slash decodes percent escapes',
+     () => {
+       equal(Loc.make('file:/tmp/a%20b').expand(), '/tmp/a b')
+     })
+
+// A file name may hold a `%` that is not an escape -- Bred writes its own
+// Recent entries unencoded -- so a bad sequence is left as it is instead of
+// throwing a URIError out of a path expand.
+test('expand', 'file URL leaves a malformed escape alone',
+     () => {
+       equal(Loc.make('file:///tmp/100%.txt').expand(), '/tmp/100%.txt')
+     })
+
+test('expand', 'a plain path is not decoded',
+     () => {
+       equal(Loc.make('/tmp/a%20b').expand(), '/tmp/a%20b')
+     })
+
 test('expand', 'file host tosses',
      () => {
        let caught
@@ -489,6 +516,22 @@ test('cleanHref', 'outside home unchanged',
      () => {
        Loc.homeSet('/home/user')
        equal(Loc.cleanHref('/other'), '/other')
+       Loc.homeSet('/')
+     })
+
+// The Recent mode renders `r.href`, a URL, so its label carries the escape
+// unless it is decoded here; a path is not encoded and is left alone.
+test('cleanHref', 'a file URL is decoded before it is shortened',
+     () => {
+       Loc.homeSet('/home/user')
+       equal(Loc.cleanHref('file:///home/user/My%20File.txt'), ':My File.txt')
+       Loc.homeSet('/')
+     })
+
+test('cleanHref', 'a path is not decoded',
+     () => {
+       Loc.homeSet('/home/user')
+       equal(Loc.cleanHref('/other/a%20b'), '/other/a%20b')
        Loc.homeSet('/')
      })
 

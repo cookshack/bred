@@ -6370,7 +6370,7 @@
       "area": "code",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "try",
       "title": "clicking the .code-nav-up in Code buf is taking me a small amount up (maybe 1 line) instead of up to previous msg (maybe to do with thinking on/off?)",
       "files": [
@@ -6379,7 +6379,9 @@
         "test/code-scroll.mjs"
       ],
       "repro": "try: clicking the .code-nav-up in Code buf is taking me a small amount up (maybe 1 line) instead of up to previous msg (maybe to do with thinking on/off?)",
-      "notes": "Reproduced in Chromium with the real css/bred.css and ext/code/code.css and the real markup from Ui.divW/appendMsg. A code buffer holds one .code-out per session, and every tab but the shown one is display:none, so its .code-msg-user elements measure top 0 from an all-zero rect -- in scroll coordinates a large NEGATIVE top (measured -27 here) that prevMsgIndex reads as 'well above the viewport'. So every click re-selected the same hidden lane message: scrollIntoView on a display:none element does nothing and the click only ran scrollTop -= pad, moving 8px (the pad) per click. That is 'a small amount, maybe 1 line'. The 'thinking on/off' guess is a red herring -- it needs only a lane tab to exist. Fixed by Ui.msgEls filtering through a new scroll.visibleOnly (a rect with non-zero width and height), with the index functions also rejecting a negative top as a belt-and-braces guard. Measured after: the same page steps 214, 218, 217px per click to user 15, user 14, user 13 instead of 8px three times to the hidden lane's user. Red at base: test/code-scroll.mjs 'a message in a hidden lane tab is never a jump target' fails with 4 !== 1 (prev returned the hidden lane's index); green after, 17 passing. test/code-prompt-e2e.mjs 73 passing, code-util/code-css/code-md 121 passing, npm run check clean."
+      "notes": "Reproduced in Chromium with the real css/bred.css and ext/code/code.css and the real markup from Ui.divW/appendMsg. A code buffer holds one .code-out per session, and every tab but the shown one is display:none, so its .code-msg-user elements measure top 0 from an all-zero rect -- in scroll coordinates a large NEGATIVE top (measured -27 here) that prevMsgIndex reads as 'well above the viewport'. So every click re-selected the same hidden lane message: scrollIntoView on a display:none element does nothing and the click only ran scrollTop -= pad, moving 8px (the pad) per click. That is 'a small amount, maybe 1 line'. The 'thinking on/off' guess is a red herring -- it needs only a lane tab to exist. Fixed by Ui.msgEls filtering through a new scroll.visibleOnly (a rect with non-zero width and height), with the index functions also rejecting a negative top as a belt-and-braces guard. Measured after: the same page steps 214, 218, 217px per click to user 15, user 14, user 13 instead of 8px three times to the hidden lane's user. Red at base: test/code-scroll.mjs 'a message in a hidden lane tab is never a jump target' fails with 4 !== 1 (prev returned the hidden lane's index); green after, 17 passing. test/code-prompt-e2e.mjs 73 passing, code-util/code-css/code-md 121 passing, npm run check clean.",
+      "doneHash": "81f7e185",
+      "proof": "npx mocha --exit test/code-scroll.mjs"
     }
   ],
   "measures": {

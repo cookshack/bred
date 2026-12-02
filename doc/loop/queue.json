@@ -5700,6 +5700,21 @@
       "note": "The open prompt read Loc's home schemes as names: typing ':' made refresh list home (Loc.isAbsoluteish(':') is 1, Loc.listDir(':') is home) and then filter every row away, because textFile was Loc.make(':').filename == ':'; Tab took the whole text as the typed name, so completionText(':s', ['src/']) was 'src' and 'home:s' was 0 while '~/s' was '~/src/'; and descendText(':', 'src/') was 'src/', which Loc reads as relative. One exported partialName now states the rule the listing filters by (last segment with a home scheme removed, 0 for '~', a scheme alone, or a trailing slash), and completionText/descendText keep ':' and 'home:' in front of the name, so ':' + 'src/' is ':src/' (no doubled separator). Measured red at base: test/prompt-file.mjs could not import partialName, and the behaviour probe printed 'src/', 'src', 0 for the three cases; green after: 24 passing in test/prompt-file.mjs, 2886 passing + 2 pending in the full suite, npm run check clean. Merge gate: files 2 inside the set, red at base, green after the rebase, suite ok at af53d602, landed main at 2f98be32.",
       "doneHash": "af53d602",
       "proof": "npx mocha --exit test/prompt-file.mjs"
+    },
+    {
+      "id": "ch140",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a malformed LSP frame throws out of the stdout handler and wedges the language server: parse() leaves the bad body in the buffer and dereferences undefined after JSON.parse fails",
+      "files": [
+        "js/main-lsp.mjs",
+        "test/main-lsp.mjs",
+        "test/fixtures/lsp/fake-clangd"
+      ],
+      "repro": "a frame whose body is not JSON (or is the literal null) makes parse() log the JSON.parse error, then do JSON.stringify(undefined).substring -> TypeError thrown out of tsproc.stdout's data handler (uncaught in the Electron main process). It throws before buffer = buffer.slice(clen), so the bad body stays at the head of the buffer and every later chunk is prefixed by it: the valid initialize response behind the malformed frame is never parsed, and initialized stays false forever. Probe: fake clangd writes Content-Length: 8 / not json then a valid id 1 response; main-lsp logs UNCAUGHT Cannot read properties of undefined (reading 'substring') and the second frame is never consumed."
     }
   ],
   "measures": {

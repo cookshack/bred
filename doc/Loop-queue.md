@@ -48,6 +48,12 @@ before.
 | th38 | tooling | a3 | next | a worker's lease can name no pid, so a dead worker keeps its lane for the whole ttl: th31's finished commit sat on a3 while pick said nothing available | bin/loop.mjs, bin/loop-run.mjs, bin/loop-claims.mjs, test/loop.mjs |
 | ch129 | core | a1 | next | test/clock-timer.mjs re-inits Cmd and Em in beforeEach, wiping state later test files installed at load, so one mocha process fails test/vc.mjs and test/pane-dir-ops.mjs | test/clock-timer.mjs |
 
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch140 | core | a3 | triage | a malformed LSP frame throws out of the stdout handler and wedges the language server: parse() leaves the bad body in the buffer and dereferences undefined after JSON.parse fails | js/main-lsp.mjs, test/main-lsp.mjs, test/fixtures/lsp/fake-clangd |
+
 ## Done
 
 | id | area | lane | status | title | files |

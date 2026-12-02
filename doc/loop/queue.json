@@ -7369,14 +7369,16 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "the VC log search prompt replaces the log instead of nesting in the pane",
       "files": [
         "js/vc.mjs",
         "test/prompt-nest.mjs"
       ],
-      "repro": "press C-x v S in a VC log buffer (or C-x v s in a one-line log): the log disappears behind a float 'Prompt2' in the bred-float area instead of the prompt nesting in the pane, so the log you were reading is gone while you type the search term"
+      "repro": "press C-x v S in a VC log buffer (or C-x v s in a one-line log): the log disappears behind a float 'Prompt2' in the bred-float area instead of the prompt nesting in the pane, so the log you were reading is gone while you type the search term",
+      "doneHash": "772fb74f",
+      "proof": "npx mocha --exit test/prompt-nest.mjs"
     },
     {
       "id": "th45",

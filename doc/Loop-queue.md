@@ -52,7 +52,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch144 | core | a3 | triage | the syntax tree command looks for its buffer by display name, so it adds a new .leztree buffer every time | ext/syntax-tree/syntax-tree.mjs |
 | ch147 | core | a2 | triage | a file: URL's percent escapes are not decoded, so a recent file whose name holds a space is shown and opened as My%20File.txt | js/loc.mjs, test/loc.mjs |
 
 ## Done
@@ -407,6 +406,7 @@ before.
 | ch141 | core | a1 | done:aeb3c223 | onGet never answers dir.get when getent cannot be spawned: the `proc.error` guard cannot fire and no 'error' listener is attached, so the reply is dropped and the throw is uncaught | js/main-dir.mjs, test/main-dir.mjs |
 | ch142 | core | a3 | done:c8455773 | the Cuts view's newest entry inserts a truncated cut after consecutive Cut Lines: grow() updates the entry's text but not its data-cut, so clicking the entry inserts only the first fragment of the merged ring entry | js/cut.mjs, test/cut.mjs |
 | ch143 | core | a2 | done:3b2a517d | the ascii and minesweeper commands look for their buffer by display name, so every open adds another one | ext/ascii/ascii.mjs, ext/minesweeper/minesweeper.mjs, test/ext-reopen.mjs |
+| ch144 | core | a3 | done:16cb81d0 | the syntax tree command looks for its buffer by display name, so it adds a new .leztree buffer every time | ext/syntax-tree/syntax-tree.mjs |
 | ch145 | code | a2 | done:b3240c89 | closing the float area leaves its tabs' views open | js/area.mjs, test/area-close.mjs |
 | ch146 | core | a1 | done:5575fd14 | a mode that gives only viewInit logs a 'specify both of viewCopy and viewInit' ERR at start, 27 times per run, while the shape that actually breaks (viewCopy without viewInit) is not the one the guard names | js/mode.mjs, test/mode.mjs |
 

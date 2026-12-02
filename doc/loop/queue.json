@@ -6626,7 +6626,8 @@
       "repro": "with a mode that has viewInit and viewCopy (the ordinary shape, so Mode.add builds genericViewReopen), reopening a view that has an ele calls d('================== generic viewReopen') before the whenReady callback: Mess.messages() gains one debug entry whose file is js/mode.mjs on every reopen. In test/mode.mjs, the existing 'with ele calls whenReady' test calls mo.viewReopen({ ele: {} }, 5, cb) and the log gains that line; the d({ spec }) calls in Mode.add are error paths and stay.",
       "notes": "Found reading js/mode.mjs end to end for the loop's supply. The same debug-only-d shape as the ch151-ch190 sweep: the message log is what the user reads when something goes wrong, and this line fires on every view reopened -- switching back to a buffer -- when nothing is wrong.",
       "doneHash": "12fcd619",
-      "proof": "npx mocha --exit test/mode.mjs"
+      "proof": "npx mocha --exit test/mode.mjs",
+      "note": "Reopening a buffer (switching back to it) wrote '================== generic viewReopen' to the message log: js/mode.mjs's genericViewReopen had a live d() marker, and that function is what every mode without its own viewReopen uses. Removed the one d() (the d({ spec }) calls in Mode.add are error paths and stay). Pinned in test/mode.mjs with a new 'viewReopen writes nothing to the message log' test using the file's existing logged() helper: at base it fails naming the line ('reopening a view wrote: ================== generic viewReopen'), after the fix test/mode.mjs is 31 passing, and npm run check is clean. The merge gate saw files inside the set, red at base, green after the rebase, and the suite ok at 12fcd619; main fast-forwarded to 46556542. Land refused twice first because peers committed to main during the suite (a moved main is re-gated, not forced), and landed on the third rebase."
     },
     {
       "id": "ch193",

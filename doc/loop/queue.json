@@ -5988,7 +5988,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "indenting rigidly, transposing words and flushing lines write ED debug lines to the message log",
       "files": [
@@ -5996,7 +5996,9 @@
         "test/ed-log.mjs"
       ],
       "repro": "in a text buffer press C-x Tab on a line, A-t between two words, or run 'flush lines': the Messages log gains 'line start: <bep>', 'bep: ...'/'text: ...' per buffer line and one 'remove line' per removed line, because js/ed.mjs calls d() unconditionally in indentLineRigidly, transposeWords and the flushLines while loop",
-      "note": "js/ed.mjs wrote instrument lines into the user's Messages log on three ordinary editing paths: C-x Tab printed 'line start: <bep>' per row indented, A-t printed four object dumps per invocation, and flush/keep lines printed 'bep:'/'text:' for every line it walked plus 'remove line' for every line dropped, so a flush of a long file buried the log. Deleted those eight unguarded d() calls and left the file's disabled probes alone; this is the same shape ch150-ch154 removed from the nest, view, pane, shell, switch and dir paths. test/ed-log.mjs drives each command through the pane harness and asserts the edit happened and no debug message from js/ed.mjs was added: red at base with 'line start: 0', the four transposes dumps, and nine lines from a three-line flush; green after. Full suite 2914 passing, npm run check clean. Landed 8ff55dd4, main 3f51adea."
+      "note": "js/ed.mjs wrote instrument lines into the user's Messages log on three ordinary editing paths: C-x Tab printed 'line start: <bep>' per row indented, A-t printed four object dumps per invocation, and flush/keep lines printed 'bep:'/'text:' for every line it walked plus 'remove line' for every line dropped, so a flush of a long file buried the log. Deleted those eight unguarded d() calls and left the file's disabled probes alone; this is the same shape ch150-ch154 removed from the nest, view, pane, shell, switch and dir paths. test/ed-log.mjs drives each command through the pane harness and asserts the edit happened and no debug message from js/ed.mjs was added: red at base with 'line start: 0', the four transposes dumps, and nine lines from a three-line flush; green after. Full suite 2914 passing, npm run check clean. Landed 8ff55dd4, main 3f51adea.",
+      "doneHash": "8ff55dd4",
+      "proof": "npx mocha --exit test/ed-log.mjs"
     },
     {
       "id": "ch157",

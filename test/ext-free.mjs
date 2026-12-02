@@ -18,6 +18,14 @@ import { fileURLToPath } from 'node:url'
 // typo that eats a core command. Both directions are scans over the source,
 // because these extensions cannot be initialised without a real browser: their
 // init() wants Buf, Ed, Prompt and a DOM, not a registry.
+//
+// The same rule covers a mode, one layer in. `Mode.add` registers the mode and
+// the global '<key> mode' command, and nothing else takes either back:
+// `Cmd.removeOwned` walks commands and never a mode, and a mode's own `cmds`
+// live on the object, so a free() that forgets `Mode.remove` leaves an unloaded
+// extension's mode reachable and its '<key> mode' command in the list. A file
+// with no free() at all is outside this rule -- there is no teardown to be
+// incomplete -- so the scan only asks a file that defines one.
 
 let tests, root, exts
 
@@ -107,14 +115,15 @@ function argsOf
   return { end: 0, args: [] }
 }
 
-// Every `Cmd.<which>(...)` call in the source, with comments and strings
+// Every `<ns>.<which>(...)` call in the source, with comments and strings
 // skipped so a commented-out call, or a help line quoting one, is not counted.
+// `ns` defaults to Cmd, which is what the command rules read.
 function calls
-(text, which) {
+(text, which, ns) {
   let out, i, needle
 
   out = []
-  needle = 'Cmd.' + which + '('
+  needle = (ns || 'Cmd') + '.' + which + '('
   i = 0
   while (i < text.length)
     if (text.startsWith('//', i))
@@ -270,6 +279,76 @@ function strays
   return out.map(c => 'ext/' + name + '/' + name + '.mjs: ' + c)
 }
 
+function hasFree
+(text) {
+  return /function\s+free\s*\(\s*\)/.test(text)
+}
+
+function modesAdded
+(text) {
+  let out
+
+  out = []
+  for (let c of calls(text, 'add', 'Mode')) {
+    let name
+
+    name = quoted(c.args[ 0 ])
+    if (name == undefined)
+      continue
+    out.push(name)
+  }
+  return out
+}
+
+function modesRemoved
+(text) {
+  let out
+
+  out = []
+  for (let c of calls(text, 'remove', 'Mode')) {
+    let name
+
+    name = quoted(c.args[ 0 ])
+    if (name == undefined)
+      continue
+    out.push(name)
+  }
+  return out
+}
+
+function modesNotRemoved
+(text) {
+  let gone
+
+  if (hasFree(text) == 0)
+    return []
+  gone = modesRemoved(freeBody(text))
+  return modesAdded(text).filter(m => gone.includes(m) == 0)
+}
+
+function modeLeftovers
+(name) {
+  return modesNotRemoved(extSource(name))
+    .map(m => 'ext/' + name + '/' + name + '.mjs: ' + m)
+}
+
+function modeStrays
+(name) {
+  return modesExtra(extSource(name))
+    .map(m => 'ext/' + name + '/' + name + '.mjs: ' + m)
+}
+
+function modesExtra
+(text) {
+  let out, have
+
+  if (hasFree(text) == 0)
+    return []
+  have = modesAdded(text)
+  out = modesRemoved(freeBody(text)).filter(m => have.includes(m) == 0)
+  return out
+}
+
 test('free', 'a global command left registered after free',
      () => {
        let bad
@@ -288,6 +367,26 @@ test('free', 'a remove in free names no command the file adds',
        for (let name of exts)
          bad = bad.concat(strays(name))
        deepEqual(bad, [], 'free() removes a name init() never adds: ' + bad.join('; '))
+     })
+
+test('free', 'a mode left registered after free',
+     () => {
+       let bad
+
+       bad = []
+       for (let name of exts)
+         bad = bad.concat(modeLeftovers(name))
+       deepEqual(bad, [], 'free() does not remove: ' + bad.join('; '))
+     })
+
+test('free', 'a Mode.remove in free names no mode the file adds',
+     () => {
+       let bad
+
+       bad = []
+       for (let name of exts)
+         bad = bad.concat(modeStrays(name))
+       deepEqual(bad, [], 'free() removes a mode init() never adds: ' + bad.join('; '))
      })
 
 test('scan', 'a two-argument add is global and a three-argument one is not',
@@ -327,6 +426,37 @@ test('scan', 'free ends at its own brace, not at the next function',
        text = "function free() {\n  Cmd.remove('one')\n}\n" +
               "function other() {\n  Cmd.remove('two')\n}\n"
        deepEqual(removed(freeBody(text)), [ 'one' ])
+     })
+
+test('scan', 'a mode add is undone only by Mode.remove in free',
+     () => {
+       let text
+
+       text = "function init() {\n  Mode.add('Chat', { minor: 1 })\n}\n" +
+              "function free() {\n  Cmd.remove('Chat')\n}\n"
+       deepEqual(modesNotRemoved(text), [ 'Chat' ], 'a command remove is not a mode remove')
+       text = "function init() {\n  Mode.add('Chat', { minor: 1 })\n}\n" +
+              "function free() {\n  Mode.remove('Chat')\n}\n"
+       deepEqual(modesNotRemoved(text), [])
+     })
+
+test('scan', 'a mode remove in free names a mode the file adds',
+     () => {
+       let text
+
+       text = "function init() {\n  Mode.add('Dom', { viewInit })\n}\n" +
+              "function free() {\n  Mode.remove('Dom')\n  Mode.remove('Gone')\n}\n"
+       deepEqual(modesRemoved(freeBody(text)), [ 'Dom', 'Gone' ])
+       deepEqual(modesExtra(text), [ 'Gone' ])
+     })
+
+test('scan', 'a file with no free is not asked to remove its modes',
+     () => {
+       let text
+
+       text = "function init() {\n  Mode.add('code', { viewInit })\n}\n"
+       deepEqual(modesNotRemoved(text), [])
+       deepEqual(hasFree(text), false)
      })
 
 test('scan', 'every extension is found where the test looks for it',

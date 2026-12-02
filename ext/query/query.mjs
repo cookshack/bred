@@ -2548,5 +2548,7 @@ function free
   Cmd.remove('set chat model')
   Cmd.remove('stop response')
   Mode.remove('Query')
+  Mode.remove('Chat')
+  Mode.remove('Chat Tool')
   icons.forEach(i => i.remove())
 }

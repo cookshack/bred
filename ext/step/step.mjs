@@ -763,4 +763,7 @@ function free
   Cmd.remove('Dom And Css Right')
   Cmd.remove('Webview Devtools')
   Mode.remove('Step')
+  Mode.remove('Css Comp')
+  Mode.remove('Css Rules')
+  Mode.remove('Dom')
 }

@@ -62,6 +62,7 @@ before.
 |----|------|------|--------|-------|-------|
 | ch195 | core | a3 | triage | pressing C-l in a non-editor view writes a stray 'r' to the message log: the global recenter binding runs Pane.recenter, whose whole body is d('r') | js/Pane.mjs, test/pane-log.mjs |
 | ch197 | core | a2 | triage | pressing C-l in a text buffer writes nine RECENTER debug lines to the message log | js/wode.mjs, test/wode-recenter-log.mjs |
+| ch198 | core | a1 | triage | every start writes seven ED debug lines to the message log, and every file open two more | js/ed.mjs, test/ed-log.mjs |
 
 ## Done
 

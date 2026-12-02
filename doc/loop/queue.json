@@ -6711,6 +6711,21 @@
       ],
       "repro": "open a file in an editor buffer and press C-l (recenter): js/wode.mjs's recenter calls d() at every step -- 'bep: <off> line: <n>', 'middle: <half the scroller height>', the scroller's rect, the line element itself, the line's rect, 'scrollTop', 'scrollHeight', 'delta' and 'dest' -- so nine 'debug' entries land in Messages for one keystroke, with whole DOM nodes among them (probe: Wode.recenter on a one-line file gives 9)",
       "notes": "Found reading js/wode.mjs against the rule the ch150-ch196 sweep applies: d() pushes to the user's message log, which is what the user reads when something goes wrong, so an ordinary C-l must write nothing. js/wode.mjs imports d from mess.mjs (no local no-op). Distinct from ch195, which is the non-editor view's Pane.recenter writing a stray 'r'."
+    },
+    {
+      "id": "ch198",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "every start writes seven ED debug lines to the message log, and every file open two more",
+      "files": [
+        "js/ed.mjs",
+        "test/ed-log.mjs"
+      ],
+      "repro": "start bred and open Messages (C-h s): js/ed.mjs pushes 'set backend', 'backend loaded', 'init theme', 'add ed mode', 'init backend', 'add modes', 'add cmds' as seven 'debug' entries before anything is wrong; open a file that is not already in a buffer and 'get pos' and then 'make buf' join them. Ed.make takes that branch whenever spec.lineNum is undefined, which is what Pane.openFile passes when the opener gave no line number, and ed.mjs imports d from mess.mjs rather than stubbing it locally as js/buf.mjs, js/view.mjs and js/lsp.mjs do. Probe at base (pane harness): the ed.mjs debug messages at load are exactly those seven, and Ed.make(p, { name: 'probe.txt', dir: '/tmp', file: 'probe.txt' }) adds exactly 'get pos' and 'make buf'.",
+      "notes": "Found by auditing which modules still import d from mess.mjs without the local stub, after the ch150-ch196 sweep removed the same debris from nest, view, pane, shell, switch, dir, file, ed's commands, wode, lsp, buf, code and prompt. js/ed.mjs is the largest remaining live user: its startup init logs seven phases, and its file-open path logs the two profile lookups."
     }
   ],
   "measures": {

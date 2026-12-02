@@ -52,12 +52,6 @@ before.
 | ch103 | core | a1 | next | the switch prompt hides one of two buffers that share a name: it moves the current buffer to the end by comparing names, so both twins leave the ring list and only the last one comes back | js/switch.mjs, test/switch.mjs |
 | ch106 | core | a1 | next | a directory holding a symlink loop never lists: onGet's stat follows the link with statSync, so ELOOP escapes the readdir callback and no reply is sent | js/main-dir.mjs, test/main-dir.mjs |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch110 | core | a1 | triage | an extension's free() does not take back its modes: query leaves Chat/Chat Tool and step leaves Css Comp/Css Rules/Dom registered, so a disabled extension's modes and '<key> mode' commands survive the unload | test/ext-free.mjs, ext/query/query.mjs, ext/step/step.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -372,5 +366,6 @@ before.
 | ch107 | core | a2 | done:36f80122 | a directory holding a symlink loop never lists: onGet's stat follows the link with statSync, so ELOOP escapes the readdir callback and no reply is sent | js/main-dir.mjs, test/main-dir.mjs |
 | ch108 | core | a2 | done:4097ff96 | a listing still hangs when an entry cannot be stat-ed: onGet's lstat runs unguarded inside the readdir callback, so EACCES or ENAMETOOLONG escapes and no reply is sent | js/main-dir.mjs, test/main-dir.mjs |
 | ch109 | core | a2 | done:224d00c5 | LSP Content-Length counts UTF-16 characters, not UTF-8 bytes, so any non-ASCII edit truncates a frame and desynchronises the language server | js/main-lsp.mjs, test/main-lsp.mjs, test/fixtures/lsp/fake-clangd |
+| ch110 | core | a1 | done:e8358376 | an extension's free() does not take back its modes: query leaves Chat/Chat Tool and step leaves Css Comp/Css Rules/Dom registered, so a disabled extension's modes and '<key> mode' commands survive the unload | test/ext-free.mjs, ext/query/query.mjs, ext/step/step.mjs |
 
 <!-- /loop:queue -->

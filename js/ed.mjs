@@ -285,12 +285,9 @@ function initFlushLines
 
         psn.lineStart()
         text = Backend.lineAtBep(view, psn.bep)
-        d('bep: ' + psn.bep)
-        d('text: ' + text)
         if (match(text, needle)) {
           let start, range, atEnd
 
-          d('remove line')
           start = psn.bep
           psn.lineEnd()
           atEnd = psn.charRight()
@@ -1333,15 +1330,11 @@ function transposeWords
   view = View.current()
   r1 = getNextWord(view)
   r2 = getNextWord(view, -1)
-  d({ r1 })
-  d({ r2 })
   if (r1 && r2) {
     let t1, t2
 
     t1 = r1.text
     t2 = r2.text
-    d({ t1 })
-    d({ t2 })
     Backend.vreplaceAtAll(view, r1, t2, [ { range: r2, text: t1 } ])
     Backend.wordForward()
   }
@@ -1374,7 +1367,6 @@ function indentLineRigidly
   let bep
 
   bep = Backend.makeBep(view, row, 0)
-  d('line start: ' + bep)
   view.buf.views.forEach(v => {
                            Backend.vinsertAt(v, bep, 1, str)
                            if (setBep && (v == view)) {

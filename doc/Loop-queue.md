@@ -53,7 +53,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch154 | core | a3 | triage | opening or refreshing a directory writes DIR debug lines to the message log | js/dir.mjs, test/dir-sort.mjs |
 | ch155 | core | a3 | triage | the prompt loses the line being typed when you browse history: Up/Down call hist with no buffer, so Down empties the prompt | js/prompt.mjs, test/prompt-history.mjs |
 
 ## Done
@@ -417,5 +416,6 @@ before.
 | ch151 | core | a1 | done:45763462 | the switch prompt writes SW debug lines to the message log on every keystroke | js/switch.mjs, test/switch.mjs |
 | ch152 | core | a3 | done:abafd1a4 | a successful Make Link writes two file.ln debug lines to the message log | js/dir-ops.mjs, test/pane-dir-ops.mjs |
 | ch153 | core | a2 | done:9a639254 | one shell command writes seven SHELL/SC debug lines to the message log | js/shell.mjs, test/pane-shell.mjs |
+| ch154 | core | a3 | done:18e46709 | opening or refreshing a directory writes DIR debug lines to the message log | js/dir.mjs, test/dir-sort.mjs |
 
 <!-- /loop:queue -->

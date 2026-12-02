@@ -1,5 +1,4 @@
 import * as WodeCommon from './wode-common.mjs'
-import { d } from './mess.mjs'
 
 import * as CMState from '../lib/@codemirror/state.js'
 import * as CMView from '../lib/@codemirror/view.js'
@@ -68,14 +67,12 @@ function makeDecorator
                   builder.add(from, to, markR.mark)
                 else if (markR?.line)
                   builder.add(line.from, line.from, markR.line)
-                else if (markR) {
-                  // intentionally skipped
-                }
-                else
-                  d('decorate: ref missing mark')
+                // A ref that returns nothing declines the decoration: 0 is the
+                // documented answer (js/shell.mjs's refCmdLine gives it for
+                // every shell line that is not the echoed command), so it is
+                // not a fault to report. A decoration path must not write to
+                // the user's Messages log in any case.
               }
-              else
-                d('decorate: missing view')
             }
             else if (mark?.mark)
               builder.add(from, to, mark.mark)
@@ -84,8 +81,6 @@ function makeDecorator
             else if (mark) {
               // intentionally skipped
             }
-            else
-              d('decorate: missing mark')
           }
         pos = line.to + 1
       }

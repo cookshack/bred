@@ -5203,6 +5203,20 @@
         "test/assist-css.mjs"
       ],
       "repro": "js/wode-lang.mjs's patch-files extra adds assist-patch-files-current to the wrapper of the header the cursor is in (wode-lang.mjs:65 and :82); no rule in ext/assist/assist.css names the class and nothing reads it back, so every row in the list is a plain [data-run] open link and the file the cursor is in is indistinguishable. Measured over every Css.add(el, 'assist-*-current') in js/ and ext/: 3 classes, 2 ruled (assist-page-current in ext/assist/assist.mjs, assist-subagent-current in ext/code/ui.mjs), 1 not. Red at base: a test in test/assist-css.mjs scans those adds and fails naming assist-patch-files-current; green once assist.css gives the current row a rule that changes it."
+    },
+    {
+      "id": "ch116",
+      "area": "code",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "two rules in code.css name classes no source writes: code-patch-view survived the rename to code-patch-ed and code-msg-ts-agent was replaced by code-msg-foot",
+      "files": [
+        "ext/code/code.css",
+        "test/code-css.mjs"
+      ],
+      "repro": "grep -rn 'code-patch-view\\|code-msg-ts-agent' --exclude-dir=node_modules --exclude-dir=out . matches only ext/code/code.css: nothing in js/ or ext/*.mjs writes either class, so both rules are unreachable"
     }
   ],
   "measures": {

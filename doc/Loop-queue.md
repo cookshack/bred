@@ -58,6 +58,7 @@ before.
 |----|------|------|--------|-------|-------|
 | ch112 | code | a2 | triage | a prompt sent while the event stream is reconnecting can hang forever on the stream startup step: the step ignores its timeout signal and every retry replaces streamReady | ext/code/event.mjs, ext/code/code.mjs, test/code-stream.mjs |
 | ch115 | core | a1 | triage | the assist patch Files list marks the file under the cursor with assist-patch-files-current, but no stylesheet names it, so the current file looks like every other | ext/assist/assist.css, test/assist-css.mjs |
+| ch116 | code | a2 | triage | two rules in code.css name classes no source writes: code-patch-view survived the rename to code-patch-ed and code-msg-ts-agent was replaced by code-msg-foot | ext/code/code.css, test/code-css.mjs |
 
 ## Done
 

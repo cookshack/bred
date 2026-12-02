@@ -939,26 +939,7 @@ div.bred-menu1-item {
   border-top-right-radius: 0.25rem;
 }
 
-.menu-panel {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  height: 100%;
-  font-size: 1rem;
-  color: var(--clr-text);
-  display: flex;
-  align-items: center;
-}
-
-#menu-panel-mid {
-  left: 50%;
-  right: inherit;
-  transform: translateX(-50%);
-}
-
 .bred-add-tab,
-.bred-devtools,
 .bred-restart {
   height: 100%;
   display: flex;
@@ -968,18 +949,9 @@ div.bred-menu1-item {
 }
 
 .bred-add-tab > img,
-.bred-devtools > img,
 .bred-restart > img {
   pointer-events: none;
   height: 70%;
-}
-
-.bred-devtools.bred-open > img {
-  transform: rotateY(180deg);
-}
-
-.bred-devtools > img {
-  transform: none;
 }
 
 .bred-tooltip-w,
@@ -1306,11 +1278,6 @@ span.core-leadingSpace,
   border-left-color: var(--clr-fill-aux-light);
 }
 
-.showLink,
-.lightLink {
-  text-decoration-thickness: 0.12rem;
-}
-
 .bred-float {
   position: absolute;
   left: 0;
@@ -1339,14 +1306,6 @@ span.core-leadingSpace,
   background: var(--clr-bg);
   padding: 1rem;
   display: flex;
-}
-
-.float-ww.bred-qr {
-  --height: calc(var(--height-menu) + 1rem); /* echo */
-  height: var(--height);
-  max-height: var(--height);
-  padding: 0;
-  min-height: inherit;
 }
 
 .float-shade {
@@ -1723,12 +1682,6 @@ div.bred-prompt-candidate {
 
 .bred-opener-w > .cm-editor {
   background: var(--clr-bg);
-}
-
-.bred-filler {
-  height: 100%;
-  background: var(--clr-fill);
-  display: flex;
 }
 
 .switch-under,
@@ -2134,10 +2087,6 @@ span.bred-search-match > span.bred-search-all > span {
   color: var(--clr-bg);
 }
 
-.bred-zebra {
-  background: var(--clr-fill);
-}
-
 .ml-busy {
   margin-left: auto;
   margin-right: 0.5rem;
@@ -2269,10 +2218,6 @@ div.cm-line.cm-activeLine::after {
 .bred-bg::before {
   z-index: var(--z-below-activeLine);
   background-color: var(--background-color);
-}
-
-.bred-ed-link {
-  cursor: pointer;
 }
 
 .disabled {

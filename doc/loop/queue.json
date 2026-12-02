@@ -6279,14 +6279,16 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "every LSP request writes its method, path and params to the message log",
       "files": [
         "js/lsp.mjs",
         "test/lsp-log.mjs"
       ],
-      "repro": "requesting a completion or calling Lsp.callers adds 'lsp.req <method> <lang> <path> <id>' and '{ params: ... }' to the Messages log"
+      "repro": "requesting a completion or calling Lsp.callers adds 'lsp.req <method> <lang> <path> <id>' and '{ params: ... }' to the Messages log",
+      "doneHash": "051b74b5",
+      "proof": "npx mocha --exit test/lsp-log.mjs"
     },
     {
       "id": "ch174",

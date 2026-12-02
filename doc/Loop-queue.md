@@ -56,7 +56,6 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch171 | core | a3 | triage | Ed.posCol returns one less than the column for a Pos.make: the `column` accessor is 0-based (as is posToBep's use of it), but posCol subtracts 1, so savePoss stores poss.col one left of the cursor | js/wode.mjs, js/pos.mjs, test/pos.mjs |
-| ch173 | core | a1 | triage | every LSP request writes its method, path and params to the message log | js/lsp.mjs, test/lsp-log.mjs |
 | ch174 | core | a2 | triage | choosing a file's mode writes three debug lines to the message log | js/wode-mode.mjs, test/wode-mode-log.mjs |
 
 ## Done
@@ -436,5 +435,6 @@ before.
 | ch168 | core | a1 | done:88c192ff | undo and redo read the modified flag from the undo history instead of the text on disk: undo after a save leaves the buffer unmodified, and redo back to the saved text leaves it modified | js/wode.mjs, js/wode-view.mjs, test/ed-modified.mjs |
 | ch169 | core | a3 | done:bd5c086f | the find bar writes two 'vfind' debug lines to the message log on every keystroke | js/wode-find.mjs, test/wode-find.mjs |
 | ch172 | core | a2 | done:15b10550 | switching a pane's buffer writes a 'VIEW <id>.<vid> closing' debug line to the message log | js/view.mjs, test/view-log.mjs |
+| ch173 | core | a1 | done:051b74b5 | every LSP request writes its method, path and params to the message log | js/lsp.mjs, test/lsp-log.mjs |
 
 <!-- /loop:queue -->

@@ -55,7 +55,6 @@ before.
 | ch185 | core | a3 | next | every start writes two debug lines per stylesheet to the message log | js/style.mjs, test/style-log.mjs |
 | ch189 | core | a1 | next | opening the context menu on a text buffer writes five vregion debug lines to the message log | js/wode.mjs, test/wode-region-log.mjs |
 | ch214 | core | a2 | next | closing a text buffer writes a 'WODE handling remove of buf <name>' debug line to the message log | js/wode.mjs, test/wode-log.mjs |
-| ch225 | core | a1 | next | stepping back through an incremental search writes two 'redecorate' debug lines to the message log | js/wode.mjs, test/wode-search-log.mjs |
 | ch226 | core | a2 | next | stepping back through an incremental search writes two 'redecorate' debug lines to the message log | js/wode.mjs, test/wode-search-log.mjs |
 | ch227 | core | a3 | next | flush lines asks in the float area and replaces the text buffer it is about to filter: js/ed.mjs calls Prompt.ask with no nest for a one-string prompt with nothing under it | js/ed.mjs, test/prompt-nest-flush.mjs |
 
@@ -494,5 +493,6 @@ before.
 | ch222 | core | a3 | done:478e1db4 | running complete in a text buffer writes 'bep: <bep> line: <n>' debug lines to the message log | js/wode.mjs, test/wode-complete-log.mjs |
 | ch223 | core | a1 | done:83b89935 | a decorator ref that declines a line writes a 'decorate: ref missing mark' debug line to the message log: the shell decorator returns 0 for every $ output line after the first | js/wode-decor.mjs, test/wode-decor-log.mjs |
 | ch224 | core | a3 | done:0a1fdcc4 | the JS Expr prompt asks in the float area and replaces the buffer you were reading: shell.mjs calls Prompt.ask with no nest, so a one-string prompt with nothing under it takes the pane | js/shell.mjs, test/prompt-nest.mjs |
+| ch225 | core | a1 | done:1484e926 | stepping back through an incremental search writes two 'redecorate' debug lines to the message log | js/wode.mjs, test/wode-search-log.mjs |
 
 <!-- /loop:queue -->

@@ -6520,6 +6520,21 @@
       "doneHash": "4ab25cda",
       "proof": "npx mocha --exit test/style-log.mjs",
       "note": "js/style.mjs's initCss1 wrote 'initCss1: <file>' before the css import and '...: done' after it, through d(), which is not silent: it pushes a 'debug' message the Messages buffer draws like any other. js/bred.mjs loads the 20 stylesheets at every start, so the log opened with 40 instrument lines before anything was wrong, and each extension's css added two more. Removed both d() calls and the import they were the only users of; the failure path is the yell callback, which stays. test/style-log.mjs pins it: two tests red at base (one line for a single initCss1, 20 for initCss) and one that a stylesheet that cannot be loaded is still reported, 3 passing after; npm run check clean and the gate's suite ok at 4ab25cda. The same work was stranded twice on lane a3 while the ch184 worker held it (ch183, ch185, both retracted for the lane and not the fix), so it was committed on a1 as ch186 and landed main at a4a07969."
+    },
+    {
+      "id": "ch187",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the single-entry Copy, Rename and Link prompts in Dir replace the listing instead of nesting in the pane",
+      "files": [
+        "js/dir-ops.mjs",
+        "test/prompt-nest.mjs",
+        "test/pane-dir-ops.mjs"
+      ],
+      "repro": "with the cursor on an entry in a Dir buffer, run copy file, rename or link: prompt.mjs's float takes the pane's buffer, so the listing you were reading disappears behind 'Copy to:'/'Rename to:'/'Link from:'. These three ask for one string and show nothing under the line, which is exactly the shape test/prompt-nest.mjs says must nest (Make Dir and Chmod already do); only dir-ops' marked-file variants pass 'under'."
     }
   ],
   "measures": {

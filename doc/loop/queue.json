@@ -6093,7 +6093,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "opening a choose prompt writes a stray 'function' debug line: Prompt.choose calls d(chooseCb)",
       "files": [
@@ -6101,7 +6101,9 @@
         "test/prompt-log.mjs"
       ],
       "repro": "Prompt.choose calls d(chooseCb) unconditionally (js/prompt.mjs:87), so every Agent/model/variant chooser appends a 'function' debug message to the user's Messages log; a test/prompt-log.mjs case that opens a choose prompt and asserts no debug lines is red at base naming 'js/prompt.mjs: function'",
-      "note": "Removed Prompt.choose's unconditional d(chooseCb) and the now-unused d import from js/prompt.mjs. It was the last debug-debris call on a prompt's open path: ch159 cleaned the ask path but this one is on choose, so every Agent, model and variant menu in ext/code appended a 'function' line to the user's Messages buffer. Pinned in test/prompt-log.mjs: opening a choose prompt adds no debug line from js/prompt.mjs -- red at base naming 'js/prompt.mjs: function', green after. The assertion is scoped to prompt.mjs because the full-suite run beside ext/code can deliver a delayed 'CO heartbeat timeout' debug line during the wait, which an all-lines assertion caught once and failed the first gate for a reason unrelated to the row. Final gate: files 2 inside the set, red at base, green after rebase, suite ok at 0dfb548e, npm run check clean; landed e94989ad. The merge took four attempts on the integration lock/main race: two lock refusals and one land refusal while a peer landed during the suite; the claim was retained through the land refusal, so no work was lost."
+      "note": "Removed Prompt.choose's unconditional d(chooseCb) and the now-unused d import from js/prompt.mjs. It was the last debug-debris call on a prompt's open path: ch159 cleaned the ask path but this one is on choose, so every Agent, model and variant menu in ext/code appended a 'function' line to the user's Messages buffer. Pinned in test/prompt-log.mjs: opening a choose prompt adds no debug line from js/prompt.mjs -- red at base naming 'js/prompt.mjs: function', green after. The assertion is scoped to prompt.mjs because the full-suite run beside ext/code can deliver a delayed 'CO heartbeat timeout' debug line during the wait, which an all-lines assertion caught once and failed the first gate for a reason unrelated to the row. Final gate: files 2 inside the set, red at base, green after rebase, suite ok at 0dfb548e, npm run check clean; landed e94989ad. The merge took four attempts on the integration lock/main race: two lock refusals and one land refusal while a peer landed during the suite; the claim was retained through the land refusal, so no work was lost.",
+      "doneHash": "0dfb548e",
+      "proof": "npx mocha --exit test/prompt-log.mjs"
     },
     {
       "id": "ch163",

@@ -52,12 +52,6 @@ before.
 | ch103 | core | a1 | next | the switch prompt hides one of two buffers that share a name: it moves the current buffer to the end by comparing names, so both twins leave the ring list and only the last one comes back | js/switch.mjs, test/switch.mjs |
 | ch106 | core | a1 | next | a directory holding a symlink loop never lists: onGet's stat follows the link with statSync, so ELOOP escapes the readdir callback and no reply is sent | js/main-dir.mjs, test/main-dir.mjs |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch116 | code | a2 | triage | two rules in code.css name classes no source writes: code-patch-view survived the rename to code-patch-ed and code-msg-ts-agent was replaced by code-msg-foot | ext/code/code.css, test/code-css.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -379,5 +373,6 @@ before.
 | th36 | tooling | a1 | done:e8ae51d6 | the status items line names every landed item twice: the lane's own commit and the `loop: record <id>` commit both carry `Loop-item` | bin/loop.mjs, test/loop.mjs |
 | ch114 | code | a1 | done:0ed21a67 | the Code Sessions list opens a session by its directory's buffer name, so a second session in the same directory opens the first one instead | ext/code/sessions.mjs, test/code-sessions.mjs |
 | ch115 | core | a1 | done:93ff932f | the assist patch Files list marks the file under the cursor with assist-patch-files-current, but no stylesheet names it, so the current file looks like every other | ext/assist/assist.css, test/assist-css.mjs |
+| ch116 | code | a2 | done:47ee08e6 | two rules in code.css name classes no source writes: code-patch-view survived the rename to code-patch-ed and code-msg-ts-agent was replaced by code-msg-foot | ext/code/code.css, test/code-css.mjs |
 
 <!-- /loop:queue -->

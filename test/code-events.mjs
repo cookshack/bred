@@ -1491,6 +1491,88 @@ test('startup', 'with no container name the closing line still reads',
        equal(text.includes('so the container was closed'), true, text)
      })
 
+// A transcript scroller with the metrics and the one behaviour the code uses to
+// follow the end: `scrollIntoView` on the anchor moves the scroller to it.
+// happy-dom's is a no-op, so this one does the moving -- the assertion is then on
+// `scrollTop`, the state the reader sees, rather than on whether a helper ran.
+function scrollableW
+() {
+  let underW, w
+
+  w = globalThis.document.createElement('div')
+  w.className = 'code-w'
+  w.innerHTML = '<div class="code-out code-out-main"></div>'
+              + '<div class="code-out" data-sessionid="c1"></div>'
+              + '<div class="code-under-w"></div>'
+  Object.defineProperty(w, 'scrollHeight', { value: 1000, configurable: 1 })
+  Object.defineProperty(w, 'clientHeight', { value: 200, configurable: 1 })
+  w.scrollTop = 800
+  underW = w.querySelector('.code-under-w')
+  underW.scrollIntoView = () => {
+                            w.scrollTop = w.scrollHeight - w.clientHeight
+                          }
+  return w
+}
+
+// A buffer whose one view draws into w, with the adopted lane c1 already
+// registered and its tab already built, which is the order `session.spawned`
+// makes: the lane exists before the child's prompt arrives.
+function readableBuf
+(w) {
+  let buf, state, view
+
+  state = { sessionID: 'main',
+            subagents: new Map([ [ 'c1', { sessionID: 'c1', adopted: 1, status: 'running' } ] ]) }
+  view = { buf: 0,
+           vid: 1,
+           vars: () => ({}),
+           eleOrReserved: { querySelector: sel => (sel == '.code-w') ? w : null } }
+  buf = { id: 1, views: [ view ], vars: () => state }
+  view.buf = buf
+  return buf
+}
+
+// The reported symptom: scrolled up reading, and a new `Subsession:` line
+// arrives, and the transcript jumps to the bottom. The line itself is appended
+// through `withScroll`, which respects the reader's position -- but the child's
+// prompt follows it as a user message, and `appendMsg` scrolled on *any* user
+// message. A child's prompt is drawn in its own (hidden) tab, so the only thing
+// that path could do on screen was yank the main pane, which is what it did.
+testDom('scroll', 'a child\'s prompt leaves a scrolled-up transcript alone',
+        () => {
+          let buf, el, w
+
+          w = scrollableW()
+          buf = readableBuf(w)
+          // The reader's own prompt is drawn first, which is what creates the
+          // end tracker while the transcript is at the end.
+          Ui.appendMsg(buf, 'user', 'what does this do?', 'u1')
+          // Then they scroll up to read.
+          w.scrollTop = 100
+          w.dispatchEvent(new globalThis.Event('scroll'))
+          // Then the subsession's task arrives.
+          Subagent.notePrompt(buf, 'c1', 'the task it was given', 'u2')
+          equal(w.scrollTop, 100, 'the lane\'s prompt does not move the reader')
+          el = w.querySelector('.code-out[data-sessionid="c1"]')
+          equal(el.textContent.includes('the task it was given'), true,
+                'and it is still drawn in the lane')
+        })
+
+// The other half, so the fix cannot be "never scroll on a user message": the
+// prompt the reader sends is the one case where following the end is wanted.
+testDom('scroll', 'the prompt the reader sends still brings itself into view',
+        () => {
+          let buf, w
+
+          w = scrollableW()
+          buf = readableBuf(w)
+          Ui.appendMsg(buf, 'user', 'first', 'u1')
+          w.scrollTop = 100
+          w.dispatchEvent(new globalThis.Event('scroll'))
+          Ui.appendMsg(buf, 'user', 'second', 'u2')
+          equal(w.scrollTop, 800, 'a sent prompt follows to the end')
+        })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,
                                                                                                      t.cb))))

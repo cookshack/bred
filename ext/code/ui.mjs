@@ -925,9 +925,14 @@ function appendMsg
                                          view.vars('code').partEds = view.vars('code').partEds || {}
                                          view.vars('code').partEds[partID] = mdResult.ed
                                        }
-                                       if (role == 'user') {
+                                       if ((role == 'user') && (spec?.sessionID == null)) {
                                          let underW
 
+                                         // Only the prompt this buffer sent follows the end.
+                                         // A child's prompt arrives as a user message too, drawn
+                                         // in the lane's own tab while the reader may be scrolled
+                                         // up in Main, so following it moved the pane for a
+                                         // message that was not even on screen.
                                          underW = w.querySelector('.code-under-w')
                                          scroll(underW)
                                        }

@@ -5910,7 +5910,8 @@
         "js/switch.mjs",
         "test/switch.mjs"
       ],
-      "repro": "press C-x b and type: refresh() logs SW getRing, SW recents, SW got recents, and one SW busy line per buffer, to the message log on every keystroke"
+      "repro": "press C-x b and type: refresh() logs SW getRing, SW recents, SW got recents, and one SW busy line per buffer, to the message log on every keystroke",
+      "note": "Removed the four debug writes in js/switch.mjs's refresh, which runs on every keystroke of the C-x b prompt: SW getRing, SW recents, SW got recents, and one SW busy line per buffer. Opening the prompt and typing now adds nothing to the message log, measured by a new test in test/switch.mjs that drives the real prompt through the pane harness and filters Mess.messages() for lines starting 'SW '. The test fails on main before the change (7 lines: 4 on open, 3 on one keystroke) and passes after; npx mocha --exit test/switch.mjs is 8 passing, the full unit suite is 2727 passing, and npm run check is clean. Same debris class as ch150 (view/pane/nest)."
     },
     {
       "id": "ch152",

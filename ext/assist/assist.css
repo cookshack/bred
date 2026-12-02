@@ -126,6 +126,18 @@ div.assist-uri {
   color: var(--clr-emph);
 }
 
+/* Every patch file row is a `[data-run]` open link, so the generic rule colours
+   them all in emphasis and the file the cursor is in is indistinguishable from
+   the rest. The rows take the text colour and only the current one keeps the
+   emphasis -- the same arrangement as `.assist-subagent` below. */
+.assist-mode-patch-files div[data-run] {
+  color: var(--clr-text);
+}
+
+.assist-mode-patch-files .assist-patch-files-current > div[data-run] {
+  color: var(--clr-emph);
+}
+
 .assist-caller-num {
   background-color: var(--clr-fill);
 }

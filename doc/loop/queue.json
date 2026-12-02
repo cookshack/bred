@@ -5993,6 +5993,20 @@
         "test/ed-log.mjs"
       ],
       "repro": "in a text buffer press C-x Tab on a line, A-t between two words, or run 'flush lines': the Messages log gains 'line start: <bep>', 'bep: ...'/'text: ...' per buffer line and one 'remove line' per removed line, because js/ed.mjs calls d() unconditionally in indentLineRigidly, transposeWords and the flushLines while loop"
+    },
+    {
+      "id": "ch157",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "renaming a file writes two debug lines to the message log: the file object and 'run from: <path>'",
+      "files": [
+        "js/dir-ops.mjs",
+        "test/pane-dir-ops.mjs"
+      ],
+      "repro": "select a file in a dir buffer, run Rename, accept the prompt: Mess.messages() gains a debug entry holding the file object and a 'run from: <path>' debug line beside the '⮞' say"
     }
   ],
   "measures": {

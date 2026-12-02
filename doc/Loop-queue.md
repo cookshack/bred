@@ -55,6 +55,7 @@ before.
 |----|------|------|--------|-------|-------|
 | ch155 | core | a3 | triage | the prompt loses the line being typed when you browse history: Up/Down call hist with no buffer, so Down empties the prompt | js/prompt.mjs, test/prompt-history.mjs |
 | ch156 | core | a1 | triage | indenting rigidly, transposing words and flushing lines write ED debug lines to the message log | js/ed.mjs, test/ed-log.mjs |
+| ch157 | core | a2 | triage | renaming a file writes two debug lines to the message log: the file object and 'run from: <path>' | js/dir-ops.mjs, test/pane-dir-ops.mjs |
 
 ## Done
 

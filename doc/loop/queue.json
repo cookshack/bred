@@ -6420,7 +6420,7 @@
     {
       "id": "ch181",
       "area": "core",
-      "lane": "a2",
+      "lane": "a1",
       "type": "triage",
       "status": "triage",
       "source": "human",
@@ -6430,7 +6430,8 @@
         "test/icon.mjs"
       ],
       "repro": "Icon.path('3d') and Icon.path('?') answer img/letter/letter-3.svg and img/letter/letter-?.svg; neither file exists, while img/letter/letter-question.svg does and nothing ever answers it. A name that is not a letter has no fallback, so the icon is the browser's missing-image indicator",
-      "notes": "Found by an audit of js/icon.mjs against its own fallback: the last two lines of path() take name[0].toLowerCase() and answer img/letter/letter-<c>.svg for any unknown name, but img/letter/ only holds a-z, and the one shipped for exactly this case, letter-question.svg, is never returned. Measured: node -e \"import('./js/icon.mjs').then(I => console.log(I.path('3d'), I.path('?')))\" prints the two missing paths."
+      "notes": "Found by an audit of js/icon.mjs against its own fallback: the last two lines of path() take name[0].toLowerCase() and answer img/letter/letter-<c>.svg for any unknown name, but img/letter/ only holds a-z, and the one shipped for exactly this case, letter-question.svg, is never returned. Measured: node -e \"import('./js/icon.mjs').then(I => console.log(I.path('3d'), I.path('?')))\" prints the two missing paths.",
+      "proof": "npx mocha --exit test/icon.mjs"
     }
   ],
   "measures": {

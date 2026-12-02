@@ -57,7 +57,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch180 | core | a2 | triage | every icon built during startup embeds a lib/svg path that is not there, because js/bred.mjs turns the richer tree on before it asks whether it exists | js/bred.mjs, test/icon.mjs |
-| ch181 | core | a2 | triage | every icon name Icon.path cannot place answers a letter file that is not there, instead of the shipped letter-question.svg | js/icon.mjs, test/icon.mjs |
+| ch181 | core | a1 | triage | every icon name Icon.path cannot place answers a letter file that is not there, instead of the shipped letter-question.svg | js/icon.mjs, test/icon.mjs |
 
 ## Done
 

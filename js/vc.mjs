@@ -20,12 +20,20 @@ import * as U from './common-util.mjs'
 import * as VcCommon from './vc-common.mjs'
 import * as VcGithub from './vc-github.mjs'
 import * as View from './view.mjs'
-import { d } from './mess.mjs'
 
 import * as Diff from '../lib/diff.js'
 import * as Opt from './opt.mjs'
 
-let clrs, cachedNotifications, cachedReleases, cachedUser
+// `d()` is not silent: it pushes a 'debug' message that js/about.mjs draws like
+// any other. This file was the last one importing it live, so `nextH` wrote
+// every line it stepped over into the user's Messages log -- the diff they were
+// reading -- and `applyH` wrote the whole parsed patch, its hunk index, its file
+// and the absolute path it resolved. Stub it locally, as js/Em.mjs and
+// js/browse.mjs do, so the calls stay for manual debugging and push nothing.
+let clrs, cachedNotifications, cachedReleases, cachedUser, d
+
+d = () => {}
+//d = Mess.d
 
 function vcMl
 (args, mode) {

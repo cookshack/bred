@@ -6507,7 +6507,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "every start writes two debug lines per stylesheet to the message log",
       "files": [
@@ -6515,7 +6515,9 @@
         "test/style-log.mjs"
       ],
       "repro": "start bred and open Messages: initCss1 pushes 'initCss1: <app>/css/bred.css' and 'initCss1: <app>/css/bred.css: done' for each of the 20 stylesheets js/bred.mjs loads, 40 debug lines before anything is wrong; an extension's css adds two more. A failed load is already reported through yell, so the d() pair is pure debris.",
-      "notes": "Same item as ch183/ch185 (both retracted for the lane, not the work), refiled on the free lane a1. Fix and pin are verified on agent/ch183-work (075bf24e): js/style.mjs drops the two d() calls in initCss1 and their import; test/style-log.mjs has two red-at-base pins (one line for initCss1, 20 for initCss) and one that a failed load is still reported (3 passing after)."
+      "notes": "Same item as ch183/ch185 (both retracted for the lane, not the work), refiled on the free lane a1. Fix and pin are verified on agent/ch183-work (075bf24e): js/style.mjs drops the two d() calls in initCss1 and their import; test/style-log.mjs has two red-at-base pins (one line for initCss1, 20 for initCss) and one that a failed load is still reported (3 passing after).",
+      "doneHash": "4ab25cda",
+      "proof": "npx mocha --exit test/style-log.mjs"
     }
   ],
   "measures": {

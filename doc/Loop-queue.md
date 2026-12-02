@@ -60,7 +60,6 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch184 | core | a3 | triage | the Chmod prompt in Dir replaces the directory listing instead of nesting in the pane | js/dir-ops.mjs, test/prompt-nest.mjs, test/pane-dir-ops.mjs |
-| ch186 | core | a1 | triage | every start writes two debug lines per stylesheet to the message log | js/style.mjs, test/style-log.mjs |
 
 ## Done
 
@@ -448,5 +447,6 @@ before.
 | ch178 | code | a1 | done:75f316e4 | clicking the .code-nav-up in Code buf is taking me a small amount up (maybe 1 line) instead of up to previous msg (maybe to do with thinking on/off?) | ext/code/ui.mjs, ext/code/scroll.mjs, test/code-scroll.mjs |
 | ch180 | core | a2 | done:427e5f96 | every icon built during startup embeds a lib/svg path that is not there, because js/bred.mjs turns the richer tree on before it asks whether it exists | js/bred.mjs, test/icon.mjs |
 | ch181 | core | a1 | done:dbc5c162 | every icon name Icon.path cannot place answers a letter file that is not there, instead of the shipped letter-question.svg | js/icon.mjs, test/icon.mjs |
+| ch186 | core | a1 | done:4ab25cda | every start writes two debug lines per stylesheet to the message log | js/style.mjs, test/style-log.mjs |
 
 <!-- /loop:queue -->

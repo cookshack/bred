@@ -6999,6 +6999,21 @@
       ],
       "repro": "open a text buffer (doc 'the file content'), then run one replace of 'file' with 'document': js/wode.mjs's replace() calls d('got one') after vreplaceAt, so the Messages log gets a 'got one' line for every match Replace All replaces; its no-match return calls d(\"that's all 2\"). Reproduced headless with test/pane-helpers' setupPanes + fileBuf + Wode.replace({ view, from: 'file', to: 'document' }, 1): one 'got one' entry from js/wode.mjs, and 'that's all 2' from the no-match call.",
       "notes": "d() is not silent: it pushes a 'debug' message that js/about.mjs draws like any other, and js/wode.mjs imports it live from mess.mjs. Same shape as the wode recenter/indent/region debris (ch197, ch203, ch190). The two lines are tracing for the replace loop in js/ed.mjs's query-replace UI (replaceAll loops Backend.replace, so a 20-match Replace All fills the log with 20 lines)."
+    },
+    {
+      "id": "ch212",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "opening the Extensions page writes the whole ext.all reply to the message log",
+      "files": [
+        "js/ext.mjs",
+        "test/ext-log.mjs"
+      ],
+      "repro": "run the 'extensions' command: the Extensions buffer's viewInit calls Tron.cmd('ext.all') and then d({ data }) before building the list, so every open/refresh pushes '{ data: <object> }' into the user's Messages log; the add-extension success callback logs d({ data }) too. Reproduced headless with setupPanes + Ext.init and Cmd.run('extensions'): one debug message attributed to js/ext.mjs.",
+      "notes": "d() is not silent: it pushes a 'debug' message that js/about.mjs draws like any other. js/ext.mjs imports d live from mess.mjs and never stubs it, so its three calls are user-visible instrumentation -- the same shape as the menu, about, lint and browse debris (ch200, ch207, ch209, ch210)."
     }
   ],
   "measures": {

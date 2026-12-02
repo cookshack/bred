@@ -55,13 +55,13 @@ before.
 | ch185 | core | a3 | next | every start writes two debug lines per stylesheet to the message log | js/style.mjs, test/style-log.mjs |
 | ch189 | core | a1 | next | opening the context menu on a text buffer writes five vregion debug lines to the message log | js/wode.mjs, test/wode-region-log.mjs |
 | ch214 | core | a2 | next | closing a text buffer writes a 'WODE handling remove of buf <name>' debug line to the message log | js/wode.mjs, test/wode-log.mjs |
+| ch225 | core | a1 | next | stepping back through an incremental search writes two 'redecorate' debug lines to the message log | js/wode.mjs, test/wode-search-log.mjs |
 
 ## Triage
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch224 | core | a3 | triage | the JS Expr prompt asks in the float area and replaces the buffer you were reading: shell.mjs calls Prompt.ask with no nest, so a one-string prompt with nothing under it takes the pane | js/shell.mjs, test/prompt-nest.mjs |
-| ch225 | core | a1 | triage | stepping back through an incremental search writes two 'redecorate' debug lines to the message log | js/wode.mjs, test/wode-search-log.mjs |
 
 ## Done
 

@@ -7279,7 +7279,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "next",
       "source": "human",
       "title": "stepping back through an incremental search writes two 'redecorate' debug lines to the message log",
       "files": [
@@ -7287,7 +7287,8 @@
         "test/wode-search-log.mjs"
       ],
       "repro": "in a text buffer press C-s to search, type two characters, then Backspace: js/bred.mjs's removeOneFromSearch calls the Wode backend's setDecorMatch and setDecorAll, and js/wode.mjs logs 'redecorate match' then 'redecorate all' through d(), which is not silent -- it pushes a 'debug' message js/about.mjs draws like any other, so every step back through a search adds two lines to the user's Messages log. Measured in the pane harness: Cmd.run('find'), 'add char to search' twice and 'remove char from search' leave debris ['redecorate match','redecorate all'] from js/wode.mjs",
-      "notes": "found by reading js/wode.mjs for the last live d() calls on an ordinary path, the same sweep as ch222/ch211/ch203; js/bred.mjs calls the Wode backend's setDecorMatch/setDecorAll on every step back through the mini-search and js/wode.mjs answers each with a debug line"
+      "notes": "found by reading js/wode.mjs for the last live d() calls on an ordinary path, the same sweep as ch222/ch211/ch203; js/bred.mjs calls the Wode backend's setDecorMatch/setDecorAll on every step back through the mini-search and js/wode.mjs answers each with a debug line RETRACTED: filed onto a1 while a1 was leased by ch223 (its js/wode.mjs rows ch170/ch189 own a1); refiled on the free lane a2 so a worker can take it now",
+      "retracted": "filed onto a1 while a1 was leased by ch223 (its js/wode.mjs rows ch170/ch189 own a1); refiled on the free lane a2 so a worker can take it now"
     }
   ],
   "measures": {

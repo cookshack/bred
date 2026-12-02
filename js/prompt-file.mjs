@@ -14,10 +14,15 @@ import * as Tron from './tron.mjs'
 import * as U from './common-util.mjs'
 import { d } from './mess.mjs'
 
-// The common prefix of the listing's names.
+// The common prefix of the listing's names, and therefore the most completion
+// may insert. Every name has to agree, not only the last one: `dir.get` answers
+// in `readdir` order, which is not sorted, so the first and last name can agree
+// past a name in the middle -- `Mail/`, `Music/`, `Maps/` share only `M`, and
+// reading the prefix off the first and last inserted `Ma`, which is no name in
+// the directory.
 function prefix
 (files) {
-  let i, end
+  let i
 
   if (files.length == 0)
     return ''
@@ -26,11 +31,10 @@ function prefix
     return files[0]
 
   i = 0
-  end = files.length - 1
   while (files[0][i]) {
     if (files[0][i] == '/')
       break
-    if (files[0][i] == files[end][i])
+    if (files.every(f => f[i] == files[0][i]))
       i++
     else
       break

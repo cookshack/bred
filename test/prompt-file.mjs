@@ -66,6 +66,25 @@ test('completionText', 'an empty listing is nothing',
        equal(completionText('/tmp/pro', []), 0)
      })
 
+// The listing arrives in `dir.get` order, which is `readdir` order and is not
+// sorted. The common prefix of every name is what Tab may insert, and the
+// prefix used to be read off the first and last names only -- correct for a
+// sorted list, wrong for this one, where `Mail/` and `Maps/` share `Ma` while
+// the middle name `Music/` shares only `M`. Tab then inserted `Ma`, which is
+// no name in the directory, and the prompt showed "Create file".
+test('completionText', 'an unsorted listing completes to what all the names share',
+     () => {
+       equal(completionText('', [ 'Mail/', 'Music/', 'Maps/' ]), 'M')
+     })
+
+// The same listing with the first letter typed: every name starts with `M`, so
+// there is nothing to add, and Tab must leave the text alone rather than
+// replace `M` with the two names that happen to be first and last.
+test('completionText', 'an unsorted listing adds nothing beyond the typed letter',
+     () => {
+       equal(completionText('M', [ 'Mail/', 'Music/', 'Maps/' ]), 0)
+     })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,
                                                                                                      t.cb))))

@@ -63,6 +63,7 @@ before.
 |----|------|------|--------|-------|-------|
 | th43 | tooling | a1 | triage | the rig reports nothing available while 17 open backlog rows exist: pick --triage cannot hand out a `next` row, and no command promotes one | bin/loop-queue.mjs, bin/loop.mjs, test/loop-state.mjs, test/loop.mjs |
 | th44 | tooling | a1 | triage | a merge that folds a doc-only advance of main records a lane hash that is no longer on main, so check reports done hashes not on main | bin/loop.mjs, bin/loop-merge.mjs, test/loop.mjs |
+| ch219 | core | a3 | triage | jumping to the first diagnostic writes the whole diagnostic object to the message log | js/wode.mjs, test/wode-diag-log.mjs |
 
 ## Done
 

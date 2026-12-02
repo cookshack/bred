@@ -7163,6 +7163,21 @@
       "doneHash": "833d6e42",
       "proof": "npx mocha --exit test/vc-log.mjs",
       "note": "js/vc.mjs was the last module in the message-log campaign still importing d live from mess.mjs: next hunk logged every line it stepped over, so pressing n on a hunk wrote the diff being read back into Messages, and apply hunk logged the whole parsed patch, its hunk index, its file and the resolved absolute path (34 call sites). Replaced the live import with the local no-op stub every sibling module has; the calls stay for hand debugging. Measured: red at base was 'next hunk wrote:  one |  two | -three | +THREE | @@ -10,3 +10,3 @@' (5 messages), green after with the second jump still landing on @@ -10,3 +10,3. Proof npx mocha --exit test/vc-log.mjs; suite and check green at the integrated tip 833d6e42. The a2 lane carried commit a2a057ab for ch211: its patch-id is identical to f20a476f on main, so ch211's work already landed by another path and the branch, at main and clean, needed nothing -- the carry record was stale, not lost work. Also filed th43 on the way here: with 0 ready and 0 triage rows the picker reports nothing available while 17 open next rows exist, and no command promotes one."
+    },
+    {
+      "id": "ch219",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "jumping to the first diagnostic writes the whole diagnostic object to the message log",
+      "files": [
+        "js/wode.mjs",
+        "test/wode-diag-log.mjs"
+      ],
+      "repro": "Rule: a module the user drives must push no 'debug' message for its own work; js/wode.mjs imports d live from mess.mjs. Clicking the lint marker in an editor head (data-run 'first diagnostic', js/ed.mjs:607) runs Wode.firstDiagnostic, whose CMLint.forEachDiagnostic callback opens with d(diag) (js/wode.mjs:2116), so every press adds the whole diagnostic object to the user's Messages log, e.g. '{ from: 0, to: 5, severity: \"error\", message: ... }'.",
+      "notes": "Found while looking for supply on an empty queue: pick --claim --triage exits 2 with 0 ready and only busy lanes, so I read js/wode.mjs's remaining live d() calls. The debug-line campaign (ch150-ch217) cleaned lint.mjs and ed.mjs but not this command; firstDiagnostic is user-driven and this is its only debug line."
     }
   ],
   "measures": {

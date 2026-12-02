@@ -6214,7 +6214,7 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "the find bar writes two 'vfind' debug lines to the message log on every keystroke",
       "files": [
@@ -6222,7 +6222,9 @@
         "test/wode-find.mjs"
       ],
       "repro": "start an incremental search and type: each change calls vfind, which pushes 'vfind forward <needle> decor off' and 'vfind init forward, needle: <needle>' into the Messages log, two debug entries per key. Measured with the test seam: two vfind calls on an EditorState added four 'debug' messages whose file is js/wode-find.mjs.",
-      "note": "js/wode-find.mjs logged its needle twice per vfind -- once at the entry point ('vfind forward <needle> decor off') and once in init ('vfind init forward, needle: <needle>') -- plus a 'decor match update' line on every decoration rebuild, and incremental search re-runs vfind on every keystroke, so typing a find filled the user's Messages log. The three d() calls and the then-unused Mess import are gone. Measured with the test seam in test/wode-find.mjs: two vfind calls over an EditorState added four debug messages at base (named in the red run) and none after; the file is 11 passing, wode-complete together 24 passing, 'npm run check' clean, and the merge gate reported red at base, green after the rebase and suite ok at d099947b. Same shape as ch154-ch166."
+      "note": "js/wode-find.mjs logged its needle twice per vfind -- once at the entry point ('vfind forward <needle> decor off') and once in init ('vfind init forward, needle: <needle>') -- plus a 'decor match update' line on every decoration rebuild, and incremental search re-runs vfind on every keystroke, so typing a find filled the user's Messages log. The three d() calls and the then-unused Mess import are gone. Measured with the test seam in test/wode-find.mjs: two vfind calls over an EditorState added four debug messages at base (named in the red run) and none after; the file is 11 passing, wode-complete together 24 passing, 'npm run check' clean, and the merge gate reported red at base, green after the rebase and suite ok at d099947b. Same shape as ch154-ch166.",
+      "doneHash": "bd5c086f",
+      "proof": "npx mocha --exit test/wode-find.mjs"
     },
     {
       "id": "ch170",

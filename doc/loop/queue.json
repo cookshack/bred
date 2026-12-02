@@ -7362,7 +7362,8 @@
       "repro": "run apt search (M-x) from a pane showing apt search results: js/apt.mjs builds 'Search Apt' and calls Prompt.ask with no nest, so the prompt opens in the bred-float area and the pane's buffer becomes Prompt2 -- the results disappear behind the question, though the prompt asks for one string and shows nothing under the line. Measured in the pane harness: Cmd.run('apt search') leaves the pane on Prompt2 with a bred-float area and no nested prompt container; every other single-string prompt (goto line, Make Dir, single-entry Chmod/Copy/Rename/Link, JS Expr, flush lines, the search extensions) nests",
       "notes": "found by auditing every Prompt.ask call site against the rule ch176/ch182/ch184/ch224/ch228 established (a one-string prompt with no under nests). js/apt.mjs is the last such site outside the files hot from d2f2cc60, so the pin goes in its own test file rather than test/prompt-nest.mjs",
       "doneHash": "165612be",
-      "proof": "npx mocha --exit test/apt-nest.mjs"
+      "proof": "npx mocha --exit test/apt-nest.mjs",
+      "note": "js/apt.mjs's 'Search Apt' prompt now nests in the pane: it asks for one string and shows nothing under the line, so it follows the rule goto line, Make Dir, single-entry Chmod/Copy/Rename/Link, JS Expr, flush lines and the search extensions already follow. Before, the prompt opened as a bred-float and the pane's buffer became Prompt2, so running apt search again from the results you were refining hid them behind the question. Measured with the new test/apt-nest.mjs: red at base on 'the pane kept its buffer: the prompt was Prompt2', green after with the pane's buffer intact and the prompt an editor view nested in it (7 passing with test/prompt-nest.mjs); npm run check clean, and the merge gate ran the suite green at the integrated tip."
     },
     {
       "id": "ch230",

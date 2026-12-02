@@ -5856,6 +5856,22 @@
         "test/bred-css.mjs"
       ],
       "repro": "git grep finds each of buffers-h, options-setting, switch-hw, switch-h, test_buffer-des-two, assist-h and query-sug only in its own stylesheet rule, and no js/ or ext/ source writes it: js/bred.mjs builds test_buffer-des-three and ext/query/query.mjs builds bred-prompt-sug. Extending test/bred-css.mjs's 'every class a selector names is written by a source' rule from css/bred.css to every css/*.css and ext/*/*.css sheet is red at base for exactly those seven and green once they are deleted, excluding only cm-/filter-clr-, the four diagnostics, rich-h1..4, the 'x-' namespace literals a source concatenates, and laneMark's base + '-stopped'."
+    },
+    {
+      "id": "ch149",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "every pane switch and nested buffer writes nest-PANE/nest debug lines to the user's message log",
+      "files": [
+        "js/buf.mjs",
+        "js/pane.mjs",
+        "js/bred.mjs",
+        "test/buf-nest.mjs"
+      ],
+      "repro": "open a second buffer in a pane, then open a nested prompt; the Messages log gains 'nest-PANE view ready, buf.views.length=...', 'nest-PANE calling whenReady', 'nest-PANE after whenReady...' and 'nest: b.views.length=...', 'nest: processing parentView', 'nest: added paneW...'"
     }
   ],
   "measures": {

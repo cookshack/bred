@@ -41,13 +41,25 @@ import * as Vc from './vc.mjs'
 import * as ViewMode from './view-mode.mjs'
 import * as View from './view.mjs'
 import * as Win from './win.mjs'
-import { d } from './mess.mjs'
 
 import { v4 as uuidv4 } from '../lib/uuid/index.js'
 
 //import * as Linters from "../lib/ace-linters/ace-linters.js"
 
-let $os, $version, mouse
+let $os, $version, mouse, d
+
+// `d()` is not silent: it pushes a 'debug' message that js/about.mjs draws like
+// any other. This module's ordinary paths use it as a startup trace --
+// initPackages/initDoc/start1/start2/start3 and initCmds run on every boot and
+// logged their phase markers ('start1', 'init packages', the whole paths object,
+// 'initCss', 'start2 (backend is loaded)', 'init bindings', 'building', 'init
+// handlers', 'filling panes', 'running welcome', 'loading init', 'get paths'),
+// and the socket-open-file handlers logged each open and close -- so before
+// anything was wrong the user's Messages log held a boot trace. Stub it
+// locally, as js/ed.mjs, js/buf.mjs, js/view.mjs and js/lsp.mjs do, so the calls
+// stay for manual debugging and push nothing.
+d = () => {}
+//d = Mess.d
 
 export
 function version

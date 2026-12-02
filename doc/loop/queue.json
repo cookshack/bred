@@ -6972,7 +6972,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "every start writes one BROWSE debug line to the message log: initWeb logs the Web mode object it just added",
       "files": [
@@ -6980,7 +6980,9 @@
         "test/bred-log.mjs"
       ],
       "repro": "boot bred with test/bred-log.mjs's harness (the real initialiser): the Messages log holds one debug message attributed to js/browse.mjs, reading '{ assist: <object>, opts: <object>, key: 'web', name: 'Web', minor: 0, ... }'. Grouping the boot's debug messages by file shows js/browse.mjs is the only file that writes one.",
-      "notes": "found looking for supply when pick --triage found no free lane; the whole-boot harness filters js/bred.mjs only, so this line is outside every existing pin"
+      "notes": "found looking for supply when pick --triage found no free lane; the whole-boot harness filters js/bred.mjs only, so this line is outside every existing pin",
+      "doneHash": "7f201a29",
+      "proof": "npx mocha --exit test/bred-log.mjs"
     },
     {
       "id": "ch211",

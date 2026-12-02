@@ -5295,6 +5295,20 @@
       "note": "Deleted the three rules in css/vc.css that dressed the hand-built markdown log wrapper: .vc_log-ww, .vc_log-w and .vc_log-line have no writer in js/ or ext/ since the log view became an editor with a vc_log-hash decorator, so they were read as live rules for a view that no longer exists. Added test/vc-css.mjs, which holds the sheet to \"every class a selector names is written by a source\" (the rule test/code-css.mjs applies to ext/code/code.css) and pins the live dress the deletion could have taken with it, the hash colour and the vc-bg hash column. Measured: the new proof reports 3 dead selectors at base (vc_log-ww, vc_log-w, vc_log-line) and 3 passing after the deletion; the css test group is 64 passing, the full suite 2817 passing / 2 pending, and npm run check is clean. Merge gate: red at base, green after rebase, suite ok at 506cc7fe, landed 441e6682.",
       "doneHash": "506cc7fe",
       "proof": "npx mocha --exit test/vc-css.mjs"
+    },
+    {
+      "id": "ch120",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "project.root answers the wrong repository root: get() matches a sibling whose path is a prefix and resolves a directory through its parent",
+      "files": [
+        "js/main-project.mjs",
+        "test/main-project.mjs"
+      ],
+      "repro": "Rule: a path belongs to a project only when it is that project's dir or sits below it at a separator, and a path that is itself a directory is resolved from itself, not its parent. Symptom: with /x/alpha registered by Project.get, Project.onRoot(0, ['/x/alpha2/src']) answers /x/alpha because find() tests path.startsWith(p1.dir) with no separator bound, so a hunk applied through vc's abs() is patched into the wrong repo; and Project.onRoot(0, ['/x/beta']) answers {} for a repo root directory because get() runs git rev-parse in Path.dirname(path), which for a directory is the parent, outside the repo. Probe at base: both answers are the wrong dir."
     }
   ],
   "measures": {

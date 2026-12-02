@@ -1,5 +1,6 @@
-import { equal } from 'node:assert/strict'
+import { deepEqual, equal } from 'node:assert/strict'
 import { EditorState } from '../lib/@codemirror/state.js'
+import * as Mess from '../js/mess.mjs'
 import { vfind } from '../js/wode-find.mjs'
 
 let tests
@@ -115,6 +116,32 @@ test('vfind', 'sets point on match',
        view = viewFor('a b', 0, tr => got = tr)
        vfind(view, 'b', 0, { reveal: 0 })
        equal(got.selection.main.head, 3)
+     })
+
+// The message log is what the user reads when something goes wrong, so a search
+// must add nothing to it. `d()` is not silent: it pushes a 'debug' message that
+// js/about.mjs draws like any other, and js/wode-find.mjs called it twice per
+// vfind -- once at the entry point, once in init -- with the needle in both.
+// Incremental search re-runs vfind on every keystroke, so typing a needle fills
+// the log with `vfind forward ...` and `vfind init forward, needle: ...`.
+// The same shape as the prompt, dir, shell, ed and wode logs (ch154-ch166).
+function findDebris
+(before) {
+  return Mess.messages()
+    .slice(before)
+    .filter(m => m.type == 'debug' && String(m.file).endsWith('js/wode-find.mjs'))
+    .map(m => m.text)
+}
+
+test('vfind', 'a search writes no debug line to the message log',
+     () => {
+       let before, view
+
+       before = Mess.messages().length
+       view = viewFor('a b c', 0)
+       vfind(view, 'b', 0, { stayInPlace: 1 })
+       vfind(view, 'bc', 0, { stayInPlace: 1 })
+       deepEqual(findDebris(before), [])
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

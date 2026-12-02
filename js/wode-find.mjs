@@ -3,7 +3,6 @@ import * as Wode from './wode.mjs'
 import * as WodeCommon from './wode-common.mjs'
 import * as WodeHi from './wode-hi.mjs'
 import * as WodeRange from './wode-range.mjs'
-import { d } from './mess.mjs'
 
 import * as CMSearch from '../lib/@codemirror/search.js'
 import * as CMView from '../lib/@codemirror/view.js'
@@ -30,7 +29,6 @@ function vfind
   () {
     let search
 
-    d('vfind init ' + (opts.backwards ? 'backward' : 'forward') + ', needle: ' + needle)
     search = new CMSearch.SearchQuery({ search: needle,
                                         caseSensitive: opts.caseSensitive,
                                         literal: 1,
@@ -43,8 +41,6 @@ function vfind
     if (opts.backwards)
       find = query.prevMatch
   }
-
-  d('vfind ' + (opts.backwards ? 'backward ' : 'forward ') + needle + ' decor ' + (decorParent ? 'on' : 'off'))
 
   init()
 
@@ -108,7 +104,6 @@ function vfind
                                                              11)
                                                        },
                                                        data => { // update
-                                                         d('decor match update')
                                                          if (0) {
                                                            needle = data.needle
                                                            init()

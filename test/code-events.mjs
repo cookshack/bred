@@ -415,6 +415,47 @@ testDom('subagent', 'a tool call takes over a lane that was adopted first',
                 'and the record of the subsession line is gone')
         })
 
+// A part that names neither a child nor a call is not evidence about any lane.
+// The fallback compared `part.callID`, which is undefined on a stored part, and
+// `undefined == undefined` matched every adopted lane -- so a stranger's result
+// ended one and rewrote its mark.
+testDom('subagent', 'a part with no child and no call id finishes no lane',
+        () => {
+          let buf, part
+
+          buf = makeBuf()
+          buf.vars('code').sessionID = 'main'
+          Subagent.adopt(buf, 'c1', 'main', { title: 'worker' })
+
+          part = { id: 'p9', state: { input: {} } }
+          equal(Subagent.finish(buf, part, 'done'), undefined,
+                'nothing names a lane, so nothing is finished')
+          equal(Subagent.all(buf).get('c1').status, 'running',
+                'the adopted lane is still running')
+        })
+
+// `ensure` stores a lane's call id as `part.callID || part.id`, because a stored
+// part carries only `id`. The fallback read `part.callID` alone, so the stored
+// part it was written for could not find its own lane and left it running for
+// ever.
+testDom('subagent', 'a stored part finishes its own lane by id',
+        () => {
+          let buf, done, part
+
+          buf = makeBuf()
+          buf.vars('code').sessionID = 'main'
+          part = { id: 'call-7',
+                   state: { input: { description: 'Explore',
+                                     agent: 'explore' },
+                            status: 'running' } }
+          Subagent.ensure(buf, 'c7', part)
+
+          done = { id: 'call-7', state: { input: {}, status: 'done' } }
+          equal(Subagent.finish(buf, done, 'done')?.sessionID, 'c7',
+                'the call id it stored is the id the completed part carries')
+          equal(Subagent.all(buf).get('c7').status, 'done')
+        })
+
 // Adoption is not a second-class lane: a child's idle must end it, which is the
 // lifecycle a called lane has.
 testDom('subagent', 'an adopted lane ends on the child\'s idle',

@@ -266,13 +266,23 @@ function finish
   let result, sessionID, sub
 
   sessionID = Util.subagentChildId(part)
-  if ((sessionID == null) || (sessionID == ''))
+  if ((sessionID == null) || (sessionID == '')) {
+    let id
+
     // The completed part does not necessarily carry the child id again, so
-    // fall back to the call that started it.
-    all(buf).forEach(s => {
-                       if (s.callID == part.callID)
-                         sessionID = s.sessionID
-                     })
+    // fall back to the call that started it. A stored part carries only `id`,
+    // which is what `ensure` stored as the lane's callID (`part.callID ||
+    // part.id`); comparing `part.callID` alone missed its own lane. A part with
+    // neither names nothing and must match nothing: `undefined == undefined`
+    // matched every adopted lane, so a stranger's result ended one and rewrote
+    // its mark.
+    id = part.callID || part.id
+    if (id)
+      all(buf).forEach(s => {
+                         if (s.callID == id)
+                           sessionID = s.sessionID
+                       })
+  }
   if ((sessionID == null) || (sessionID == ''))
     return
   sub = all(buf).get(sessionID)

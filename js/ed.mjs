@@ -19,7 +19,6 @@ import * as Timing from './timing.mjs'
 import * as Tron from './tron.mjs'
 import * as U from './common-util.mjs'
 import * as View from './view.mjs'
-import { d } from './mess.mjs'
 
 import escapeStringRegexp from '../lib/escape-string-regexp.js'
 
@@ -38,7 +37,17 @@ export let ctags
 
 let bepRow, bepCol, bepGt, bepGtEq, bepLt, bepLtEq, posRow, posCol, tokenRe, nonTokenRe, onCursors
 let bepToPos, offToBep, posToBep
-let pageBreakRe, pageCmds, search
+let pageBreakRe, pageCmds, search, d
+
+// `d()` is not silent: it pushes a 'debug' message that js/about.mjs draws like
+// any other. This module's init logged its seven phases ('set backend',
+// 'backend loaded', 'init theme', 'add ed mode', 'init backend', 'add modes',
+// 'add cmds') on every start, and every file open logged 'get pos' and 'make
+// buf' around the profile lookup, filling the user's Messages log before
+// anything was wrong. Stub it locally, as js/buf.mjs, js/view.mjs and
+// js/lsp.mjs do, so the calls stay for manual debugging and push nothing.
+d = () => {}
+//d = Mess.d
 
 export { bepRow, bepCol, bepGt, bepGtEq, bepLt, bepLtEq, posRow, posCol, tokenRe, nonTokenRe, onCursors }
 export { bepToPos, offToBep, posToBep }

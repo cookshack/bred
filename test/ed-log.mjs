@@ -1,5 +1,6 @@
 import { equal } from 'node:assert/strict'
 import * as Cmd from '../js/cmd.mjs'
+import * as Ed from '../js/ed.mjs'
 import * as Mess from '../js/mess.mjs'
 import * as Pane from '../js/Pane.mjs'
 import * as View from '../js/view.mjs'
@@ -101,6 +102,23 @@ test('log', 'flushing lines writes no ED debug lines',
                           equal(f.text(), 'keep one\nkeep three\n', 'the flush did not run')
                           equal(debris.length, 0, 'flush lines wrote: ' + debris.join(' | '))
                         })
+     })
+
+test('log', 'opening a file writes no ED debug lines',
+     async () => {
+       let before, debris, panes
+
+       panes = setupPanes()
+       before = Mess.messages().length
+       // Pane.openFile calls Ed.make with no lineNum when the opener gave none,
+       // so Ed.make's profile-lookup branch is the ordinary open path: it logged
+       // 'get pos' before the lookup and 'make buf' when the answer landed.
+       Ed.make(panes.pB, { name: 'opened.txt', dir: '/tmp', file: 'opened.txt' })
+       await waitFor(() => panes.pB.buf?.name == 'opened.txt'
+                         && panes.pB.buf?.views?.length > 0, 2000)
+       debris = edDebris(before)
+       equal(panes.pB.buf?.name, 'opened.txt', 'the file was not opened')
+       equal(debris.length, 0, 'opening a file wrote: ' + debris.join(' | '))
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

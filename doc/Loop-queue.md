@@ -57,7 +57,6 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch112 | code | a2 | triage | a prompt sent while the event stream is reconnecting can hang forever on the stream startup step: the step ignores its timeout signal and every retry replaces streamReady | ext/code/event.mjs, ext/code/code.mjs, test/code-stream.mjs |
-| ch114 | code | a1 | triage | the Code Sessions list opens a session by its directory's buffer name, so a second session in the same directory opens the first one instead | ext/code/sessions.mjs, test/code-sessions.mjs |
 | ch115 | core | a1 | triage | the assist patch Files list marks the file under the cursor with assist-patch-files-current, but no stylesheet names it, so the current file looks like every other | ext/assist/assist.css, test/assist-css.mjs |
 
 ## Done
@@ -378,5 +377,6 @@ before.
 | ch111 | code | a2 | done:63856841 | removing the code extension leaves its three modes registered: ext/code defines no free(), and the free() scan reads seven hardcoded extension names so it cannot report it | ext/code/code.mjs, test/ext-free.mjs |
 | ch113 | code | a1 | done:408f2789 | a decided drop is reported as dropped: the conformance measure never reads Ev.ignoredReason, and the four types translate maps to nothing on purpose are not named | bin/oc-conformance.mjs, ext/code/event.mjs, test/code-conformance.mjs, test/code-events.mjs |
 | th36 | tooling | a1 | done:e8ae51d6 | the status items line names every landed item twice: the lane's own commit and the `loop: record <id>` commit both carry `Loop-item` | bin/loop.mjs, test/loop.mjs |
+| ch114 | code | a1 | done:0ed21a67 | the Code Sessions list opens a session by its directory's buffer name, so a second session in the same directory opens the first one instead | ext/code/sessions.mjs, test/code-sessions.mjs |
 
 <!-- /loop:queue -->

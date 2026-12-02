@@ -5177,7 +5177,7 @@
       "area": "code",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "the Code Sessions list opens a session by its directory's buffer name, so a second session in the same directory opens the first one instead",
       "files": [
@@ -5185,7 +5185,9 @@
         "test/code-sessions.mjs"
       ],
       "repro": "open session A from the Code Sessions list for dir D: it creates a buffer named 'CO D/'. Then click session B in that same list (same dir): openCodeSession computes name = 'CO ' + dir + '/' and Buf.find(b => b.name == name) matches A's buffer, so pane.setBuf focuses A and B is never opened -- the row's data-session-id is read into sessionID first and then not compared with anything. Seen by reading ext/code/sessions.mjs:959-962 against js/buf.mjs's name uniquifier (a second buffer for one name becomes 'name<1>', while a second *session* for one dir never creates a buffer at all because the lookup returns the first).",
-      "notes": "The identity is already in the handler: sessionID = dataset.sessionId. The lookup should compare a code buffer's vars('code').sessionID (or its dir with Util.sameDir) instead of the display name; a fix must also decide what a dir's buffer does when it already holds a different session, and js/buf.mjs:491's '<n>' uniquifier is what makes a name lookup wrong rather than merely ambiguous. Same shape as ch103 (the switch prompt that moved a buffer by name)."
+      "notes": "The identity is already in the handler: sessionID = dataset.sessionId. The lookup should compare a code buffer's vars('code').sessionID (or its dir with Util.sameDir) instead of the display name; a fix must also decide what a dir's buffer does when it already holds a different session, and js/buf.mjs:491's '<n>' uniquifier is what makes a name lookup wrong rather than merely ambiguous. Same shape as ch103 (the switch prompt that moved a buffer by name).",
+      "doneHash": "0ed21a67",
+      "proof": "npx mocha test/code-sessions.mjs --exit"
     },
     {
       "id": "ch115",

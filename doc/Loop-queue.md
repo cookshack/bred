@@ -55,6 +55,7 @@ before.
 |----|------|------|--------|-------|-------|
 | ch159 | core | a2 | triage | opening a prompt writes 24 debug lines to the message log | js/prompt.mjs, js/pane.mjs, js/view.mjs, js/wode-view.mjs, test/prompt-log.mjs |
 | ch160 | core | a1 | triage | typing in the Open prompt writes a 'refresh: <path>' debug line to the message log on every change | js/prompt-file.mjs, test/prompt-file-log.mjs |
+| ch161 | core | a3 | triage | pressing a-/ writes a debug line per character the completion scan walks to the message log | js/wode-complete.mjs, test/wode-complete.mjs |
 
 ## Done
 

@@ -61,6 +61,7 @@ before.
 |----|------|------|--------|-------|-------|
 | ch187 | core | a3 | triage | the single-entry Copy, Rename and Link prompts in Dir replace the listing instead of nesting in the pane | js/dir-ops.mjs, test/prompt-nest.mjs, test/pane-dir-ops.mjs |
 | ch188 | core | a1 | triage | dragging the main frame's separator resizes the left frame when the right column is retracted | js/frame.mjs, test/frame.mjs |
+| ch189 | core | a1 | triage | opening the context menu on a text buffer writes five vregion debug lines to the message log | js/wode.mjs, test/wode-region-log.mjs |
 
 ## Done
 

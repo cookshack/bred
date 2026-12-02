@@ -6552,6 +6552,20 @@
       ],
       "repro": "build a tab the way Tab.add does (frameLeft 25, frame1 25, three 25% right frames), retract every frame in tab.framesRight, then drag frame1's separator 100px right: frame1's data-width goes 100 -> 110 while nothing to its right can give way, so with the frames' proportional shrink the delta comes out of frameLeft. The middle-frame branch guards this with count, the frame1 branch does not, and it also divides by activeFramesRight() == 0.",
       "notes": "Leftover of ch101 (423548d8), which made the middle/last-frame drag skip retracted frames and keep its width when nothing can give way; frame1 was not given the same guard."
+    },
+    {
+      "id": "ch189",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "opening the context menu on a text buffer writes five vregion debug lines to the message log",
+      "files": [
+        "js/wode.mjs",
+        "test/wode-region-log.mjs"
+      ],
+      "repro": "right-click in a text buffer: js/win.mjs's context menu asks view.region for hasSel, and js/wode.mjs's vregion logs {from}, {to}, {end}, 'push <bep>' and the next line's bep through d(), so the Messages buffer gains five lines before you pick an item; a selection adds two more per selected line"
     }
   ],
   "measures": {

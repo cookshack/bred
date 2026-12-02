@@ -60,7 +60,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| th44 | tooling | a1 | triage | a merge that folds a doc-only advance of main records a lane hash that is no longer on main, so check reports done hashes not on main | bin/loop.mjs, bin/loop-merge.mjs, test/loop.mjs |
 | ch221 | code | a3 | triage | opening the Code Sessions list dumps every session into the message log: fetchSessionList calls d({ sessions: answer }) on its success path | ext/code/sessions.mjs, test/code-sessions.mjs |
 
 ## Done
@@ -475,15 +474,16 @@ before.
 | ch207 | core | a1 | done:6e9b9031 | every option change writes an 'ABOUT opt ...' debug line to the message log | js/about.mjs, test/about-log.mjs |
 | ch208 | core | a2 | done:5fad420f | a keystroke during a view's load writes five PANE debug lines to the message log | js/pane.mjs, test/pane-input-log.mjs |
 | ch209 | core | a1 | done:c3646895 | every language-server message writes LINT debug lines to the message log | ext/core/lint.mjs, test/lint-log.mjs |
-| th42 | tooling | a3 | done:acbdfd0d | merge releases round.lock before land, and land refuses any advance of main, so another worker's loop: file commit during the suite parks a green gate | bin/loop.mjs, bin/loop-merge.mjs, test/loop.mjs |
+| th42 | tooling | a3 | done:9ed799d7 | merge releases round.lock before land, and land refuses any advance of main, so another worker's loop: file commit during the suite parks a green gate | bin/loop.mjs, bin/loop-merge.mjs, test/loop.mjs |
 | ch210 | core | a1 | done:7f201a29 | every start writes one BROWSE debug line to the message log: initWeb logs the Web mode object it just added | js/browse.mjs, test/bred-log.mjs |
-| ch211 | core | a2 | done:a2a057ab | Replace All writes a 'got one' debug line per replaced match to the message log, and "that's all 2" when the scan ends | js/wode.mjs, test/wode-replace-log.mjs |
+| ch211 | core | a2 | done:f20a476f | Replace All writes a 'got one' debug line per replaced match to the message log, and "that's all 2" when the scan ends | js/wode.mjs, test/wode-replace-log.mjs |
 | ch212 | core | a1 | done:2cb2b69a | opening the Extensions page writes the whole ext.all reply to the message log | js/ext.mjs, test/ext-log.mjs |
-| ch213 | code | a3 | done:0f95499b | opening a Code buffer writes debug lines to the message log: the spawn reply, 'CODE COMM code.spawn message', and a copy of every server log line | ext/code/comm.mjs, test/code-comm-log.mjs |
-| ch215 | core | a1 | done:69c95df1 | closing a text buffer writes a 'WODE handling remove of buf <name>' debug line to the message log | js/wode.mjs, test/wode-log.mjs |
-| ch216 | core | a2 | done:a2fa384a | running equal on two marked files writes 'one:' and 'two:' debug lines to the message log | js/dir-ops.mjs, test/dir-equal-log.mjs |
+| ch213 | code | a3 | done:fade12b2 | opening a Code buffer writes debug lines to the message log: the spawn reply, 'CODE COMM code.spawn message', and a copy of every server log line | ext/code/comm.mjs, test/code-comm-log.mjs |
+| ch215 | core | a1 | done:693be547 | closing a text buffer writes a 'WODE handling remove of buf <name>' debug line to the message log | js/wode.mjs, test/wode-log.mjs |
+| ch216 | core | a2 | done:8c84214b | running equal on two marked files writes 'one:' and 'two:' debug lines to the message log | js/dir-ops.mjs, test/dir-equal-log.mjs |
 | ch217 | core | a3 | done:206b83fb | File > Save As... does nothing: vsaveAs writes three debug lines and never asks where to save, so C-x C-w loses the new name | js/wode.mjs, js/buf.mjs, test/wode-save-as.mjs |
-| th43 | tooling | a1 | done:1d8cb89f | the rig reports nothing available while 17 open backlog rows exist: pick --triage cannot hand out a `next` row, and no command promotes one | bin/loop-queue.mjs, bin/loop.mjs, test/loop-state.mjs, test/loop.mjs |
+| th43 | tooling | a1 | done:8d221508 | the rig reports nothing available while 17 open backlog rows exist: pick --triage cannot hand out a `next` row, and no command promotes one | bin/loop-queue.mjs, bin/loop.mjs, test/loop-state.mjs, test/loop.mjs |
+| th44 | tooling | a1 | done:71a1b901 | a merge that folds a doc-only advance of main records a lane hash that is no longer on main, so check reports done hashes not on main | bin/loop.mjs, bin/loop-merge.mjs, test/loop.mjs |
 | ch218 | core | a2 | done:833d6e42 | jumping between hunks in a diff writes one debug line per skipped line, and applying a hunk dumps the whole parsed patch, into the user's message log | js/vc.mjs, test/vc-log.mjs |
 | ch219 | core | a3 | done:f9f08fa5 | jumping to the first diagnostic writes the whole diagnostic object to the message log | js/wode.mjs, test/wode-diag-log.mjs |
 | ch220 | code | a3 | done:919b0cec | when i'm scrolled up in a Code buf and a new "subsession:" msg appears it jumps me to the bottom of the pane | ext/code/ui.mjs, test/code-events.mjs |

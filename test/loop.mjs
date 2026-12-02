@@ -1214,10 +1214,11 @@ test('measure', 'one record per tip and area, not per tip', historyPerArea)
 // others. The commands are scripts committed at the tip, because the measure
 // runs in a worktree of that tip, not in the checkout.
 function loopRaw
-(dir, args) {
+(dir, args, extra) {
   let res, env
 
   env = { ...gitEnv(), BRED_WORKTREE_ROOT: Path.join(dir, 'wt'), BRED_WORKSPACE: 'test1234' }
+  Object.assign(env, extra || {})
   res = spawnSync('node', [ Path.join(dir, 'bin', 'loop.mjs') ].concat(args),
                   { cwd: dir, encoding: 'utf8', env })
   return { status: res.status, out: (res.stdout || '') + (res.stderr || '') }
@@ -1794,6 +1795,99 @@ function pickClaimsPid
 
 test('pick --claim', 'names the worker\'s pid when the supervisor recorded one',
      withRepo(pickClaimsPid))
+
+// The supervisor's records, in the shape `bin/loop-run.mjs` writes them: the
+// heartbeat for a slot names the session running in it, and the slot's pid file
+// names the process.
+function supervisorWorker
+(dir, n, sessionID, pid) {
+  let run
+
+  run = Path.join(dir, 'out', 'loop')
+  Fs.mkdirSync(run, { recursive: true })
+  Fs.writeFileSync(Path.join(run, 'worker-' + n + '.json'),
+                   JSON.stringify({ job: 'worker-' + n, sessionID, step: 'working' }) + '\n')
+  Fs.writeFileSync(Path.join(run, 'worker-' + n + '.pid'), String(pid) + '\n')
+}
+
+function waitDead
+(pid) {
+  let i
+
+  i = 0
+  while ((Claims.alive(pid) == 1) && (i < 200)) {
+    spawnSync('sleep', [ '0.02' ])
+    i += 1
+  }
+  return Claims.alive(pid) == 0
+}
+
+// A worker the supervisor started has no pid of its own to offer `pick`: the
+// server runs every agent in one process, so the tool call's pid is the server's
+// and `LOOP_WORKER` is not in the agent's environment. Its session id is, and
+// the supervisor is the one party that knows which process runs that session.
+// Without this, every worker the process rig started wrote a lease naming no
+// holder, and a worker that exited kept its lane for the whole ttl -- twelve
+// hours in the prompt rig -- while `pick` said the lane was busy and the run sat
+// idle with work queued (th39: th31's finished commit on a3).
+function pickNamesSessionPid
+(dir) {
+  let child
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\nout/\n')
+  writeRowsCommitted(dir, [ queueRow('p1', { lane: 'a1', status: 'ready', files: [ 'a.txt' ], proof: 'true' }) ])
+  loop(dir, [ 'lanes-up' ])
+  // A process that outlives this pick, as the supervisor's `opencode run` does.
+  child = spawn('sleep', [ '60' ])
+  try {
+    let claim, out
+
+    supervisorWorker(dir, 1, 'ses_worker', child.pid)
+    // A lease written the way a worker could write it before this fix: the
+    // session is the only holder it names.
+    Claims.claim(Path.join(dir, 'wt', 'bred-loop'), 'p1',
+                 { lane: 'a1',
+                   sessionID: 'ses_worker',
+                   expires: new Date(Date.now() + (12 * 3600000)).toISOString() })
+
+    out = loopRaw(dir, [ 'pick', '--claim', '--n', '1' ], { OPENCODE_SESSION_ID: 'ses_worker' })
+    equal(out.status, 2, 'a live session still holds its lane: ' + out.out)
+
+    child.kill('SIGKILL')
+    equal(waitDead(child.pid), true, 'the worker process is gone')
+
+    out = loopRaw(dir, [ 'pick', '--claim', '--n', '1' ], { OPENCODE_SESSION_ID: 'ses_worker' })
+    equal(out.status, 0, 'a dead session does not hide its row: ' + out.out)
+    equal(out.out.includes('reaped   p1'), true, 'and the reap names what it freed: ' + out.out)
+    claim = Claims.list(Path.join(dir, 'wt', 'bred-loop'))[ 0 ]
+    equal(claim.pid, child.pid, 'the lease names the dead worker, so it cannot read as live')
+  }
+  finally {
+    child.kill('SIGKILL')
+  }
+}
+
+test('pick --claim', 'names the pid of the session the supervisor runs',
+     withRepo(pickNamesSessionPid))
+
+// The other shape the supervisor publishes: its `sh -c` wrapper exports the
+// worker's pid as `LOOP_WORKER_PID`. A pick that ignored it wrote a lease with
+// no holder, which is the same dry rot by a different road.
+function pickNamesExportedPid
+(dir) {
+  let claim, out, pid
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\nout/\n')
+  writeRowsCommitted(dir, [ queueRow('p1', { lane: 'a1', status: 'ready', files: [ 'a.txt' ], proof: 'true' }) ])
+  loop(dir, [ 'lanes-up' ])
+  pid = spawnSync('true').pid
+  out = loopRaw(dir, [ 'pick', '--claim', '--n', '1' ], { LOOP_WORKER_PID: String(pid) })
+  equal(out.status, 0, out.out)
+  claim = Claims.list(Path.join(dir, 'wt', 'bred-loop'))[ 0 ]
+  equal(claim.pid, pid, 'the pid the supervisor exported is the holder the lease names')
+}
+
+test('pick --claim', 'names the pid the supervisor exported', withRepo(pickNamesExportedPid))
 
 test('pick --claim', 'skips a lane a crashed worker left dirty', withRepo(pickSkipsDirty))
 

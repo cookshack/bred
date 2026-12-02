@@ -14,6 +14,12 @@
 // A pid from another host means nothing here, so it falls back to its expiry,
 // or maxAgeMs when it has none. A stale claim is never replaced silently: reap
 // it, so the reaper's report says who lost a lane.
+//
+// A claim can also name a *session* instead of a pid, because an agent run by one
+// long-lived server has no pid of its own to offer. `live()` can be handed a
+// `pidFor(record)` that answers the process behind that session, which is the
+// supervisor's knowledge and not this module's; without it the expiry is the
+// only holder, and a worker that dies keeps its lane for the whole ttl.
 import Fs from 'node:fs'
 import Os from 'node:os'
 import Path from 'node:path'
@@ -87,21 +93,40 @@ function bounded
   return (Date.now() - (record.started ? Date.parse(record.started) : 0)) < maxAge ? 1 : 0
 }
 
+// The pid that judges a lease: the one it names, or -- when it names a session
+// instead -- the one the caller can look up for that session. A resolver that
+// throws (a missing or broken record) answers "no pid", which leaves the expiry
+// in charge rather than making a live worker's lane look dead.
+function holderPid
+(record, opts) {
+  if ((record.pid == undefined) == 0)
+    return record.pid
+  if (opts.pidFor == undefined)
+    return undefined
+  try {
+    return opts.pidFor(record)
+  }
+  catch {
+    return undefined
+  }
+}
+
 export
 function live
 (record, opts) {
-  let maxAge
+  let maxAge, pid
 
   opts = opts || {}
   maxAge = opts.maxAgeMs == undefined ? defaultMaxAge : opts.maxAgeMs
   if (record == undefined)
     return 0
+  pid = holderPid(record, opts)
   if (record.host == Os.hostname()) {
-    if (record.pid == undefined)
+    if (pid == undefined)
       return bounded(record, maxAge)
     // The pid is the authority on this host: a dead lane's lease is reaped even
     // with a fresh expires, which used to block the item until a hand release.
-    if (alive(record.pid) == 0)
+    if (alive(pid) == 0)
       return 0
     // A live pid still keeps the lease only to its expiry.
     if (record.expires)

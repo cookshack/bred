@@ -315,8 +315,14 @@ function beat
                 { workers: state.workers,
                   running: jobs.length,
                   items: jobs.map(n => 'worker-' + n) })
+  // The slot's heartbeat names the session running in it. That pairing is what
+  // lets `pick --claim`, which runs inside the agent and can see only
+  // `OPENCODE_SESSION_ID`, name the process that will outlive the call -- see
+  // `pidForSession` in bin/loop.mjs. Without it a worker's lease named no
+  // holder and outlived the worker for the whole ttl (th39).
   jobs.forEach(n => RunState.beat(root, 'worker-' + n,
                                   { step: 'working',
+                                    sessionID: state.running[ n ].sessionID || undefined,
                                     since: new Date(state.running[ n ].started).toISOString() }))
 }
 
@@ -325,11 +331,21 @@ function runOne
   let started, finish
 
   finish = (code, how) => {
+             let sessionID
+
              if (state.running[ n ] == undefined)
                return
+             // The exited record keeps its session: `pick` resolves a lease that
+             // names only a session through this pairing, so dropping it at the
+             // worker's exit would leave that lease looking like an expiry with
+             // nothing to check it against until the slot is reused.
+             sessionID = state.running[ n ].sessionID
              delete state.running[ n ]
              RunState.beat(root, 'worker-' + n,
-                           { step: 'exited ' + how, exit: code, ms: Date.now() - started })
+                           { step: 'exited ' + how,
+                             exit: code,
+                             ms: Date.now() - started,
+                             sessionID: sessionID || undefined })
              state.exits.push({ n, code, ms: Date.now() - started })
              drainWaiters()
            }
@@ -369,6 +385,9 @@ function begin
   // The slot was reserved before the session existed; fill in the child rather
   // than replacing the record, so `started` stays what `runOne` recorded.
   state.running[ n ].child = child
+  // Kept on the slot so every `beat()` pairs the session with the process, and
+  // so `pick --claim` can name the worker's pid from the session it sees.
+  state.running[ n ].sessionID = open.sessionID
   RunState.beat(root, 'worker-' + n,
                 { step: open.sessionID ? 'working' : 'working (no session)',
                   sessionID: open.sessionID || undefined,
@@ -380,9 +399,10 @@ function begin
   if ((open.sessionID == 0) && (open.quiet == undefined))
     say('worker ' + n + '  no child session (' + open.why + '); running top-level')
   // The worker's pid, where `pick` can find it. The pid only exists after the
-  // fork, so it cannot be in the environment the fork was given: `pick` reads
-  // this file through `LOOP_WORKER` and puts the pid in its claim, which is what
-  // makes a killed worker's lease die with it rather than holding its lane.
+  // fork, so it cannot be in the environment the fork was given. `pick` finds it
+  // by the session id it can see (`worker-<n>.json` names it) or by `LOOP_WORKER`,
+  // and puts it in its claim, which is what makes a killed worker's lease die
+  // with it rather than holding its lane.
   if (child.pid) {
     let pidFile
 

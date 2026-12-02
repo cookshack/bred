@@ -1109,12 +1109,21 @@ function sayCarry
 // `pick` can name the process that will outlive this call. That makes the lease
 // end when the worker does: without it, a killed worker holds its lane and its
 // item out of `pick` for the whole ttl, which an unattended rig reads as "busy"
-// for an hour. An agent has no such pid, so it keeps the ttl.
-function workerPid
-() {
-  let n, text, pid
+// for an hour.
+//
+// That is not, however, how a worker of the process rig reaches `pick`. The
+// server runs every agent in one process, so neither `LOOP_WORKER` nor
+// `LOOP_WORKER_PID` is in the agent's environment -- the tool call's pid is the
+// server's, not the worker's. The identity it does have is its session, and the
+// supervisor pairs that session with the pid it spawned in the slot's heartbeat.
+// So `pick` names a pid by three roads and skips none of them: the pid the
+// supervisor exported, the pid file `LOOP_WORKER` names, and the pid of this
+// session. Without the last, every lease a process-rig worker wrote named no
+// holder at all and its lane stayed busy for the whole ttl (th39).
+function pidFromFile
+(n) {
+  let text, pid
 
-  n = Number(process.env.LOOP_WORKER)
   if (Number.isInteger(n) == 0)
     return undefined
   try {
@@ -1125,6 +1134,59 @@ function workerPid
   }
   pid = Number(text.trim())
   return Number.isInteger(pid) && (pid > 0) ? pid : undefined
+}
+
+// The process the supervisor started for a session: a slot's heartbeat names the
+// session running in it, and the slot's pid file names the process. A slot whose
+// heartbeat names another session (or none, after it exited) is not this one.
+// A pid the OS has since reused reads as live, which is the same bound the lease
+// already carries: its expiry.
+function pidForSession
+(sessionID) {
+  let dir, names, i
+
+  if ((sessionID == undefined) || (sessionID == ''))
+    return undefined
+  dir = Path.join(root, 'out', 'loop')
+  try {
+    names = Fs.readdirSync(dir).filter(name => /^worker-\d+\.json$/.test(name))
+  }
+  catch {
+    return undefined
+  }
+  i = 0
+  while (i < names.length) {
+    let rec, n
+
+    n = Number(names[ i ].replace(/^worker-/, '').replace(/\.json$/, ''))
+    try {
+      rec = JSON.parse(Fs.readFileSync(Path.join(dir, names[ i ]), 'utf8'))
+    }
+    catch {
+      rec = undefined
+    }
+    if ((rec == undefined) == 0 && (rec.sessionID == sessionID))
+      return pidFromFile(n)
+    i += 1
+  }
+  return undefined
+}
+
+function workerPid
+() {
+  let pid
+
+  pid = Number(process.env.LOOP_WORKER_PID)
+  if (Number.isInteger(pid) && (pid > 0))
+    return pid
+  return pidFromFile(Number(process.env.LOOP_WORKER)) || pidForSession(process.env.OPENCODE_SESSION_ID)
+}
+
+// A lease is live when its holder is: the pid it names, or the pid of the session
+// it names, which the supervisor's records can answer.
+function liveClaim
+(claim) {
+  return Claims.live(claim, { pidFor: rec => pidForSession(rec.sessionID) })
 }
 
 function pickClaim
@@ -1146,7 +1208,11 @@ function pickClaim
   // A lease is only removed when `live()` says it is dead -- the same answer
   // `laneFree` and `status` use -- so a peer that is genuinely working keeps
   // its lane. The line names the holder it had, so a reap is not silent.
-  reaped = Claims.reap(loopDir)
+  //
+  // The resolver is what makes a lease that names only a session (which is every
+  // lease a worker of the process rig wrote before this) die with its worker
+  // instead of sitting on the lane for the whole ttl.
+  reaped = Claims.reap(loopDir, { pidFor: rec => pidForSession(rec.sessionID) })
   reaped.removed.forEach(c => console.log('reaped   ' + c.id + '  lane ' + (c.lane || '?') +
                                          '  (dead lease, ' + holderOf(c) + ')'))
   // Which lanes can be handed a worker right now, and why each other lane
@@ -1395,7 +1461,8 @@ function reapCmd
   let res, hours
 
   hours = Number(option('--max-age') || 6)
-  res = Claims.reap(loopDir, { maxAgeMs: hours * 60 * 60 * 1000 })
+  res = Claims.reap(loopDir, { maxAgeMs: hours * 60 * 60 * 1000,
+                               pidFor: rec => pidForSession(rec.sessionID) })
   res.removed.forEach(c => console.log('reaped   ' + c.id + '  ' + (c.lane || '?')))
   console.log('reaped ' + res.removed.length + ', kept ' + res.kept.length)
   return 0
@@ -1997,7 +2064,7 @@ function laneFree
   if (exists(wt) == 0)
     return { free: 0, why: 'no worktree at ' + wt, missing: 1 }
   br = 'agent/bred-' + workspace() + '-a' + n
-  claim = Claims.list(loopDir).filter(c => c.lane == ('a' + n) && Claims.live(c))
+  claim = Claims.list(loopDir).filter(c => c.lane == ('a' + n) && liveClaim(c))
   if (claim.length > 0)
     return { free: 0, why: 'claimed by ' + claim[0].id + ' (' + holderOf(claim[0]) + ')' }
   dirt = laneDirt(wt)
@@ -2366,7 +2433,7 @@ function mergeCmd
     return 1
   }
   lane = laneOf(item)
-  live = Claims.list(loopDir).filter(c => c.id == id && Claims.live(c))
+  live = Claims.list(loopDir).filter(c => c.id == id && liveClaim(c))
   if (live.length == 0) {
     console.error('loop: ' + id + ' has no live claim; run `bin/loop.mjs pick --claim` first')
     return 1
@@ -2622,7 +2689,7 @@ function retractCmd
   // stranger's call: a live lease makes the row its holder's, and `--force` is
   // the operator's override.
   force = flag('--force')
-  claim = Claims.list(loopDir).filter(c => (c.id == id) && Claims.live(c))[ 0 ]
+  claim = Claims.list(loopDir).filter(c => (c.id == id) && liveClaim(c))[ 0 ]
   if (claim && (ownClaim(claim) == 0) && (force == 0)) {
     console.error('loop: retract refuses ' + id + ': it is held by ' + holderOf(claim))
     console.error('      a row is its holder\'s to retire, or pass --force')
@@ -2827,7 +2894,7 @@ function leasedLanes
 
   leased = []
   Claims.list(loopDir).forEach(c => {
-                                 if (Claims.live(c) && (leased.includes(c.lane) == 0))
+                                 if (liveClaim(c) && (leased.includes(c.lane) == 0))
                                    leased.push(c.lane)
                                })
   return leased

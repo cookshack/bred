@@ -6,7 +6,7 @@ import * as Mode from '../../js/mode.mjs'
 import * as Pane from '../../js/Pane.mjs'
 import * as Panel from '../../js/panel.mjs'
 
-let miniTime, timer
+let miniTime, timer, viewTimers
 
 export
 function init
@@ -24,13 +24,32 @@ function init
       time.innerText = d.toString()
     }
 
+    // The interval belongs to the view: closing the buffer closes its views,
+    // and js/view.mjs `close()` runs every `onClose` hook, so a timer stopped
+    // there cannot outlive the node it writes to. `stop` also runs before a
+    // re-init, because a view can be initialised again (reopen) and the old
+    // interval would otherwise keep updating the replaced element.
+    function stop
+    () {
+      let handle
+
+      handle = viewTimers.get(view)
+      if (handle) {
+        globalThis.clearInterval(handle)
+        viewTimers.delete(view)
+      }
+    }
+
     w = view.ele.firstElementChild.firstElementChild
     w.innerHTML = ''
     time = divCl('clock-time')
     append(w, time)
 
+    stop()
     updateTime()
-    setInterval(updateTime, 1 * 1000)
+    viewTimers.set(view, globalThis.setInterval(updateTime, 1 * 1000))
+    if (view.onClose)
+      view.onClose(stop)
 
     if (cb)
       cb(view)
@@ -55,6 +74,7 @@ function init
     miniTime.innerText = String(d.getHours()).padStart(2, '0') + 'h' + String(d.getMinutes()).padStart(2, '0')
   }
 
+  viewTimers = new Map()
   Mode.add('Clock', { viewInit })
 
   Cmd.add('clock', () => {
@@ -81,4 +101,9 @@ function free
   Cmd.remove('clock')
   miniTime.remove()
   globalThis.clearInterval(timer)
+  // A timer lives on each view, and a view that was closed has already taken
+  // its own back; these are the ones whose views are still open when the
+  // extension is unloaded.
+  viewTimers?.forEach(handle => globalThis.clearInterval(handle))
+  viewTimers?.clear()
 }

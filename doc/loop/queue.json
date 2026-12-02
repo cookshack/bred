@@ -5537,6 +5537,21 @@
         "test/search-buffers.mjs"
       ],
       "repro": "searchBufs pushes { text, from, row, buffer }, and both readers copied from search-lines ask for line.buf: 'select' passes undefined to setBuf (a no-op, so the pane never leaves the results buffer) and lineMarker reads line.buf.name (TypeError). Construct a Search Buffers buf whose lines are that stored shape, put point on the row, run the mode's select command, and assert the pane shows the source buffer; at base it stays put."
+    },
+    {
+      "id": "ch131",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "Opt.set discards the profile.set reply, so a changed option that cannot be persisted is lost with no message",
+      "files": [
+        "js/opt.mjs",
+        "test/opt.mjs"
+      ],
+      "repro": "give the profile an unwritable/locked db (or a main handler that throws): every option change from the Options page, the theme buttons and the font-size keys still updates memory and is then silently lost, because Opt.set passes '() => {}' as the profile.set callback while the two other profile writers in the tree report the same failure with console.warn (js/hist.mjs, js/recent.mjs)",
+      "notes": "Found reading js/opt.mjs after the queue's ready/triage list went empty. Profile.onSet (js/main-profile.mjs:279) does s.set(key, value) and returns {}; if the store throws, the ipc invoke rejects, Tron.cmd1 hands the error to its callback, and Opt.set's callback is empty. The in-memory value is still applied by setMem, so the option looks changed until the next start, which is the silent half: the user sees the setting revert with nothing said. The fix is the shape js/hist.mjs and js/recent.mjs chose for profile.prompt.add and profile.hist.add - report through console.warn, never Mess.warn, because core.throwOnWarn.enabled must not turn a non-fatal profile write into a throw."
     }
   ],
   "measures": {

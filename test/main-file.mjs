@@ -116,6 +116,23 @@ test('onGet', 'reads gz compressed',
        equal(got.data, 'hello')
      })
 
+// `raw` is the hex view's read: it draws one column per byte, so it needs the
+// bytes on disk -- including the ones that are not UTF-8 -- and for a compressed
+// file it wants the compressed bytes, because those are what it draws. The
+// branch only skipped the decompression and still read with 'utf8', so every
+// byte in 0x80..0xff arrived as U+FFFD and the view drew twelve bytes where the
+// file had nine.
+test('onGet', 'raw asks for the bytes and leaves them alone',
+     async () => {
+       let bytes, got, path
+
+       bytes = Buffer.from([ 0x1f, 0x8b, 0x08, 0x00, 0xff, 0xfe, 0x80, 0x00, 0x41 ])
+       path = tmpFile('a.bin', bytes)
+       got = acrossIpc(await send(MainFile.onGet, [ path, 1 ]))
+       equal(got.data instanceof Uint8Array, true, 'a raw read is bytes, not a string')
+       equal(Buffer.from(got.data).equals(bytes), true, 'every byte survives')
+     })
+
 test('onSave', 'writes text file',
      async () => {
        let path
@@ -123,6 +140,19 @@ test('onSave', 'writes text file',
        path = Path.join(tmp, 'out.txt')
        await send(MainFile.onSave, [ path, 'world' ])
        equal(Fs.readFileSync(path, 'utf8'), 'world')
+     })
+
+// The other half of the hex view's save: a Uint8Array is already the file's
+// content, so it is written as-is. Compressing it for a .gz path would gzip the
+// compressed bytes the view is showing and change the file on an unchanged save.
+test('onSave', 'bytes are written as-is, not compressed for a .gz path',
+     async () => {
+       let bytes, path
+
+       bytes = Buffer.from([ 0x1f, 0x8b, 0x08, 0x00, 0x00 ])
+       path = Path.join(tmp, 'out.gz')
+       await send(MainFile.onSave, [ path, new Uint8Array(bytes) ])
+       equal(Fs.readFileSync(path).equals(bytes), true)
      })
 
 test('onSave', 'gz compresses',

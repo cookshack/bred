@@ -105,7 +105,7 @@ function onExists
 // the caller waits forever (the welcome page stays on Loading... forever, a
 // buffer never opens) with an uncaught exception in main as the only trace.
 function replyRead
-(e, ch, path, text) {
+(e, ch, path, content) {
   let realpath, stat
 
   try {
@@ -116,7 +116,7 @@ function replyRead
     e.sender.send(ch, makeErr(err))
     return
   }
-  e.sender.send(ch, { data: text,
+  e.sender.send(ch, { data: content,
                       stat,
                       realpath })
 }
@@ -130,9 +130,23 @@ function onGet
   path = U.stripFilePrefix(path)
 
   d('FILE onGet')
+  // `raw` is the hex view's read: it draws one column per byte, so it needs the
+  // bytes on disk -- the ones that are not UTF-8 included -- and for a
+  // compressed file it wants the compressed bytes, because those are what it
+  // draws. The branch below must not read as utf8: that turned every byte in
+  // 0x80..0xff into U+FFFD, so the view showed the wrong bytes and saving it
+  // wrote them back over the file.
   if (raw) {
+    d('FILE read raw')
+    Fs.readFile(path, (err, data) => {
+                        if (err)
+                          e.sender.send(ch, { err })
+                        else
+                          replyRead(e, ch, path, data)
+                      })
+    return
   }
-  else if (U.compressedExt(path)) {
+  if (U.compressedExt(path)) {
     d('FILE read compressed')
     Fs.readFile(path, (err, data) => {
                         let text
@@ -540,7 +554,10 @@ function onSave
   let [ path, text ] = onArgs
   let data
 
-  if (U.compressedExt(path))
+  // A string is text to save, so a .gz path compresses it. Bytes are already
+  // the file's content -- the hex view saving what it drew -- and gzipping
+  // those would change the compressed file it only meant to write back.
+  if ((typeof text == 'string') && U.compressedExt(path))
     data = Zlib.gzipSync(Buffer.from(text, 'utf8'))
   else
     data = text

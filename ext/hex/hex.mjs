@@ -13,7 +13,22 @@ import * as Scroll from '../../js/scroll.mjs'
 import * as Tron from '../../js/tron.mjs'
 import { d } from '../../js/mess.mjs'
 
-let encoder, decoder
+let encoder
+
+// The bytes a `file.get` reply holds. `open` asks for the raw read, so the reply
+// is a Uint8Array (or its ArrayBuffer) and is used as it is: re-encoding a byte
+// array stringifies it. A main that answers text is still UTF-8, and no reply is
+// no bytes.
+export
+function toU8s
+(data) {
+  if (data instanceof Uint8Array)
+    return data
+  if (data instanceof ArrayBuffer)
+    return new Uint8Array(data)
+  encoder = encoder || new TextEncoder()
+  return encoder.encode(data == undefined ? '' : String(data))
+}
 
 function asc
 (u8) {
@@ -124,7 +139,7 @@ function open
                                       path = data.realpath || path
                                       loc = Loc.make(path)
                                       p = Pane.current()
-                                      u8s = encoder.encode(data.data)
+                                      u8s = toU8s(data.data)
                                       lineCount = Math.floor(u8s.byteLength / 16) + ((u8s.byteLength % 16) ? 1 : 0)
                                       buf = Buf.add('Hex: ' + loc.filename,
                                                     'Hex',
@@ -390,12 +405,14 @@ function init
   function vsave
   (view, cb) {
     if (view.buf.path) {
-      let u8s, str
+      let u8s
 
       Css.disable(view.ele)
       u8s = view.buf.vars('hex').u8s || Mess.toss('missing u8s')
-      str = decoder.decode(u8s)
-      Tron.cmd('file.save', [ Loc.make(view.buf.path).expand(), str ], (err, data) => {
+      // The buffer holds the file's bytes, so save bytes. Decoding to text and
+      // letting the saver encode it again turned every byte that is not UTF-8
+      // into U+FFFD, so opening a binary file and saving it changed it.
+      Tron.cmd('file.save', [ Loc.make(view.buf.path).expand(), u8s ], (err, data) => {
                                                                          Css.enable(view.ele)
                                                                          if (err) {
                                                                            if (cb)
@@ -488,9 +505,6 @@ function init
     p.buf.path || Mess.toss('Need a buf path')
     open(p.buf.path)
   }
-
-  encoder = new TextEncoder()
-  decoder = new TextDecoder()
 
   mo = Mode.add('Hex', { viewInit,
                          icon: { name: 'binary' } })

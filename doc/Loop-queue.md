@@ -52,12 +52,12 @@ before.
 | ch170 | core | a1 | next | every keystroke writes five EM debug lines to the message log: Em.handle logs the event, view and buffer, and originalHandle logs again plus the binding it matched | js/Em.mjs, test/em-log.mjs |
 | ch179 | core | a2 | next | the .darkButton icon is showing up as the missing image indicator (on the Welcome page) | js/icon.mjs, js/welcome.mjs, test/welcome.mjs, test/icon.mjs |
 | ch182 | core | a3 | next | the Chmod prompt in Dir should also be nested | js/dir-ops.mjs, test/prompt-nest.mjs |
+| ch183 | core | a3 | next | every start writes two debug lines per stylesheet to the message log | js/style.mjs, test/style-log.mjs |
 
 ## Triage
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch183 | core | a3 | triage | every start writes two debug lines per stylesheet to the message log | js/style.mjs, test/style-log.mjs |
 | ch184 | core | a3 | triage | the Chmod prompt in Dir replaces the directory listing instead of nesting in the pane | js/dir-ops.mjs, test/prompt-nest.mjs, test/pane-dir-ops.mjs |
 
 ## Done

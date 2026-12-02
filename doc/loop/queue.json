@@ -6459,7 +6459,7 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "next",
       "source": "human",
       "title": "every start writes two debug lines per stylesheet to the message log",
       "files": [
@@ -6467,7 +6467,8 @@
         "test/style-log.mjs"
       ],
       "repro": "start bred and open Messages: initCss1 pushes 'initCss1: <app>/css/bred.css' and 'initCss1: <app>/css/bred.css: done' for each of the 20 stylesheets js/bred.mjs loads, 40 debug lines before anything is wrong; an extension's css adds two more. A failed load is already reported through yell, so the d() pair is pure debris.",
-      "notes": "Found reading js/style.mjs against the rule the ch151-ch175 sweep has been applying: a d() on an ordinary path pushes to the user's message log, which is what the user reads when something goes wrong. initCss runs at every start (js/bred.mjs start1 -> Style.initCss(Mess.yell)) and the failure path is the yell, so both lines in initCss1 are instrument debris. Scope: js/style.mjs; the pin is a test/style-log.mjs in the same shape as test/buf-log.mjs."
+      "notes": "Found reading js/style.mjs against the rule the ch151-ch175 sweep has been applying: a d() on an ordinary path pushes to the user's message log, which is what the user reads when something goes wrong. initCss runs at every start (js/bred.mjs start1 -> Style.initCss(Mess.yell)) and the failure path is the yell, so both lines in initCss1 are instrument debris. Scope: js/style.mjs; the pin is a test/style-log.mjs in the same shape as test/buf-log.mjs. RETRACTED: filed onto lane a3, which the ch184 worker (the chmod refile) then held and worked in: its commit and mine were in one a3 branch, the merge's rebase hit its dirty worktree and parked, and it then reset the branch to main with only its own commit, stranding mine (075bf24e, kept on agent/ch183-work). The same item is refiled on a free lane.",
+      "retracted": "filed onto lane a3, which the ch184 worker (the chmod refile) then held and worked in: its commit and mine were in one a3 branch, the merge's rebase hit its dirty worktree and parked, and it then reset the branch to main with only its own commit, stranding mine (075bf24e, kept on agent/ch183-work). The same item is refiled on a free lane."
     },
     {
       "id": "ch184",

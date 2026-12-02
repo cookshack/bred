@@ -7151,7 +7151,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "jumping between hunks in a diff writes one debug line per skipped line, and applying a hunk dumps the whole parsed patch, into the user's message log",
       "files": [
@@ -7159,7 +7159,9 @@
         "test/vc-log.mjs"
       ],
       "repro": "open a diff in the Equal view and press n: js/vc.mjs's nextH calls d(line) for every line it steps over, so a jump past a 40-line hunk adds 40 lines to Messages; a (apply hunk) additionally writes d(entries) (the whole parsed patch), d({ iHunk }), d({ file }), d(text) and d({ absFile }). Rule: a module the user drives must push no 'debug' messages for its own work; js/vc.mjs imported d live from mess.mjs and never stubbed it, so all 34 of its d() calls reach the message log.",
-      "notes": "Found while looking for supply on an empty queue: every other module the message-log campaign touched stubs d locally (Em, browse, view, menu, ext, ...), but js/vc.mjs imports it live, so hunk navigation writes the diff text the user is reading back into Messages."
+      "notes": "Found while looking for supply on an empty queue: every other module the message-log campaign touched stubs d locally (Em, browse, view, menu, ext, ...), but js/vc.mjs imports it live, so hunk navigation writes the diff text the user is reading back into Messages.",
+      "doneHash": "833d6e42",
+      "proof": "npx mocha --exit test/vc-log.mjs"
     }
   ],
   "measures": {

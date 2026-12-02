@@ -62,6 +62,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch224 | core | a3 | triage | the JS Expr prompt asks in the float area and replaces the buffer you were reading: shell.mjs calls Prompt.ask with no nest, so a one-string prompt with nothing under it takes the pane | js/shell.mjs, test/prompt-nest.mjs |
+| ch226 | core | a2 | triage | stepping back through an incremental search writes two 'redecorate' debug lines to the message log | js/wode.mjs, test/wode-search-log.mjs |
 
 ## Done
 

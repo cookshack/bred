@@ -6756,7 +6756,7 @@
       "area": "tooling",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "a retracted row keeps owning its lane and counting as load, so a refiled symptom is routed back to the lane the retired row was on",
       "files": [
@@ -6764,7 +6764,9 @@
         "test/loop.mjs"
       ],
       "repro": "ch183 was retracted with its verified fix stranded, and its refile ch185 was filed onto a3 again because suggestLane followed the retracted row; ch189 did the same to a2 as ch190. Probe: a fixture whose only row naming js/thing.mjs is retracted (status next, retracted set) still sends 'file --files js/thing.mjs' to that row's lane a3, and retired rows also count in laneLoads so a lane with nothing but retired rows looks busy",
-      "notes": "found reading suggestLane/ownerLanes/laneLoads against retract, which sets status next and leaves the row; ownerLanes filters only on status != done, so a retired row still names its lane as the owner of its files"
+      "notes": "found reading suggestLane/ownerLanes/laneLoads against retract, which sets status next and leaves the row; ownerLanes filters only on status != done, so a retired row still names its lane as the owner of its files",
+      "doneHash": "9aeff7a9",
+      "proof": "npx mocha --exit test/loop.mjs"
     },
     {
       "id": "ch200",

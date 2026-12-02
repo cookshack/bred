@@ -6873,7 +6873,8 @@
       "repro": "start a shell command in a buffer (the 'scib' command, or Compile, which passes modes: ['compile']): when the buffer is ready js/scib.mjs's runText callback calls d({ modes }), so Mess.messages() gains one 'debug' entry whose file is js/scib.mjs and whose text is '{ modes: undefined }' on the plain scib path (or '{ modes: <object> }' for compile), on the ordinary path before anything is wrong; modes is only read by the branch below and nothing reads the log",
       "notes": "Found reading js/scib.mjs against the rule the ch191-ch202 sweep applies: a d() on an ordinary path pushes a debug message js/about.mjs draws like any other, and the user reads Messages when something goes wrong. Same shape as ch199 (wode-lang), ch200 (menu), ch202 (bred).",
       "doneHash": "77831b60",
-      "proof": "npx mocha --exit test/scib-log.mjs"
+      "proof": "npx mocha --exit test/scib-log.mjs",
+      "note": "Removed the bare d({ modes }) from js/scib.mjs's shell-ready callback (and the now-unused d import): every 'shell command in buffer' and every Compile passed through runText, so the ordinary path pushed one 'debug' entry reading '{ modes: <undefined> }' (or '{ modes: <object> }' for Compile) into the user's Messages log before anything was wrong. Measured with test/scib-log.mjs: at base both cases fail with exactly that one SCIB debug entry; after the fix they pass and still assert the buffer becomes shell/compile mode, so the modes branch is pinned as well. npm run check and test/pane-shell.mjs (27 passing) are green; the merge suite passed at 77831b60."
     },
     {
       "id": "ch206",

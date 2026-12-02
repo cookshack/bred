@@ -62,7 +62,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch229 | core | a3 | triage | apt search asks in the float area and replaces the results you were reading: js/apt.mjs calls Prompt.ask with no nest for a one-string prompt with nothing under it | js/apt.mjs, test/apt-nest.mjs |
 | ch230 | core | a1 | triage | the VC log search prompt replaces the log instead of nesting in the pane | js/vc.mjs, test/prompt-nest.mjs |
 
 ## Done
@@ -496,5 +495,6 @@ before.
 | ch224 | core | a3 | done:0a1fdcc4 | the JS Expr prompt asks in the float area and replaces the buffer you were reading: shell.mjs calls Prompt.ask with no nest, so a one-string prompt with nothing under it takes the pane | js/shell.mjs, test/prompt-nest.mjs |
 | ch225 | core | a1 | done:1484e926 | stepping back through an incremental search writes two 'redecorate' debug lines to the message log | js/wode.mjs, test/wode-search-log.mjs |
 | ch228 | core | a3 | done:6c1eb476 | flush lines asks in the float area and replaces the text buffer it is about to filter: js/ed.mjs calls Prompt.ask with no nest for a one-string prompt with nothing under it | js/ed.mjs, test/ed-log.mjs, test/prompt-nest-flush.mjs |
+| ch229 | core | a3 | done:165612be | apt search asks in the float area and replaces the results you were reading: js/apt.mjs calls Prompt.ask with no nest for a one-string prompt with nothing under it | js/apt.mjs, test/apt-nest.mjs |
 
 <!-- /loop:queue -->

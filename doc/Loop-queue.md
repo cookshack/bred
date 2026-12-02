@@ -54,7 +54,6 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch162 | core | a2 | triage | opening a choose prompt writes a stray 'function' debug line: Prompt.choose calls d(chooseCb) | js/prompt.mjs, test/prompt-log.mjs |
-| ch165 | code | a1 | triage | a code buffer writes a 'CO skip, for dir <path>' debug line to the message log for every event another directory's session sends | ext/code/event.mjs, test/code-events.mjs |
 
 ## Done
 
@@ -427,5 +426,6 @@ before.
 | ch161 | core | a3 | done:ff78df39 | pressing a-/ writes a debug line per character the completion scan walks to the message log | js/wode-complete.mjs, test/wode-complete.mjs |
 | ch163 | core | a1 | done:ed851828 | opening a text file writes five WODE debug lines to the message log | js/wode-view.mjs, test/wode-view-log.mjs |
 | ch164 | core | a3 | done:2df56e14 | a failed LSP request deletes the callback of whichever request is newest in flight | js/lsp.mjs, test/lsp-req.mjs |
+| ch165 | code | a1 | done:f1f5cf0a | a code buffer writes a 'CO skip, for dir <path>' debug line to the message log for every event another directory's session sends | ext/code/event.mjs, test/code-events.mjs |
 
 <!-- /loop:queue -->

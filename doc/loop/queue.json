@@ -6142,7 +6142,7 @@
       "area": "code",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "a code buffer writes a 'CO skip, for dir <path>' debug line to the message log for every event another directory's session sends",
       "files": [
@@ -6150,7 +6150,9 @@
         "test/code-events.mjs"
       ],
       "repro": "with a code buffer open in /tmp/here, one session event carrying location /tmp/there writes 'CO skip, for dir /tmp/there' to the message log, and the count grows with the other session's events; the skip is ordinary so it must be silent",
-      "note": "A code buffer's handle() returned for an event whose location directory was not the buffer's, but logged 'CO skip, for dir <path>' first, one line per event, so a second project's streaming session filled the message log for as long as it ran. The skip is now silent and the existing pipeline test gained an assertion that a foreign event adds no debug message; measured at base the push of one /tmp/there event and one /tmp/here event produced exactly one debug line ('ext/code/event.mjs: CO skip, for dir /tmp/there'), and the new test failed on it before the fix and passes after. Proof: npx mocha --exit test/code-events.mjs (73 passing); npm run check ok; gate suite green at f1f5cf0a."
+      "note": "A code buffer's handle() returned for an event whose location directory was not the buffer's, but logged 'CO skip, for dir <path>' first, one line per event, so a second project's streaming session filled the message log for as long as it ran. The skip is now silent and the existing pipeline test gained an assertion that a foreign event adds no debug message; measured at base the push of one /tmp/there event and one /tmp/here event produced exactly one debug line ('ext/code/event.mjs: CO skip, for dir /tmp/there'), and the new test failed on it before the fix and passes after. Proof: npx mocha --exit test/code-events.mjs (73 passing); npm run check ok; gate suite green at f1f5cf0a.",
+      "doneHash": "f1f5cf0a",
+      "proof": "npx mocha --exit test/code-events.mjs"
     }
   ],
   "measures": {

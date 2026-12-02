@@ -56,6 +56,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch169 | core | a3 | triage | the find bar writes two 'vfind' debug lines to the message log on every keystroke | js/wode-find.mjs, test/wode-find.mjs |
+| ch171 | core | a3 | triage | Ed.posCol returns one less than the column for a Pos.make: the `column` accessor is 0-based (as is posToBep's use of it), but posCol subtracts 1, so savePoss stores poss.col one left of the cursor | js/wode.mjs, js/pos.mjs, test/pos.mjs |
 
 ## Done
 

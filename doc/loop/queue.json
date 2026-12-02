@@ -6982,7 +6982,8 @@
       "repro": "boot bred with test/bred-log.mjs's harness (the real initialiser): the Messages log holds one debug message attributed to js/browse.mjs, reading '{ assist: <object>, opts: <object>, key: 'web', name: 'Web', minor: 0, ... }'. Grouping the boot's debug messages by file shows js/browse.mjs is the only file that writes one.",
       "notes": "found looking for supply when pick --triage found no free lane; the whole-boot harness filters js/bred.mjs only, so this line is outside every existing pin",
       "doneHash": "7f201a29",
-      "proof": "npx mocha --exit test/bred-log.mjs"
+      "proof": "npx mocha --exit test/bred-log.mjs",
+      "note": "js/browse.mjs imported Mess.d, so initWeb's d(mo) pushed the whole Web mode object into the user's Messages log on every start: booting the real initialiser in test/bred-log.mjs's child harness and grouping the boot's debug messages by file showed js/browse.mjs as the only writer left (1 message, '{ assist: <object>, opts: <object>, key: 'web', name: 'Web', ... }'), so the pin that read js/bred.mjs only could never see it. Stubbed d locally as js/view.mjs and js/buf.mjs do, which also silences the preload/dom-ready/context-menu/close/browse-event lines the view lifecycle wrote whenever a page opened, and widened the boot pin from js/bred.mjs to every debug message the start writes, naming file and text on failure. Measured: the widened pin red at base on js/browse.mjs and green after; check clean; the merge gate's suite green at the integrated tip 7f201a29, one fast-forward to 8e3f9c32."
     },
     {
       "id": "ch211",

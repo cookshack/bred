@@ -346,7 +346,6 @@ function init
         ml.innerText = 'Open ' + (dirsOnly ? 'dir' : 'file')
       return
     }
-    d('refresh: ' + path.path)
     Tron.cmd('dir.get', dir, (err, data) => {
                                let co, textFile
 

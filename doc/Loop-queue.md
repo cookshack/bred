@@ -61,6 +61,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch201 | core | a3 | triage | every start writes a stray WODE HI debug line to the message log: WodeHi.init logs the state-highlighters field | js/wode-hi.mjs, test/wode-hi-log.mjs |
+| ch202 | core | a1 | triage | every start writes sixteen BRED debug lines to the message log | js/bred.mjs, test/bred-log.mjs |
 
 ## Done
 

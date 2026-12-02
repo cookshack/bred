@@ -7346,6 +7346,21 @@
       "note": "js/ed.mjs's flush/keep-lines prompt now nests (nest: 1), like goto line in the same module, so the text you were about to filter stays above the question instead of vanishing behind the float's Prompt2. The pin is test/prompt-nest-flush.mjs, red at base with 'the pane kept its buffer: the prompt was Prompt2'; test/ed-log.mjs's flushing case had to move to the nested prompt's vars.nest.cb because the float shape's vars.run is not where a nested submit lives. Proof: npx mocha --exit test/ed-log.mjs test/prompt-nest-flush.mjs is 5 passing; the full suite at 6c1eb476 is 3045 passing, 2 pending, 0 failing and npm run check is clean. Two earlier suite runs at the tip went red on test/wode-view-e2e.mjs's two stale-push revert races while the rig's other workers were still running; that file is green alone, green with this change's files, and green at base in a quiet full run, so the red was load on a timing test, not this lane.",
       "doneHash": "6c1eb476",
       "proof": "npx mocha --exit test/ed-log.mjs test/prompt-nest-flush.mjs"
+    },
+    {
+      "id": "ch229",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "apt search asks in the float area and replaces the results you were reading: js/apt.mjs calls Prompt.ask with no nest for a one-string prompt with nothing under it",
+      "files": [
+        "js/apt.mjs",
+        "test/apt-nest.mjs"
+      ],
+      "repro": "run apt search (M-x) from a pane showing apt search results: js/apt.mjs builds 'Search Apt' and calls Prompt.ask with no nest, so the prompt opens in the bred-float area and the pane's buffer becomes Prompt2 -- the results disappear behind the question, though the prompt asks for one string and shows nothing under the line. Measured in the pane harness: Cmd.run('apt search') leaves the pane on Prompt2 with a bred-float area and no nested prompt container; every other single-string prompt (goto line, Make Dir, single-entry Chmod/Copy/Rename/Link, JS Expr, flush lines, the search extensions) nests",
+      "notes": "found by auditing every Prompt.ask call site against the rule ch176/ch182/ch184/ch224/ch228 established (a one-string prompt with no under nests). js/apt.mjs is the last such site outside the files hot from d2f2cc60, so the pin goes in its own test file rather than test/prompt-nest.mjs"
     }
   ],
   "measures": {

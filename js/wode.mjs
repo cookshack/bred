@@ -451,7 +451,6 @@ function vregion
       psn = WodePsn.make(view, from)
 
     while (psn.bep <= end) {
-      d('push ' + psn.bep)
       psns.push(psn)
       psn = WodePsn.make(view, psn.bep)
       psn.lineStart()
@@ -462,7 +461,6 @@ function vregion
       // read `psns`.
       if (psn.lineNext() == 0)
         break
-      d(psn.bep)
     }
 
     return psns
@@ -470,14 +468,11 @@ function vregion
 
   from = view.ed.state.selection.main.from
   to = view.ed.state.selection.main.to
-  d({ from })
-  d({ to })
 
   if (from > to)
     end = from
   else
     end = to
-  d({ end })
 
   reg = { get chars
           () {

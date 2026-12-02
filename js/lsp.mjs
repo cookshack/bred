@@ -9,19 +9,26 @@ let id, cbs
 function call
 (lang, path, // absolute
  bufId, method, params, cb) { // (response)
-  id = ++id
+  let reqId
+
+  // The id has to be this request's own, not the module-level counter after the
+  // fact: the error path below runs when the transport gives up, which can be
+  // after another request has been sent, and `cbs[id]` would then be the newer
+  // request's callback. Deleting that leaves its response with nothing to call,
+  // so the newer caller -- a callers view, a completion list -- waits forever.
+  reqId = ++id
   if (cb)
-    cbs[id] = cb
-  d('lsp.req ' + method + ' ' + lang + ' ' + path + ' ' + id)
+    cbs[reqId] = cb
+  d('lsp.req ' + method + ' ' + lang + ' ' + path + ' ' + reqId)
   d({ params })
-  Tron.cmd1('lsp.req', [ lang, path, bufId, method, id, params || {} ], err => {
-                                                                          if (err) {
-                                                                            Mess.yell('ERR lsp.req: ' + err.message)
-                                                                            delete cbs[id]
-                                                                            cb({ err })
-                                                                            return
-                                                                          }
-                                                                        })
+  Tron.cmd1('lsp.req', [ lang, path, bufId, method, reqId, params || {} ], err => {
+                                                                             if (err) {
+                                                                               Mess.yell('ERR lsp.req: ' + err.message)
+                                                                               delete cbs[reqId]
+                                                                               if (cb) cb({ err })
+                                                                               return
+                                                                             }
+                                                                           })
 }
 
 function avail

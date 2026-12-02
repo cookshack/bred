@@ -6691,7 +6691,8 @@
       "repro": "in a text buffer, search with a match selected so the next search lands on a selection (js/wode-find.mjs:119), or run topLevelStart/topLevelEnd with markActive; the Messages log gains 'vsetSel'. Probe: WCommon.vsetSel({ ed }, 2, 5, 0) pushes one 'debug' message whose file is js/wode-common.mjs",
       "notes": "js/wode-common.mjs imports d straight from mess.mjs, so the call is live; d() always pushes to the message log. Same shape as ch150-ch192.",
       "doneHash": "67d11433",
-      "proof": "npx mocha --exit test/wode-common-log.mjs"
+      "proof": "npx mocha --exit test/wode-common-log.mjs",
+      "note": "js/wode-common.mjs imported d straight from mess.mjs and vsetSel called it on every selection it set, so the repeat search in js/wode-find.mjs and the marked topLevelStart/topLevelEnd moves each wrote the literal 'vsetSel' to the Messages log. Removed the call and the import (the dispatch is the whole body) and added test/wode-common-log.mjs, which shows the old code writing 'vsetSel' on two vsetSel calls and the new code writing nothing; test/wode-common.mjs still passes, as do test/wode-find.mjs and test/wode.mjs (69 passing), and npm run check is clean. The gate measured red at base and green after the rebase, the suite passed at 67d11433, and main fast-forwarded to a6205179."
     }
   ],
   "measures": {

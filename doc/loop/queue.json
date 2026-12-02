@@ -6679,7 +6679,8 @@
       ],
       "repro": "open a directory, the welcome page or a man page and press C-l: the Messages buffer gains a 'debug' line reading 'r' from js/Pane.mjs. js/bred.mjs binds Em.on('C-l', 'recenter') to Cmd.add('recenter', () => Pane.recenter()), and js/Pane.mjs's recenter is only d('r'); an editor view hides it because the Ed mode binds its own C-l. Probe at base: Pane.recenter() adds exactly one debug message, text 'r', file js/Pane.mjs.",
       "doneHash": "92eec2d3",
-      "proof": "npx mocha --exit test/pane-log.mjs"
+      "proof": "npx mocha --exit test/pane-log.mjs",
+      "note": "js/Pane.mjs's recenter was only d('r'), and js/bred.mjs binds C-l to it for every view without its own binding, so pressing C-l in a directory, the welcome page or a man page pushed a bare 'r' debug line into the message log; the Ed mode's own C-l hid it in an editor. Removed the line and the now-unused import and left recenter an explicit callable no-op. New test/pane-log.mjs is red at base (Pane.recenter adds one 'r' from js/Pane.mjs) and green after (2 passing); npm run check clean, full suite ok at the merged tip 92eec2d3, landed as b600cf93."
     },
     {
       "id": "ch196",

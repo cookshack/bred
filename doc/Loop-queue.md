@@ -36,7 +36,6 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | p50 | core | a2 | next | the peer-push test was reverted from main (b0b0afd; its commit fbdef92 is in main history). Both tests fail in the full suite (v1 !== v1X) while standing alone and under bounded c8 they pass; the first deliverable is a proof that fails at base, not only in suite order — until then the red gate parks it. Patch: $LOOP/p50-crash/a2-wip.patch | test/wode-view-e2e.mjs, js/wode*.mjs, js/view.mjs |
-| p153 | core | a3 | next | test/em.mjs assumes a pristine Em.root, so it fails after em-seq-*.mjs in one mocha process (base: 11 failing, each file alone green) | test/em.mjs, test/em-order.mjs |
 | ch53 | core | a2 | next | the welcome page's Recent commands list is always empty: js/welcome.mjs indexes the command history with Hist.at(-i), which is plain array indexing, so every item is undefined | js/welcome.mjs, test/welcome.mjs |
 | ch56 | core | a1 | next | RETRACTED: test probe filed by mistake, not a symptom -- the filer was checking whether `loop file` worked, then withdrew it. Do not pick. | js/css.mjs |
 | ch59 | core | a2 | next | RETRACTED: the filed symptom was false -- saveWindowState does clear 'maximized' on unmaximize, and the window reopens unmaximized. Do not pick. | js/main-window-state.mjs, test/window-bounds.mjs |
@@ -220,6 +219,7 @@ before.
 | p150 | man | a1 | done:1dddb433daabd81d38026b97d0602a83026f9f12 | \Z(2b prints its text in groff and is refused here; \b(2b and \D(2b print or stop the line and are refused too | js/man-parse.mjs, test/man-parse.mjs |
 | p151 | man | a3 | done:a48e7e99 | a `\^`-only table row is a continuation of the row above but the model marks both its cells `cont` with the bar folded on, so a renderer that honours cont would draw a spare empty row | js/man-parse.mjs, js/man-render.mjs, test/man-parse.mjs, test/man-render.mjs |
 | p152 | man | a3 | done:2437e5fb | tableFit builds a cell even when a row has fewer data cells than ncols, so rows can be short and tableCellAt can return undefined; a renderer that assumes a full grid throws | js/man-parse.mjs, js/man-render.mjs, test/man-parse.mjs, test/man-render.mjs |
+| p153 | core | a3 | done:08e117ff | test/em.mjs assumes a pristine Em.root, so it fails after em-seq-*.mjs in one mocha process (base: 11 failing, each file alone green) | test/em.mjs, test/em-order.mjs |
 | p154 | core | a3 | done:1b09505c | Cmd.getMo's parentsForEm walk is commented out, so runMo never inherits a parent mode's commands | js/cmd.mjs, test/cmd-minors.mjs |
 | p155 | core | a3 | done:dd15dc06 | whose `otherwise` applies after descending into a Control/Alt submap: the code uses the outer map's, doc/Em.md does not say, and js/ed.mjs gives emCtl/emAlt their own otherwise that is never read | js/em.mjs, js/ed.mjs, doc/Em.md, test/em-otherwise.mjs |
 | ch1 | core | a1 | done:c0b3b250 | the buffer list's column classes have no rule | css/buffers.css, test/buf-css.mjs |

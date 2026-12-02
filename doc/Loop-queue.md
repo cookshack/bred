@@ -53,13 +53,13 @@ before.
 | ch179 | core | a2 | next | the .darkButton icon is showing up as the missing image indicator (on the Welcome page) | js/icon.mjs, js/welcome.mjs, test/welcome.mjs, test/icon.mjs |
 | ch182 | core | a3 | next | the Chmod prompt in Dir should also be nested | js/dir-ops.mjs, test/prompt-nest.mjs |
 | ch183 | core | a3 | next | every start writes two debug lines per stylesheet to the message log | js/style.mjs, test/style-log.mjs |
+| ch185 | core | a3 | next | every start writes two debug lines per stylesheet to the message log | js/style.mjs, test/style-log.mjs |
 
 ## Triage
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch184 | core | a3 | triage | the Chmod prompt in Dir replaces the directory listing instead of nesting in the pane | js/dir-ops.mjs, test/prompt-nest.mjs, test/pane-dir-ops.mjs |
-| ch185 | core | a3 | triage | every start writes two debug lines per stylesheet to the message log | js/style.mjs, test/style-log.mjs |
 
 ## Done
 

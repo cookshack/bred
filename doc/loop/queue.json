@@ -6993,7 +6993,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "Replace All writes a 'got one' debug line per replaced match to the message log, and \"that's all 2\" when the scan ends",
       "files": [
@@ -7002,7 +7002,9 @@
       ],
       "repro": "open a text buffer (doc 'the file content'), then run one replace of 'file' with 'document': js/wode.mjs's replace() calls d('got one') after vreplaceAt, so the Messages log gets a 'got one' line for every match Replace All replaces; its no-match return calls d(\"that's all 2\"). Reproduced headless with test/pane-helpers' setupPanes + fileBuf + Wode.replace({ view, from: 'file', to: 'document' }, 1): one 'got one' entry from js/wode.mjs, and 'that's all 2' from the no-match call.",
       "notes": "d() is not silent: it pushes a 'debug' message that js/about.mjs draws like any other, and js/wode.mjs imports it live from mess.mjs. Same shape as the wode recenter/indent/region debris (ch197, ch203, ch190). The two lines are tracing for the replace loop in js/ed.mjs's query-replace UI (replaceAll loops Backend.replace, so a 20-match Replace All fills the log with 20 lines).",
-      "note": "js/wode.mjs's replace() dropped the two d() tracing lines it wrote on the ordinary path: d('got one') after every replacement and d(\"that's all 2\") when the scan found nothing. Replace All loops replace in js/ed.mjs, so a 3-match replace of 'e' in 'the file content' put 3 'got one' lines in the message log, and a Replace with no match left the last word; both now write nothing. Measured: test/wode-replace-log.mjs is red at base with exactly one 'got one' for a single replace, three for the Replace All loop and \"that's all 2\" for the no-match scan, and green after (3 passing), with each pin also asserting the document changed so a fix that stops replacing fails; test/wode-find, test/wode, test/ed-modified and test/wode-view still pass (71), npm run check clean. Files: js/wode.mjs, test/wode-replace-log.mjs."
+      "note": "js/wode.mjs's replace() dropped the two d() tracing lines it wrote on the ordinary path: d('got one') after every replacement and d(\"that's all 2\") when the scan found nothing. Replace All loops replace in js/ed.mjs, so a 3-match replace of 'e' in 'the file content' put 3 'got one' lines in the message log, and a Replace with no match left the last word; both now write nothing. Measured: test/wode-replace-log.mjs is red at base with exactly one 'got one' for a single replace, three for the Replace All loop and \"that's all 2\" for the no-match scan, and green after (3 passing), with each pin also asserting the document changed so a fix that stops replacing fails; test/wode-find, test/wode, test/ed-modified and test/wode-view still pass (71), npm run check clean. Files: js/wode.mjs, test/wode-replace-log.mjs.",
+      "doneHash": "a2a057ab",
+      "proof": "npx mocha --exit test/wode-replace-log.mjs"
     },
     {
       "id": "ch212",

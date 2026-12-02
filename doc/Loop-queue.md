@@ -61,7 +61,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch211 | core | a2 | triage | Replace All writes a 'got one' debug line per replaced match to the message log, and "that's all 2" when the scan ends | js/wode.mjs, test/wode-replace-log.mjs |
 | ch213 | code | a3 | triage | opening a Code buffer writes debug lines to the message log: the spawn reply, 'CODE COMM code.spawn message', and a copy of every server log line | ext/code/comm.mjs, test/code-comm-log.mjs |
 | ch215 | core | a1 | triage | closing a text buffer writes a 'WODE handling remove of buf <name>' debug line to the message log | js/wode.mjs, test/wode-log.mjs |
 
@@ -478,6 +477,7 @@ before.
 | ch209 | core | a1 | done:c3646895 | every language-server message writes LINT debug lines to the message log | ext/core/lint.mjs, test/lint-log.mjs |
 | th42 | tooling | a3 | done:acbdfd0d | merge releases round.lock before land, and land refuses any advance of main, so another worker's loop: file commit during the suite parks a green gate | bin/loop.mjs, bin/loop-merge.mjs, test/loop.mjs |
 | ch210 | core | a1 | done:7f201a29 | every start writes one BROWSE debug line to the message log: initWeb logs the Web mode object it just added | js/browse.mjs, test/bred-log.mjs |
+| ch211 | core | a2 | done:a2a057ab | Replace All writes a 'got one' debug line per replaced match to the message log, and "that's all 2" when the scan ends | js/wode.mjs, test/wode-replace-log.mjs |
 | ch212 | core | a1 | done:2cb2b69a | opening the Extensions page writes the whole ext.all reply to the message log | js/ext.mjs, test/ext-log.mjs |
 
 <!-- /loop:queue -->

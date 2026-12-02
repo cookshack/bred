@@ -55,7 +55,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch176 | core | a3 | triage | the prompt for Make Dir should be nested | js/open.mjs, test/prompt-nest.mjs |
 | ch177 | core | a2 | triage | when i click the sha of a commit in log mode the first time it just sits, only the second time it goes | js/wode.mjs, test/wode-token.mjs |
 
 ## Done
@@ -439,5 +438,6 @@ before.
 | ch173 | core | a1 | done:051b74b5 | every LSP request writes its method, path and params to the message log | js/lsp.mjs, test/lsp-log.mjs |
 | ch174 | core | a2 | done:299ad48b | choosing a file's mode writes three debug lines to the message log | js/wode-mode.mjs, test/wode-mode-log.mjs |
 | ch175 | core | a1 | done:2764a762 | setting a buffer's mode or its on-disk flag writes BUF debug lines to the message log: every file open, mode switch and disk change logs 'BUF setMode' and 'modifiedOnDisk: <n>' | js/buf.mjs, test/buf-log.mjs |
+| ch176 | core | a3 | done:7edd1df6 | the prompt for Make Dir should be nested | js/open.mjs, test/prompt-nest.mjs |
 
 <!-- /loop:queue -->

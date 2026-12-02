@@ -6334,7 +6334,7 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "try",
       "title": "the prompt for Make Dir should be nested",
       "files": [
@@ -6343,7 +6343,9 @@
       ],
       "repro": "try: the prompt for Make Dir should be nested",
       "notes": "reproduced in the pane harness: Cmd.run('make dir') puts a float 'Prompt2' in the bred-float area and the pane's buffer becomes the prompt, with no vars('prompt').nest and no nested view; with nest: 1 the current buffer stays and a 'Nested Prompt' view is nested into the pane. Make Dir has neither a hist nor an 'under' list, which are the two things that keep dir-ops' copy/move/rename prompts in the float.",
-      "note": "Make Dir asked for its name in the bred-float area, so the directory you were looking at was replaced by the question: Cmd.run('make dir') left the pane's buffer as 'Prompt2', with no vars('prompt').nest and no nested view (reproduced in the pane harness before filing). The fix is the flag every other one-string prompt already uses -- Prompt.ask({ text: 'Make Dir:', nest: 1 }) -- because the prompts that stay in the float are the ones with an 'under' element to show (dir-ops' copy/move/rename list their files), and Make Dir has none. js/open.mjs only; the red pin is test/prompt-nest.mjs's 'make dir asks in the pane instead of replacing its buffer', which failed at base on 'the pane kept its buffer: the prompt was Prompt2' and passes after. The gate agreed (files inside the set, red, green after the rebase, suite ok at 7edd1df6) and landed main at 221c75a9; npm run check clean, and the prompt tests (prompt-log, prompt-history, prompt-mode, prompt-file) plus pane-dir-ops are green."
+      "note": "Make Dir asked for its name in the bred-float area, so the directory you were looking at was replaced by the question: Cmd.run('make dir') left the pane's buffer as 'Prompt2', with no vars('prompt').nest and no nested view (reproduced in the pane harness before filing). The fix is the flag every other one-string prompt already uses -- Prompt.ask({ text: 'Make Dir:', nest: 1 }) -- because the prompts that stay in the float are the ones with an 'under' element to show (dir-ops' copy/move/rename list their files), and Make Dir has none. js/open.mjs only; the red pin is test/prompt-nest.mjs's 'make dir asks in the pane instead of replacing its buffer', which failed at base on 'the pane kept its buffer: the prompt was Prompt2' and passes after. The gate agreed (files inside the set, red, green after the rebase, suite ok at 7edd1df6) and landed main at 221c75a9; npm run check clean, and the prompt tests (prompt-log, prompt-history, prompt-mode, prompt-file) plus pane-dir-ops are green.",
+      "doneHash": "7edd1df6",
+      "proof": "npx mocha --exit test/prompt-nest.mjs"
     },
     {
       "id": "ch177",

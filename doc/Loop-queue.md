@@ -63,6 +63,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch229 | core | a3 | triage | apt search asks in the float area and replaces the results you were reading: js/apt.mjs calls Prompt.ask with no nest for a one-string prompt with nothing under it | js/apt.mjs, test/apt-nest.mjs |
+| ch230 | core | a1 | triage | the VC log search prompt replaces the log instead of nesting in the pane | js/vc.mjs, test/prompt-nest.mjs |
 
 ## Done
 

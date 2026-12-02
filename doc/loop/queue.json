@@ -7361,6 +7361,20 @@
       ],
       "repro": "run apt search (M-x) from a pane showing apt search results: js/apt.mjs builds 'Search Apt' and calls Prompt.ask with no nest, so the prompt opens in the bred-float area and the pane's buffer becomes Prompt2 -- the results disappear behind the question, though the prompt asks for one string and shows nothing under the line. Measured in the pane harness: Cmd.run('apt search') leaves the pane on Prompt2 with a bred-float area and no nested prompt container; every other single-string prompt (goto line, Make Dir, single-entry Chmod/Copy/Rename/Link, JS Expr, flush lines, the search extensions) nests",
       "notes": "found by auditing every Prompt.ask call site against the rule ch176/ch182/ch184/ch224/ch228 established (a one-string prompt with no under nests). js/apt.mjs is the last such site outside the files hot from d2f2cc60, so the pin goes in its own test file rather than test/prompt-nest.mjs"
+    },
+    {
+      "id": "ch230",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the VC log search prompt replaces the log instead of nesting in the pane",
+      "files": [
+        "js/vc.mjs",
+        "test/prompt-nest.mjs"
+      ],
+      "repro": "press C-x v S in a VC log buffer (or C-x v s in a one-line log): the log disappears behind a float 'Prompt2' in the bred-float area instead of the prompt nesting in the pane, so the log you were reading is gone while you type the search term"
     }
   ],
   "measures": {

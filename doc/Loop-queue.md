@@ -54,6 +54,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch162 | core | a2 | triage | opening a choose prompt writes a stray 'function' debug line: Prompt.choose calls d(chooseCb) | js/prompt.mjs, test/prompt-log.mjs |
+| ch166 | core | a3 | triage | moving the cursor writes a 'goalCol: <n>' debug line to the message log on every next-line, buffer-start and buffer-end | js/wode.mjs, test/wode-log.mjs |
 
 ## Done
 

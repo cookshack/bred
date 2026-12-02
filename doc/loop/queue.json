@@ -6153,6 +6153,20 @@
       "note": "A code buffer's handle() returned for an event whose location directory was not the buffer's, but logged 'CO skip, for dir <path>' first, one line per event, so a second project's streaming session filled the message log for as long as it ran. The skip is now silent and the existing pipeline test gained an assertion that a foreign event adds no debug message; measured at base the push of one /tmp/there event and one /tmp/here event produced exactly one debug line ('ext/code/event.mjs: CO skip, for dir /tmp/there'), and the new test failed on it before the fix and passes after. Proof: npx mocha --exit test/code-events.mjs (73 passing); npm run check ok; gate suite green at f1f5cf0a.",
       "doneHash": "f1f5cf0a",
       "proof": "npx mocha --exit test/code-events.mjs"
+    },
+    {
+      "id": "ch166",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "moving the cursor writes a 'goalCol: <n>' debug line to the message log on every next-line, buffer-start and buffer-end",
+      "files": [
+        "js/wode.mjs",
+        "test/wode-log.mjs"
+      ],
+      "repro": "open a two-line file in a wode buffer: C-n delivers 'goalCol: 0' to the Messages log from js/wode.mjs, and C-x ] / M-< deliver 'goalCol: undefined'; d() pushes a 'debug' message js/about.mjs draws like any other"
     }
   ],
   "measures": {

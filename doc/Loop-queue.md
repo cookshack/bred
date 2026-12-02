@@ -61,6 +61,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch223 | core | a1 | triage | a decorator ref that declines a line writes a 'decorate: ref missing mark' debug line to the message log: the shell decorator returns 0 for every $ output line after the first | js/wode-decor.mjs, test/wode-decor-log.mjs |
+| ch224 | core | a3 | triage | the JS Expr prompt asks in the float area and replaces the buffer you were reading: shell.mjs calls Prompt.ask with no nest, so a one-string prompt with nothing under it takes the pane | js/shell.mjs, test/prompt-nest.mjs |
 
 ## Done
 

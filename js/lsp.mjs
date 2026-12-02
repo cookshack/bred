@@ -2,9 +2,16 @@ import * as Ed from './ed.mjs'
 import * as Mess from './mess.mjs'
 import * as Timing from './timing.mjs'
 import * as Tron from './tron.mjs'
-import { d } from './mess.mjs'
 
-let id, cbs
+// `d()` is not silent: it pushes a 'debug' message that js/about.mjs draws like
+// any other. Every request logged its method, lang, path and id plus the whole
+// params object, and every response logged the raw data, so an ordinary
+// completion keystroke filled the user's Messages log. Stub it locally, as
+// js/view.mjs does, so the calls stay for manual debugging and push nothing.
+let id, cbs, d
+
+d = () => {}
+//d = Mess.d
 
 function call
 (lang, path, // absolute

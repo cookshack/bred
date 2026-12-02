@@ -461,6 +461,70 @@ function prEqual
                })
 }
 
+// The review path brings main up to date before it starts the agent. It is a
+// module function rather than a command closure so its test can drive the git
+// output directly: the review itself needs a pane, a PR and a network.
+export
+function ensureMainUpToDate
+(dir, onDone) {
+  Mess.say('Ensuring main is up to date')
+  Shell.runToString(dir, 'git', [ 'fetch', 'origin' ], 0,
+                    (out, code) => {
+                      if (code) {
+                        Mess.yell('Failed to fetch origin')
+                        return
+                      }
+                      Shell.runToString(dir,
+                                        'git',
+                                        [ 'symbolic-ref', 'refs/remotes/origin/HEAD' ],
+                                        0,
+                                        (out2, code2) => {
+                                          let defaultBranch
+
+                                          if (code2) {
+                                            Mess.yell('Failed to get default branch')
+                                            return
+                                          }
+                                          defaultBranch = out2.trim().replace('refs/remotes/origin/', '')
+                                          Shell.runToString(dir,
+                                                            'git',
+                                                            [ 'rev-parse', defaultBranch ],
+                                                            0,
+                                                            (out3, code3) => {
+                                                              let localMain
+
+                                                              if (code3) {
+                                                                Mess.yell('Local ' + defaultBranch + ' missing')
+                                                                return
+                                                              }
+                                                              localMain = out3.trim()
+                                                              Shell.runToString(dir,
+                                                                                'git',
+                                                                                [ 'rev-parse', 'origin/' + defaultBranch ],
+                                                                                0,
+                                                                                (out4, code4) => {
+                                                                                  let remoteMain
+
+                                                                                  if (code4) {
+                                                                                    Mess.yell('Missing origin/' + defaultBranch)
+                                                                                    return
+                                                                                  }
+                                                                                  remoteMain = out4.trim()
+                                                                                  if (localMain == remoteMain)
+                                                                                    onDone()
+                                                                                  else {
+                                                                                    Mess.say('Updating ' + defaultBranch + ' to latest')
+                                                                                    Shell.run(dir,
+                                                                                              'git',
+                                                                                              [ 'fetch', 'origin', defaultBranch + ':' + defaultBranch ],
+                                                                                              { onClose: (b, code5) => code5 ? Mess.yell('fetch failed') : onDone() })
+                                                                                  }
+                                                                                })
+                                                            })
+                                        })
+                    })
+}
+
 export
 function initHub
 () {
@@ -840,66 +904,6 @@ function initHub
       return
     }
     Mess.yell('This command is for PR notifications')
-  }
-
-  function ensureMainUpToDate
-  (dir, onDone) {
-    Mess.say('Ensuring main is up to date')
-    Shell.runToString(dir, 'git', [ 'fetch', 'origin' ], 0,
-                      (out, code) => {
-                        if (code) {
-                          Mess.yell('Failed to fetch origin')
-                          return
-                        }
-                        Shell.runToString(dir,
-                                          'git',
-                                          [ 'symbolic-ref', 'refs/remotes/origin/HEAD' ],
-                                          0,
-                                          (out2, code2) => {
-                                            let defaultBranch
-
-                                            if (code2) {
-                                              Mess.yell('Failed to get default branch')
-                                              return
-                                            }
-                                            defaultBranch = out.trim().replace('refs/remotes/origin/', '')
-                                            Shell.runToString(dir,
-                                                              'git',
-                                                              [ 'rev-parse', defaultBranch ],
-                                                              0,
-                                                              (out3, code3) => {
-                                                                let localMain
-
-                                                                if (code3) {
-                                                                  Mess.yell('Local ' + defaultBranch + ' missing')
-                                                                  return
-                                                                }
-                                                                localMain = out.trim()
-                                                                Shell.runToString(dir,
-                                                                                  'git',
-                                                                                  [ 'rev-parse', 'origin/' + defaultBranch ],
-                                                                                  0,
-                                                                                  (out4, code4) => {
-                                                                                    let remoteMain
-
-                                                                                    if (code4) {
-                                                                                      Mess.yell('Missing origin/' + defaultBranch)
-                                                                                      return
-                                                                                    }
-                                                                                    remoteMain = out.trim()
-                                                                                    if (localMain == remoteMain)
-                                                                                      onDone()
-                                                                                    else {
-                                                                                      Mess.say('Updating ' + defaultBranch + ' to latest')
-                                                                                      Shell.run(dir,
-                                                                                                'git',
-                                                                                                [ 'fetch', 'origin', defaultBranch + ':' + defaultBranch ],
-                                                                                                { onClose: (b, code5) => code5 ? Mess.yell('fetch failed') : onDone() })
-                                                                                    }
-                                                                                  })
-                                                              })
-                                          })
-                      })
   }
 
   function review

@@ -5961,7 +5961,8 @@
         "js/dir.mjs",
         "test/dir-sort.mjs"
       ],
-      "repro": "open a directory in a pane, or let a watch event refresh it: the Messages log gains 'DIR viewInit', 'DIR refresh', 'DIR refresh go' and 'DIR fill' lines, because js/dir.mjs calls Mess.d() unconditionally on the routine listing path (fill, refresh, refreshKeep, viewInit)"
+      "repro": "open a directory in a pane, or let a watch event refresh it: the Messages log gains 'DIR viewInit', 'DIR refresh', 'DIR refresh go' and 'DIR fill' lines, because js/dir.mjs calls Mess.d() unconditionally on the routine listing path (fill, refresh, refreshKeep, viewInit)",
+      "note": "Removed the routine DIR debug lines from js/dir.mjs: fill, refresh, the pending-refresh branches and viewInit called Mess.d(), which pushes a 'debug' message that the Messages view draws like any other, so opening or refreshing a directory added 'DIR viewInit', 'DIR refresh', 'DIR refresh go' and 'DIR fill' to the user's log. The now-unused d import went with them. Pinned by a new case in test/dir-sort.mjs: a refreshKeep listing adds no message starting 'DIR '; red at base printed 'DIR refresh | DIR refresh go | DIR fill', green after the change. npx mocha --exit test/dir-sort.mjs is 3 passing; the dir/pane-dir-ops/main-dir set is 63 passing; eslint check clean on both files. Landed at 64141a74."
     },
     {
       "id": "ch155",

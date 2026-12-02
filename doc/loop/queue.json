@@ -5124,7 +5124,7 @@
       "area": "code",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "a prompt sent while the event stream is reconnecting can hang forever on the stream startup step: the step ignores its timeout signal and every retry replaces streamReady",
       "files": [
@@ -5133,7 +5133,9 @@
         "test/code-stream.mjs"
       ],
       "repro": "js: a prompt's startup waits for the stream with startupStep(buf, c, 'stream', () => buf.vars('code').streamReady), but startupStep only builds an AbortSignal and hands it to run() as an argument, and this run ignores it -- so the 30s startupLimits.stream timeout (and sendCtrl) never applies to the await and the step cannot time out. Meanwhile every queueReconnect creates a NEW streamReady promise (event.mjs:390) while runStream resolves only the current _resolveStreamReady (event.mjs:456). A caller that captured the promise before a second reconnect failure waits on a promise whose resolver was overwritten, so it never settles even when the stream is back: measured by reading the two paths, the send sits on 'waiting on stream' forever and not even C-g produces a rejection. Reachable exactly when the server is slow: reconnectFails>=3 with an unreachable server takes the respawn path, which retries and reassigns streamReady several times. Same reconnect path: the heartbeat-timeout/error exits of runStream return to reconnect without controller.abort(), so the old subscription is left open too. Proof shape: start startSub with a fake client (state.client set so Comm.ensureClient returns it), hold the first streamReady, drive two failed subscribes into queueReconnect, then succeed; assert the held promise settles (it does not at base) and that the first fake subscribe's signal is aborted.",
-      "notes": "test/code-stream.mjs is where a fake-client stream test belongs (it already tests pacer/part-cache). The fix has two parts: keep one streamReady until it is resolved, and race the startup await against the signal so the stream step can time out."
+      "notes": "test/code-stream.mjs is where a fake-client stream test belongs (it already tests pacer/part-cache). The fix has two parts: keep one streamReady until it is resolved, and race the startup await against the signal so the stream step can time out.",
+      "doneHash": "1395bd49",
+      "proof": "npx mocha --exit test/code-stream.mjs"
     },
     {
       "id": "ch113",

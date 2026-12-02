@@ -13,7 +13,6 @@ import * as Prompt from './prompt.mjs'
 import * as Scib from './scib.mjs'
 import * as Shell from './shell.mjs'
 import * as Tron from './tron.mjs'
-import { d } from './mess.mjs'
 
 function placeholder
 (p, from) {
@@ -170,8 +169,6 @@ function equal
 
   function run
   () {
-    d('one: ' + one)
-    d('two: ' + two)
     // Patch mode waits for the diff to finish: see git() in vc.mjs.
     Shell.spawn1('diff',
                  [ '-u', one, two ],

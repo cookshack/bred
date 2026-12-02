@@ -6287,6 +6287,20 @@
         "test/lsp-log.mjs"
       ],
       "repro": "requesting a completion or calling Lsp.callers adds 'lsp.req <method> <lang> <path> <id>' and '{ params: ... }' to the Messages log"
+    },
+    {
+      "id": "ch174",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "choosing a file's mode writes three debug lines to the message log",
+      "files": [
+        "js/wode-mode.mjs",
+        "test/wode-mode-log.mjs"
+      ],
+      "repro": "opening any file runs WodeMode.modeFor, which adds 'modeFor path: ...', 'modeFor real: ...' and 'modeFor lang: ...' to the Messages log"
     }
   ],
   "measures": {

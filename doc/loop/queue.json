@@ -6133,6 +6133,20 @@
       ],
       "repro": "two LSP requests are in flight; the first fails at the transport, and js/lsp.mjs's error path runs 'delete cbs[id]' against the module-level id -- now the second request's id -- so the second request's response finds no callback and is dropped: its caller waits forever",
       "notes": "found reading js/lsp.mjs end to end; the error path closes over the shared id, not the request's own"
+    },
+    {
+      "id": "ch165",
+      "area": "code",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a code buffer writes a 'CO skip, for dir <path>' debug line to the message log for every event another directory's session sends",
+      "files": [
+        "ext/code/event.mjs",
+        "test/code-events.mjs"
+      ],
+      "repro": "with a code buffer open in /tmp/here, one session event carrying location /tmp/there writes 'CO skip, for dir /tmp/there' to the message log, and the count grows with the other session's events; the skip is ordinary so it must be silent"
     }
   ],
   "measures": {

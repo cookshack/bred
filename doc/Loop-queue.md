@@ -55,6 +55,7 @@ before.
 |----|------|------|--------|-------|-------|
 | ch162 | core | a2 | triage | opening a choose prompt writes a stray 'function' debug line: Prompt.choose calls d(chooseCb) | js/prompt.mjs, test/prompt-log.mjs |
 | ch164 | core | a3 | triage | a failed LSP request deletes the callback of whichever request is newest in flight | js/lsp.mjs, test/lsp-req.mjs |
+| ch165 | code | a1 | triage | a code buffer writes a 'CO skip, for dir <path>' debug line to the message log for every event another directory's session sends | ext/code/event.mjs, test/code-events.mjs |
 
 ## Done
 

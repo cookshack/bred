@@ -6643,6 +6643,21 @@
       "doneHash": "3c883a1e",
       "proof": "npx mocha --exit test/open-log.mjs",
       "note": "js/open.mjs's link() wrote two debug lines on every file link (d({ real }) and d({ ext })) and two more on the external branch (d('open externally: <path>') before Tron.cmd('shell.open') and d('opened OK') after), plus d('MIME type: ...') on the unsupported-extension probe. d() pushes a 'debug' message the Messages buffer draws like any other, so a plain click on a link in the dir pane, the browse page or a help buffer put the resolved path and its extension in the log before anything was wrong; the external open already reports a failure through Mess.yell. Removed the five lines and the now-unused d import. test/open-log.mjs drives the real link() through setupPanes: red at base with exactly '{ real: ... }' and '{ ext: ... }' for a file link and 'open externally: ...'/'opened OK' for a mailto link, and it also pins that a rejected shell.open is still a yell naming it. Proof npx mocha --exit test/open-log.mjs: 2 failing at base / 3 passing after; prompt-nest and pane-dir-ops 32 passing together, welcome 15 and dir-watch 1 alone; npm run check clean. Merge gate reported red at base, green after the rebase, 2 files inside the set, suite ok at 3c883a1e; landed main at 84891f02."
+    },
+    {
+      "id": "ch194",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "vc review can never update main: ensureMainUpToDate builds the branch, local and remote from the outer fetch output, so it compares the fetch output with itself",
+      "files": [
+        "js/vc.mjs",
+        "test/vc-main-up-to-date.mjs"
+      ],
+      "repro": "run 'vc review' on a PR whose branch is checked out: it says 'Ensuring main is up to date' then 'Local  missing' and never starts the agent; the git commands issued are fetch origin, symbolic-ref refs/remotes/origin/HEAD, rev-parse <empty>, instead of rev-parse main",
+      "notes": "Found reading js/vc.mjs end to end for supply. The nested Shell.runToString callbacks were renamed to out2/out3/out4 in commit 45a37c1c but every assignment still reads the outer 'out' (the git fetch output): defaultBranch becomes the fetch text, so 'git rev-parse <branch>' gets an empty/incorrect name and fails with 'Local  missing'; even if that passed, localMain and remoteMain would both be the fetch output and compare equal, skipping the update. Symptom: C-x v R (vc review) never starts the review agent."
     }
   ],
   "measures": {

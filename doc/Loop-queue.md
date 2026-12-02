@@ -61,6 +61,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch192 | core | a2 | triage | reopening a buffer writes a 'generic viewReopen' debug line to the message log | js/mode.mjs, test/mode.mjs |
+| ch194 | core | a1 | triage | vc review can never update main: ensureMainUpToDate builds the branch, local and remote from the outer fetch output, so it compares the fetch output with itself | js/vc.mjs, test/vc-main-up-to-date.mjs |
 
 ## Done
 

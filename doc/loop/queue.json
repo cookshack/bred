@@ -5523,6 +5523,20 @@
       ],
       "repro": "merge a lane whose proof is green but whose tip fails the full suite: bin/loop.mjs merge prints 'problem  suite failed at <tip>' and then 'landed   main -> <hash>' in the same run. Seen on ch127 (2026-12-02): the tip 7b929c73 was 15 failing in $LOOP/round-0-suite.log and main was fast-forwarded to 86c8a00f anyway. In bin/loop-merge.mjs mergeRound line 599-602, res.suite.ok == 0 pushes a problem but never touches res.ok, and mergeCmd's land path tests res.ok only.",
       "notes": "Found while landing ch127: the lane proof (2 passing) was honest, and the suite at the integrated tip was red because the new test file reset Em.root and Cmd for later files. The rig's own contract says a red tip is reverted and the item goes back to the queue (doc/Loop.md, 'Lane-green is not suite-green'), and doc/Loop-workers.md calls the suite part of the per-item gate, but res.suite.ok is advisory. The fix should park the lane like a failed proof (patch kept, claim released, row stays open) or refuse to land, with a --allow-red-suite override if an operator needs one; the pin belongs in test/loop.mjs's fake suite."
+    },
+    {
+      "id": "ch130",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a Search Buffers result line names its source buffer 'buffer', but select and the gutter read 'line.buf', so Enter on a result stays on the results buffer and the gutter marker throws",
+      "files": [
+        "ext/search-buffers/search-buffers.mjs",
+        "test/search-buffers.mjs"
+      ],
+      "repro": "searchBufs pushes { text, from, row, buffer }, and both readers copied from search-lines ask for line.buf: 'select' passes undefined to setBuf (a no-op, so the pane never leaves the results buffer) and lineMarker reads line.buf.name (TypeError). Construct a Search Buffers buf whose lines are that stored shape, put point on the row, run the mode's select command, and assert the pane shows the source buffer; at base it stays put."
     }
   ],
   "measures": {

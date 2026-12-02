@@ -53,6 +53,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | th40 | tooling | a3 | triage | a suite failure at the integrated tip is only a printed problem: merge still records and fast-forwards, so a red tip lands | bin/loop-merge.mjs, bin/loop.mjs, test/loop.mjs |
+| ch130 | core | a2 | triage | a Search Buffers result line names its source buffer 'buffer', but select and the gutter read 'line.buf', so Enter on a result stays on the results buffer and the gutter marker throws | ext/search-buffers/search-buffers.mjs, test/search-buffers.mjs |
 
 ## Done
 

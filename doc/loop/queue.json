@@ -5630,6 +5630,20 @@
       "note": "pick exited 2 with every real row blocked or retracted, so I read ext/search-lines end to end and found the same placeholder as ch133 in search-buffers: rerun() validated the needle and then its last statement was Mess.toss('FIX'), so g on a Search Lines buffer threw instead of refreshing. Filed it as ch135, then wrote the failing test first: test/search-lines.mjs drives Cmd.run('rerun') on a results buffer whose source buffer is a live ed view, and at base it failed with 'Error: FIX' at search-lines.mjs:64 (both tests red). The fix records the scanned source buffer under vars('Search Lines').src when a search runs, and rerun re-scans it through src.anyView(), tossing 'Missing source buffer' or 'Source buffer is not showing' rather than scanning nothing; test/search-lines.mjs is 2 passing, npm run check clean, and the gate ran the suite green at 173712d6. The first gate attempt passed red/green/suite but land refused because ch133 landed on main mid-gate; the rebase-and-regate then landed at 1af41a85.",
       "doneHash": "173712d6",
       "proof": "npx mocha --exit test/search-lines.mjs"
+    },
+    {
+      "id": "ch136",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "seven rules in css/bred.css dress classes nothing writes: menu-panel, bred-devtools, showLink/lightLink, bred-filler, bred-zebra, bred-ed-link, and .float-ww.bred-qr",
+      "files": [
+        "css/bred.css",
+        "test/bred-css.mjs"
+      ],
+      "repro": "git grep for menu-panel, bred-devtools, showLink, lightLink, bred-filler, bred-zebra and bred-ed-link finds them only in css/bred.css (the only other hit is an old sample patch under ext/samples/samples/), and the qr float is written as bred-qr-ww by js/ed.mjs's qrLayoutW, not bred-qr; a test that requires every class a css/bred.css selector names to be written by js/ or ext/ is red at base for those eight classes"
     }
   ],
   "measures": {

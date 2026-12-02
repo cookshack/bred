@@ -48,6 +48,12 @@ before.
 | th38 | tooling | a3 | next | a worker's lease can name no pid, so a dead worker keeps its lane for the whole ttl: th31's finished commit sat on a3 while pick said nothing available | bin/loop.mjs, bin/loop-run.mjs, bin/loop-claims.mjs, test/loop.mjs |
 | ch129 | core | a1 | next | test/clock-timer.mjs re-inits Cmd and Em in beforeEach, wiping state later test files installed at load, so one mocha process fails test/vc.mjs and test/pane-dir-ops.mjs | test/clock-timer.mjs |
 
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch136 | core | a3 | triage | seven rules in css/bred.css dress classes nothing writes: menu-panel, bred-devtools, showLink/lightLink, bred-filler, bred-zebra, bred-ed-link, and .float-ww.bred-qr | css/bred.css, test/bred-css.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

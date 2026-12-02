@@ -6416,6 +6416,21 @@
       ],
       "repro": "with the README's lib/svg symlink absent, start the editor: the welcome page's .buttonDark, the mini bar's menu and welcome icons, the dir listing's dir icons and the messages list all show the browser's missing-image indicator. js/bred.mjs start1 calls Icon.setHave(1), then Tron.cmd('file.stat', Icon.path('javascript')) and only Icon.setHave(0) in that callback; start2/start3 build every one of those pages in between, so they embed lib/svg/... which never loads. Measured in the real renderer with the probe answered honestly: the two theme imgs are lib/svg/material-icons/{light,dark}_mode/materialiconsoutlined/24px.svg with naturalWidth 0; after the probe answers, Icon.path answers img/, so only icons built later are correct.",
       "notes": "TRY.md entry 3 in the user's words: the .darkButton icon is showing up as the missing image indicator (on the Welcome page)."
+    },
+    {
+      "id": "ch181",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "every icon name Icon.path cannot place answers a letter file that is not there, instead of the shipped letter-question.svg",
+      "files": [
+        "js/icon.mjs",
+        "test/icon.mjs"
+      ],
+      "repro": "Icon.path('3d') and Icon.path('?') answer img/letter/letter-3.svg and img/letter/letter-?.svg; neither file exists, while img/letter/letter-question.svg does and nothing ever answers it. A name that is not a letter has no fallback, so the icon is the browser's missing-image indicator",
+      "notes": "Found by an audit of js/icon.mjs against its own fallback: the last two lines of path() take name[0].toLowerCase() and answer img/letter/letter-<c>.svg for any unknown name, but img/letter/ only holds a-z, and the one shipped for exactly this case, letter-question.svg, is never returned. Measured: node -e \"import('./js/icon.mjs').then(I => console.log(I.path('3d'), I.path('?')))\" prints the two missing paths."
     }
   ],
   "measures": {

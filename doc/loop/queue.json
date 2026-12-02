@@ -5826,7 +5826,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "a file: URL's percent escapes are not decoded, so a recent file whose name holds a space is shown and opened as My%20File.txt",
       "files": [
@@ -5834,7 +5834,9 @@
         "test/loc.mjs"
       ],
       "repro": "Loc.make('file:///tmp/a%20b').expand() answers '/tmp/a%20b': expand cites RFC 8089 for the file: form and then uses the encoded path as one. The xbel Recent list stores hrefs as URIs, so the welcome page's Recent files row shows 'My%20File.txt' and Open.link stats a path with the escape in it.",
-      "note": "A file: URL's path is URI-encoded (RFC 8089) and expand used it as a path, so an xbel Recent entry like file:///home/matt/My%20File.txt named a file that does not exist: the welcome page showed 'My%20File.txt', the Recent mode showed the same through cleanHref, and Open.link stat'ed the escaped path. expand's file: branch now decodes the path, and cleanHref decodes only when it was handed a URL, leaving a path (and a file literally named a%20b) alone; a malformed escape such as 100%.txt is kept as-is instead of throwing URIError from a path expand. Measured with npx mocha test/loc.mjs: Loc.make('file:///tmp/a%20b').expand() answers '/tmp/a b' where it answered '/tmp/a%20b' at base, the three new tests are red at base with the fix reverted, the two edge cases pass either way, and the full suite is 2905 passing at the integrated tip."
+      "note": "A file: URL's path is URI-encoded (RFC 8089) and expand used it as a path, so an xbel Recent entry like file:///home/matt/My%20File.txt named a file that does not exist: the welcome page showed 'My%20File.txt', the Recent mode showed the same through cleanHref, and Open.link stat'ed the escaped path. expand's file: branch now decodes the path, and cleanHref decodes only when it was handed a URL, leaving a path (and a file literally named a%20b) alone; a malformed escape such as 100%.txt is kept as-is instead of throwing URIError from a path expand. Measured with npx mocha test/loc.mjs: Loc.make('file:///tmp/a%20b').expand() answers '/tmp/a b' where it answered '/tmp/a%20b' at base, the three new tests are red at base with the fix reverted, the two edge cases pass either way, and the full suite is 2905 passing at the integrated tip.",
+      "doneHash": "acff69a6",
+      "proof": "npx mocha test/loc.mjs"
     },
     {
       "id": "ch148",

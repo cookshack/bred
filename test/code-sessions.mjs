@@ -1,6 +1,7 @@
 import { equal } from 'node:assert/strict'
 import * as Buf from '../js/Buf.mjs'
 import * as Cmd from '../js/cmd.mjs'
+import * as Mess from '../js/mess.mjs'
 import * as Mode from '../js/mode.mjs'
 import * as Sessions from '../ext/code/sessions.mjs'
 import * as Ui from '../ext/code/ui.mjs'
@@ -461,6 +462,42 @@ test('fetchSessionList', 'a store that answers draws its rows and clears Fetchin
        await Sessions.fetchSessionList(l.view, 0)
        equal(l.w.textContent.includes('Fetching'), false)
        equal(l.w.querySelectorAll('.code-sessions-id').length, 1)
+     })
+
+// The message log is what the user reads when something goes wrong, so a list
+// that answers must add nothing to it. `d()` is not silent: it pushes a 'debug'
+// message js/about.mjs draws like any other, and fetchSessionList logged the
+// whole answer on its success path -- so opening Code Sessions, toggling
+// subagents, searching or deleting a session wrote every session row into
+// Messages. The calls stay for hand debugging; only the live one is the debris.
+//
+// The pin asserts the list really drew, so a fetch that wrote nothing because it
+// did nothing cannot pass.
+
+// The debug messages ext/code/sessions.mjs added since `before`, as text, so a
+// failure names what was written rather than only its count.
+function sessionsDebris
+(before) {
+  return Mess.messages()
+    .slice(before)
+    .filter(m => m.type == 'debug' && String(m.file).endsWith('ext/code/sessions.mjs'))
+    .map(m => m.text)
+}
+
+test('log', 'a session list that answers writes no sessions debug line',
+     async () => {
+       let l, before, debris
+
+       l = listView()
+       l.view.buf.vars = () => ({ showSubagents: 0,
+                                  client: { session: { list: async () => ({ data: [ session('ses_a'),
+                                                                                session('ses_b', 'ses_a', 'explore') ],
+                                                                            cursor: undefined }) } } })
+       before = Mess.messages().length
+       await Sessions.fetchSessionList(l.view, 0)
+       equal(l.w.querySelectorAll('.code-sessions-id').length, 2, 'the list did not draw')
+       debris = sessionsDebris(before)
+       equal(debris.length, 0, 'fetching the list wrote: ' + debris.join(' | '))
      })
 
 test('showSessions', 'rows are drawn and the file label counts them',

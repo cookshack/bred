@@ -720,7 +720,6 @@ function fetchSessionList
   return Comm.ensureClient(view.buf)
     .then(c => fetchSessions(c, listOpts(Util.apiDir(view.buf), showSubagents)))
     .then(answer => {
-            d({ sessions: answer })
             showSessions(view, answer)
           },
           err => showSessions(view, { error: err?.message || String(err) }))

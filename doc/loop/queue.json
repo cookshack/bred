@@ -6616,7 +6616,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "reopening a buffer writes a 'generic viewReopen' debug line to the message log",
       "files": [
@@ -6624,7 +6624,9 @@
         "test/mode.mjs"
       ],
       "repro": "with a mode that has viewInit and viewCopy (the ordinary shape, so Mode.add builds genericViewReopen), reopening a view that has an ele calls d('================== generic viewReopen') before the whenReady callback: Mess.messages() gains one debug entry whose file is js/mode.mjs on every reopen. In test/mode.mjs, the existing 'with ele calls whenReady' test calls mo.viewReopen({ ele: {} }, 5, cb) and the log gains that line; the d({ spec }) calls in Mode.add are error paths and stay.",
-      "notes": "Found reading js/mode.mjs end to end for the loop's supply. The same debug-only-d shape as the ch151-ch190 sweep: the message log is what the user reads when something goes wrong, and this line fires on every view reopened -- switching back to a buffer -- when nothing is wrong."
+      "notes": "Found reading js/mode.mjs end to end for the loop's supply. The same debug-only-d shape as the ch151-ch190 sweep: the message log is what the user reads when something goes wrong, and this line fires on every view reopened -- switching back to a buffer -- when nothing is wrong.",
+      "doneHash": "12fcd619",
+      "proof": "npx mocha --exit test/mode.mjs"
     },
     {
       "id": "ch193",

@@ -60,7 +60,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch192 | core | a2 | triage | reopening a buffer writes a 'generic viewReopen' debug line to the message log | js/mode.mjs, test/mode.mjs |
 | ch194 | core | a1 | triage | vc review can never update main: ensureMainUpToDate builds the branch, local and remote from the outer fetch output, so it compares the fetch output with itself | js/vc.mjs, test/vc-main-up-to-date.mjs |
 
 ## Done
@@ -455,6 +454,7 @@ before.
 | ch188 | core | a1 | done:c310f82f | dragging the main frame's separator resizes the left frame when the right column is retracted | js/frame.mjs, test/frame.mjs |
 | ch190 | core | a2 | done:3027f7aa | opening the context menu on a text buffer writes five vregion debug lines to the message log | js/wode.mjs, test/wode-region-log.mjs |
 | ch191 | core | a1 | done:dfaa2fa0 | opening a file writes a WODE watch debug line to the message log | js/wode-watch.mjs, test/watch.mjs |
+| ch192 | core | a2 | done:12fcd619 | reopening a buffer writes a 'generic viewReopen' debug line to the message log | js/mode.mjs, test/mode.mjs |
 | ch193 | core | a3 | done:3c883a1e | opening a link writes OPEN debug lines to the message log | js/open.mjs, test/open-log.mjs |
 
 <!-- /loop:queue -->

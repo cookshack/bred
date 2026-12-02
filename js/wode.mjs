@@ -3,12 +3,14 @@ import * as Cut from './cut.mjs'
 import * as Cmd from './cmd.mjs'
 import * as Css from './css.mjs'
 import * as Ed from './ed.mjs'
+import * as Hist from './hist.mjs'
 import * as Loc from './loc.mjs'
 import * as Lsp from './lsp.mjs'
 import * as Mess from './mess.mjs'
 import * as Opt from './opt.mjs'
 import * as Pane from './Pane.mjs'
 import * as Pos from './pos.mjs'
+import * as Prompt from './prompt.mjs'
 import * as Tron from './tron.mjs'
 import * as U from './common-util.mjs'
 import * as View from './view.mjs'
@@ -1278,48 +1280,121 @@ function cancel
   Pane.cancel()
 }
 
+// The write both saves share. The callback contract is the one callers already
+// pass through: cb(err) when the write failed, cb() when it landed. Marking the
+// buffer clean from `data.stat` is part of the save -- undo and redo compare
+// `savedText` with the document, so a save that forgot it leaves the buffer
+// "modified" against the file it just wrote.
+function saveTo
+(view, path, cb) {
+  let ele, text
+
+  ele = view.ele
+  if (ele)
+    Css.disable(ele)
+  text = view.ed.state.doc.toString()
+  Tron.cmd('file.save', [ path, text ], (err, data) => {
+                                          if (ele) {
+                                            Css.enable(ele)
+                                            view.ed.focus()
+                                          }
+                                          if (err) {
+                                            if (cb)
+                                              cb(err)
+                                            else
+                                              Mess.yell(err.message)
+                                            return
+                                          }
+                                          view.buf.savedText = text
+                                          view.buf.modified = 0
+                                          view.buf.modifiedOnDisk = 0
+                                          view.buf.stat = data.stat
+                                          Ed.setIcon(view.buf, '.edMl-mod', 'blank')
+                                          if (cb)
+                                            cb()
+                                          else
+                                            Mess.say('Saved')
+                                        })
+}
+
+// Save As was a stub: the whole body was three `d()` calls, so `C-x C-w` and
+// the File menu's `Save As...` wrote nothing and pushed 'save as' and two
+// object lines into the user's Messages log. It now asks for a path (nested in
+// the pane, prefilled with the current one), confirms an overwrite, writes the
+// buffer there through the same save as `vsave`, and takes the new path and
+// name on the buffer so later saves go to the file the user chose.
 export
 function vsaveAs
 (view, cb) {
-  d('save as')
-  d({ view })
-  d({ cb })
+  function finish
+  (err) {
+    if (err)
+      if (cb)
+        cb(err)
+      else
+        Mess.yell(err.message)
+    else if (cb)
+      cb()
+    else
+      Mess.say('Saved as ' + view.buf.path)
+  }
+
+  function write
+  (loc) {
+    view.buf.dir = loc.dirname
+    view.buf.file = loc.filename
+    view.buf.name = loc.filename
+    saveTo(view, loc.path,
+           err => {
+             if (err == undefined)
+               view.buf.addToRecents()
+             finish(err)
+           })
+  }
+
+  function use
+  (text) {
+    let loc
+
+    text = text.trim()
+    if (text.length == 0)
+      return
+    if (Loc.isAbsoluteish(text))
+      loc = Loc.make(text)
+    else {
+      // Relative to the buffer's own directory, not the pane's: a file opened
+      // from elsewhere is saved beside itself unless the user types a path.
+      loc = Loc.make(view.buf.dir || Pane.current().dir || Loc.iwd())
+      loc.join(text)
+    }
+    loc.expand()
+    Tron.cmd('file.stat', loc.path, err => {
+                                      if (err && (err.code == 'ENOENT'))
+                                        return write(loc)
+                                      if (err)
+                                        return finish(err)
+                                      Prompt.yn('Overwrite ' + loc.filename + '?',
+                                                { icon: 'save' },
+                                                yes => yes && write(loc))
+                                    })
+  }
+
+  if (view?.ed)
+    Prompt.ask({ nest: 1,
+                 text: 'Save as:',
+                 placeholder: view.buf.path,
+                 hist: Hist.ensure('save as') },
+               use)
+  else if (cb)
+    cb(new Error('Must be an Ed buf'))
 }
 
 export
 function vsave
 (view, cb) { // (err)
   if (view?.ed)
-    if (view.buf.path) {
-      let ele, text
-
-      ele = view.ele
-      if (ele)
-        Css.disable(ele)
-      text = view.ed.state.doc.toString()
-      Tron.cmd('file.save', [ Loc.make(view.buf.path).expand(), text ], (err, data) => {
-                                                                          if (ele) {
-                                                                            Css.enable(ele)
-                                                                            view.ed.focus()
-                                                                          }
-                                                                          if (err) {
-                                                                            if (cb)
-                                                                              cb(err)
-                                                                            else
-                                                                              Mess.yell(err.message)
-                                                                            return
-                                                                          }
-                                                                          view.buf.savedText = text
-                                                                          view.buf.modified = 0
-                                                                          view.buf.modifiedOnDisk = 0
-                                                                          view.buf.stat = data.stat
-                                                                          Ed.setIcon(view.buf, '.edMl-mod', 'blank')
-                                                                          if (cb)
-                                                                            cb()
-                                                                          else
-                                                                            Mess.say('Saved')
-                                                                        })
-    }
+    if (view.buf.path)
+      saveTo(view, Loc.make(view.buf.path).expand(), cb)
     else if (cb)
       cb(new Error('Buf needs path'))
     else

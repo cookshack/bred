@@ -619,6 +619,19 @@ function make
         (key) {
           setMode(key)
         },
+        // Save As renames the buffer to the file it was written to. `name` is
+        // what every tab and the switch prompt show, and those read it only
+        // when the buffer is set into a pane, so the tabs already showing it
+        // are renamed here rather than left with the name they were opened with.
+        set name
+        (val) {
+          spec.name = val
+          Pane.forEach(p => {
+                         if ((p.buf == b) && p.frame)
+                           p.frame.tab.name = val
+                       })
+          return val
+        },
         set modifiedOnDisk
         (val) {
           d('modifiedOnDisk: ' + val)

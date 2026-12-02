@@ -5567,7 +5567,7 @@
       "area": "code",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "two handlers in code.mjs's events table have no producer in event.mjs, so they can never fire: permission.updated and command.executed are v1 leftovers, and a rename on the producing side silences a handler the same way",
       "files": [
@@ -5575,7 +5575,9 @@
         "test/code-events.mjs"
       ],
       "repro": "every `legacy('type'` in event.mjs defines the legacy events the UI can receive; code.mjs's events table has onArrive handlers for 'permission.updated' and 'command.executed', and no such legacy(...) is ever pushed (the v2 union has permission.asked/replied only), so handlePermissionUpdated and the '/name finished' line are unreachable",
-      "note": "A legacy event exists only because event.mjs's translate() pushes one from a literal legacy('...') call, so I read both sides as a rule: every type with an onArrive handler in ext/code/code.mjs's events table must be produced by one. It named two dead handlers -- permission.updated (v1 leftover; the vendored v2 union has permission.asked/replied only) and command.executed (its '/name finished' line) -- neither reachable, so both entries and handlePermissionUpdated are gone; the empty-body no-ops (server.heartbeat, sync) stay, since they have no handler. The test in test/code-events.mjs scans both files and fails naming each orphan, with floors on both scans so a scan that stopped matching cannot pass silently; it is also the guard for the reverse slip, a legacy type renamed on the producing side, which would silence a handler without breaking an existing test. Measured in the lane: red at base for the stated reason ('these handlers can never fire: permission.updated, command.executed'), green after; the whole file is 72 passing, the suite at the integrated tip 3373e3c1 is 2861 passing / 2 pending, and 'npm run check' is clean."
+      "note": "A legacy event exists only because event.mjs's translate() pushes one from a literal legacy('...') call, so I read both sides as a rule: every type with an onArrive handler in ext/code/code.mjs's events table must be produced by one. It named two dead handlers -- permission.updated (v1 leftover; the vendored v2 union has permission.asked/replied only) and command.executed (its '/name finished' line) -- neither reachable, so both entries and handlePermissionUpdated are gone; the empty-body no-ops (server.heartbeat, sync) stay, since they have no handler. The test in test/code-events.mjs scans both files and fails naming each orphan, with floors on both scans so a scan that stopped matching cannot pass silently; it is also the guard for the reverse slip, a legacy type renamed on the producing side, which would silence a handler without breaking an existing test. Measured in the lane: red at base for the stated reason ('these handlers can never fire: permission.updated, command.executed'), green after; the whole file is 72 passing, the suite at the integrated tip 3373e3c1 is 2861 passing / 2 pending, and 'npm run check' is clean.",
+      "doneHash": "3373e3c1",
+      "proof": "npx mocha --exit test/code-events.mjs --grep \"every handler has a producer\""
     },
     {
       "id": "ch133",

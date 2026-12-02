@@ -52,7 +52,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch132 | code | a3 | triage | two handlers in code.mjs's events table have no producer in event.mjs, so they can never fire: permission.updated and command.executed are v1 leftovers, and a rename on the producing side silences a handler the same way | ext/code/code.mjs, test/code-events.mjs |
 | ch133 | core | a2 | triage | the Search Buffers rerun command is a placeholder: g on a results buffer reaches Mess.toss('FIX') and throws, so results cannot be refreshed | ext/search-buffers/search-buffers.mjs, test/search-buffers.mjs |
 | ch135 | core | a1 | triage | the Search Lines rerun command is a placeholder: g on a results buffer reaches Mess.toss('FIX') and throws, so results cannot be refreshed | ext/search-lines/search-lines.mjs, test/search-lines.mjs |
 
@@ -396,6 +395,7 @@ before.
 | th40 | tooling | a3 | done:02553e40 | a suite failure at the integrated tip is only a printed problem: merge still records and fast-forwards, so a red tip lands | bin/loop-merge.mjs, bin/loop.mjs, test/loop.mjs |
 | ch130 | core | a2 | done:cccfa3da | a Search Buffers result line names its source buffer 'buffer', but select and the gutter read 'line.buf', so Enter on a result stays on the results buffer and the gutter marker throws | ext/search-buffers/search-buffers.mjs, test/search-buffers.mjs |
 | ch131 | core | a1 | done:29f8be05 | Opt.set discards the profile.set reply, so a changed option that cannot be persisted is lost with no message | js/opt.mjs, test/opt.mjs |
+| ch132 | code | a3 | done:3373e3c1 | two handlers in code.mjs's events table have no producer in event.mjs, so they can never fire: permission.updated and command.executed are v1 leftovers, and a rename on the producing side silences a handler the same way | ext/code/code.mjs, test/code-events.mjs |
 | ch134 | core | a1 | done:086f256c | descending into a directory from a bare ~ in the open prompt produces ~name/, not ~/name/: the keep branch treats ~ as already ending in the separator, so the listing goes empty and Enter yells 'Please use full path instead of ~user' | js/prompt-file.mjs, test/prompt-file.mjs |
 
 <!-- /loop:queue -->

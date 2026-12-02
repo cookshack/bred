@@ -290,6 +290,7 @@ function saveAndX
                      })
 }
 
+export
 function initCmds
 () {
   function switchToTab
@@ -433,13 +434,27 @@ function initCmds
   Cmd.add('close tab', (u, we) => {
                          let id, tab, area
 
-                         id = we.e?.dataset?.tabid
+                         // The click's id is on the element, not on the event:
+                         // `Em` hands the command the wrapped event, so `we.e`
+                         // is the DOM event and the x clicked is
+                         // `we.e.target`. Reading `we.e.dataset` found nothing,
+                         // so every x fell back to Tab.current and clicking a
+                         // background tab's x closed the current tab. `we` is
+                         // also absent when the command is run from the prompt.
+                         id = we?.e?.target?.dataset?.tabid
                          area = Win.current().main
                          if (id)
-                           tab = Tab.get(area, id) || Mess('Tab missing')
+                           tab = Tab.get(area, id)
                          else
                            tab = Tab.current(area)
-                         if (tab.close())
+                         // A click can outlive its tab: the x is still in the
+                         // DOM when the tab it names has gone. That used to
+                         // fall through `Tab.get(...) || Mess(...)`, and `Mess`
+                         // is a namespace, not a function, so the command threw
+                         // instead of doing nothing.
+                         if (tab == undefined)
+                           Mess.warn('Tab missing')
+                         else if (tab.close())
                            Css.retract(area.tabbar)
                        })
 

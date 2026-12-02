@@ -1,6 +1,8 @@
 import { equal } from 'node:assert/strict'
 import * as Area from '../js/Area.mjs'
+import * as Bred from '../js/bred.mjs'
 import * as Buf from '../js/Buf.mjs'
+import * as Cmd from '../js/cmd.mjs'
 import * as Tab from '../js/tab.mjs'
 import { setupPanes } from './pane-helpers.mjs'
 
@@ -42,6 +44,9 @@ function threeTabs
   }
 
   setupPanes()
+  // Tab.add numbers tabs from `lastId`, which the app sets in Tab.init at
+  // startup; without it every id `add` gives is NaN and the x names no tab.
+  Tab.init()
   area = Area.getByName(globalThis.bredWin, 'bred-main')
   return { area,
            tabs: [ Tab.current(area), addTab('tab-close-b'), addTab('tab-close-c') ] }
@@ -50,6 +55,22 @@ function threeTabs
 function currentTab
 (area) {
   return Tab.current(area)
+}
+
+// The x `Tab.add` puts on every tab. Its `data-tabid` is what names the tab
+// whose close was clicked.
+function closeX
+(tab) {
+  return tab.elBar.querySelector('[data-tabid]')
+}
+
+// The wrapped event `Em.handle` passes to a command run from a click on
+// `data-run`: `we.e` is the DOM event, so the element clicked is `we.e.target`
+// and `we.e` itself has no `dataset`. The command has to reach the tab id
+// through the target, or it cannot tell which x was clicked.
+function clickOn
+(el) {
+  return { mouse: 1, name: 'Left', e: { target: el } }
 }
 
 test('close', 'closing a background tab leaves the current tab current',
@@ -85,6 +106,55 @@ test('close', 'closing the current last tab shows the one before it',
        equal(tabs[2].close(), 0)
        equal(currentTab(area) == tabs[1], true, 'the left neighbour becomes current')
        equal(area.tabs.includes(tabs[2]), false, 'the closed tab is gone')
+     })
+
+// `close tab` lives in js/bred.mjs and is registered by `Bred.initCmds`, which
+// only a started window runs, so a test that runs the command asks for it. It
+// is idempotent: every test that needs the command registers it again.
+test('close', 'the x on a background tab closes that tab',
+     () => {
+       let area, tabs
+
+       ({ area, tabs } = threeTabs())
+       Bred.initCmds()
+       globalThis.bredWin.main = area
+       tabs[0].show()
+       Cmd.run('close tab', tabs[0].buf, 0, clickOn(closeX(tabs[2])))
+       equal(area.tabs.includes(tabs[2]), false, 'the tab whose x was clicked is closed')
+       equal(area.tabs.includes(tabs[0]), true, 'the current tab stays open')
+       equal(currentTab(area) == tabs[0], true, 'and stays current')
+     })
+
+// A click can outlive its tab: the x is in the DOM when the tab it names has
+// already gone, and a stale id must close nothing, not throw.
+test('close', 'an x naming a tab that is gone closes nothing',
+     () => {
+       let area, tabs, x
+
+       ({ area, tabs } = threeTabs())
+       Bred.initCmds()
+       globalThis.bredWin.main = area
+       tabs[0].show()
+       x = globalThis.document.createElement('div')
+       x.dataset.tabid = '999'
+       Cmd.run('close tab', tabs[0].buf, 0, clickOn(x))
+       equal(area.tabs.includes(tabs[0]), true, 'the current tab is not closed')
+       equal(currentTab(area) == tabs[0], true, 'and stays current')
+     })
+
+// `M-x close tab` has no click to name a tab, and `we` is then undefined: the
+// command reads the id through `we`, so it must not dereference it unguarded.
+test('close', 'run with no event, it closes the current tab',
+     () => {
+       let area, tabs
+
+       ({ area, tabs } = threeTabs())
+       Bred.initCmds()
+       globalThis.bredWin.main = area
+       tabs[0].show()
+       Cmd.run('close tab', tabs[0].buf, 0)
+       equal(area.tabs.includes(tabs[0]), false, 'the current tab is closed')
+       equal(currentTab(area) == tabs[1], true, 'its right neighbour becomes current')
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

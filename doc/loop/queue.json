@@ -6468,6 +6468,22 @@
       ],
       "repro": "start bred and open Messages: initCss1 pushes 'initCss1: <app>/css/bred.css' and 'initCss1: <app>/css/bred.css: done' for each of the 20 stylesheets js/bred.mjs loads, 40 debug lines before anything is wrong; an extension's css adds two more. A failed load is already reported through yell, so the d() pair is pure debris.",
       "notes": "Found reading js/style.mjs against the rule the ch151-ch175 sweep has been applying: a d() on an ordinary path pushes to the user's message log, which is what the user reads when something goes wrong. initCss runs at every start (js/bred.mjs start1 -> Style.initCss(Mess.yell)) and the failure path is the yell, so both lines in initCss1 are instrument debris. Scope: js/style.mjs; the pin is a test/style-log.mjs in the same shape as test/buf-log.mjs."
+    },
+    {
+      "id": "ch184",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "try",
+      "title": "the Chmod prompt in Dir replaces the directory listing instead of nesting in the pane",
+      "files": [
+        "js/dir-ops.mjs",
+        "test/prompt-nest.mjs",
+        "test/pane-dir-ops.mjs"
+      ],
+      "repro": "with the cursor on a dir entry, DirOps.chmod() opens a float 'Prompt2' in the bred-float area and the pane's buffer becomes the prompt (nest 0, same buffer 0, float 1), so the listing you were looking at disappears behind the mode question; the marked-file variant lists its files via an 'under' element and should stay a float",
+      "notes": "TRY.md entry 5: the Chmod prompt in Dir should also be nested. Reproduced headless in the pane harness before filing. Supersedes ch182, retracted because its file set left out test/pane-dir-ops.mjs, whose chmod tests submit through the float prompt helper and pin a minimal fake dir buf; both must learn the nested shape."
     }
   ],
   "measures": {

@@ -3,8 +3,10 @@ import { equal } from 'node:assert/strict'
 import * as Area from '../js/Area.mjs'
 import * as Cmd from '../js/cmd.mjs'
 import * as DirOps from '../js/dir-ops.mjs'
+import * as Mode from '../js/mode.mjs'
 import * as Open from '../js/open.mjs'
 import * as Pane from '../js/Pane.mjs'
+import * as Vc from '../js/vc.mjs'
 import * as Win from '../js/win.mjs'
 import { setupPanes, waitFor, wait } from './pane-helpers.mjs'
 
@@ -17,6 +19,11 @@ import { setupPanes, waitFor, wait } from './pane-helpers.mjs'
 // nests, and so do the single-entry Copy, Rename and Link. The rule is not a Dir
 // one: any prompt that asks for one string and has nothing to show under it
 // nests, wherever it is opened from.
+
+// vc.mjs adds the log modes and their search commands on init, and a suite that
+// runs this file alone has not initialised them.
+if (Mode.get('VC Log') == undefined)
+  Vc.init()
 
 let tests
 
@@ -203,6 +210,33 @@ test('nest', 'js expr asks in the pane instead of replacing its buffer',
        setupPanes()
        before = Pane.current().buf
        Cmd.run('js')
+       after = await expectNested(before)
+
+       Cmd.run('cancel', after.nest.promptBuf)
+     })
+
+// VC Log Search asks for one string and has nothing to show under it, so it
+// belongs in the pane too. It is opened with C-x v S while reading a log, and
+// the float used to replace that log with the question.
+test('nest', 'vc log search asks in the pane instead of replacing the log',
+     async () => {
+       let after, before
+
+       setupPanes()
+       before = Pane.current().buf
+       Cmd.run('vc log search')
+       after = await expectNested(before)
+
+       Cmd.run('cancel', after.nest.promptBuf)
+     })
+
+test('nest', 'vc log one-line search asks in the pane instead of replacing the log',
+     async () => {
+       let after, before
+
+       setupPanes()
+       before = Pane.current().buf
+       Cmd.run('vc log search one-line')
        after = await expectNested(before)
 
        Cmd.run('cancel', after.nest.promptBuf)

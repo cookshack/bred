@@ -2298,7 +2298,8 @@ function initLog
                                go(term)
                              else
                                Prompt.ask({ text: 'VC Log Search:',
-                                            hist },
+                                            hist,
+                                            nest: 1 },
                                           go)
                            })
 
@@ -2455,7 +2456,8 @@ function initLogOneLine
                                         go(term)
                                       else
                                         Prompt.ask({ text: 'VC Log Search:',
-                                                     hist },
+                                                     hist,
+                                                     nest: 1 },
                                                    go)
                                     })
 

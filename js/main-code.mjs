@@ -84,6 +84,22 @@ function onClose
   return {}
 }
 
+// The container's account of a failed startup, asked before `code.close` takes it
+// away. A buffer knows the container's name (it printed it), not its buffer id and
+// not its port, so the name is the argument and the script resolves the rest.
+export
+function onDiag
+(e, args) {
+  let [ name ] = args
+
+  d('CODE diag ' + name)
+  return Server.diag(name).then(res => {
+                                  if (res.text)
+                                    d('CODE diag says:\n' + res.text)
+                                  return { verdict: res.verdict, lines: res.text.split('\n') }
+                                })
+}
+
 export
 function onSearchSessions
 (e, args) {

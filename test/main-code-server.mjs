@@ -304,6 +304,67 @@ test('dockerRunArgs', 'every environment goes before the image name',
        equal(args[imageAt - 1], 'TZ=Africa/Johannesburg', 'the zone is the last env set')
      })
 
+// `bin/code-diag` is the one implementation of the probes, and a diagnosis from
+// the buffer has to be the one a person can repeat by hand against the same
+// container name -- so what matters here is that the name is passed through, the
+// verdict is the script's own last word, and nothing about it can hang a startup
+// that has already failed.
+test('diag', 'the verdict is the script\'s, and the name is passed through',
+     async () => {
+       let res, spawnFn
+
+       spawnFn = fakeDocker((args, proc) => {
+                              proc.stdout.emit('data', 'container  bred-code-1-13\nverdict    port\n')
+                              proc.emit('close', 0)
+                            })
+       res = await Server.diag('bred-code-1-13', spawnFn)
+       equal(res.verdict, 'port', 'the last verdict line wins')
+       equal(res.text.includes('container  bred-code-1-13'), true, 'the text is kept: ' + res.text)
+       equal(spawnFn.calls[ 0 ][ 0 ], 'bred-code-1-13', 'the container name is the argument')
+     })
+
+test('diag', 'no container name is answered without spawning anything',
+     async () => {
+       let res, spawnFn
+
+       spawnFn = fakeDocker(() => {})
+       res = await Server.diag('', spawnFn)
+       equal(res.verdict, 'unknown')
+       equal(spawnFn.calls.length, 0)
+     })
+
+// The failure path must not become a second failure: a wedged daemon makes the
+// probe hang, and the answer after it is "unknown" plus what was printed.
+test('diag', 'a probe that never finishes is stopped and says so',
+     async () => {
+       let res
+
+       res = await Server.diag('box', fakeDocker((args, proc) => {
+                                                   proc.stdout.emit('data', 'container  box\n')
+                                                 }), 20)
+       equal(res.verdict, 'unknown')
+       equal(res.text.includes('did not finish in 20ms'), true, res.text)
+     })
+
+test('diag', 'a script that cannot be spawned is a missing paragraph, not a throw',
+     async () => {
+       let res, spawnFn
+
+       spawnFn = () => {
+                   let proc
+
+                   proc = new EventEmitter()
+                   proc.stdout = new EventEmitter()
+                   proc.stderr = new EventEmitter()
+                   proc.kill = () => {}
+                   setImmediate(() => proc.emit('error', new Error('no such file')))
+                   return proc
+                 }
+       res = await Server.diag('box', spawnFn)
+       equal(res.verdict, 'unknown')
+       equal(res.text, 'code-diag: no such file')
+     })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,
                                                                                                      t.cb))))

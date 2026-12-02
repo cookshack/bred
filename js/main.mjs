@@ -266,6 +266,9 @@ async function onAcmd
   if (name == 'code.close')
     return Code.onClose(e, args)
 
+  if (name == 'code.diag')
+    return Code.onDiag(e, args)
+
   if (name == 'code.searchSessions')
     return Code.onSearchSessions(e, args)
 

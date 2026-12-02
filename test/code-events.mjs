@@ -1443,6 +1443,46 @@ test('fake', 'stops the stream after end',
        equal(done.done, true)
      })
 
+// What the reader is told when a startup fails, decided by what the container
+// said about itself. One sentence used to cover an exited container, a dead port
+// forward and a blocked server, and it sent all three readers to the same place.
+test('startup', 'the closing line names the fault the container reported',
+     () => {
+       let buf, text
+
+       buf = makeBuf()
+       buf.state.containerName = 'bred-code-1-13'
+
+       buf.state.diagVerdict = 'exited'
+       text = Code.startupClosedText(buf)
+       equal(text.includes('container exited during startup'), true, text)
+       equal(text.includes('bin/code-diag bred-code-1-13'), true, 'the evidence is named: ' + text)
+
+       buf.state.diagVerdict = 'port'
+       text = Code.startupClosedText(buf)
+       equal(text.includes('published port stopped answering'), true, text)
+       equal(text.includes('restart docker'), true, 'a dead forward is docker\'s, and it says so: ' + text)
+
+       buf.state.diagVerdict = 'server'
+       text = Code.startupClosedText(buf)
+       equal(text.includes('server inside the container stopped answering'), true, text)
+       equal(text.includes('published port'), false, 'a blocked server is not blamed on the port: ' + text)
+
+       buf.state.diagVerdict = 'unknown'
+       text = Code.startupClosedText(buf)
+       equal(text.includes('The server stopped answering during startup'), true, text)
+     })
+
+test('startup', 'with no container name the closing line still reads',
+     () => {
+       let buf, text
+
+       buf = makeBuf()
+       text = Code.startupClosedText(buf)
+       equal(text.includes('('), false, 'no empty parenthesis: ' + text)
+       equal(text.includes('so the container was closed'), true, text)
+     })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,
                                                                                                      t.cb))))

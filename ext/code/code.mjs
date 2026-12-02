@@ -1573,6 +1573,69 @@ async function startupReport
                            })
 }
 
+// The container's own account, from `bin/code-diag`, asked while it still
+// exists: whether it is running, whether its port answers from the host, and
+// whether it answers from inside it. Those three answers are the difference
+// between a crash, docker's plumbing, and a blocked server -- and the `code.close`
+// a few lines below destroys all of them. Bounded by the main process, and a
+// failure to ask is a missing paragraph, not a second error.
+async function startupDiag
+(buf) {
+  let state, res, verdict
+
+  state = buf.vars('code')
+
+  if (state.containerName == null || state.containerName.length == 0)
+    return 'unknown'
+
+  try {
+    res = await Tron.acmd('code.diag', [ state.containerName ])
+  }
+  catch (err) {
+    d('CO diag failed: ' + (err?.message || err))
+    return 'unknown'
+  }
+
+  verdict = res?.verdict || 'unknown'
+  d('CO diag verdict: ' + verdict)
+  (res?.lines || []).forEach(line => {
+                               if (line.length == 0)
+                                 return
+                               d(line)
+                               Ui.appendMsg(buf, 0, line, undefined, undefined, { log: 1 })
+                               Tron.acmd('log', [ line ]).catch(() => {})
+                             })
+  return verdict
+}
+
+// What the reader is told once the container is gone. One sentence used to cover
+// all three faults, and it sent everyone to the same place: "the server stopped
+// answering", when the container may have exited with a code, or been fine while
+// docker's port forward died. The verdict names which, and the name is there so the
+// same probes can be repeated by hand (`bin/code-diag <name>`).
+export
+function startupClosedText
+(buf) {
+  let verdict, how
+
+  verdict = buf.vars('code').diagVerdict
+  how = buf.vars('code').containerName
+        ? ' (`bin/code-diag ' + buf.vars('code').containerName + '`)'
+        : ''
+
+  if (verdict == 'exited')
+    return 'The container exited during startup' + how +
+           ', so it was closed. Send again to start a new one.'
+  if (verdict == 'port')
+    return 'The container was running, but its published port stopped answering' + how +
+           ', so it was closed. If it repeats, restart docker: the forward is the fault, not bred.'
+  if (verdict == 'server')
+    return 'The server inside the container stopped answering' + how +
+           ', so it was closed. Send again to start a new one.'
+  return 'The server stopped answering during startup, so the container was closed' + how +
+         '. Send again to start a new one.'
+}
+
 // A stop pressed before the prompt went out cancels the send rather than a
 // turn, so the chain must not walk on to session.prompt after it, and must not
 // report the cancelled request as a startup failure.
@@ -1751,6 +1814,11 @@ function send
                                          if (err.startupStep) {
                                            Ui.updateStatus(buf, '🔁 startup report', '', '')
                                            await startupReport(buf, err.client, err.startupStep)
+                                           // After the server's side of the story, the
+                                           // container's: whether it is even running, and
+                                           // whether its port answers from inside. Before
+                                           // the close below, which is what destroys both.
+                                           buf.vars('code').diagVerdict = await startupDiag(buf)
                                          }
                                          Ui.appendMsg(buf, 'assistant', 'Error: ' + (err.message || JSON.stringify(err)))
                                          buf.vars('code').busy = 0
@@ -1764,7 +1832,7 @@ function send
                                            // send start a fresh one.
                                            buf.vars('code').spawnedBufferID = 0
                                            Tron.acmd('code.close', [ buf.id ])
-                                           Ui.appendMsg(buf, 0, 'The server stopped answering during startup, so the container was closed. Send again to start a new one.', undefined, undefined, { log: 1 })
+                                           Ui.appendMsg(buf, 0, startupClosedText(buf), undefined, undefined, { log: 1 })
                                            Ui.updateStatus(buf, 'OK', '', '', VopenCode.version)
                                            return
                                          }

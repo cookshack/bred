@@ -579,6 +579,73 @@ function ensureImage
                      })
 }
 
+// What the container itself says about why it stopped answering.
+//
+// The three faults that look identical from bred -- the container exited, the
+// published port died, the server's event loop blocked -- each send a reader
+// somewhere different, and a failed startup used to close the container before
+// anything asked. So the ask happens on the way out, and it is `bin/code-diag`:
+// the same script a person runs, which keeps one implementation of the probes and
+// means a diagnosis from the buffer can be repeated by hand against the same name.
+//
+// Bounded, because this runs where something is already wrong: a wedged daemon
+// must not turn a failed startup into a hung one.
+let diagTimeout
+
+diagTimeout = 20000
+
+export
+function diag
+(name, spawnFn, timeout) {
+  return new Promise(resolve => {
+                       let dir, proc, output, timer, settled
+
+                       function finish
+                       (result) {
+                         if (settled)
+                           return
+                         settled = 1
+                         clearTimeout(timer)
+                         resolve(result)
+                       }
+
+                       settled = 0
+                       output = ''
+                       spawnFn = spawnFn || spawn
+                       timeout = timeout || diagTimeout
+                       dir = Path.join(Path.dirname(fileURLToPath(import.meta.url)), '..')
+
+                       if ((name == undefined) || (name.length == 0)) {
+                         finish({ verdict: 'unknown', text: 'code-diag: no container name' })
+                         return
+                       }
+
+                       proc = spawnFn(dir + '/bin/code-diag', [ name ],
+                                      { cwd: dir, env: { ...process.env, BRED_ROOT: dir } })
+                       timer = setTimeout(() => {
+                                            proc.kill()
+                                            finish({ verdict: 'unknown',
+                                                     text: output.trim() +
+                                                           '\n          code-diag did not finish in ' +
+                                                           timeout + 'ms' })
+                                          }, timeout)
+                       proc.stdout.on('data', chunk => {
+                                                output += chunk.toString()
+                                              })
+                       proc.stderr.on('data', chunk => {
+                                                output += chunk.toString()
+                                              })
+                       proc.on('error', err => finish({ verdict: 'unknown', text: 'code-diag: ' + err.message }))
+                       proc.on('close', () => {
+                                          let m
+
+                                          m = output.match(/^verdict\s+(\S+)/m)
+                                          finish({ verdict: m ? m[ 1 ] : 'unknown',
+                                                   text: output.trimEnd() })
+                                        })
+                     })
+}
+
 export
 async function create
 (spec) {

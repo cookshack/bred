@@ -5797,6 +5797,20 @@
         "test/area-close.mjs"
       ],
       "repro": "start query-replace (which puts a tab in the bred-float area), then run any prompt (Prompt.demand/ask), which closes that area: the buffer behind the tab still carries a ready view drawn into the element the area took away"
+    },
+    {
+      "id": "ch146",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a mode that gives only viewInit logs a 'specify both of viewCopy and viewInit' ERR at start, 27 times per run, while the shape that actually breaks (viewCopy without viewInit) is not the one the guard names",
+      "files": [
+        "js/mode.mjs",
+        "test/mode.mjs"
+      ],
+      "repro": "Mode.add('x', { viewInit: (v,s,cb) => 0 }) logs 'ERR: x: specify both of viewCopy and viewInit' into Mess.messages(); 27 of the 66 Mode.add spec literals are viewInit-only (Options, Cuts, Dir, Clock, ...) and none is viewCopy-only, so the guard fires on the ordinary shape and can never catch the broken one: a viewCopy-only mode's viewReopen throws 'mode.viewInit is not a function'"
     }
   ],
   "measures": {

@@ -54,6 +54,7 @@ before.
 |----|------|------|--------|-------|-------|
 | ch144 | core | a3 | triage | the syntax tree command looks for its buffer by display name, so it adds a new .leztree buffer every time | ext/syntax-tree/syntax-tree.mjs |
 | ch145 | code | a2 | triage | closing the float area leaves its tabs' views open | js/area.mjs, test/area-close.mjs |
+| ch146 | core | a1 | triage | a mode that gives only viewInit logs a 'specify both of viewCopy and viewInit' ERR at start, 27 times per run, while the shape that actually breaks (viewCopy without viewInit) is not the one the guard names | js/mode.mjs, test/mode.mjs |
 
 ## Done
 

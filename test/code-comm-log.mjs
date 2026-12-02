@@ -1,0 +1,141 @@
+import { equal } from 'node:assert/strict'
+import * as Comm from '../ext/code/comm.mjs'
+import * as Mess from '../js/mess.mjs'
+
+// The message log is what the user reads when something goes wrong, so opening
+// a Code buffer must add nothing to it. `d()` is not silent: it pushes a
+// 'debug' message that js/about.mjs draws like any other. ext/code/comm.mjs
+// imported `d` live, so ensureClient's `code.spawn` callback pushed 'CODE COMM
+// code.spawn message' and the whole spawn reply ({ data: <object> }, carrying
+// the server url and its auth header) on every reply from the server, and its
+// status handler pushed a second copy of each server log line that
+// Ui.appendServerLog already puts in the buffer's own server log. The same
+// shape as the pane, about and ext log debris (ch207-ch212).
+//
+// The pins also assert the spawn still works: a test that only counts messages
+// would pass if ensureClient stopped connecting at all.
+
+let tests
+
+function test
+(group, name, cb) {
+  tests[group] = tests[group] || []
+  tests[group].push({ name, cb })
+}
+
+tests = {}
+
+function makeBuf
+() {
+  let state
+
+  state = {}
+  return { vars: () => state, views: [], state }
+}
+
+// Every debug message ext/code/comm.mjs added since `before`, as text, so a
+// failure names the line rather than only its count.
+function commDebris
+(before) {
+  return Mess.messages()
+    .slice(before)
+    .filter(m => m.type == 'debug' && String(m.file).endsWith('ext/code/comm.mjs'))
+    .map(m => String(m.text))
+}
+
+// A tron whose code.spawn answers on a channel we drive: one status reply
+// (the server's log, container name and workspace) and one command reply (the
+// server's url, which is what ensureClient resolves on).
+function fakeTron
+(url) {
+  let status
+
+  return { tron: { cmd: async () => 'ch-1',
+                   receive: (ch, cb) => cb({ url,
+                                             auth: 'Basic c2VjcmV0',
+                                             containerID: 'c1' }),
+                   on: (ch, cb) => {
+                     status = cb
+                     return () => {}
+                   },
+                   acmd: async () => ({}) },
+           status: () => status }
+}
+
+async function withGlobals
+(cb) {
+  let saved
+
+  // mess.isElement asks these about every object logged; without them the
+  // base's `d({ data })` throws instead of pushing the line under test.
+  saved = [ globalThis.tron, globalThis.Element, globalThis.HTMLDocument ]
+  globalThis.Element = globalThis.Element || class {}
+  globalThis.HTMLDocument = globalThis.HTMLDocument || class {}
+  try {
+    // Await here, not just return: a plain `return cb()` restores the globals
+    // as the promise is handed back, before the spawn reply has arrived.
+    return await cb()
+  }
+  finally {
+    [ globalThis.tron, globalThis.Element, globalThis.HTMLDocument ] = saved
+  }
+}
+
+function settle
+() {
+  return new Promise(resolve => setTimeout(resolve, 20))
+}
+
+async function spawnLog
+() {
+  let before, buf, client, debris, fake
+
+  buf = makeBuf()
+  fake = fakeTron('http://127.0.0.1:9999')
+  globalThis.tron = fake.tron
+
+  before = Mess.messages().length
+  client = await Comm.ensureClient(buf)
+  await settle()
+
+  debris = commDebris(before)
+  // The spawn still answered: the client is built and the buffer records its
+  // server.
+  equal(client ? 1 : 0, 1, 'ensureClient resolved no client')
+  equal(buf.vars('code').serverUrl, 'http://127.0.0.1:9999')
+  equal(debris.length, 0, 'opening a Code buffer wrote: ' + debris.join(' | '))
+}
+
+async function statusLog
+() {
+  let before, buf, debris, fake
+
+  buf = makeBuf()
+  fake = fakeTron('http://127.0.0.1:9999')
+  globalThis.tron = fake.tron
+
+  before = Mess.messages().length
+  await Comm.ensureClient(buf)
+  // The server log, container and workspace arrive on the status channel; the
+  // log has its own place in the buffer and must not also be a message.
+  fake.status()({ err: 0,
+                  log: 'opencode version outdated',
+                  containerName: 'bred-container',
+                  workspaceID: 'ws-1' })
+  await settle()
+
+  debris = commDebris(before)
+  equal(buf.vars('code').containerName, 'bred-container')
+  equal(buf.vars('code').workspaceID, 'ws-1')
+  equal(debris.length, 0, 'a server status line wrote: ' + debris.join(' | '))
+}
+
+test('log', 'opening a Code buffer writes no COMM debug lines',
+     () => withGlobals(spawnLog))
+
+test('log', 'a server status line writes no COMM debug line and still names the container',
+     () => withGlobals(statusLog))
+
+Object.entries(tests).forEach(group => globalThis.describe(group[0],
+                                                           () => group[1].forEach(t => globalThis.it(t.name,
+                                                                                                     t.cb))))

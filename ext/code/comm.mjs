@@ -1,5 +1,4 @@
 import * as Tron from '../../js/tron.mjs'
-import { d } from '../../js/mess.mjs'
 
 import { OpenCode } from './lib/opencode/promise/index.js'
 import * as Ui from './ui.mjs'
@@ -32,17 +31,13 @@ async function ensureClient
                                                          }
                                                          if (data.workspaceID)
                                                            buf.vars('code').workspaceID = data.workspaceID
-                                                         if (data.log) {
-                                                           d(data.log)
+                                                         if (data.log)
                                                            Ui.appendServerLog(buf, data.log)
-                                                         }
                                                        })
 
                                buf.vars('code').mountsLocked = 1
                                Ui.updateMounts(buf, buf.vars('code').mountCandidates)
                                Tron.cmd('code.spawn', [ buf.id, buf.dir, statusCh, m, buf.vars('code').workspaceID ], (err, data) => {
-                                                                                                                        d('CODE COMM code.spawn message')
-                                                                                                                        d({ data })
                                                                                                                         off()
 
                                                                                                                         if (sent)

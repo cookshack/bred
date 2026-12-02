@@ -5497,13 +5497,15 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "next",
       "source": "human",
       "title": "test/clock-timer.mjs re-inits Cmd and Em in beforeEach, wiping state later test files installed at load, so one mocha process fails test/vc.mjs and test/pane-dir-ops.mjs",
       "files": [
         "test/clock-timer.mjs"
       ],
-      "repro": "npx mocha --exit test/clock-timer.mjs test/vc.mjs test/pane-dir-ops.mjs is 9 failing (vc: 'stash commands registered', 'vc commands registered', 'vc prefix keys'; pane-dir-ops delete: 'Cannot read properties of undefined (reading areas)' from prompt.yn), while each file alone is green. Cause: Cmd.init() in clock-timer's beforeEach empties the command registry that vc.mjs's load-time Vc.init() populated, and Em.init() clears load-time bindings; clock-timer only needs a registry, as pane-helpers does with its Cmd.hist/emReady guards."
+      "repro": "npx mocha --exit test/clock-timer.mjs test/vc.mjs test/pane-dir-ops.mjs is 9 failing (vc: 'stash commands registered', 'vc commands registered', 'vc prefix keys'; pane-dir-ops delete: 'Cannot read properties of undefined (reading areas)' from prompt.yn), while each file alone is green. Cause: Cmd.init() in clock-timer's beforeEach empties the command registry that vc.mjs's load-time Vc.init() populated, and Em.init() clears load-time bindings; clock-timer only needs a registry, as pane-helpers does with its Cmd.hist/emReady guards.",
+      "retracted": "superseded by ch127's follow-up 23b6ddda ('clock: keep the timer test out of the shared registries'), which landed at 04:24:43, 28s before this row was filed at 04:25:11: clock-timer no longer calls Em.init() and its only Cmd.init() is at load, so the named repro npx mocha --exit test/clock-timer.mjs test/vc.mjs test/pane-dir-ops.mjs is 37 passing at 13fee094. Nothing left to pin.",
+      "notes": "RETRACTED: superseded by ch127's follow-up 23b6ddda ('clock: keep the timer test out of the shared registries'), which landed at 04:24:43, 28s before this row was filed at 04:25:11: clock-timer no longer calls Em.init() and its only Cmd.init() is at load, so the named repro npx mocha --exit test/clock-timer.mjs test/vc.mjs test/pane-dir-ops.mjs is 37 passing at 13fee094. Nothing left to pin."
     },
     {
       "id": "th40",

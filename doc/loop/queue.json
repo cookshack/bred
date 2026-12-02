@@ -6729,6 +6729,21 @@
       ],
       "repro": "start bred and open Messages (C-h s): js/ed.mjs pushes 'set backend', 'backend loaded', 'init theme', 'add ed mode', 'init backend', 'add modes', 'add cmds' as seven 'debug' entries before anything is wrong; open a file that is not already in a buffer and 'get pos' and then 'make buf' join them. Ed.make takes that branch whenever spec.lineNum is undefined, which is what Pane.openFile passes when the opener gave no line number, and ed.mjs imports d from mess.mjs rather than stubbing it locally as js/buf.mjs, js/view.mjs and js/lsp.mjs do. Probe at base (pane harness): the ed.mjs debug messages at load are exactly those seven, and Ed.make(p, { name: 'probe.txt', dir: '/tmp', file: 'probe.txt' }) adds exactly 'get pos' and 'make buf'.",
       "notes": "Found by auditing which modules still import d from mess.mjs without the local stub, after the ch150-ch196 sweep removed the same debris from nest, view, pane, shell, switch, dir, file, ed's commands, wode, lsp, buf, code and prompt. js/ed.mjs is the largest remaining live user: its startup init logs seven phases, and its file-open path logs the two profile lookups."
+    },
+    {
+      "id": "ch199",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "every start writes fifteen 'Loading lang' debug lines and the whole language list to the message log",
+      "files": [
+        "js/wode-lang.mjs",
+        "test/wode-lang-log.mjs"
+      ],
+      "repro": "start bred and open Messages (C-h s): js/wode-lang.mjs's init logs d('Loading lang: ' + file) once for every language it loads (javascript, csharp, csv, elixir, lezer, git-log, lezer-tree, makefile, nasl, nix, org, peg, zig, markdown, richdown) plus d({ langs }) with the entire language array, so sixteen 'debug' entries from js/wode-lang.mjs are in the log before anything is wrong, and each language that does load adds another 'WODE LANG initialised: <file>' (probe: WodeLang.init() in the pane harness adds exactly 16 debug entries whose file is js/wode-lang.mjs)",
+      "notes": "Found reading js/wode-lang.mjs end to end for the loop's supply. d is imported straight from mess.mjs (no local no-op), so every call pushes a 'debug' message that js/about.mjs draws like any other: the message log is what the user reads when something goes wrong, and these fire on every ordinary start. Same shape as the style, ed and open startup logs (ch183, ch185, ch198), which removed a per-stylesheet and per-module trail from the same place."
     }
   ],
   "measures": {

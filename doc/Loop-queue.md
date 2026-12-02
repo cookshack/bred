@@ -63,6 +63,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch230 | core | a1 | triage | the VC log search prompt replaces the log instead of nesting in the pane | js/vc.mjs, test/prompt-nest.mjs |
+| th45 | tooling | a3 | triage | status reports a queue of retired rows as stocked: 'next 22' and 'the next pick hands out a row' when pick refuses every row | bin/loop.mjs, test/loop.mjs |
 
 ## Done
 

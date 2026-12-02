@@ -7377,6 +7377,21 @@
         "test/prompt-nest.mjs"
       ],
       "repro": "press C-x v S in a VC log buffer (or C-x v s in a one-line log): the log disappears behind a float 'Prompt2' in the bred-float area instead of the prompt nesting in the pane, so the log you were reading is gone while you type the search term"
+    },
+    {
+      "id": "th45",
+      "area": "tooling",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "status reports a queue of retired rows as stocked: 'next 22' and 'the next pick hands out a row' when pick refuses every row",
+      "files": [
+        "bin/loop.mjs",
+        "test/loop.mjs"
+      ],
+      "repro": "with every open queue row retracted (the state on main after the d() sweep), bin/loop.mjs pick --triage --n 30 exits 2 with 'nothing available: no ready item' and skips all 22 rows as 'retracted', while bin/loop.mjs status prints 'queue ready 0, next 22, triage 0, in-round 0, done 427' and then 'no ready row: the next pick hands out a row whose failing test is not written yet'. queueCounts tallies item.status without asking isRetracted, so retract's status 'next' counts as work, and queueDry fires on the same count; areaSummary already treats a retired row as no open work, so the queue line and the dry line disagree with it. Reproduce in test/loop.mjs's fixture: write one row with status 'next' and a retracted reason, run status, and it claims supply that pick refuses.",
+      "notes": "found while looking for supply on an empty queue: pick --triage exits 2 'no ready item' while status reports next 22, so the line written to warn that triage has stopped tells the reader the opposite."
     }
   ],
   "measures": {

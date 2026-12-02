@@ -366,7 +366,6 @@ function initDescribeKey
       Css.show(st.win.echo)
       st.mini.remove()
       Css.remove(st.win.mini, 'active')
-      Css.remove(st.win.mini, 'search')
       globalThis.onkeydown = st.oldOnKeyDown
     }
 
@@ -446,7 +445,6 @@ function initDescribeKey
     }
 
     Css.add(st.win.mini, 'active')
-    Css.add(st.win.mini, 'search')
     st.echo = divCl('mini-echo')
     Css.hide(st.win.echo)
     st.mini = divCl('mini-search-w',

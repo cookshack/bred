@@ -527,10 +527,8 @@ function _viewInit
   function onFocus
   () {
     //d('WODE focus')
-    if (view?.ele) {
-      view.ele.querySelectorAll('.cursor.monaco-mouse-cursor-text').forEach(cur => Css.remove(cur, 'bred-blur'))
+    if (view?.ele)
       Pane.focusView(view, 1)
-    }
   }
 
   function tronSelect

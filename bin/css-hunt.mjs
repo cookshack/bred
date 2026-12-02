@@ -4,16 +4,24 @@
 // element names and querySelector hooks.
 //
 // A class is DEAD when all of these hold:
-//   1. it is written as the class argument of a DOM helper (not a text label),
+//   1. it is written -- as the class argument of a DOM helper (not a text
+//      label), or by Css.add/remove/toggle, or by classList.add/remove/toggle,
 //   2. no stylesheet in css/ or ext/*/*.css defines a rule for it,
 //   3. nothing reads it back as a hook (querySelector, closest, matches,
-//      classList, or a dot-prefixed selector string) -- in the code or in
-//      test/, which asserts on the markup a helper builds -- and nothing adds
-//      or removes it via Css.
+//      Css.has, classList.contains, or a dot-prefixed selector string) -- in
+//      the code or in test/, which asserts on the markup a helper builds.
 //
 // Rule 3 is what makes `bred-surface` fine: it has no rule by design and is only
 // a querySelector hook. Rule 1 is what makes the count honest: a naive scan
 // counted `divCl('Buffer', …)`'s content argument too.
+//
+// A writer is not a reader, which is why Css.add/remove/toggle and
+// classList.add/remove/toggle are in rule 1 and only Css.has/classList.contains
+// are in rule 3. Counting `Css.add(el, 'x')` as a hook left two dead classes
+// unreported: `search` on `#mini` (js/about.mjs adds and removes it around the
+// describe-key search) and `bred-blur` on the editor cursors (js/wode-view.mjs
+// removes it on focus, and nothing adds it back). Neither has a rule anywhere,
+// so both do nothing.
 //
 // Run it with `node bin/css-hunt.mjs`. Findings are printed one per line as a
 // queue-row shape; it files nothing.
@@ -120,7 +128,10 @@ function classesDefined
   return sels
 }
 
-// Classes the code reads back, or adds/removes: those are hooks, not styles.
+// Classes the code reads back: those are hooks, not styles. A class the code
+// only writes is written, not read -- `Css.add`/`classList.add` and their
+// remove/toggle siblings belong to `classesWritten`, or a class nobody styles
+// and nobody queries is called live by the very call that creates it.
 //
 // `test/` counts. A suite asserts on the markup a helper builds -- `querySelector
 // ('.manpage-msg')`, `('.man-unknown')`, `('.assist-subagent-name')` -- so a scan
@@ -144,9 +155,9 @@ function classesHooked
                  for (let m of src.matchAll(/(?:querySelector(?:All)?|closest|matches)\(\s*['"`]([^'"`]+)/g))
                    for (let c of m[ 1 ].matchAll(/\.([a-zA-Z][a-zA-Z0-9_-]*)/g))
                      hooks.add(c[ 1 ])
-                 for (let m of src.matchAll(/classList\.(?:contains|add|remove|toggle)\(\s*'([a-zA-Z][a-zA-Z0-9_-]*)'/g))
+                 for (let m of src.matchAll(/classList\.contains\(\s*'([a-zA-Z][a-zA-Z0-9_-]*)'/g))
                    hooks.add(m[ 1 ])
-                 for (let m of src.matchAll(/Css\.(?:add|remove|has|toggle)\([^,]+,\s*'([a-zA-Z][a-zA-Z0-9_ -]*)'/g))
+                 for (let m of src.matchAll(/Css\.has\([^,]+,\s*'([a-zA-Z][a-zA-Z0-9_ -]*)'/g))
                    m[ 1 ].split(/\s+/).filter(Boolean).forEach(c => hooks.add(c))
                  for (let m of src.matchAll(/(['"`])(\.[a-zA-Z][^'"`\n]*)\1/g))
                    for (let c of m[ 2 ].matchAll(/\.([a-zA-Z][a-zA-Z0-9_-]*)/g))
@@ -172,6 +183,12 @@ function classesWritten
                    if (lit)
                      lit[ 1 ].split(/\s+/).filter(Boolean).forEach(c => written.set(c, (written.get(c) || 0) + 1))
                  }
+                 // The literal must be the whole argument: `Css.add(el, 'bred-' + severity)`
+                 // is computed, and reporting its prefix as a class is a false row.
+                 for (let m of src.matchAll(/classList\.(?:add|remove|toggle)\(\s*'([a-zA-Z][a-zA-Z0-9_-]*)'\s*[,)]/g))
+                   written.set(m[ 1 ], (written.get(m[ 1 ]) || 0) + 1)
+                 for (let m of src.matchAll(/Css\.(?:add|remove|toggle)\(.*?,\s*'([a-zA-Z][a-zA-Z0-9_ -]*)'\s*[,)]/g))
+                   m[ 1 ].split(/\s+/).filter(Boolean).forEach(c => written.set(c, (written.get(c) || 0) + 1))
                })
   return written
 }

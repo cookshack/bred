@@ -6039,7 +6039,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "opening a prompt writes 24 debug lines to the message log",
       "files": [
@@ -6049,7 +6049,9 @@
         "js/wode-view.mjs",
         "test/prompt-log.mjs"
       ],
-      "repro": "open any prompt (C-x b, M-x, C-x C-f) and type: Mess.messages() gains 24 debug entries -- PROMPT ask/buf set, PANE setBuf/clearInput/view ready/flushInput, VIEW new view/fresh content/buffer has co/placeholder/ready1 whenReady, and WODE peer.get/vi vid/{data}/_viewInit/mode from buf/vsetLang/ready empty ed -- because js/prompt.mjs:443/510, js/pane.mjs:232/273/400/415, js/view.mjs:491/672/716/718/721 and js/wode-view.mjs:228/311/312/333/334/478/489/541 call d() unconditionally on the routine open path; the same shape ch150-ch157 removed from nest, switch, dir, shell, ed and rename"
+      "repro": "open any prompt (C-x b, M-x, C-x C-f) and type: Mess.messages() gains 24 debug entries -- PROMPT ask/buf set, PANE setBuf/clearInput/view ready/flushInput, VIEW new view/fresh content/buffer has co/placeholder/ready1 whenReady, and WODE peer.get/vi vid/{data}/_viewInit/mode from buf/vsetLang/ready empty ed -- because js/prompt.mjs:443/510, js/pane.mjs:232/273/400/415, js/view.mjs:491/672/716/718/721 and js/wode-view.mjs:228/311/312/333/334/478/489/541 call d() unconditionally on the routine open path; the same shape ch150-ch157 removed from nest, switch, dir, shell, ed and rename",
+      "doneHash": "54c207bf",
+      "proof": "npx mocha --exit test/prompt-log.mjs"
     },
     {
       "id": "ch160",

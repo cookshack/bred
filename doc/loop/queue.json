@@ -7314,7 +7314,7 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "next",
       "source": "human",
       "title": "flush lines asks in the float area and replaces the text buffer it is about to filter: js/ed.mjs calls Prompt.ask with no nest for a one-string prompt with nothing under it",
       "files": [
@@ -7322,7 +7322,8 @@
         "test/prompt-nest-flush.mjs"
       ],
       "repro": "in a text buffer run flush lines (or keep lines / their regex forms): js/ed.mjs builds 'Flush lines containing string' and calls Prompt.ask with no nest, so the prompt opens in the bred-float area and the pane's buffer becomes Prompt2 -- the text you were about to filter disappears behind the question, and cancelling does not put it back. Every other single-string prompt nests (goto line in the same module, Make Dir, single-entry Chmod/Copy/Rename/Link, JS Expr); the prompts with an under list stay in the float. Measured in the pane harness: Cmd.run('flush lines', buf) leaves the pane on Prompt2 with a bred-float area, and no nested prompt container.",
-      "notes": "found by auditing Prompt.ask call sites for a one-string spec with no under and no nest, the rule ch176/ch184/ch224 established; js/ed.mjs's goto line already nests and flush lines is the same shape in the same file"
+      "notes": "found by auditing Prompt.ask call sites for a one-string spec with no under and no nest, the rule ch176/ch184/ch224 established; js/ed.mjs's goto line already nests and flush lines is the same shape in the same file RETRACTED: the fix necessarily updates test/ed-log.mjs's 'flushing lines' case: with nest the run callback is vars.nest.cb, so the old wait on vars('prompt').run hangs; the gate diffs against the file set, which named only the new test. Refiled with test/ed-log.mjs included",
+      "retracted": "the fix necessarily updates test/ed-log.mjs's 'flushing lines' case: with nest the run callback is vars.nest.cb, so the old wait on vars('prompt').run hangs; the gate diffs against the file set, which named only the new test. Refiled with test/ed-log.mjs included"
     }
   ],
   "measures": {

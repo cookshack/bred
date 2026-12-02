@@ -3,6 +3,7 @@ import Fs from 'node:fs'
 import Path from 'node:path'
 import Url from 'node:url'
 import * as Code from '../ext/code/code.mjs'
+import * as Mess from '../js/mess.mjs'
 import * as Ev from '../ext/code/event.mjs'
 import * as Sessions from '../ext/code/sessions.mjs'
 import * as Subagent from '../ext/code/subagent.mjs'
@@ -1080,6 +1081,35 @@ test('pipeline', 'an event for another directory is not dispatched',
        fake.end()
        equal(got.length, 1, 'only the event for this buffer directory is dispatched')
        equal(got[0].properties.sessionID, 'here', 'the other directory never became the first event')
+     })
+
+// The skip is ordinary: one stream feeds every buffer, so a second project's
+// session sends each of its events past every buffer that is not looking at it.
+// `d()` is not silent -- it pushes a 'debug' message the message log draws like
+// any other -- so the skip left a 'CO skip, for dir <path>' line for every such
+// event, and the count grew for as long as the other project streamed. Skipping
+// is not this buffer's news and must add nothing to the log.
+test('pipeline', 'an event for another directory adds no debug line to the message log',
+     async () => {
+       let buf, events, fake, got, state, before, debris
+
+       fake = Fake.make()
+       state = { client: fake }
+       got = []
+       buf = { vars: () => state, views: [], dir: '/tmp/here/' }
+       events = { 'session.idle': { onArrive: (b, ev) => got.push(ev) } }
+       Ev.startSub(buf, events)
+       before = Mess.messages().length
+       fake.push(Fake.event('session.idle', { sessionID: 'there' }, '/tmp/there'))
+       fake.push(Fake.event('session.idle', { sessionID: 'here' }, '/tmp/here'))
+       await until(() => got.length > 0)
+       state.streamActive = 0
+       fake.end()
+       debris = Mess.messages()
+         .slice(before)
+         .filter(m => m.type == 'debug')
+         .map(m => String(m.file).replace(/^.*\/ext\//, 'ext/') + ': ' + m.text)
+       equal(debris.length, 0, 'the foreign event wrote debug lines: ' + debris.join(' | '))
      })
 
 // DeepInfra credits never appeared: the guard that decides whether to fetch was

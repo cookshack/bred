@@ -335,11 +335,11 @@ function handle
   // Every buffer shares one event stream and each event names the directory its
   // session belongs to. An event for another directory is not this buffer's to
   // draw, and dispatching it anyway (the skip used to be a log line with no
-  // return) let another project's session.idle end this buffer's turn.
-  if (ev.location?.directory && (Util.sameDir(ev.location.directory, buf.dir) == 0)) {
-    d('CO skip, for dir ' + ev.location.directory)
+  // return) let another project's session.idle end this buffer's turn. The skip
+  // is ordinary -- a second project streams past this buffer continuously -- so
+  // it is silent as well: `d()` draws in the message log.
+  if (ev.location?.directory && (Util.sameDir(ev.location.directory, buf.dir) == 0))
     return
-  }
 
   legacies = translate(buf, ev)
   legacies.forEach(le => {

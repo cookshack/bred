@@ -26,7 +26,18 @@ import Vqlite from '../lib/sqlite.json' with { type: 'json' }
 import * as Win from './win.mjs'
 
 import * as Welcome from './welcome.mjs'
-import { d } from './mess.mjs'
+
+// `d()` is not silent: it pushes a 'debug' message that this file draws like any
+// other. The option-change handlers below run on every Opt.set, and each opened
+// with `d('ABOUT opt ' + name ...)`, so changing one option -- an editor option
+// click, the welcome page re-applying its defaults, the font-size zoom -- filled
+// the user's Messages log with 30-odd lines before anything was wrong. Stub it
+// locally, as js/menu.mjs and js/lsp.mjs do, so the calls stay for manual
+// debugging and push nothing.
+let d
+
+d = () => {}
+//d = Mess.d
 
 function initAbout
 () {

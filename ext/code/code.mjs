@@ -1435,16 +1435,43 @@ let startupLimits
 
 startupLimits = { session: 60000, boot: 60000, stream: 15000, model: 60000, agent: 60000 }
 
+// A step's `run` is handed the signal, but not every run can use it: the stream
+// step awaits the buffer's `streamReady` promise, which knows nothing about the
+// step's clock. Racing the wait here is what makes the timeout and sendCtrl
+// apply to every step, not only the ones that pass the signal to a request.
+function untilAborted
+(p, signal) {
+  let onAbort
+
+  function settle
+  (fn, val) {
+    signal.removeEventListener('abort', onAbort)
+    fn(val)
+  }
+
+  return new Promise((resolve, reject) => {
+                       onAbort = () => reject(signal.reason)
+                       if (signal.aborted)
+                         return onAbort()
+                       signal.addEventListener('abort', onAbort, { once: 1 })
+                       Promise.resolve(p).then(res => settle(resolve, res),
+                                               err => settle(reject, err))
+                     })
+}
+
 // A stalled request prints nothing, so the last line in the buffer stays
 // 'Creating session...' whatever step is actually stuck. Name the step when it
 // turns slow, retry it once, and fail it with its name when it runs out of
 // time: a stall then reads as a stall instead of a hang, and a server that was
 // only slow is not thrown away.
+//
+// `limit` overrides the step's time limit (tests pass a short one).
+export
 async function startupStep
-(buf, c, name, run) {
+(buf, c, name, run, limit) {
   let ms, i, t0, err, out
 
-  ms = startupLimits[name] || 30000
+  ms = limit || startupLimits[name] || 30000
   i = 0
   err = 0
   while (i < 2) {
@@ -1460,7 +1487,7 @@ async function startupStep
     try {
       let res
 
-      res = await run(signal)
+      res = await untilAborted(run(signal), signal)
       clearTimeout(slow)
       d('CO startup ' + name + ' ' + (Date.now() - t0) + 'ms')
       return res

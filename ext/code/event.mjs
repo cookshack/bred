@@ -391,7 +391,13 @@ function startSub
 
     if (state.streamActive == 0) return
     state.reconnectFails = (state.reconnectFails || 0) + 1
-    state.streamReady = new Promise(resolve => state._resolveStreamReady = resolve)
+    // One promise per outage, not one per retry: a prompt's startup step waits
+    // on this, and replacing it while it is unresolved left that waiter on a
+    // resolver nobody would ever call again. The stream came back and the send
+    // stayed on 'waiting on stream' forever. Keep it until a subscribe settles
+    // it, which is the same promise the next attempt (successful or not) owns.
+    if (state._resolveStreamReady == 0)
+      state.streamReady = new Promise(resolve => state._resolveStreamReady = resolve)
     state.lastEventTime = Date.now()
     Ui.updateStatus(buf, '🔁 RECONNECTING', '', '')
     delay = Math.min(10000, 500 * Math.pow(2, Math.min(state.reconnectFails - 1, 6)))
@@ -475,6 +481,9 @@ function startSub
 
         state.lastEventTime = Date.now()
         if (result.done) {
+          // The stream is over. Close its subscription before reconnecting, or
+          // the old one stays open beside the new one.
+          controller.abort()
           queueReconnect()
           return
         }
@@ -490,6 +499,9 @@ function startSub
           d('CO heartbeat timeout, reconnecting')
         else
           d('CO stream error: ' + err.message)
+        // A dead stream is not a subscription to keep: abort it so the client
+        // tears down the old connection before the retry makes another.
+        controller.abort()
         queueReconnect()
         return
       }

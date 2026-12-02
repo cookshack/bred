@@ -7237,7 +7237,8 @@
         "js/wode.mjs",
         "test/wode-complete-log.mjs"
       ],
-      "repro": "in a text buffer, run complete: js/wode.mjs xBep logs 'bep: <bep> line: <n>' for each line it steps over, and completion asks for the viewport bounds twice (topBep for the search start, bottomBep for the popup), so the user's Messages log gains up to twenty debug lines per completion. Reproduced headless: with posAtCoords stubbed (happy-dom has no layout), Wode.topBep(view) and Wode.bottomBep(view) each add one 'debug' message from js/wode.mjs:1207."
+      "repro": "in a text buffer, run complete: js/wode.mjs xBep logs 'bep: <bep> line: <n>' for each line it steps over, and completion asks for the viewport bounds twice (topBep for the search start, bottomBep for the popup), so the user's Messages log gains up to twenty debug lines per completion. Reproduced headless: with posAtCoords stubbed (happy-dom has no layout), Wode.topBep(view) and Wode.bottomBep(view) each add one 'debug' message from js/wode.mjs:1207.",
+      "note": "Removed the `d('bep: ' + bep + ' line: ' + line.number)` tracing from js/wode.mjs's xBep, the function completion uses for the visible-line bounds (topBep for the search start, bottomBep for the popup). d() pushes a 'debug' message into the user's Messages log, and the line sat inside a ten-iteration loop, so one `complete` could add twenty 'bep: <off> line: <n>' lines on an ordinary path. Measured with the new pin test/wode-complete-log.mjs: red at base, 'the completion bounds wrote: bep: 0 line: 1 | bep: 0 line: 1'; green after, with topBep/bottomBep still answering the first line. 65 passing across the wode tests, npm run check clean, merged as 478e1db4 (landed 19695b78)."
     },
     {
       "id": "ch223",

@@ -1,5 +1,4 @@
 import * as Loc from './loc.mjs'
-import { d } from './mess.mjs'
 
 function importCss
 (file) {
@@ -9,10 +8,8 @@ function importCss
 export
 function initCss1
 (file, yell) {
-  d('initCss1: ' + file)
   importCss(file)
     .then(m => {
-            d('initCss1: ' + file + ': done')
             globalThis.document.adoptedStyleSheets = [ ...globalThis.document.adoptedStyleSheets, m.default ]
           },
           err => yell('Failed to load ' + file + ': ' + err.message))

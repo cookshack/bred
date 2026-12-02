@@ -6893,6 +6893,21 @@
       "doneHash": "37ef6b57",
       "proof": "npx mocha --exit test/pane-boot-log.mjs",
       "note": "Removed the two debug calls at the top of js/pane.mjs's bootBuf(): 'using boot buf' ran on every call, before the cache check, and 'Making boot buf' on the first. Buf.remove calls bootBuf when the ring has no successor, so closing the last buffer in a pane -- the ordinary close-buffer path -- pushed one or two 'debug' entries naming js/pane.mjs into the user's Messages log; the empty div buffer it builds is unchanged. New pin test/pane-boot-log.mjs closes the last buffer via setupPanes()+Buf.remove: red at base with exactly [ 'using boot buf', 'Making boot buf' ], green after, and a second test asserts the fallback is still an empty drawable buffer. npm run check clean, buf/pane tests 83 passing, gate suite ok; landed at 096be962. Filed as ch206 from supply: try had no 'new' entry and css-hunt reported 0 dead classes."
+    },
+    {
+      "id": "ch207",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "every option change writes an 'ABOUT opt ...' debug line to the message log",
+      "files": [
+        "js/about.mjs",
+        "test/about-log.mjs"
+      ],
+      "repro": "change one option, or in a booted app call Opt.set('core.welcome.enabled', 0): js/about.mjs registers Opt.onSet(0, ...) and Opt.onSetBuf(0, ...), and each handler opens with d('ABOUT opt <name> changed to \"<value>\"'), so Mess.messages() gains one 'debug' entry from js/about.mjs per option set. Measured: a single Opt.set in a real boot added 31 debug entries -- the welcome page re-applies ~27 editor options and three dir options change on the welcome buffer -- before anything was wrong; the DOM update below the d() is the only part the user needs.",
+      "notes": "Found reading js/about.mjs against the ch151-ch199 log sweep's rule: a d() on an ordinary path pushes a debug message js/about.mjs draws like any other, and the user reads Messages when something goes wrong. The option-change handlers are the busiest ordinary path left: every Opt.set runs them, including the ones js/ed.mjs's options page makes on a click."
     }
   ],
   "measures": {

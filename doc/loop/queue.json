@@ -6705,7 +6705,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "pressing C-l in a text buffer writes nine RECENTER debug lines to the message log",
       "files": [
@@ -6713,7 +6713,9 @@
         "test/wode-recenter-log.mjs"
       ],
       "repro": "open a file in an editor buffer and press C-l (recenter): js/wode.mjs's recenter calls d() at every step -- 'bep: <off> line: <n>', 'middle: <half the scroller height>', the scroller's rect, the line element itself, the line's rect, 'scrollTop', 'scrollHeight', 'delta' and 'dest' -- so nine 'debug' entries land in Messages for one keystroke, with whole DOM nodes among them (probe: Wode.recenter on a one-line file gives 9)",
-      "notes": "Found reading js/wode.mjs against the rule the ch150-ch196 sweep applies: d() pushes to the user's message log, which is what the user reads when something goes wrong, so an ordinary C-l must write nothing. js/wode.mjs imports d from mess.mjs (no local no-op). Distinct from ch195, which is the non-editor view's Pane.recenter writing a stray 'r'."
+      "notes": "Found reading js/wode.mjs against the rule the ch150-ch196 sweep applies: d() pushes to the user's message log, which is what the user reads when something goes wrong, so an ordinary C-l must write nothing. js/wode.mjs imports d from mess.mjs (no local no-op). Distinct from ch195, which is the non-editor view's Pane.recenter writing a stray 'r'.",
+      "doneHash": "a8650730",
+      "proof": "npx mocha --exit test/wode-recenter-log.mjs"
     },
     {
       "id": "ch198",

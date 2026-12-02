@@ -60,7 +60,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch197 | core | a2 | triage | pressing C-l in a text buffer writes nine RECENTER debug lines to the message log | js/wode.mjs, test/wode-recenter-log.mjs |
 | ch198 | core | a1 | triage | every start writes seven ED debug lines to the message log, and every file open two more | js/ed.mjs, test/ed-log.mjs |
 | ch199 | core | a3 | triage | every start writes fifteen 'Loading lang' debug lines and the whole language list to the message log | js/wode-lang.mjs, test/wode-lang-log.mjs |
 
@@ -461,5 +460,6 @@ before.
 | ch194 | core | a1 | done:00eaa8be | vc review can never update main: ensureMainUpToDate builds the branch, local and remote from the outer fetch output, so it compares the fetch output with itself | js/vc.mjs, test/vc-main-up-to-date.mjs |
 | ch195 | core | a3 | done:92eec2d3 | pressing C-l in a non-editor view writes a stray 'r' to the message log: the global recenter binding runs Pane.recenter, whose whole body is d('r') | js/Pane.mjs, test/pane-log.mjs |
 | ch196 | core | a2 | done:67d11433 | searching a text buffer writes a 'vsetSel' debug line to the message log: every WodeCommon.vsetSel pushes the literal 'vsetSel' | js/wode-common.mjs, test/wode-common-log.mjs |
+| ch197 | core | a2 | done:a8650730 | pressing C-l in a text buffer writes nine RECENTER debug lines to the message log | js/wode.mjs, test/wode-recenter-log.mjs |
 
 <!-- /loop:queue -->

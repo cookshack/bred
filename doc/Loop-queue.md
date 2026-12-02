@@ -56,12 +56,6 @@ before.
 | ch185 | core | a3 | next | every start writes two debug lines per stylesheet to the message log | js/style.mjs, test/style-log.mjs |
 | ch189 | core | a1 | next | opening the context menu on a text buffer writes five vregion debug lines to the message log | js/wode.mjs, test/wode-region-log.mjs |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch200 | core | a1 | triage | every start writes a stray '<div>' debug line to the message log: Menu.make builds the Places menu and menu.mjs logs the element | js/menu.mjs, test/menu-log.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -463,5 +457,6 @@ before.
 | ch198 | core | a1 | done:12e65bb6 | every start writes seven ED debug lines to the message log, and every file open two more | js/ed.mjs, test/ed-log.mjs |
 | ch199 | core | a3 | done:4b074edb | every start writes fifteen 'Loading lang' debug lines and the whole language list to the message log | js/wode-lang.mjs, test/wode-lang-log.mjs |
 | th41 | tooling | a2 | done:9aeff7a9 | a retracted row keeps owning its lane and counting as load, so a refiled symptom is routed back to the lane the retired row was on | bin/loop.mjs, test/loop.mjs |
+| ch200 | core | a1 | done:d4f3a72b | every start writes a stray '<div>' debug line to the message log: Menu.make builds the Places menu and menu.mjs logs the element | js/menu.mjs, test/menu-log.mjs |
 
 <!-- /loop:queue -->

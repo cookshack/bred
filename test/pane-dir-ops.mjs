@@ -256,6 +256,47 @@ test('rename', 'marked files offer the next pane dir',
        equal(promptBuf()?.placeholder, '/other/dir/')
      })
 
+// Rename is an ordinary action and `Mess.say` already reports its outcome
+// (`from ⮞ target`), so its own path must not debug-log the file. It wrote two
+// lines naming it: the file object when the prompt opened, and `run from:
+// <path>` when it ran -- the same debug-debris shape a link had before ch152.
+// The prompt/view machinery logs plenty on its own, which is not this row's.
+test('rename', 'a rename does not debug-log the file it renames',
+     async () => {
+       let before, debug, deadline, hist, pA, pB, panes, texts
+
+       panes = setupPanes()
+       pA = panes.pA
+       pB = panes.pB
+
+       pinBuf(pA, fakeDirBuf('/other/dir'), '/other/dir')
+       pinBuf(pB, fakeDirBuf('/here'), '/here')
+       hist = Hist.make('pane-dir-ops')
+       pB.buf.vars('dir').hist = hist
+       selectEntry('/here/a.txt', 'a.txt')
+       mockTron({})
+
+       before = Mess.messages().length
+       DirOps.rename()
+       submit('b.txt')
+
+       // Rename's IPC answers arrive from setTimeout, so wait for the
+       // observable (the say) rather than a fixed sleep, which is a flake on a
+       // loaded machine.
+       texts = []
+       deadline = Date.now() + 2000
+       while ((texts.some(t => t.includes('⮞')) == 0) && (Date.now() < deadline)) {
+         await wait(10)
+         texts = Mess.messages().slice(before).map(m => m.text)
+       }
+
+       equal(texts.some(t => t.includes('/here/a.txt ⮞ /here/b.txt')), true,
+             'the outcome is reported: ' + texts.join(' | '))
+       debug = Mess.messages().slice(before).filter(m => (m.type == 'debug')
+                                                         && m.text.includes('/here/a.txt'))
+       equal(debug.length, 0, 'and nothing debug-logs the file: ' + debug.map(m => m.text).join(' | '))
+     })
+
 test('copy', 'marked files fall back to destination history',
      () => {
        let hist, pA, pB, panes

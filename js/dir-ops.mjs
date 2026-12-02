@@ -471,7 +471,6 @@ function rename
                 yes => yes && mv(target, 1))
     }
 
-    d('run from: ' + from)
     from = DirCommon.abs(from, dir)
     resolveDest(from, to, dir, (fail, target) => {
                                  if (fail) {
@@ -512,7 +511,6 @@ function rename
       return
     }
 
-    d({ file })
     Prompt.ask({ text: 'Rename to:',
                  placeholder: placeholder(p, file),
                  hist },

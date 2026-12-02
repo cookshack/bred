@@ -6271,6 +6271,20 @@
       ],
       "repro": "open a file in a pane, then switch that pane to another file: pane.setBuf closes the old view, and js/view.mjs imports d straight from mess.mjs (no local stub), so close() pushes 'VIEW 2.2 closing' as a 'debug' message. Measured with the test seam: two setBuf calls on one pane added one debug message whose file is js/view.mjs, text 'VIEW 2.2 closing'.",
       "note": "js/view.mjs imported d straight from mess.mjs, so every view lifecycle debug call reached the user's Messages buffer: switching a pane to another buffer wrote 'VIEW <id>.<vid> closing', splitting a pane wrote 'reuse content', 'mode has viewCopy', 'buf has co' and the whole header clone, and closing a pane wrote 'closing' and 'remove'. The fix stubs d locally as js/Em.mjs does, so the calls stay for manual debugging and push nothing. test/view-log.mjs measures all three through the message seam: red at base with 1, 4 and 2 lines, green after (3 passing); pane-views, wode-view-log and tab-close still pass and npm run check is clean. Merge gated suite ok at 15b10550."
+    },
+    {
+      "id": "ch173",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "every LSP request writes its method, path and params to the message log",
+      "files": [
+        "js/lsp.mjs",
+        "test/lsp-log.mjs"
+      ],
+      "repro": "requesting a completion or calling Lsp.callers adds 'lsp.req <method> <lang> <path> <id>' and '{ params: ... }' to the Messages log"
     }
   ],
   "measures": {

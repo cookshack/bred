@@ -1458,20 +1458,18 @@ function redo
 export
 function setDecorMatch
 (decorParent, view, range) {
-  if (decorParent.decorMatch) {
-    d('redecorate match')
-    if (0)
-      decorParent.decorMatch.update({ needle: range.text })
-  }
+  // js/bred.mjs calls this hook on every step back through the mini-search, but
+  // wode-find's own match decorator has its update disabled (the `if (0)`
+  // there), so there is nothing to re-run -- and nothing to log either.
+  if (0)
+    decorParent.decorMatch?.update({ needle: range.text })
 }
 
 export
 function setDecorAll
 (decorParent, view, needle) {
-  if (decorParent.decorAll) {
-    d('redecorate all')
+  if (decorParent.decorAll)
     decorParent.decorAll.update({ needle })
-  }
 }
 
 export

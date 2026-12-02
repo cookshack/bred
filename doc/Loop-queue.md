@@ -52,7 +52,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| th39 | tooling | a1 | triage | a worker's lease can name no pid, so a dead worker keeps its lane for the whole ttl: th31's finished commit sat on a3 while pick said nothing available | bin/loop.mjs, bin/loop-run.mjs, bin/loop-claims.mjs, test/loop.mjs |
 | ch123 | core | a3 | triage | clicking the x on a background tab closes the current tab instead: 'close tab' reads we.e.dataset.tabid, a property the DOM event never has | js/bred.mjs, test/tab-close.mjs |
 
 ## Done
@@ -383,6 +382,7 @@ before.
 | ch119 | core | a2 | done:506cc7fe | three rules in css/vc.css dress classes nothing writes: the old log wrapper's vc_log-ww, vc_log-w and vc_log-line | css/vc.css, test/vc-css.mjs |
 | ch120 | core | a1 | done:1823e869 | project.root answers the wrong repository root: get() matches a sibling whose path is a prefix and resolves a directory through its parent | js/main-project.mjs, test/main-project.mjs |
 | ch121 | core | a2 | done:8776b175 | three rules in css/exts.css dress classes nothing writes: bred-exts-val, bred-exts-bred-exts and bred-exts-note | css/exts.css, test/exts-css.mjs |
+| th39 | tooling | a1 | done:18f6fdf7 | a worker's lease can name no pid, so a dead worker keeps its lane for the whole ttl: th31's finished commit sat on a3 while pick said nothing available | bin/loop.mjs, bin/loop-run.mjs, bin/loop-claims.mjs, test/loop.mjs |
 | ch122 | core | a2 | done:78156b31 | Open prompt Tab completion over-completes an unsorted listing: prefix() compares only the first and last name | js/prompt-file.mjs, test/prompt-file.mjs |
 
 <!-- /loop:queue -->

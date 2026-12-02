@@ -5355,7 +5355,7 @@
       "area": "tooling",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "a worker's lease can name no pid, so a dead worker keeps its lane for the whole ttl: th31's finished commit sat on a3 while pick said nothing available",
       "files": [
@@ -5365,7 +5365,9 @@
         "test/loop.mjs"
       ],
       "repro": "at 01:14Z with th31 the only ready row, 'bin/loop.mjs pick --claim --triage' printed 'skip lane a3: claimed by th31 (expires 2026-12-02T11:19:51Z)' then 'nothing available: no ready item'. out/loop/claims/th31.json has no pid, and Claims.live bounds a pid-less lease by expires, so a lease taken at 23:19Z by a session that ended at 23:26Z still holds the lane at 01:14Z. In a scratch fixture, LOOP_WORKER_PID=<an exited child> bin/loop.mjs pick --claim writes a claim with no pid and a second pick exits 2.",
-      "note": "A lease now names the pid of the session that holds it. The process rig's workers could not name a pid at all: the server runs every agent in one process, so the tool call's pid is the server's and neither LOOP_WORKER nor LOOP_WORKER_PID reaches the agent, leaving pick --claim to write a lease whose only holder was a 12h ttl. pick now resolves a pid three ways -- the exported LOOP_WORKER_PID, the worker-<n>.pid named by LOOP_WORKER, and the pid the supervisor recorded for this OPENCODE_SESSION_ID in worker-<n>.json -- and Claims.live() takes a pidFor(record) resolver so a lease that names only a session is reaped when that session's process is gone; loop-run.mjs keeps the session on the slot and writes it in every heartbeat, including the exited one. Measured: two new tests in test/loop.mjs fail at base (a dead session's lease still holds the lane, exit 2; the exported pid is recorded as undefined) and pass after; the whole file is 140 passing and npm run check is clean; the gate re-ran the file red-then-green after the rebase. A pre-fix lease that named no pid still needs a release or its ttl, unless its session is still in a slot's heartbeat."
+      "note": "A lease now names the pid of the session that holds it. The process rig's workers could not name a pid at all: the server runs every agent in one process, so the tool call's pid is the server's and neither LOOP_WORKER nor LOOP_WORKER_PID reaches the agent, leaving pick --claim to write a lease whose only holder was a 12h ttl. pick now resolves a pid three ways -- the exported LOOP_WORKER_PID, the worker-<n>.pid named by LOOP_WORKER, and the pid the supervisor recorded for this OPENCODE_SESSION_ID in worker-<n>.json -- and Claims.live() takes a pidFor(record) resolver so a lease that names only a session is reaped when that session's process is gone; loop-run.mjs keeps the session on the slot and writes it in every heartbeat, including the exited one. Measured: two new tests in test/loop.mjs fail at base (a dead session's lease still holds the lane, exit 2; the exported pid is recorded as undefined) and pass after; the whole file is 140 passing and npm run check is clean; the gate re-ran the file red-then-green after the rebase. A pre-fix lease that named no pid still needs a release or its ttl, unless its session is still in a slot's heartbeat.",
+      "doneHash": "18f6fdf7",
+      "proof": "npx mocha --exit test/loop.mjs"
     },
     {
       "id": "ch122",

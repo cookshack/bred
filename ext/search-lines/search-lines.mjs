@@ -56,12 +56,19 @@ function init
 
   function rerun
   () {
-    let p, needle
+    let p, vars, src, view
 
     p = Pane.current()
-    needle = p.buf.vars('Search Lines').needle ?? Mess.toss('Missing needle')
-    needle.length || Mess.toss('Empty needle')
-    Mess.toss('FIX')
+    vars = p.buf.vars('Search Lines')
+    vars.needle ?? Mess.toss('Missing needle')
+    vars.needle.length || Mess.toss('Empty needle')
+    // A rerun has nothing to scan but the buffer the search scanned, so the
+    // search records it. `anyView` is the live editor the scan reads lines
+    // from; a source buffer with no view left cannot be re-read.
+    src = vars.src ?? Mess.toss('Missing source buffer')
+    view = src.anyView()
+    view || Mess.toss('Source buffer is not showing')
+    searchLines(p.buf.dir, src, view, vars.regex, vars.needle)
   }
 
   function searchLines
@@ -84,6 +91,9 @@ function init
       buf.opts.set('minimap.enabled', 0)
       buf.vars('Search Lines').needle = needle
       buf.vars('Search Lines').regex = regex
+      // The buffer this scan reads lines from is the only thing a rerun can
+      // scan again; there is no other record of it.
+      buf.vars('Search Lines').src = target
       if (regex)
         regex = new RegExp(needle, 'i')
       {

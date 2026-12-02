@@ -59,6 +59,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch184 | core | a3 | triage | the Chmod prompt in Dir replaces the directory listing instead of nesting in the pane | js/dir-ops.mjs, test/prompt-nest.mjs, test/pane-dir-ops.mjs |
+| ch185 | core | a3 | triage | every start writes two debug lines per stylesheet to the message log | js/style.mjs, test/style-log.mjs |
 
 ## Done
 

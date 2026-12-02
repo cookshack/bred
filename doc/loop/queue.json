@@ -6485,6 +6485,21 @@
       ],
       "repro": "with the cursor on a dir entry, DirOps.chmod() opens a float 'Prompt2' in the bred-float area and the pane's buffer becomes the prompt (nest 0, same buffer 0, float 1), so the listing you were looking at disappears behind the mode question; the marked-file variant lists its files via an 'under' element and should stay a float",
       "notes": "TRY.md entry 5: the Chmod prompt in Dir should also be nested. Reproduced headless in the pane harness before filing. Supersedes ch182, retracted because its file set left out test/pane-dir-ops.mjs, whose chmod tests submit through the float prompt helper and pin a minimal fake dir buf; both must learn the nested shape."
+    },
+    {
+      "id": "ch185",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "every start writes two debug lines per stylesheet to the message log",
+      "files": [
+        "js/style.mjs",
+        "test/style-log.mjs"
+      ],
+      "repro": "start bred and open Messages: initCss1 pushes 'initCss1: <app>/css/bred.css' and 'initCss1: <app>/css/bred.css: done' for each of the 20 stylesheets js/bred.mjs loads, 40 debug lines before anything is wrong; an extension's css adds two more. A failed load is already reported through yell, so the d() pair is pure debris.",
+      "notes": "Same item as ch183, refiled because a3 was held by ch184 and my verified commit (075bf24e) was stranded when that lane reset. Fix and pin are done and green on agent/ch183-work: js/style.mjs drops the two d() calls in initCss1 and their import; test/style-log.mjs has two red-at-base pins (one line for initCss1, 20 for initCss) and one that a failed load is still reported (3 passing after)."
     }
   ],
   "measures": {

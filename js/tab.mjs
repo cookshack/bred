@@ -25,6 +25,18 @@ function add
  spec) {
   let tab, id, frames, elName, elIcon
 
+  // A pane owns its view, so closing a tab closes the views its panes held.
+  // `View.close` is what runs the mode's `onClose` (a browse view closes its
+  // BrowserView there) and what marks the view not ready and takes its element
+  // away. Removing the DOM alone left every view open -- ready, carrying the
+  // element it was drawn into, still in `buf.views` -- so `buf.anyView()`
+  // returned the editor of a tab that no longer existed, and `Ed.append` wrote
+  // into that instead of the pane showing the buffer.
+  function closeViews
+  () {
+    frames.forEach(f => f.panes.forEach(p => p.view?.close()))
+  }
+
   function close
   () {
     let i, next
@@ -45,6 +57,9 @@ function add
         next = area.tabs.at(i + 1)
       next.show()
     }
+    // Before the elements go: `View.close` saves the scroll position it reads
+    // off them, and a detached element no longer has one.
+    closeViews()
     tab.elBar.remove()
     tab.el.remove()
     area.tabs.splice(i, 1)

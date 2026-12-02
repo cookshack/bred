@@ -4,7 +4,7 @@ import * as Bred from '../js/bred.mjs'
 import * as Buf from '../js/Buf.mjs'
 import * as Cmd from '../js/cmd.mjs'
 import * as Tab from '../js/tab.mjs'
-import { setupPanes } from './pane-helpers.mjs'
+import { setupPanes, waitFor } from './pane-helpers.mjs'
 
 // `Cmd` 'close tab' closes the tab the x belongs to, which need not be the
 // current tab: the tab bar shows an x on every tab. Closing one therefore has
@@ -155,6 +155,53 @@ test('close', 'run with no event, it closes the current tab',
        Cmd.run('close tab', tabs[0].buf, 0)
        equal(area.tabs.includes(tabs[0]), false, 'the current tab is closed')
        equal(currentTab(area) == tabs[1], true, 'its right neighbour becomes current')
+     })
+
+// A pane owns its view, and a tab that goes away takes its panes with it, so
+// closing a tab has to close those views too. Removing the DOM alone left every
+// view open: still `ready`, still carrying the element it was drawn into, and
+// still in `buf.views`. A browse view is closed by its own `view.onClose`
+// handler, which is where its BrowserView is closed, so that was never called.
+// And `buf.anyView()` kept handing back the editor of the tab that no longer
+// existed, which is what `Ed.append` writes through: a buffer reopened in
+// another tab sat on screen without taking the output.
+function viewOf
+(tab) {
+  return tab.pane().view
+}
+
+test('close', 'closing a tab closes the views its panes held',
+     async () => {
+       let tabs, view, closed
+
+       ({ tabs } = threeTabs())
+       view = viewOf(tabs[1])
+       await waitFor(() => view.ready, 2000)
+       closed = 0
+       view.onClose(() => closed += 1)
+       equal(tabs[1].close(), 0)
+       equal(closed, 1, 'the view\'s close handlers run')
+       equal(view.ele, undefined, 'a closed view has no element')
+       equal(view.buf.anyView(), 0, 'the buffer has no view left to draw into')
+     })
+
+test('close', 'a buffer reopened after its tab closed draws into the new pane',
+     async () => {
+       let area, tabs, stale, second, view
+
+       ({ area, tabs } = threeTabs())
+       stale = viewOf(tabs[1])
+       await waitFor(() => stale.ready, 2000)
+       equal(tabs[1].close(), 0)
+       second = Tab.add(area, { singleFrame: 1, buf: stale.buf })
+       view = viewOf(second)
+       await waitFor(() => view.ready, 2000)
+       equal(stale.buf.anyView() == view, true, 'anyView is the view of the pane on screen')
+       // `View.make` may reuse the closed view, so identity is not the point:
+       // what must be true is that the view anyView names is drawn inside the
+       // new tab, not into the element the closed tab took away with it.
+       equal(second.el.contains(stale.buf.anyView().ele), true,
+             'and that view sits in the tab that is on screen')
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

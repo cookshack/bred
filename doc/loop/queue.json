@@ -5226,6 +5226,22 @@
       "note": "ch116 was two dead rules, and both were deletions rather than renames: `.code-patch-view .cm-scroller` outlived the class's rename to `.code-patch-ed`, whose own rule already sets the monospace, and `.code-msg-ts-agent` was replaced by the absolutely positioned `.code-msg-foot`, so its align-self dressed nothing. `test/code-css.mjs` now extracts every `code-` class a selector in code.css names and requires that a source in `js/` or `ext/code/` writes it whole, or writes it as a written base plus a quoted suffix -- the clause `laneMark`'s `base + '-stopped'` needs so `code-msg-mark-stopped` is not called dead; the general scan found exactly the two classes the row named. Red at base was 'these selectors name a class nothing writes: code-msg-ts-agent, code-patch-view', green after the deletion (6 passing), `npm run check` clean, and the merge gate's suite passed at the integrated tip 47ee08e6. Nothing wrote either class, so there is no visual change, and `.code-patch-ed` keeps `font-family: var(--font-monospace)` (now pinned by a test).",
       "doneHash": "47ee08e6",
       "proof": "npx mocha --exit test/code-css.mjs"
+    },
+    {
+      "id": "th37",
+      "area": "tooling",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "hunt",
+      "title": "css-hunt counts Css.add/remove as readers, so two classes nothing styles are never reported: 'search' on #mini (about.mjs) and 'bred-blur' on cursors (wode-view.mjs)",
+      "files": [
+        "bin/css-hunt.mjs",
+        "test/css-hunt.mjs",
+        "js/about.mjs",
+        "js/wode-view.mjs"
+      ],
+      "repro": "node bin/css-hunt.mjs prints dead 0, but js/about.mjs calls Css.add/Css.remove with 'search' on #mini and js/wode-view.mjs calls Css.remove with 'bred-blur' on cursors; no stylesheet in css/ or ext/*/*.css defines either name and nothing reads either back, so both are dead classes the hunt misses because classesHooked counts Css.add/remove/classList.add/remove as readers (rule 3), when they are writers. Rule: a class is dead when it is written (by a DOM helper OR a Css.add/remove/toggle OR a classList.add/remove/toggle), no stylesheet defines it, and nothing reads it back (Css.has, classList.contains, a querySelector/closest/matches selector, or a dot-prefixed selector literal)."
     }
   ],
   "measures": {

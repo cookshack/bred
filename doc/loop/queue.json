@@ -7069,6 +7069,21 @@
       ],
       "repro": "open a text file in a wode buffer and remove it (close buffer reaches p.buf.remove(), or call it directly): js/wode.mjs's onBufRemove calls d('WODE handling remove of buf ' + buf.name), and d() is not silent -- it pushes a 'debug' message js/about.mjs draws like any other -- so Mess.messages() gains one entry naming js/wode.mjs for one close; a probe over test/pane-helpers' fileBuf/setBuf/remove prints 'WODE handling remove of buf a.txt'",
       "notes": "Found by reading js/wode.mjs after ch163/ch166/ch191/ch196/ch203/ch209 removed the debug lines on the open, move, search, indent and lint paths: onBufRemove, the mode's close hook, still imports the live d from mess.mjs and logs on every buffer removal. Same family as ch206 (pane bootBuf on close) but a different module and symbol. Refiled from ch214 which  had put on the busy lane a2."
+    },
+    {
+      "id": "ch216",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "running equal on two marked files writes 'one:' and 'two:' debug lines to the message log",
+      "files": [
+        "js/dir-ops.mjs",
+        "test/dir-equal-log.mjs"
+      ],
+      "repro": "in a Dir buffer, mark two files and press '=' (or run the 'equal' command): js/dir-ops.mjs's equal() logs d('one: ' + one) and d('two: ' + two) before Shell.spawn1, so the Messages log gains a 'one: /path/a' and a 'two: /path/b' debug line on every diff. Reproduced headless with setupPanes, two entries marked in a fake dir buf and Cmd.runMo('equal', 'Dir'): two debug messages attributed to js/dir-ops.mjs.",
+      "notes": "d() is not silent: it pushes a 'debug' message that js/about.mjs draws like any other, and js/dir-ops.mjs imports it live from mess.mjs. Same shape as the link, rename and rule debris (ch152, ch157). These two lines are leftover tracing for the diff invocation; the Shell buffer and the patch view are the observable result, so nothing reads them back."
     }
   ],
   "measures": {

@@ -63,6 +63,7 @@ before.
 |----|------|------|--------|-------|-------|
 | ch213 | code | a3 | triage | opening a Code buffer writes debug lines to the message log: the spawn reply, 'CODE COMM code.spawn message', and a copy of every server log line | ext/code/comm.mjs, test/code-comm-log.mjs |
 | ch215 | core | a1 | triage | closing a text buffer writes a 'WODE handling remove of buf <name>' debug line to the message log | js/wode.mjs, test/wode-log.mjs |
+| ch216 | core | a1 | triage | running equal on two marked files writes 'one:' and 'two:' debug lines to the message log | js/dir-ops.mjs, test/dir-equal-log.mjs |
 
 ## Done
 

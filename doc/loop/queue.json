@@ -5607,6 +5607,20 @@
       "doneHash": "086f256c",
       "proof": "npx mocha --exit test/prompt-file.mjs",
       "note": "The open prompt's directory branch kept the typed text when it was `~` and joined the row's bare name onto it, so entering a directory from a bare tilde produced `~src/`; measured at base, `listDir('~src/')` answers 0 (the listing goes empty on the next keystroke) and expanding it throws 'Please use full path instead of ~user', while `~/src/` lists and expands. The join is now one exported function, `descendText`: `~` gains the separator, a trailing `/` is kept as typed, any other text loses its partial name first, and empty text is a row in the current directory. test/prompt-file.mjs pins all four cases and could not import the seam at base; with the seam but the old join the bare-tilde case fails '~src/' !== '~/src/' (seen while writing it). Proof: npx mocha --exit test/prompt-file.mjs (19 passing). Landed at a8b3e702, no files outside the row."
+    },
+    {
+      "id": "ch135",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the Search Lines rerun command is a placeholder: g on a results buffer reaches Mess.toss('FIX') and throws, so results cannot be refreshed",
+      "files": [
+        "ext/search-lines/search-lines.mjs",
+        "test/search-lines.mjs"
+      ],
+      "repro": "open a Search Lines result, press g (Em.on('g','rerun')), or run Cmd.run('rerun') on the results buffer i.e. test/search-lines.mjs: rerun() reads and validates the needle, then its last statement is Mess.toss('FIX'), so the source is never re-scanned; the search stores the needle, the regex and the lines it found, and the scanned buffer is the pane's buf at search time, so a re-run is available"
     }
   ],
   "measures": {

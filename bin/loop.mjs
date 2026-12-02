@@ -347,6 +347,14 @@ function trailers
     i += 1
   }
 
+  // A landed item is named twice: the lane commit carries `Loop-item` and so
+  // does the `loop: record <id>` commit `merge` writes, because that is what
+  // lets `check` see a trailer against a row that is not done yet. This list is
+  // a set of items -- `check` reads it with `includes` -- and `status` prints it,
+  // so the second copy only ever made that line read as if the work landed
+  // twice. Keep the first, which is the newest, since the log is newest first.
+  t.items = [ ...new Set(t.items) ]
+
   return t
 }
 

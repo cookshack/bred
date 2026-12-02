@@ -312,6 +312,27 @@ test('status', 'a doc-only commit after the record is not an unrecorded round', 
 
 test('status', 'counts the commits since the last Loop-verify trailer', withRepo(countsSince))
 
+// One landed item is named by two commits: the lane's own, and the
+// `loop: record <id>` commit `merge` writes so `settle` can derive the row from
+// the log. `trailers()` concatenates every `Loop-item` trailer it finds, so the
+// `items` line named each landed item twice -- and `check`, the only other
+// reader, asks it with `includes`, which a duplicate cannot change. That is why
+// the duplicate reached the one place a person looks and nothing else.
+function itemsNamedOnce
+(dir) {
+  let ids, line, out
+
+  git(dir, [ 'commit', '-q', '--allow-empty', '-m', 'man: a lane commit\n\nLoop-item: p9' ])
+  git(dir, [ 'commit', '-q', '--allow-empty', '-m', 'loop: record p9\n\nLoop-item: p9' ])
+  out = loop(dir, [ 'status' ])
+  line = out.split('\n').find(l => l.startsWith('items '))
+  equal(line == undefined, false, 'status prints the items line: ' + out)
+  ids = line.trim().split(/\s+/).slice(1)
+  equal(ids.filter(id => id == 'p9').length, 1, 'the items line names p9 once: ' + line)
+}
+
+test('status', 'names a landed item once, not once per commit that carries it', withRepo(itemsNamedOnce))
+
 // `status --json` is read by a machine, so a torn document is not a cosmetic
 // problem: the reader gets "Unterminated string in JSON" and no status at all.
 // The shape of the bug is a large write and an early exit -- a real queue is

@@ -89,7 +89,8 @@ function chmod
   }
 
   Prompt.ask({ text: 'Update mode of ' + path,
-               hist },
+               hist,
+               nest: 1 },
              mode => {
                let absPath
 

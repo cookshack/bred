@@ -9,6 +9,7 @@ import * as DirOps from '../js/dir-ops.mjs'
 import * as Hist from '../js/hist.mjs'
 import * as Loc from '../js/loc.mjs'
 import * as Mess from '../js/mess.mjs'
+import * as Pane from '../js/Pane.mjs'
 import * as Prompt from '../js/prompt.mjs'
 import * as Win from '../js/win.mjs'
 import { setupPanes, wait } from './pane-helpers.mjs'
@@ -21,7 +22,10 @@ function test
   tests[group].push({ name, cb })
 }
 
-// a minimal dir-only buf, enough for dir-ops
+// a minimal dir-only buf, enough for dir-ops. `dir` and `nest` are here because
+// the single-entry prompts (chmod) nest in the pane, which asks the parent buf
+// for its dir and calls nest on it; the fake has no view to put the prompt in,
+// so nest is a no-op and `submit` reaches the callback through the prompt buf.
 function fakeDirBuf
 (path) {
   let vars
@@ -29,7 +33,9 @@ function fakeDirBuf
   vars = {}
   return { mode: { key: 'dir' },
            path,
+           dir: path,
            views: [],
+           nest: () => {},
            vars: key => {
              vars[key] = vars[key] || {}
              return vars[key]
@@ -42,8 +48,16 @@ function pinBuf
   Object.defineProperty(p, 'dir', { value: dir, configurable: 1 })
 }
 
+// A prompt that asks for one string (chmod) nests in the pane; one with a file
+// list to show under the line (copy/rename/link, marked chmod) stays a float.
 function promptBuf
 () {
+  let p, vars
+
+  p = Pane.current()
+  vars = p.buf.vars('prompt')
+  if (vars.nest?.promptBuf)
+    return vars.nest.promptBuf
   return Area.getByName(Win.current(), 'bred-float')?.tab?.frame?.pane?.buf
 }
 
@@ -109,12 +123,20 @@ function mockTron
   return calls
 }
 
-// submit the copy/rename prompt, defaulting to its placeholder
+// submit the copy/rename prompt, defaulting to its placeholder. A nested
+// prompt's callback is the value path; the fake parent buf has no view to put
+// a prompt editor in, so going through its mode would ask the buf for text it
+// cannot have.
 function submit
 (name) {
-  let buf
+  let buf, vars
 
   buf = promptBuf()
+  vars = Pane.current().buf.vars('prompt')
+  if (vars.nest?.promptBuf == buf) {
+    vars.nest.cb(name == undefined ? buf.placeholder : name)
+    return
+  }
   buf.vars('prompt').run(name == undefined ? buf.placeholder : name)
 }
 

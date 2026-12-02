@@ -13,8 +13,6 @@ modes = new Map()
 
 function genericViewReopen
 (mode, view, lineNum, whenReady) {
-  d('================== generic viewReopen')
-
   if (view.ele)
     // timeout so behaves like viewInit, owned by the view so close() cancels it
     if (view.deferReady)

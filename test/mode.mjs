@@ -280,6 +280,19 @@ test('viewReopen', 'with ele calls whenReady',
        equal(got, view)
      })
 
+// Reopening a view is the ordinary way back into a buffer, so it must add
+// nothing to the message log -- that log is what the user reads when something
+// goes wrong. `genericViewReopen` had a live `d()` marker on it, so every
+// reopen wrote `================== generic viewReopen` as a debug entry.
+test('viewReopen', 'writes nothing to the message log',
+     () => {
+       let mo, texts
+
+       mo = Mode.add('mode-rw-log', { viewInit: () => {}, viewCopy: () => {} })
+       texts = logged(() => mo.viewReopen({ ele: {} }, 5, () => {}))
+       equal(texts.join('; '), '', 'reopening a view wrote: ' + texts.join('; '))
+     })
+
 test('viewReopen', 'without ele calls viewInit',
      () => {
        let calls, mo

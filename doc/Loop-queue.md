@@ -58,6 +58,7 @@ before.
 |----|------|------|--------|-------|-------|
 | ch112 | code | a2 | triage | a prompt sent while the event stream is reconnecting can hang forever on the stream startup step: the step ignores its timeout signal and every retry replaces streamReady | ext/code/event.mjs, ext/code/code.mjs, test/code-stream.mjs |
 | ch114 | code | a1 | triage | the Code Sessions list opens a session by its directory's buffer name, so a second session in the same directory opens the first one instead | ext/code/sessions.mjs, test/code-sessions.mjs |
+| ch115 | core | a1 | triage | the assist patch Files list marks the file under the cursor with assist-patch-files-current, but no stylesheet names it, so the current file looks like every other | ext/assist/assist.css, test/assist-css.mjs |
 
 ## Done
 

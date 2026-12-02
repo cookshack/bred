@@ -6247,7 +6247,7 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "Ed.posCol returns one less than the column for a Pos.make: the `column` accessor is 0-based (as is posToBep's use of it), but posCol subtracts 1, so savePoss stores poss.col one left of the cursor",
       "files": [
@@ -6256,7 +6256,9 @@
         "test/pos.mjs"
       ],
       "repro": "node --input-type=module -e \"import * as P from './js/pos.mjs'; const p=P.make(2,5); console.log(p.lineNumber, p.column)\" prints 3 5: lineNumber is row+1 (Mon-style) but column equals col (0-based). js/wode.mjs:265 posCol does pos.column-1 before it ever looks at pos.col, and js/Buf.mjs:41 saves the answer as poss.col, so any cursor at column > 0 persists one to the left. Latent today: js/ed.mjs:186 restores only resp.data.row, so decide whether to fix posCol (and keep the 0-based accessor) or drop the unused poss.col save.",
-      "note": "posCol now reads a position's raw 0-based `col` before the Mon-style `column` and only subtracts 1 when there is no `col`. A Pos.make exposes `column` with the same 0-based value, so the old order sent every real view's saved column one to the left; the sole caller is Buf.savePoss via mode.pos, and only wode mode defines pos, always returning Pos.make. The new test in test/pos.mjs asserts posCol(make(2,3)) is 3, failed at base with 2 !== 3, and passes after the flip; `npx mocha test/pos.mjs --exit` is the proof, `npm test` ran 2942 passing and `npm run check` was clean. The existing Mon-style case posCol({column:3}) == 2 is unchanged."
+      "note": "posCol now reads a position's raw 0-based `col` before the Mon-style `column` and only subtracts 1 when there is no `col`. A Pos.make exposes `column` with the same 0-based value, so the old order sent every real view's saved column one to the left; the sole caller is Buf.savePoss via mode.pos, and only wode mode defines pos, always returning Pos.make. The new test in test/pos.mjs asserts posCol(make(2,3)) is 3, failed at base with 2 !== 3, and passes after the flip; `npx mocha test/pos.mjs --exit` is the proof, `npm test` ran 2942 passing and `npm run check` was clean. The existing Mon-style case posCol({column:3}) == 2 is unchanged.",
+      "doneHash": "4804d472",
+      "proof": "npx mocha test/pos.mjs --exit"
     },
     {
       "id": "ch172",

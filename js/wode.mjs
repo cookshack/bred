@@ -2113,7 +2113,6 @@ function firstDiagnostic
                              if (done)
                                return
                              done = 1
-                             d(diag)
                              vsetBep(view, diag.from, 2)
                              p.focusViewAt(view.ele)
                            })

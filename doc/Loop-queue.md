@@ -51,6 +51,12 @@ before.
 | ch167 | core | a3 | next | undo and redo read the modified flag from the undo history instead of the text on disk: undo after a save leaves the buffer unmodified, and redo back to the saved text leaves it modified | js/wode.mjs, js/wode-view.mjs, test/ed-modified.mjs |
 | ch170 | core | a1 | next | every keystroke writes five EM debug lines to the message log: Em.handle logs the event, view and buffer, and originalHandle logs again plus the binding it matched | js/Em.mjs, test/em-log.mjs |
 
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch176 | core | a3 | triage | the prompt for Make Dir should be nested | js/open.mjs, test/prompt-nest.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

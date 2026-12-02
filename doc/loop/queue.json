@@ -6328,6 +6328,21 @@
       "doneHash": "2764a762",
       "proof": "npx mocha --exit test/buf-log.mjs",
       "note": "js/buf.mjs imported d straight from mess.mjs, so the b.mode setter logged 'BUF setMode' on every file open and mode switch and the modifiedOnDisk setter logged 'modifiedOnDisk: <n>' on every disk change; both now go through the same local stub js/view.mjs uses, and the calls stay for manual debugging. Measured with test/buf-log.mjs on the light buf-make rig: at base it saw [ 'BUF setMode' ] and [ 'modifiedOnDisk: 1' ] from js/buf.mjs and after the stub [] and [], 2 passing; the neighbouring buf/mode tests are 110 passing and npm run check is clean. Filed on a1 with --lane, since retracted ch149 names js/buf.mjs on the leased a2 and the default suggestLane would have stranded the row there."
+    },
+    {
+      "id": "ch176",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "try",
+      "title": "the prompt for Make Dir should be nested",
+      "files": [
+        "js/open.mjs",
+        "test/prompt-nest.mjs"
+      ],
+      "repro": "try: the prompt for Make Dir should be nested",
+      "notes": "reproduced in the pane harness: Cmd.run('make dir') puts a float 'Prompt2' in the bred-float area and the pane's buffer becomes the prompt, with no vars('prompt').nest and no nested view; with nest: 1 the current buffer stays and a 'Nested Prompt' view is nested into the pane. Make Dir has neither a hist nor an 'under' list, which are the two things that keep dir-ops' copy/move/rename prompts in the float."
     }
   ],
   "measures": {

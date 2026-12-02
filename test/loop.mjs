@@ -676,6 +676,115 @@ function roundWithPark
 
 test('round', 'one parked lane does not make the round unlandable', withRepo(roundWithPark))
 
+// A red suite at the integrated tip used to be a printed problem only:
+// `mergeRound` pushed "suite failed at <tip>" into problems and still returned
+// ok 1, so `merge <id>` printed the problem and fast-forwarded main in the same
+// run (th40, seen landing ch127 on a tip with 15 failing). The tip is the gate,
+// exactly as a failed proof is: a suite that fails there leaves the merge
+// unlandable, the lane commit on its branch and the row open.
+function suiteRedRefuses
+(dir) {
+  let row, res, opts
+
+  // `suiteAt` provisions its verify worktree from the primary checkout, and a
+  // missing node_modules is a provisioning failure rather than a red suite.
+  Fs.mkdirSync(Path.join(dir, 'node_modules'))
+  git(dir, [ 'branch', 'work', 'main' ])
+  row = laneSetup(dir, 'a1', [ 'allowed.js', 'test/allowed.mjs' ])
+  opts = mergeOpts(dir)
+  opts.lanes = [ row ]
+  opts.work = 'work'
+  opts.suite = 'false'
+  opts.check = 'true'
+  res = mergeRound(dir, opts)
+
+  equal(res.merged.length, 1, 'the lane itself passed its gate')
+  equal(res.suite.ok, 0, 'the fake suite failed')
+  equal(res.ok, 0, 'a red suite must not leave a landable merge')
+  equal(res.problems.join('; ').includes('suite failed at'), true,
+        'and the problem names the tip: ' + res.problems.join('; '))
+}
+
+// The override is a decision, so it has to be asked for and it has to be said
+// in the record: `--allow-red-suite` is the only way a red tip lands.
+function suiteRedAllowed
+(dir) {
+  let row, res, opts
+
+  Fs.mkdirSync(Path.join(dir, 'node_modules'))
+  git(dir, [ 'branch', 'work', 'main' ])
+  row = laneSetup(dir, 'a1', [ 'allowed.js', 'test/allowed.mjs' ])
+  opts = mergeOpts(dir)
+  opts.lanes = [ row ]
+  opts.work = 'work'
+  opts.suite = 'false'
+  opts.check = 'true'
+  opts.allowRedSuite = 1
+  res = mergeRound(dir, opts)
+
+  equal(res.suite.ok, 0)
+  equal(res.ok, 1, 'the operator override is the only way a red suite lands')
+  equal(res.problems.join('; ').includes('allowed'), true,
+        'and the override is printed with the failure: ' + res.problems.join('; '))
+}
+
+// th40's shape end to end: the lane's own proof is green, the suite at the tip
+// is red, and `merge` must not print "landed" or move main. The fakes make the
+// suite red without a real mocha: `npx` fails, `npm run check` passes.
+function mergeRedSuiteRefuses
+(dir) {
+  let fake, before, out, laneTip, path
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\n')
+  Fs.mkdirSync(Path.join(dir, 'node_modules'))
+  fake = Path.join(dir, 'fakebin')
+  Fs.mkdirSync(fake)
+  scriptFile(fake, 'npx', 'exit 1')
+  scriptFile(fake, 'npm', 'exit 0')
+  path = fake + ':' + process.env.PATH
+
+  writeRowsCommitted(dir, [ queueRow('p1', { status: 'ready',
+                                             files: [ 'allowed.js', 'test/allowed.mjs' ],
+                                             proof: 'test -f allowed.js' }) ])
+  loop(dir, [ 'lanes-up' ])
+  Fs.mkdirSync(Path.join(lane(dir, 1), 'test'), { recursive: true })
+  Fs.writeFileSync(Path.join(lane(dir, 1), 'allowed.js'), 'x\n')
+  Fs.writeFileSync(Path.join(lane(dir, 1), 'test', 'allowed.mjs'), 'x\n')
+  git(lane(dir, 1), [ 'add', '-A' ])
+  git(lane(dir, 1), [ 'commit', '-qm', 'lane work\n\nLoop-item: p1' ])
+  laneTip = git(lane(dir, 1), [ 'rev-parse', 'HEAD' ])
+
+  loop(dir, [ 'pick', '--claim', '--n', '1' ])
+  before = git(dir, [ 'rev-parse', 'main' ])
+  out = loopRaw(dir, [ 'merge', 'p1' ], { PATH: path })
+
+  equal(out.status, 1, 'a red suite refuses the merge: ' + out.out)
+  equal(out.out.includes('suite failed at'), true, 'and names the tip: ' + out.out)
+  equal(out.out.includes('landed'), false, 'nothing is printed as landed')
+  equal(git(dir, [ 'rev-parse', 'main' ]), before, 'main did not move')
+  equal(queueOf(dir).items.filter(i => i.id == 'p1')[ 0 ].status, 'ready',
+        'the row stays open for the next worker')
+  equal(Claims.list(Path.join(dir, 'wt', 'bred-loop')).length, 0,
+        'the claim is released on the refusal')
+
+  // The override is explicit, and it is the only way this tip lands.
+  loop(dir, [ 'pick', '--claim', '--n', '1' ])
+  out = loopRaw(dir, [ 'merge', 'p1', '--allow-red-suite' ], { PATH: path })
+  equal(out.status, 0, 'the operator override lands: ' + out.out)
+  equal(out.out.includes('landed'), true, out.out)
+  equal((git(dir, [ 'rev-parse', 'main' ]) == before) == 0, true, 'main moved')
+  equal(git(dir, [ 'merge-base', '--is-ancestor', laneTip, 'main' ]) == '',
+        true,
+        'the lane tip is on main')
+}
+
+test('merge', 'a suite that fails at the integrated tip is not landable',
+     withRepo(suiteRedRefuses))
+test('merge', '--allow-red-suite is the operator override for a red tip',
+     withRepo(suiteRedAllowed))
+test('merge', 'a red suite at the integrated tip does not land',
+     withRepo(mergeRedSuiteRefuses))
+
 // A merge or round killed mid-flight leaves `round.lock` behind. `acquireRound`
 // used `wx` and never asked whether the holder was alive, so every later merge
 // refused with "a merge is already running" naming a pid nobody could act on.

@@ -581,7 +581,7 @@ function redGate
 export
 function mergeRound
 (repo, opts) {
-  let res, base
+  let res, base, suiteOk
 
   res = { ok: 0, work: opts.work, base: 0, tip: 0, merged: [], parked: [], problems: [], suite: 0 }
   res.already = []
@@ -596,16 +596,27 @@ function mergeRound
   res.notes = []
   opts.lanes.forEach(lane => mergeLane(res, repo, lane, opts))
 
+  suiteOk = 1
   if (opts.suite && (res.merged.length > 0)) {
     res.suite = suiteAt(repo, opts.work, opts)
-    if (res.suite.ok == 0)
-      res.problems.push('suite failed at ' + res.suite.tip)
+    if (res.suite.ok == 0) {
+      // The tip is the gate, not a footnote. A suite that fails here made the
+      // merge unlandable, exactly as a failed proof does: th40 saw this problem
+      // printed and main fast-forwarded in the same run, so a red tip landed.
+      // `--allow-red-suite` is the operator's explicit override, and the record
+      // says it was used.
+      suiteOk = opts.allowRedSuite ? 1 : 0
+      res.problems.push((res.suite.why ? 'could not run the suite at ' : 'suite failed at ') +
+                        res.suite.tip +
+                        (res.suite.why ? ': ' + res.suite.why : '') +
+                        (suiteOk ? ' (allowed by --allow-red-suite)' : ''))
+    }
   }
 
   res.tip = revParse(repo, opts.work)
   // A park is recorded work, not a failed round: the lanes that merged can
   // still be measured, recorded and landed, exactly as round 15 did with two.
-  res.ok = (res.merged.length > 0) && ((res.fatal || 0) == 0) ? 1 : 0
+  res.ok = (res.merged.length > 0) && (suiteOk == 1) && ((res.fatal || 0) == 0) ? 1 : 0
   return res
 }
 

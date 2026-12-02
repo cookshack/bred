@@ -2367,6 +2367,7 @@ function runRound
            logDir: loopDir,
            round: n,
            allowNoProof: flag('--allow-no-proof'),
+           allowRedSuite: flag('--allow-red-suite'),
            suite: flag('--no-suite') ? 0 : 'npx mocha --exit',
            check: 'npm run check' }
 
@@ -2471,6 +2472,7 @@ function mergeCmd
                                    logDir: loopDir,
                                    round: 0,
                                    allowNoProof: flag('--allow-no-proof'),
+                                   allowRedSuite: flag('--allow-red-suite'),
                                    suite: flag('--no-suite') ? 0 : 'npx mocha --exit',
                                    check: 'npm run check' })
   }
@@ -2528,7 +2530,7 @@ function mergeCmd
     // silent -- the worker has exited. The parked branch and patch stay, so
     // nothing is lost by releasing.
     Claims.release(loopDir, id)
-    console.error('loop: ' + id + ' did not merge (' + res.tip.slice(0, 8) + '); claim released')
+    console.error('loop: ' + id + ' did not reach main (' + res.tip.slice(0, 8) + '); claim released')
     return 1
   }
 

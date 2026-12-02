@@ -6030,6 +6030,23 @@
         "test/hist.mjs"
       ],
       "repro": "run any command via M-x: Cmd.exec calls hist.add(cmd.name) (js/cmd.mjs:163), and js/hist.mjs:162/165 call d() unconditionally, so Mess.messages() gains 'HIST add <name>' beside the command; submitting a prompt that has a history adds 'HIST add <text>' the same way (js/prompt.mjs:713). Probe: Hist.make('p', 1).add('first') then .add('first') leaves two debug messages, 'HIST add first' and 'HIST already have first'"
+    },
+    {
+      "id": "ch159",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "opening a prompt writes 24 debug lines to the message log",
+      "files": [
+        "js/prompt.mjs",
+        "js/pane.mjs",
+        "js/view.mjs",
+        "js/wode-view.mjs",
+        "test/prompt-log.mjs"
+      ],
+      "repro": "open any prompt (C-x b, M-x, C-x C-f) and type: Mess.messages() gains 24 debug entries -- PROMPT ask/buf set, PANE setBuf/clearInput/view ready/flushInput, VIEW new view/fresh content/buffer has co/placeholder/ready1 whenReady, and WODE peer.get/vi vid/{data}/_viewInit/mode from buf/vsetLang/ready empty ed -- because js/prompt.mjs:443/510, js/pane.mjs:232/273/400/415, js/view.mjs:491/672/716/718/721 and js/wode-view.mjs:228/311/312/333/334/478/489/541 call d() unconditionally on the routine open path; the same shape ch150-ch157 removed from nest, switch, dir, shell, ed and rename"
     }
   ],
   "measures": {

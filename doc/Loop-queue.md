@@ -54,6 +54,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch158 | core | a3 | triage | every command run from the prompt writes a 'HIST add <name>' debug line to the message log | js/hist.mjs, test/hist.mjs |
+| ch159 | core | a2 | triage | opening a prompt writes 24 debug lines to the message log | js/prompt.mjs, js/pane.mjs, js/view.mjs, js/wode-view.mjs, test/prompt-log.mjs |
 
 ## Done
 

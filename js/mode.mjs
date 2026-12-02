@@ -141,7 +141,16 @@ function add
     d({ spec })
   }
   if (m.viewCopy || m.viewInit) {
-    (m.viewCopy && m.viewInit) || Mess.log('🚨 ERR: ' + m.key + ': specify both of viewCopy and viewInit')
+    // `viewInit` alone is the ordinary shape -- a mode that does not copy its
+    // view needs nothing else, and 27 of the app's own specs are that shape.
+    // What breaks is the other order: `genericViewReopen` answers a view with
+    // no element by calling `mode.viewInit`, so a mode with `viewCopy` and no
+    // `viewInit` throws `mode.viewInit is not a function` the first time one of
+    // its views is reopened. Asking for both named neither case correctly: it
+    // logged a `🚨 ERR` for every one of those 27 modes at every start, and a
+    // real error is what that buries.
+    if (m.viewCopy && (m.viewInit == null))
+      Mess.log('🚨 ERR: ' + m.key + ': viewCopy without viewInit, which viewReopen calls')
     m.viewReopen = spec.viewReopen || ((view, lineNum, whenReady) => genericViewReopen(m, view, lineNum, whenReady))
   }
 

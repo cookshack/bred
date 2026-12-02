@@ -1,5 +1,6 @@
 import { equal, throws } from 'node:assert/strict'
 import * as Cmd from '../js/cmd.mjs'
+import * as Mess from '../js/mess.mjs'
 import * as Mode from '../js/mode.mjs'
 
 let tests, _shared
@@ -193,6 +194,68 @@ test('viewInit', 'short length logs',
 test('viewReopen', 'short length logs',
      () => {
        Mode.add('mode-vr', { viewReopen: () => {} })
+     })
+
+// `add` answers the mode whether or not the spec is one it can honour, so the
+// log is the only observable a contract check has. Read it rather than call the
+// command and pass whatever it does -- the tests above are that shape and would
+// still pass if the message were the wrong one.
+function logged
+(cb) {
+  let before
+
+  before = Mess.messages().length
+  cb()
+  return Mess.messages().slice(before).map(m => m.text)
+}
+
+// `add` checks a spec function by its arity -- viewInit takes a whenReady, and
+// viewCopy takes one after its line number -- so a fake has to declare it. None
+// of these is called here; the last argument is returned so the declaration
+// reads as the contract and not as an unused parameter list.
+function viewInit3
+(view, spec, cb) {
+  return cb
+}
+
+function viewCopy4
+(view, spec, num, cb) {
+  return cb
+}
+
+// `viewInit` alone is the ordinary shape: 27 of the app's own `Mode.add` specs
+// are init-only (Options, Cuts, Dir, Clock, ...), and a mode that does not copy
+// its view needs nothing else. The guard asked for both, so every one of those
+// modes logged a `🚨 ERR` at start, and 27 false errors are what makes a real
+// one invisible.
+test('viewInit', 'a mode with only viewInit is not a contract break',
+     () => {
+       let texts
+
+       texts = logged(() => Mode.add('mode-vi-only', { viewInit: viewInit3 }))
+       equal(texts.join('; '), '')
+     })
+
+// The shape that does break is the other one: `genericViewReopen` answers a view
+// with no element by calling `mode.viewInit`, so a mode that gives `viewCopy`
+// and no `viewInit` throws `mode.viewInit is not a function` the first time its
+// view is reopened. That is the error the guard is for, and it has to name it.
+test('viewCopy', 'viewCopy without viewInit is reported, and named',
+     () => {
+       let texts
+
+       texts = logged(() => Mode.add('mode-vc-only', { viewCopy: viewCopy4 }))
+       equal(texts.some(t => /viewCopy without viewInit/.test(t)), true,
+             'the log names the break: ' + texts.join('; '))
+     })
+
+test('viewCopy', 'a mode that gives both logs nothing',
+     () => {
+       let texts
+
+       texts = logged(() => Mode.add('mode-both', { viewInit: viewInit3,
+                                                    viewCopy: viewCopy4 }))
+       equal(texts.join('; '), '')
      })
 
 test('getParentEms', 'missing em warns',

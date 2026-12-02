@@ -6836,6 +6836,21 @@
       ],
       "repro": "with point on a line that needs indenting, Wode.indentLine() reindents it and also pushes a debug message from js/wode.mjs reading '{ inserted: <object> }': Mess.messages() gains one entry per Tab (Em.on('Tab', 'indent region') reaches indentLine with no selection). Measured: a console probe with a javascript parse and point at line 1 of 'if (x) {\\nconsole.log(1)\\n}' reindents to '  console.log(1)' and leaves exactly one debug entry, file js/wode.mjs, text '{ inserted: <object> }'. getWhiteLen only needs inserted.text, so the d({ inserted }) is instrument debris.",
       "notes": "Found reading js/wode.mjs after the ch151-ch200 log sweep: that sweep's rows are all string d() calls, and this is a d({ ... }) object log on the ordinary indent path."
+    },
+    {
+      "id": "ch204",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "every start writes seven WIN debug lines to the message log: Win.make logs each area as it builds the window",
+      "files": [
+        "js/win.mjs",
+        "test/win-log.mjs"
+      ],
+      "repro": "boot the real initialiser headlessly (a child process with happy-dom and a fake tron, the way test/icon.mjs does): as soon as bred._shared().win.wins has a window, Mess.messages() holds seven 'debug' entries whose file is js/win.mjs -- 'setting up win', 'adding hover', 'adding diag', 'adding tooltip', 'adding main area', 'adding main tab', 'appending to outer' -- pushed before anything is wrong. Win.make runs for every window (the start's own window and each 'new window'), so a start adds seven lines and a second window seven more; the areas it builds are unaffected",
+      "notes": "Found reading js/win.mjs end to end for supply after css-hunt and try both came back empty. Same shape as the ch151-ch202 message-log sweep: the d() calls sit on the ordinary path (Win.make is the window builder), the file's real failures go through Mess.yell, so the seven string logs are instrument debris. Measured with a headless boot: 7 debug messages attributed to js/win.mjs."
     }
   ],
   "measures": {

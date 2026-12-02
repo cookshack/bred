@@ -62,6 +62,7 @@ before.
 |----|------|------|--------|-------|-------|
 | ch202 | core | a1 | triage | every start writes sixteen BRED debug lines to the message log | js/bred.mjs, test/bred-log.mjs |
 | ch203 | core | a3 | triage | indenting a line writes a '{ inserted: <object> }' debug line to the message log on every reindent | js/wode.mjs, test/wode-indent-log.mjs |
+| ch204 | core | a2 | triage | every start writes seven WIN debug lines to the message log: Win.make logs each area as it builds the window | js/win.mjs, test/win-log.mjs |
 
 ## Done
 

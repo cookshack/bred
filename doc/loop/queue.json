@@ -7128,7 +7128,8 @@
         "test/loop.mjs"
       ],
       "repro": "Rule: a row the queue calls open (not done, not retracted) that no pick can hand out is dead work. Measured at 3h25m into the run: 0 ready, 0 triage, 17 open `next` rows, and `bin/loop.mjs pick --claim --n 1 --ttl 720 --triage` printed 'loop: nothing available: no ready item' and exited 2. A `next` row is a known symptom with no red test, which is exactly what --triage is for, but Queue.pick opens only ready+triage, and nothing promotes next: settle/apply/mark are the supervisor's, and `file` writes triage.",
-      "notes": "Found as the worker's supply step after pick exited 2: the queue's only open rows were backlog, and the prompt says --triage exists so those rows are not invisible. The retract verb's own note says a next row 'may still promote', but no verb does it."
+      "notes": "Found as the worker's supply step after pick exited 2: the queue's only open rows were backlog, and the prompt says --triage exists so those rows are not invisible. The retract verb's own note says a next row 'may still promote', but no verb does it.",
+      "note": "pick --triage now offers a next row that is a genuine backlog item, while isRetracted keeps out the rows retract parked there: on today's queue that is p50 (blocked on the base-failing proof a triage worker writes) and 20 named retracted skips, and canTake follows the same rule so a lane can still hand its unmerged commit to the row that names it. Measured: test/loop-state.mjs red at base with triage:1 returning only p1,p2 and green after; the real pick --triage printed p50 and ch217; test/loop.mjs 158 passing, npm run check clean, the merge gate red then green, suite ok at 1d8cb89f, landed 0575a26c."
     },
     {
       "id": "th44",

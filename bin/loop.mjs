@@ -2257,9 +2257,15 @@ function canTake
 (q, id) {
   let open, item
 
-  open = flag('--triage') ? [ 'ready', 'triage' ] : [ 'ready' ]
+  open = flag('--triage') ? [ 'ready', 'triage', 'next' ] : [ 'ready' ]
   item = (q.items || []).filter(x => x.id == id)[ 0 ]
-  return (item == undefined) ? 0 : (open.includes(item.status) ? 1 : 0)
+  if (item == undefined)
+    return 0
+  // A lane can hand its unmerged commit to the row that names it; a withdrawn
+  // row is not that row, however its status reads.
+  if (Queue.isRetracted(item))
+    return 0
+  return open.includes(item.status) ? 1 : 0
 }
 
 // A lane a worker left behind, made usable again.

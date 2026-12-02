@@ -160,18 +160,35 @@ test('queue', 'two items that share an exclusive path are not both picked',
 // makes a queue of triage rows a queue of blockers -- which is what turned a
 // worker into "pick one row, then exit 2". `triage` is opt-in so `pick` without
 // it still means "there is finished work".
+//
+// `next` is two things: a row a worker retired, which carries `retracted` (or,
+// for rows retired before that field existed, the marker at the front of its
+// notes), and a genuine backlog row blocked on a proof. The second is what
+// `--triage` is for; the first must stay out, or the picker re-offers a row its
+// own note says is false. th43 measured 21 `next` rows and called them 17 open
+// backlog rows; 20 were withdrawals, which the pick then could not tell from
+// work.
 test('queue', 'pick takes ready rows only, unless triage is asked for',
      () => {
        let queue, out
 
        queue = Queue.empty()
-       queue.items = [ item('p1', [ 'a.mjs' ]), item('p2', [ 'b.mjs' ], { status: 'triage' }),
-                       item('p3', [ 'c.mjs' ], { status: 'next' }) ]
-       out = Queue.pick(queue, { n: 3 })
-       deepEqual(out.picked.map(entry => entry.id), [ 'p1' ], 'a triage row is not picked by default')
-       out = Queue.pick(queue, { n: 3, triage: 1 })
-       deepEqual(out.picked.map(entry => entry.id), [ 'p1', 'p2' ], 'triage: 1 takes them')
-       deepEqual(out.picked.length, 2, 'and `next` is still not work')
+       queue.items = [ item('p1', [ 'a.mjs' ]),
+                       item('p2', [ 'b.mjs' ], { status: 'triage' }),
+                       item('p3', [ 'c.mjs' ], { status: 'next' }),
+                       item('p4', [ 'd.mjs' ], { status: 'next', retracted: 'superseded' }),
+                       item('p5', [ 'e.mjs' ], { status: 'next', notes: 'RETRACTED: not a defect' }),
+                       item('p6', [ 'f.mjs' ], { status: 'next', notes: 'blocked on a proof' }) ]
+       out = Queue.pick(queue, { n: 6 })
+       deepEqual(out.picked.map(entry => entry.id), [ 'p1' ],
+                 'a triage or backlog row is not picked by default')
+       out = Queue.pick(queue, { n: 6, triage: 1 })
+       deepEqual(out.picked.map(entry => entry.id), [ 'p1', 'p2', 'p3', 'p6' ],
+                 'triage: 1 takes triage and genuine backlog rows')
+       deepEqual(out.skipped.map(entry => entry.id), [ 'p4', 'p5' ],
+                 'a withdrawal is not work')
+       deepEqual(out.skipped.map(entry => entry.why), [ 'retracted', 'retracted' ],
+                 'and the skip names the withdrawal')
      })
 
 test('queue', 'pick takes at most n',

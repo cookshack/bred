@@ -100,6 +100,13 @@ function touches
 // is a queue of blockers. `triage: 1` opts in; it is off by default so `pick`
 // stays a "there is finished work" signal for anything that wants one.
 //
+// `next` is open to the same opt-in because it is where a row that is blocked on
+// a proof waits, and a proof is exactly what a triage worker writes. It is also
+// where `retract` puts a withdrawal, so the picker has to tell the two apart:
+// `isRetracted` excludes the withdrawal, and the row that is merely blocked
+// stays visible. Without that, a queue of blocked rows looked empty and a queue
+// of withdrawals looked full (th43).
+//
 // `landed` is the ids that `doc/loop/merges.jsonl` already records. A merge is
 // landed and logged before the queue is derived from it, so between the two the
 // row still reads `ready`, and `pick` -- which reads the queue -- would hand it
@@ -117,7 +124,7 @@ function pick
   dirty = opts.dirty || []
   hot = opts.hot || []
   area = opts.area
-  open = opts.triage ? [ 'ready', 'triage' ] : [ 'ready' ]
+  open = opts.triage ? [ 'ready', 'triage', 'next' ] : [ 'ready' ]
   landed = opts.landed || []
   lanes = opts.lanes
   laneWhy = opts.laneWhy || {}
@@ -132,6 +139,8 @@ function pick
                         if ((open.includes(item.status) == 0) || ((area == undefined || item.area == area) == 0))
                           return
                         lane = laneOf(item)
+                        if (isRetracted(item))
+                          skipped.push({ id: item.id, why: 'retracted' })
                         // A row with no file set cannot be gated: `file` refuses to
                         // create one, `check` reports it and `merge` can only park
                         // it. It is not work, so it heads the chain below instead
@@ -139,7 +148,7 @@ function pick
                         // list is read defensively because a helper's proposal or
                         // a hand-edited queue can leave `files` off, and `pick`
                         // runs before `check` does.
-                        if ((Array.isArray(item.files) == 0) || (item.files.length == 0))
+                        else if ((Array.isArray(item.files) == 0) || (item.files.length == 0))
                           skipped.push({ id: item.id, why: 'no files' })
                         else if (landed.includes(item.id))
                           skipped.push({ id: item.id, why: 'landed' })
@@ -160,6 +169,16 @@ function pick
                         }
                       })
   return { picked, skipped }
+}
+
+// A withdrawal the queue keeps for its reason but no worker may take. `retract`
+// sets the field; rows retired before it existed carry the marker at the front
+// of their notes. The marker is anchored on purpose: a live row's note may talk
+// about a retraction (this one does) without becoming one.
+export
+function isRetracted
+(item) {
+  return (item.retracted || /^\s*RETRACTED\b/i.test(item.notes || '')) ? 1 : 0
 }
 
 // The lane a row is dispatched on. A row with no lane is on a1, which is the

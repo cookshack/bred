@@ -5242,6 +5242,20 @@
         "js/wode-view.mjs"
       ],
       "repro": "node bin/css-hunt.mjs prints dead 0, but js/about.mjs calls Css.add/Css.remove with 'search' on #mini and js/wode-view.mjs calls Css.remove with 'bred-blur' on cursors; no stylesheet in css/ or ext/*/*.css defines either name and nothing reads either back, so both are dead classes the hunt misses because classesHooked counts Css.add/remove/classList.add/remove as readers (rule 3), when they are writers. Rule: a class is dead when it is written (by a DOM helper OR a Css.add/remove/toggle OR a classList.add/remove/toggle), no stylesheet defines it, and nothing reads it back (Css.has, classList.contains, a querySelector/closest/matches selector, or a dot-prefixed selector literal)."
+    },
+    {
+      "id": "ch117",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the welcome page's two Recent sections share one budget: the every() that fills Recent dirs stops the scan, so ten recent local paths hide every recent link",
+      "files": [
+        "js/welcome.mjs",
+        "test/welcome.mjs"
+      ],
+      "repro": "with ten file:// visits newer than two http links, the welcome page's Recent links section is empty although two links are in the list: divW's Recent.get(1) callback returns count < 10 from the same Array.prototype.every that the http branch shares, and every() stops the whole scan at the first section that fills, so the link branch is never reached (probe: 12 file:// rows then 2 https rows gives dirs 10, links 0)"
     }
   ],
   "measures": {

@@ -51,7 +51,12 @@ export { themeExtension, themeExtensionPart, Theme } from './wode-theme.mjs'
 export { init as viewInit, copy as viewCopy, reopen as viewReopen, revertV } from './wode-view.mjs'
 
 let completionNextLine, completionPreviousLine, spRe
-let wextIds, registeredOpts
+let wextIds, registeredOpts, tokenParseMs
+
+// How long a click may spend finishing the parse under its point. It is a
+// catch-up, not a whole-document parse: the background parser usually covers the
+// viewport already, and this only pays when a click beats it.
+tokenParseMs = 500
 
 export
 function version
@@ -2114,15 +2119,61 @@ function vtokenAt
 
   bep = view.ed.posAtCoords({ x, y })
   if (U.isPresent(bep)) {
-    let tree, node
+    let tree
 
-    tree = CMLang.syntaxTree(view.ed.state)
-    node = tree.resolve(bep)
-    if (node)
-      return { name: node.name,
-               text: WodeRange.make(view, node.from, node.to).text }
+    tree = tokenTree(view.ed, bep)
+    if (tree) {
+      let node
+
+      node = tree.resolve(bep)
+      if (node)
+        return { name: node.name,
+                 text: WodeRange.make(view, node.from, node.to).text }
+    }
   }
   return null
+}
+
+// The parse tree a click needs, with the parse finished far enough past the
+// point for the node there to be whole.
+//
+// CodeMirror parses only the first 3000 characters when a state is created and
+// the rest arrives in the background, so a tree read on the first frame can stop
+// before the clicked point: its root then answers for every point past the cut.
+// A click on a commit's sha just after a log opened found no `Hash` node and did
+// nothing, and the second click worked because the background parse had caught
+// up by then.
+//
+// `ensureSyntaxTree(upto)` parses *to* `upto`, and any node still open there
+// comes back cut short -- one sha read as 21 of its 40 characters. So start at
+// the end of the clicked line and grow until the node ends before the tree does,
+// which is what says it is complete. The work is bounded by `tokenParseMs` in
+// total, not per attempt: a click may spend a moment catching up, not stall the
+// editor. Returns null rather than a truncated answer when the budget runs out.
+function tokenTree
+(ed, bep) {
+  let state, end, target, grow, tree
+
+  state = ed.state
+  if (state.field(CMLang.Language.state, false) == undefined)
+    // no language at all: there is no tree to finish, and syntaxTree answers
+    // the empty one
+    return CMLang.syntaxTree(state)
+
+  end = Date.now() + tokenParseMs
+  target = Math.min(state.doc.lineAt(bep).to, state.doc.length)
+  grow = 1000
+  tree = CMLang.ensureSyntaxTree(state, target, tokenParseMs)
+  while (tree && (tree.length < state.doc.length) && (tree.resolve(bep).to >= tree.length)) {
+    if (target >= state.doc.length)
+      break
+    if ((end - Date.now()) <= 0)
+      return null
+    target = Math.min(target + grow, state.doc.length)
+    grow *= 2
+    tree = CMLang.ensureSyntaxTree(state, target, Math.max(end - Date.now(), 1))
+  }
+  return tree
 }
 
 // code (inline span or fenced/indented block) at a point in any cm editor,

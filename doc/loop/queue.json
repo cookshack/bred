@@ -6546,7 +6546,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "dragging the main frame's separator resizes the left frame when the right column is retracted",
       "files": [
@@ -6555,7 +6555,9 @@
       ],
       "repro": "build a tab the way Tab.add does (frameLeft 25, frame1 25, three 25% right frames), retract every frame in tab.framesRight, then drag frame1's separator 100px right: frame1's data-width goes 100 -> 110 while nothing to its right can give way, so with the frames' proportional shrink the delta comes out of frameLeft. The middle-frame branch guards this with count, the frame1 branch does not, and it also divides by activeFramesRight() == 0.",
       "notes": "Leftover of ch101 (423548d8), which made the middle/last-frame drag skip retracted frames and keep its width when nothing can give way; frame1 was not given the same guard.",
-      "note": "Dragging the main frame's divider while the right column was retracted resized the left frame: handleMove's frame1 branch grew frame1 and divided the delta by activeFramesRight(), and 'tab.framesRight' is always an array, so its if-guard never fired. With all three right frames retracted the delta had nothing to come from, and because the frames shrink proportionally to fill the window the right edge moved frameLeft instead; the division was also by zero. The frame1 branch now only moves when an active frame to its right can give way, exactly like the middle/last-frame branch ch101 fixed. Pinned in test/frame.mjs: a tab built the way Tab.add builds one (frameLeft 25, frame1 25, three 25% right frames), all right frames retracted through their own retract(), frame1's separator asserted visible (frameLeft keeps it draggable), then dragged 100px -- frame1 was 100 -> 110 at base and stays 100 after. Measured: test/frame.mjs 4 passing, tab/tab-close/area-close with it 16 passing, npm run check clean; the gate agreed (2 files inside the set, red at base, green after the rebase, suite ok at c310f82f) and landed main at f948e546."
+      "note": "Dragging the main frame's divider while the right column was retracted resized the left frame: handleMove's frame1 branch grew frame1 and divided the delta by activeFramesRight(), and 'tab.framesRight' is always an array, so its if-guard never fired. With all three right frames retracted the delta had nothing to come from, and because the frames shrink proportionally to fill the window the right edge moved frameLeft instead; the division was also by zero. The frame1 branch now only moves when an active frame to its right can give way, exactly like the middle/last-frame branch ch101 fixed. Pinned in test/frame.mjs: a tab built the way Tab.add builds one (frameLeft 25, frame1 25, three 25% right frames), all right frames retracted through their own retract(), frame1's separator asserted visible (frameLeft keeps it draggable), then dragged 100px -- frame1 was 100 -> 110 at base and stays 100 after. Measured: test/frame.mjs 4 passing, tab/tab-close/area-close with it 16 passing, npm run check clean; the gate agreed (2 files inside the set, red at base, green after the rebase, suite ok at c310f82f) and landed main at f948e546.",
+      "doneHash": "c310f82f",
+      "proof": "npx mocha --exit test/frame.mjs"
     },
     {
       "id": "ch189",

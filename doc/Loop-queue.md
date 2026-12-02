@@ -55,7 +55,6 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch162 | core | a2 | triage | opening a choose prompt writes a stray 'function' debug line: Prompt.choose calls d(chooseCb) | js/prompt.mjs, test/prompt-log.mjs |
-| ch168 | core | a1 | triage | undo and redo read the modified flag from the undo history instead of the text on disk: undo after a save leaves the buffer unmodified, and redo back to the saved text leaves it modified | js/wode.mjs, js/wode-view.mjs, test/ed-modified.mjs |
 | ch169 | core | a3 | triage | the find bar writes two 'vfind' debug lines to the message log on every keystroke | js/wode-find.mjs, test/wode-find.mjs |
 
 ## Done
@@ -431,5 +430,6 @@ before.
 | ch164 | core | a3 | done:2df56e14 | a failed LSP request deletes the callback of whichever request is newest in flight | js/lsp.mjs, test/lsp-req.mjs |
 | ch165 | code | a1 | done:f1f5cf0a | a code buffer writes a 'CO skip, for dir <path>' debug line to the message log for every event another directory's session sends | ext/code/event.mjs, test/code-events.mjs |
 | ch166 | core | a3 | done:e96aa541 | moving the cursor writes a 'goalCol: <n>' debug line to the message log on every next-line, buffer-start and buffer-end | js/wode.mjs, test/wode-log.mjs |
+| ch168 | core | a1 | done:88c192ff | undo and redo read the modified flag from the undo history instead of the text on disk: undo after a save leaves the buffer unmodified, and redo back to the saved text leaves it modified | js/wode.mjs, js/wode-view.mjs, test/ed-modified.mjs |
 
 <!-- /loop:queue -->

@@ -56,6 +56,12 @@ before.
 | ch185 | core | a3 | next | every start writes two debug lines per stylesheet to the message log | js/style.mjs, test/style-log.mjs |
 | ch189 | core | a1 | next | opening the context menu on a text buffer writes five vregion debug lines to the message log | js/wode.mjs, test/wode-region-log.mjs |
 
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch201 | core | a3 | triage | every start writes a stray WODE HI debug line to the message log: WodeHi.init logs the state-highlighters field | js/wode-hi.mjs, test/wode-hi-log.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

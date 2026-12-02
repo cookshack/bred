@@ -333,11 +333,52 @@ test('link', 'expands a tilde destination',
        }
      })
 
+// The message log is what the user reads when something goes wrong. Making a
+// link is an ordinary action, and `Mess.say` already reports its outcome, so the
+// success path must add nothing else. It used to write two `file.ln:` lines --
+// the from/target both as typed and absolute, and the cwd -- on every link, the
+// same debug-debris shape the nest lines had.
+test('link', 'a successful link writes no file.ln debug lines',
+     async () => {
+       let before, debug, deadline, hist, pA, pB, panes, texts
+
+       panes = setupPanes()
+       pA = panes.pA
+       pB = panes.pB
+
+       pinBuf(pA, fakeDirBuf('/other/dir'), '/other/dir')
+       pinBuf(pB, fakeDirBuf('/here'), '/here')
+       hist = Hist.make('pane-dir-ops')
+       pB.buf.vars('dir').hist = hist
+       selectEntry('/here/mydir/')
+       mockTron({})
+
+       before = Mess.messages().length
+       DirOps.link()
+       submit('mylink')
+
+       // The callback runs from a setTimeout, so wait for the observable (the
+       // say) rather than for a fixed sleep, which is a flake on a loaded
+       // machine.
+       texts = []
+       deadline = Date.now() + 2000
+       while ((texts.some(t => t.includes('⮜⮞')) == 0) && (Date.now() < deadline)) {
+         await wait(10)
+         texts = Mess.messages().slice(before).map(m => m.text)
+       }
+
+       debug = texts.filter(t => t.startsWith('file.ln:'))
+       equal(debug.length, 0, 'a link added debug lines: ' + debug.join(' | '))
+       equal(texts.some(t => t.includes('⮜⮞')), true,
+             'the outcome must still be reported: ' + texts.join(' | '))
+     })
+
 // `Tron.cmd`'s reject path calls back with `(err)` and no payload (js/tron.mjs
-// lines 49-53), so a `file.ln` callback that reads `data.from` in a plain
-// statement before it looks at `err` throws a TypeError on exactly the path
-// written to report the failure -- `cb` runs inside a setTimeout, so the throw
-// escapes as an uncaught exception and the user sees nothing.
+// lines 49-53), and `cb` runs inside a setTimeout: a failure must be reported as
+// a `yell`, because anything else the callback does with the absent payload
+// throws from inside the timeout, where it escapes as an uncaught exception and
+// the user sees nothing. A successful link is covered by the no-debug-lines test
+// above; this one pins the other branch.
 test('link', 'reports a failed file.ln instead of throwing',
      async () => {
        let before, hist, pA, pB, panes, saved, yells, uncaught

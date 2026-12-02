@@ -116,18 +116,20 @@ function link
     hist.add(from)
     absTarget = DirCommon.abs(target, dir)
     from = DirCommon.expandTilde(from)
-    Tron.cmd('file.ln', [ absTarget, from ], (err, data) => {
+    Tron.cmd('file.ln', [ absTarget, from ], err => {
                                                // The reject path passes `(err)` and no payload
-                                               // (js/tron.mjs), so the report comes first: a
-                                               // failed link that logs `data.from` would throw
-                                               // from inside the setTimeout, and the failure
-                                               // would reach nobody.
+                                               // (js/tron.mjs), so the failure is reported here
+                                               // rather than reaching the say below as if the
+                                               // link had been made.
                                                if (err) {
                                                  Mess.yell('file.ln: ' + err.message)
                                                  return
                                                }
-                                               Mess.log('file.ln:  ' + data.from + ' ⎘ ' + data.target + ' in ' + data.cwd)
-                                               Mess.log('file.ln: (' + data.absFrom + ' ⎘ ' + data.absTarget + ')')
+                                               // The outcome already reaches the user through the
+                                               // echo and the message log as a `say`. These two
+                                               // lines logged the same link again with its
+                                               // absolute paths and the cwd, so the Messages view
+                                               // gained a debug cluster on every ordinary link.
                                                Mess.say(from + ' ⮜⮞ ' + target)
                                              })
   }

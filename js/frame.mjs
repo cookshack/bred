@@ -59,12 +59,19 @@ function add
     width = parseFloat(f.el.dataset.width) + changeP
 
     if (f == tab.frame1) {
-      // grow/shrink frame1
-      f.el.dataset.width = width
-      f.el.style.width = width + '%'
-      // shrink/grow frames to the right
-      if (tab.framesRight) {
-        changeP = changeP / activeFramesRight()
+      let count
+
+      // grow/shrink frame1, only when something to its right can give way. With
+      // every right frame retracted the delta has nowhere to come from, and the
+      // frames would shrink proportionally to keep the window filled, so the
+      // right edge would resize frameLeft instead. `tab.framesRight` is always
+      // an array, so its truthiness says nothing about there being one active.
+      count = activeFramesRight()
+      if (count) {
+        f.el.dataset.width = width
+        f.el.style.width = width + '%'
+        // shrink/grow frames to the right
+        changeP = changeP / count
         //d(changeP + '%')
         tab.framesRight.forEach(fr => {
                                   if (Css.has(fr.el, 'retracted'))

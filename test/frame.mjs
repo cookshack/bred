@@ -1,6 +1,7 @@
 import { equal } from 'node:assert/strict'
 import * as Css from '../js/css.mjs'
 import * as Frame from '../js/frame.mjs'
+import * as Tab from '../js/tab.mjs'
 import { setupPanes } from './pane-helpers.mjs'
 
 // Dragging a frame's separator moves that frame by the pointer delta and takes
@@ -87,6 +88,33 @@ test('drag', 'the last frame has nothing to the right, so its width does not cha
        frames = rightFrames().frames
        drag(frames[2], 300, 400)
        equal(widthOf(frames[2]), 30)
+     })
+
+// A tab the way Tab.add builds one: a left frame, frame1 and three right
+// frames, each 25% wide. Retracting the whole right column gives its width to
+// frame1 and leaves frame1's separator visible, because the left frame is still
+// active -- so the right edge of the window is frame1's separator and a reader
+// can drag it.
+function fullTab
+() {
+  let s, tab
+
+  s = setupPanes()
+  tab = Tab.add(s.frame.tab.area, { buf: s.frame.panes[0].buf })
+  return tab
+}
+
+test('drag', 'frame1 keeps its width when every frame to the right is retracted',
+     () => {
+       let tab, before
+
+       tab = fullTab()
+       tab.framesRight.forEach(fr => fr.retract())
+       equal(widthOf(tab.frame1), 100, 'the retracted right column goes to frame1')
+       equal(tab.frame1.sep.style.display, '', 'frame1 must keep a separator while frameLeft is active')
+       before = widthOf(tab.frame1)
+       drag(tab.frame1, 1000, 1100)
+       equal(widthOf(tab.frame1), before, 'nothing to the right can give way, so frame1 must not grow')
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

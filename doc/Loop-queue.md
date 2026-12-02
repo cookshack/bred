@@ -55,6 +55,7 @@ before.
 |----|------|------|--------|-------|-------|
 | ch161 | core | a3 | triage | pressing a-/ writes a debug line per character the completion scan walks to the message log | js/wode-complete.mjs, test/wode-complete.mjs |
 | ch162 | core | a2 | triage | opening a choose prompt writes a stray 'function' debug line: Prompt.choose calls d(chooseCb) | js/prompt.mjs, test/prompt-log.mjs |
+| ch163 | core | a1 | triage | opening a text file writes five WODE debug lines to the message log | js/wode-view.mjs, test/wode-view-log.mjs |
 
 ## Done
 

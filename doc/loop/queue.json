@@ -6098,6 +6098,20 @@
         "test/prompt-log.mjs"
       ],
       "repro": "Prompt.choose calls d(chooseCb) unconditionally (js/prompt.mjs:87), so every Agent/model/variant chooser appends a 'function' debug message to the user's Messages log; a test/prompt-log.mjs case that opens a choose prompt and asserts no debug lines is red at base naming 'js/prompt.mjs: function'"
+    },
+    {
+      "id": "ch163",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "opening a text file writes five WODE debug lines to the message log",
+      "files": [
+        "js/wode-view.mjs",
+        "test/wode-view-log.mjs"
+      ],
+      "repro": "opening any text file adds five entries to the user's Messages log, because js/wode-view.mjs imports d from mess.mjs (line 26) and its loadContent file.get path calls it unconditionally: 'WODE get file', 'WODE got file', 'WODE new mtime <ms>', 'mode offered: <mode>' and 'chose mode 2: <mode>' (lines 396, 414, 418, 434, 444); a test that calls WodeView.loadContent on a hand-made view with a fake tron file.get and asserts zero debug messages from js/wode-view.mjs is red at base with those five"
     }
   ],
   "measures": {

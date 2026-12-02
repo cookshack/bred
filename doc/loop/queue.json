@@ -5971,7 +5971,7 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "lane",
       "title": "the prompt loses the line being typed when you browse history: Up/Down call hist with no buffer, so Down empties the prompt",
       "files": [
@@ -5979,7 +5979,9 @@
         "test/prompt-history.mjs"
       ],
       "repro": "open any prompt (C-x C-f), type abc, press Up then Down: the prompt is empty instead of showing abc again; press Down with no prior Up and the typed line is cleared too. js/prompt.mjs's prevHist calls hist.prev()/hist.next() with no buffer and writes the item through the view, so hist never saves the typed line as 'current'; the nested prompt passes its buffer and does restore it.",
-      "note": "The prompt's Up/Down lost the line being typed: prevHist called hist.prev()/hist.next() with no buffer and then wrote the item through the view, so hist never read the typed line into 'current' -- the field it restores from -- and Down at the newest entry emptied the prompt (Down before any Up cleared it outright). The nested prompt passes its buffer and restores correctly, so the two prompts disagreed about the same keys. prevHist now hands hist the buffer the way the nested prompt does and lets it move the text; hist's own 'Start of history'/'End of history' reports replace the duplicate the prompt printed. Pinned by test/prompt-history.mjs (new), which opens the real prompt through the pane harness: Up shows the older item, Down puts the typed line back, and Down with no prior Up leaves it alone. All three were red at base ('' where 'typed' belonged) and green after the change; prompt-mode, switch and hist suites are 58 passing together, npm run check is clean, and the gate rebased onto a3f5bb86 after main moved and landed as 343aa226 with the suite green at 2cc076a1. Nothing measured: no oracle population is involved."
+      "note": "The prompt's Up/Down lost the line being typed: prevHist called hist.prev()/hist.next() with no buffer and then wrote the item through the view, so hist never read the typed line into 'current' -- the field it restores from -- and Down at the newest entry emptied the prompt (Down before any Up cleared it outright). The nested prompt passes its buffer and restores correctly, so the two prompts disagreed about the same keys. prevHist now hands hist the buffer the way the nested prompt does and lets it move the text; hist's own 'Start of history'/'End of history' reports replace the duplicate the prompt printed. Pinned by test/prompt-history.mjs (new), which opens the real prompt through the pane harness: Up shows the older item, Down puts the typed line back, and Down with no prior Up leaves it alone. All three were red at base ('' where 'typed' belonged) and green after the change; prompt-mode, switch and hist suites are 58 passing together, npm run check is clean, and the gate rebased onto a3f5bb86 after main moved and landed as 343aa226 with the suite green at 2cc076a1. Nothing measured: no oracle population is involved.",
+      "doneHash": "2cc076a1",
+      "proof": "npx mocha --exit test/prompt-history.mjs"
     },
     {
       "id": "ch156",

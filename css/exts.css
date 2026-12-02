@@ -33,21 +33,6 @@
   grid-template-columns: minmax(min-content, max-content) auto;
 }
 
-.bred-exts-val {
-  padding-left: 1rem;
-  padding-right: 1rem;
-}
-
-.bred-exts-bred-exts {
-  padding-top: 0.5rem;
-  display: flex;
-}
-
-.bred-exts-note {
-  margin-top: 2rem;
-  display: flex;
-}
-
 .bred-exts-name {
   min-height: 1.8rem;
   display: flex;

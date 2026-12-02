@@ -13,9 +13,19 @@ import * as Tron from './tron.mjs'
 import * as View from './view.mjs'
 import * as U from './common-util.mjs'
 import * as Win from './win.mjs'
-import { d } from './mess.mjs'
 
 import * as BufCommon from './buf-common.mjs'
+
+// `d()` is not silent: it pushes a 'debug' message that js/about.mjs draws like
+// any other. Every `b.mode = key` went through `setMode`, so every file open
+// and every mode switch logged 'BUF setMode', and every on-disk change logged
+// 'modifiedOnDisk: <n>', filling the user's Messages log with instrument lines.
+// Stub it locally, as js/view.mjs does, so the calls stay for manual debugging
+// and push nothing.
+let d
+
+d = () => {}
+//d = Mess.d
 
 export
 function shared

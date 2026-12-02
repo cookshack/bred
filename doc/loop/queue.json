@@ -5897,6 +5897,20 @@
       "note": "Removed the nest debug cluster from the user-visible message log. View.make's ensurePushed and its two whenReady callbacks, Pane.setBufInternal's ready callback, Buf.nest's per-step lines and the Test Buffer's nest-Bufs line wrote Mess.log entries on every ordinary view, pane switch and nest; the user's Messages log filled with 'nest-View.make: ...', 'nest-PANE ...' and 'nest: ...' debris. The two nest: lines that report a real fault (a parent with no view, a missing nested container) stay, and Buf.nest's dead 'if (pane)' else went with the rest. Pinned by test/buf-nest.mjs, which asserts a pane switch and a nest add no message matching /^nest[-:]/; red at base printed the five and seven lines it complained about, green after the rebase, suite and check clean at the integrated tip (d7ef0fd0, landed as 6e6e7ae0). Nothing measured: no oracle population is involved.",
       "doneHash": "d7ef0fd0",
       "proof": "npx mocha --exit test/buf-nest.mjs"
+    },
+    {
+      "id": "ch151",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the switch prompt writes SW debug lines to the message log on every keystroke",
+      "files": [
+        "js/switch.mjs",
+        "test/switch.mjs"
+      ],
+      "repro": "press C-x b and type: refresh() logs SW getRing, SW recents, SW got recents, and one SW busy line per buffer, to the message log on every keystroke"
     }
   ],
   "measures": {

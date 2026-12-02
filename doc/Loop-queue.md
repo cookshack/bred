@@ -49,6 +49,12 @@ before.
 | ch129 | core | a1 | next | test/clock-timer.mjs re-inits Cmd and Em in beforeEach, wiping state later test files installed at load, so one mocha process fails test/vc.mjs and test/pane-dir-ops.mjs | test/clock-timer.mjs |
 | ch149 | core | a2 | next | every pane switch and nested buffer writes nest-PANE/nest debug lines to the user's message log | js/buf.mjs, js/pane.mjs, js/bred.mjs, test/buf-nest.mjs |
 
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch151 | core | a1 | triage | the switch prompt writes SW debug lines to the message log on every keystroke | js/switch.mjs, test/switch.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

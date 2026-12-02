@@ -7378,7 +7378,8 @@
       ],
       "repro": "press C-x v S in a VC log buffer (or C-x v s in a one-line log): the log disappears behind a float 'Prompt2' in the bred-float area instead of the prompt nesting in the pane, so the log you were reading is gone while you type the search term",
       "doneHash": "772fb74f",
-      "proof": "npx mocha --exit test/prompt-nest.mjs"
+      "proof": "npx mocha --exit test/prompt-nest.mjs",
+      "note": "The VC Log Search prompt (C-x v S in a log, and C-x v s in a one-line log) opened as a float in the bred-float area and took the pane's buffer, so the log you were reading vanished while you typed. It asks for one string and shows nothing under the line, so it now nests like the other prompts: js/vc.mjs passes nest: 1 at both call sites, and test/prompt-nest.mjs pins both commands with the existing expectNested harness, asserting the pane keeps its buffer, no float area exists, and the prompt view is nested in the pane. Reproduced first: both new tests failed with 'the pane kept its buffer: the prompt was Prompt2' before the fix; npx mocha --exit test/prompt-nest.mjs is 8 passing, npx mocha --exit test/vc*.mjs is 61 passing, npm run check clean."
     },
     {
       "id": "th45",

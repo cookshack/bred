@@ -55,6 +55,7 @@ before.
 |----|------|------|--------|-------|-------|
 | ch158 | core | a3 | triage | every command run from the prompt writes a 'HIST add <name>' debug line to the message log | js/hist.mjs, test/hist.mjs |
 | ch159 | core | a2 | triage | opening a prompt writes 24 debug lines to the message log | js/prompt.mjs, js/pane.mjs, js/view.mjs, js/wode-view.mjs, test/prompt-log.mjs |
+| ch160 | core | a1 | triage | typing in the Open prompt writes a 'refresh: <path>' debug line to the message log on every change | js/prompt-file.mjs, test/prompt-file-log.mjs |
 
 ## Done
 

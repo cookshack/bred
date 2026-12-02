@@ -1,5 +1,6 @@
 import { equal } from 'node:assert/strict'
 import * as Dir from '../js/dir.mjs'
+import * as Mess from '../js/mess.mjs'
 import { setupPanes, waitFor } from './pane-helpers.mjs'
 
 let tests
@@ -94,6 +95,28 @@ test('fill', 'sorts names the other way for name-desc',
        buf = await fillSorted([ 'c.txt', 'a.txt', 'b.txt' ], 'name-desc')
        equal(names(buf).join(' '), 'c.txt b.txt a.txt',
              'name-desc is not the reverse of readdir order')
+     })
+
+// Filling a directory is an ordinary action, and the message log is what the
+// user reads when something goes wrong. `d()` writes a 'debug' message that the
+// Messages view draws like any other, so the routine listing path must keep its
+// development instrumentation off it: it used to add 'DIR refresh',
+// 'DIR refresh go' and 'DIR fill' on every listing, and 'DIR viewInit' when the
+// view was made.
+test('fill', 'a listing writes no DIR debug lines',
+     async () => {
+       let before, buf, panes, texts
+
+       panes = setupPanes()
+       buf = fakeDirBuf('/tmp/dir-sort/')
+       pinBuf(panes.pA, buf, '/tmp/dir-sort/')
+       mockDirGet([ 'c.txt' ])
+       before = Mess.messages().length
+       Dir.refreshKeep(panes.pA, { file: 'c.txt' })
+       await waitFor(() => (buf.vars('dir').lines?.length || 0) > 0)
+       texts = Mess.messages().slice(before).map(m => m.text)
+       equal(texts.filter(t => t.startsWith('DIR ')).length, 0,
+             'a listing wrote debug lines: ' + texts.filter(t => t.startsWith('DIR ')).join(' | '))
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

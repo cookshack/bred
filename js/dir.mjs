@@ -20,7 +20,6 @@ import * as View from './view.mjs'
 import * as DirMarked from './dir-marked.mjs'
 import * as DirOps from './dir-ops.mjs'
 import * as Shell from './shell.mjs'
-import { d } from './mess.mjs'
 
 let watching, hist
 
@@ -444,8 +443,6 @@ function fill
 
   ////
 
-  d('DIR fill')
-
   marked = marked || DirMarked.make(buf)
 
   path = Loc.make(buf.dir)
@@ -468,10 +465,8 @@ function fill
                               // a newer fill was started while this one was in
                               // flight, so this data is stale
                               stale = (seq == buf.vars('dir').fillSeq) ? 0 : 1
-                              if (stale) {
-                                d('DIR fill stale')
+                              if (stale)
                                 return
-                              }
 
                               if (err) {
                                 buf.vars('dir').refreshing = 0
@@ -579,7 +574,6 @@ function fill
 
                                 pending = vars.pendingRefresh
                                 vars.pendingRefresh = 0
-                                d('DIR fill pending refresh')
                                 refresh(pending.p, pending.bak, pending.hid, pending.sort, pending.marked, pending.file, pending.keepScroll)
                               }
                             })
@@ -735,18 +729,13 @@ function refresh
 (p, bak, hid, sort, marked, file, keepScroll) {
   let vars
 
-  d('DIR refresh')
-
   vars = p.buf.vars('dir')
 
   if (vars.refreshing) {
-    d('DIR refresh pend')
     // only the newest request matters
     vars.pendingRefresh = { p, bak, hid, sort, marked, file, keepScroll }
     return
   }
-
-  d('DIR refresh go')
 
   vars.refreshing = 1
 
@@ -1063,8 +1052,6 @@ function init
   function viewInit
   (view, spec, cb) {
     let dirVars, sort, bak, hid, surf
-
-    d('DIR viewInit')
 
     dirVars = view.buf.vars('dir')
     sort = dirVars.sort || Opt.get('dir.sort')

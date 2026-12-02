@@ -60,7 +60,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch190 | core | a2 | triage | opening the context menu on a text buffer writes five vregion debug lines to the message log | js/wode.mjs, test/wode-region-log.mjs |
 | ch191 | core | a1 | triage | opening a file writes a WODE watch debug line to the message log | js/wode-watch.mjs, test/watch.mjs |
 
 ## Done
@@ -453,5 +452,6 @@ before.
 | ch186 | core | a1 | done:4ab25cda | every start writes two debug lines per stylesheet to the message log | js/style.mjs, test/style-log.mjs |
 | ch187 | core | a3 | done:af053d82 | the single-entry Copy, Rename and Link prompts in Dir replace the listing instead of nesting in the pane | js/dir-ops.mjs, test/prompt-nest.mjs, test/pane-dir-ops.mjs |
 | ch188 | core | a1 | done:c310f82f | dragging the main frame's separator resizes the left frame when the right column is retracted | js/frame.mjs, test/frame.mjs |
+| ch190 | core | a2 | done:3027f7aa | opening the context menu on a text buffer writes five vregion debug lines to the message log | js/wode.mjs, test/wode-region-log.mjs |
 
 <!-- /loop:queue -->

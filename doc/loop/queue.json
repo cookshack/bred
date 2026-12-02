@@ -6580,7 +6580,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "opening the context menu on a text buffer writes five vregion debug lines to the message log",
       "files": [
@@ -6588,7 +6588,9 @@
         "test/wode-region-log.mjs"
       ],
       "repro": "right-click in a text buffer: js/win.mjs's context menu asks view.region for hasSel, and js/wode.mjs's vregion logs {from}, {to}, {end}, 'push <bep>' and the next line's bep through d(), so the Messages buffer gains five lines before you pick an item; a selection adds two more per selected line",
-      "notes": "Same symptom as ch189, filed first on lane a1, whose lease was taken by ch188 (frame.mjs) immediately after it was filed. Refiled here on the free lane a2 so a worker can take it; ch189 is retracted for the lane, not the finding: js/wode.mjs's vregion is a pure query reached from js/win.mjs's hasSel on every context-menu open, and five d() calls there are message-log debris of the ch150-ch175 family."
+      "notes": "Same symptom as ch189, filed first on lane a1, whose lease was taken by ch188 (frame.mjs) immediately after it was filed. Refiled here on the free lane a2 so a worker can take it; ch189 is retracted for the lane, not the finding: js/wode.mjs's vregion is a pure query reached from js/win.mjs's hasSel on every context-menu open, and five d() calls there are message-log debris of the ch150-ch175 family.",
+      "doneHash": "3027f7aa",
+      "proof": "npx mocha --exit test/wode-region-log.mjs"
     },
     {
       "id": "ch191",

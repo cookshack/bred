@@ -5946,7 +5946,8 @@
       ],
       "repro": "run a command in a shell buffer (Shell.shell1 to close) and watch Messages: 'SHELL run ...', 'SHELL <ch> on - setting up listener', '... listener set up', 'SHELL <ch> calling Tron.cmd1', 'SHELL <ch> Tron.cmd1 callback: ...', 'SC exit: <sc>: <code>' and 'SHELL <ch> off' -- seven lines for one command that already reports its output and exit code in the buffer",
       "doneHash": "9a639254",
-      "proof": "npx mocha --exit test/pane-shell.mjs"
+      "proof": "npx mocha --exit test/pane-shell.mjs",
+      "note": "js/shell.mjs wrote a debug cluster to the user's message log on ordinary shell use -- one command added seven lines (SHELL run, the channel attach pair, the IPC call and its answer, SC exit and the detach), a submitted line added 'sending to ch', and every runToString added its own start line. Deleted those instruments and kept the real reports (Mess.yell/Mess.warn, the already-gated SHELL OUT/ERR, and the 'enter before any input' ordering note). Measured with a new test in test/pane-shell.mjs that runs Shell.shell1 to close and counts the log: 7 lines at base, 0 after; the file's other 26 tests, the shell e2e (8) and npm run test-fast (2727 passing) plus npm run check are green."
     },
     {
       "id": "ch154",

@@ -6288,7 +6288,8 @@
       ],
       "repro": "requesting a completion or calling Lsp.callers adds 'lsp.req <method> <lang> <path> <id>' and '{ params: ... }' to the Messages log",
       "doneHash": "051b74b5",
-      "proof": "npx mocha --exit test/lsp-log.mjs"
+      "proof": "npx mocha --exit test/lsp-log.mjs",
+      "note": "js/lsp.mjs imported d from mess.mjs, so every request pushed 'lsp.req <method> <lang> <path> <id>' plus the whole { params } object into the user's Messages log, and every response pushed HANDLE, the id and the raw data; a completion keystroke or a callers view filled the log with payloads. d is now a local no-op (as in js/view.mjs) so the calls stay for manual debugging. test/lsp-log.mjs pins both with the message seam: red at base with three lines per request and three per response, green after; eslint check clean, lsp-req.mjs still green."
     },
     {
       "id": "ch174",

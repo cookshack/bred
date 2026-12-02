@@ -316,7 +316,8 @@ function initFlushLines
     prompt = (other ? 'Keep' : 'Flush') + ' lines containing ' + (regex ? 'regex' : 'string')
     view = View.current()
     Prompt.ask({ text: prompt,
-                 hist },
+                 hist,
+                 nest: 1 },
                flush)
   }
 

@@ -2,7 +2,6 @@ import { equal } from 'node:assert/strict'
 import * as Cmd from '../js/cmd.mjs'
 import * as Ed from '../js/ed.mjs'
 import * as Mess from '../js/mess.mjs'
-import * as Pane from '../js/Pane.mjs'
 import * as View from '../js/view.mjs'
 import { fileBuf, setBuf, setupPanes, wait, waitFor } from './pane-helpers.mjs'
 
@@ -90,13 +89,20 @@ test('log', 'flushing lines writes no ED debug lines',
      async () => {
        await withBuffer('keep one\ndrop two\nkeep three\n',
                         async (panes, f) => {
-                          let before, debris, prompt
+                          let before, debris, prompt, pv
 
                           before = Mess.messages().length
                           Cmd.run('flush lines', panes.pB.buf)
-                          await waitFor(() => Pane.current()?.buf?.vars('prompt')?.run, 2000)
-                          prompt = Pane.current().buf
-                          prompt.vars('prompt').run('drop')
+                          // The prompt nests in the pane, so its run callback is
+                          // `vars('prompt').nest.cb`, not the float shape's
+                          // `vars('prompt').run` on the prompt buffer itself.
+                          await waitFor(() => panes.pB.buf.vars('prompt')?.nest?.promptBuf, 2000)
+                          prompt = panes.pB.buf.vars('prompt').nest.promptBuf
+                          await waitFor(() => panes.pB.view.nestedViews?.find(nv => (nv.buf == prompt) && nv.ed), 2000)
+                          pv = panes.pB.view.nestedViews.find(nv => (nv.buf == prompt) && nv.ed)
+                          pv.ed.dispatch({ changes: { from: 0, insert: 'drop' },
+                                           selection: { anchor: 4 } })
+                          Cmd.run('submit', prompt)
                           await wait(20)
                           debris = edDebris(before)
                           equal(f.text(), 'keep one\nkeep three\n', 'the flush did not run')

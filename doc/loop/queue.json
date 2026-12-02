@@ -5470,6 +5470,20 @@
       ],
       "repro": "node probe: Em.init(); Cmd.init(); Clock.init(); Mode.get('Clock').viewInit(view,0,0) installs an interval and registers no view.onClose hook; calling the view's close path leaves it live, and two more viewInits leave three intervals running (base: intervals 1 -> close -> still 1; three inits -> 3). Each interval writes time.innerText on a node the closed view detached, for the life of the window.",
       "notes": "Found by reading ext/clock/clock.mjs end to end with no ready item on a free lane. viewInit starts setInterval(updateTime, 1000) and stores no handle, so nothing can clear it; js/browse.mjs is the pattern for per-view work (view.onClose(...) stops it). ext/clock free() clears only the mini-panel timer it owns. Verified with a happy-dom probe that the interval survives close and multiplies on re-init."
+    },
+    {
+      "id": "ch128",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "closing a tab leaves every pane's view open: no view.onClose runs, so a browse view's BrowserView is never closed, and the buffer keeps a ready view with a detached element that anyView still returns",
+      "files": [
+        "js/tab.mjs",
+        "test/tab-close.mjs"
+      ],
+      "repro": "setupPanes + Tab.add(area,{singleFrame:1,buf}) with a div buf; wait for view.ready then tab.close(): the view registered with view.onClose is not called (0 runs), the closed view keeps its ele and ready=1, and it stays in buf.views. Reopening the same buf in a new tab adds a second view while buf.anyView() still returns the stale one (anyView is stale true, anyView is new false), so Ed.append/viewFor and ext/code liveView pick the detached editor instead of the pane's."
     }
   ],
   "measures": {

@@ -53,6 +53,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch127 | core | a2 | triage | a Clock view's one-second interval is never stopped: closing the buffer leaves it writing to a detached node, and each viewInit adds another | ext/clock/clock.mjs, test/clock-timer.mjs |
+| ch128 | core | a1 | triage | closing a tab leaves every pane's view open: no view.onClose runs, so a browse view's BrowserView is never closed, and the buffer keeps a ready view with a detached element that anyView still returns | js/tab.mjs, test/tab-close.mjs |
 
 ## Done
 

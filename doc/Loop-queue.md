@@ -53,6 +53,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch143 | core | a2 | triage | the ascii and minesweeper commands look for their buffer by display name, so every open adds another one | ext/ascii/ascii.mjs, ext/minesweeper/minesweeper.mjs, test/ext-reopen.mjs |
+| ch144 | core | a3 | triage | the syntax tree command looks for its buffer by display name, so it adds a new .leztree buffer every time | ext/syntax-tree/syntax-tree.mjs |
 
 ## Done
 

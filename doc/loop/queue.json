@@ -221,7 +221,7 @@
     {
       "id": "p50",
       "lane": "a2",
-      "status": "next",
+      "status": "done",
       "title": "the peer-push test was reverted from main (b0b0afd; its commit fbdef92 is in main history). Both tests fail in the full suite (v1 !== v1X) while standing alone and under bounded c8 they pass; the first deliverable is a proof that fails at base, not only in suite order — until then the red gate parks it. Patch: $LOOP/p50-crash/a2-wip.patch",
       "files": [
         "test/wode-view-e2e.mjs",
@@ -231,7 +231,8 @@
       "proof": "npx mocha --exit test/wode-view-e2e.mjs",
       "area": "core",
       "type": "fix",
-      "notes": "reproduced under c8 in the core measure (test/wode-view-e2e.mjs fails under coverage overhead); the flake is real, but a proof that fails at base is still missing, so it stays next Groomed 2026-11-25: blocked as a red-gate fix. The 350ms event-driven test passes at base, and re-applying fbdef92a still passes (it only fails under coverage/load), so it cannot gate. Decision needed: accept the coverage-under-load measurement as the proof, or land the fix with the event-driven test as regression cover."
+      "notes": "reproduced under c8 in the core measure (test/wode-view-e2e.mjs fails under coverage overhead); the flake is real, but a proof that fails at base is still missing, so it stays next Groomed 2026-11-25: blocked as a red-gate fix. The 350ms event-driven test passes at base, and re-applying fbdef92a still passes (it only fails under coverage/load), so it cannot gate. Decision needed: accept the coverage-under-load measurement as the proof, or land the fix with the event-driven test as regression cover.",
+      "doneHash": "9de793c3"
     },
     {
       "id": "p64",

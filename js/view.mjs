@@ -488,7 +488,6 @@ function make
     }
     attachScrollbar()
     ready = 1
-    d('VIEW ready1 whenReady')
     if (whenReady)
       whenReady(v)
   }
@@ -669,7 +668,6 @@ function make
         sync,
         vars }
 
-  d('VIEW ' + b.id + '.' + spec.vid + ' new view for ' + (b.name || '??'))
   spec = spec || {}
   spec.ele.innerHTML = ''
   ready = 0
@@ -712,13 +710,9 @@ function make
     }
   }
   else {
-    if (1)
-      d('VIEW ' + b.id + '.' + spec.vid + ' fresh content')
     if (b.co) {
-      d('VIEW ' + b.id + '.' + spec.vid + ' buffer has co')
       append(spec.ele, divCl('bred-view-w', b.co.cloneNode(1)))
-      if (spec.mode && spec.mode.viewInit) {
-        d('VIEW ' + b.id + '.' + spec.vid + ' placeholder: ' + b.placeholder)
+      if (spec.mode && spec.mode.viewInit)
         spec.mode.viewInit(v,
                            { lineNum: spec.lineNum,
                              placeholder: b.placeholder,
@@ -730,7 +724,6 @@ function make
                              if (whenReady)
                                whenReady(view)
                            })
-      }
       else
         ready1()
     }

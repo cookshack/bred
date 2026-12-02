@@ -225,7 +225,6 @@ function vsetLang
 (view, id) {
   id = id || 'text'
   WodeLang.langs.find(l => l.id == id) || Mess.toss('missing lang: ' + id)
-  d('vsetLang ' + id)
   view.buf.opts.set('core.lang', id)
   // this should happen in the opt
   if (view.buf.path)
@@ -308,8 +307,6 @@ async function init
  whenReady) { // (view) // Runs when the view is ready and any file is loaded
   let data
 
-  d('WODE peer.get ' + view.buf.id)
-  d('WODE vi vid: ' + view.vid)
   view.buf.modified = 0
   Ed.setIcon(view.buf, '.edMl-mod', 'blank')
   view.ready = 0
@@ -330,8 +327,6 @@ async function init
     }
   }
   data = await Tron.acmd('peer.get', [ view.buf.id ])
-  d('WODE peer.get ' + view.buf.id + ' ok (' + view.buf.name + ')')
-  d({ data })
   _viewInit(spec.single ? 0 : WodePeer.make(view.buf.id, data.version),
             view,
             data.fresh ? 0 : data.text,
@@ -475,7 +470,6 @@ function loadContent
     if (mode) {
       let lang
 
-      d('mode from buf: ' + mode)
       lang = WodeMode.modeLang(mode)
       if (lang && WodeLang.langs.find(l => l.id == lang))
         vsetLang(view, lang)
@@ -486,7 +480,6 @@ function loadContent
 
   WodeDecor.decorate(view, buf.mode)
   Css.enable(view.ele)
-  d('ready empty ed')
   view.ready = 1
   if (whenReady)
     whenReady(view)
@@ -537,8 +530,6 @@ function _viewInit
     //d('SELECT ' + str)
     Tron.cmd1('clip.select', [ str ])
   }
-
-  d('WODE ================== _viewInit')
 
   spec = spec || {}
 

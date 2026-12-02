@@ -440,8 +440,6 @@ function ask
       spec.onReady(vars.nest.promptBuf)
   }
 
-  d('PROMPT ask')
-
   spec = spec || {}
 
   if (spec.nest)
@@ -507,7 +505,6 @@ function ask
                 { singleFrame: 1,
                   buf: buffer,
                   setBufCb: view => {
-                    d('PROMPT buf set')
                     area.show()
                     tab.frame.pane.focus()
                     spec.onReady && spec.onReady(tab.frame.pane)

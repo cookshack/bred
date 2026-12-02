@@ -229,8 +229,6 @@ function add
    whenReady) { // (view)
     let isNewView
 
-    d('PANE ✨ setBuf ' + (b2.name || '??'))
-
     // Determine if we're creating a new view
     isNewView = 1
     if (view?.buf == b2)
@@ -243,7 +241,6 @@ function add
     }
 
     if (view?.buf == b2) {
-      d('setBuf to same buf')
       b = b2
       if (Number.isFinite(parseInt(sbSpec.lineNum)))
         Ed.Backend.vgotoLine(p.view, sbSpec.lineNum)
@@ -270,7 +267,6 @@ function add
                         elePoint,
                         lineNum: sbSpec.lineNum },
                       v => {
-                        d('PANE view ready ' + (v.buf?.id || '??') + ' ' + (v.buf?.name || '???'))
                         view = v
                         if (view.ed)
                           Css.add(ele?.parentNode, 'ed')
@@ -397,7 +393,6 @@ function add
         () {
           let wes
 
-          d('PANE flushInput')
           p.initializing = false
           wes = inputQueue.splice(0) // Clear and get all events
           if (wes.length) {
@@ -412,7 +407,6 @@ function add
         },
         clearInput
         () {
-          d('PANE clearInput')
           inputQueue.length = 0
         },
         //

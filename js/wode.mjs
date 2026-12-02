@@ -1755,7 +1755,6 @@ function indentLine
 
   function getWhiteLen
   (fromA, toA, fromB, toB, inserted) {
-    d({ inserted })
     newWhiteLen = inserted?.text?.at(0).search(/\S|$/) // There should be only one change
   }
 

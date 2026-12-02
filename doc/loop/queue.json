@@ -6304,6 +6304,21 @@
         "test/wode-mode-log.mjs"
       ],
       "repro": "opening any file runs WodeMode.modeFor, which adds 'modeFor path: ...', 'modeFor real: ...' and 'modeFor lang: ...' to the Messages log"
+    },
+    {
+      "id": "ch175",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "setting a buffer's mode or its on-disk flag writes BUF debug lines to the message log: every file open, mode switch and disk change logs 'BUF setMode' and 'modifiedOnDisk: <n>'",
+      "files": [
+        "js/buf.mjs",
+        "test/buf-log.mjs"
+      ],
+      "repro": "at base, Buf.make({ modeKey: 'a' }) then b.mode = 'b' and b.modifiedOnDisk = 1 pushes exactly two 'debug' messages from js/buf.mjs into the user's Messages log, 'BUF setMode' then 'modifiedOnDisk: 1'; d() is not silent because about.mjs draws 'debug' like any other, and js/buf.mjs imports d from mess.mjs and never stubs it (probe output: [ 'BUF setMode', 'modifiedOnDisk: 1' ])",
+      "notes": "filed on a1 explicitly: retracted ch149 (a2) names js/buf.mjs, and suggestLane would follow that owner onto a2 while a2 is leased, which is how ch103/ch106/ch117/ch149/ch167 were each filed onto a busy lane and stranded. The worktree name is not ownership; the gate diffs the row's files."
     }
   ],
   "measures": {

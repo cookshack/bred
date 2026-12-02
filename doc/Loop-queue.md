@@ -57,6 +57,7 @@ before.
 |----|------|------|--------|-------|-------|
 | ch171 | core | a3 | triage | Ed.posCol returns one less than the column for a Pos.make: the `column` accessor is 0-based (as is posToBep's use of it), but posCol subtracts 1, so savePoss stores poss.col one left of the cursor | js/wode.mjs, js/pos.mjs, test/pos.mjs |
 | ch174 | core | a2 | triage | choosing a file's mode writes three debug lines to the message log | js/wode-mode.mjs, test/wode-mode-log.mjs |
+| ch175 | core | a1 | triage | setting a buffer's mode or its on-disk flag writes BUF debug lines to the message log: every file open, mode switch and disk change logs 'BUF setMode' and 'modifiedOnDisk: <n>' | js/buf.mjs, test/buf-log.mjs |
 
 ## Done
 

@@ -5329,7 +5329,7 @@
       "area": "tooling",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "next",
       "source": "human",
       "title": "a worker's lease can name no pid, so a dead worker keeps its lane for the whole ttl: th31's finished commit sat on a3 while pick said nothing available",
       "files": [
@@ -5338,7 +5338,9 @@
         "bin/loop-claims.mjs",
         "test/loop.mjs"
       ],
-      "repro": "at 01:14Z with th31 the only ready row, 'bin/loop.mjs pick --claim --triage' printed 'skip lane a3: claimed by th31 (expires 2026-12-02T11:19:51Z)' then 'nothing available: no ready item'. out/loop/claims/th31.json has no pid, and Claims.live bounds a pid-less lease by expires, so a lease taken at 23:19Z by a session that ended at 23:26Z still holds the lane at 01:14Z. In a scratch fixture, LOOP_WORKER_PID=<an exited child> bin/loop.mjs pick --claim writes a claim with no pid and a second pick exits 2."
+      "repro": "at 01:14Z with th31 the only ready row, 'bin/loop.mjs pick --claim --triage' printed 'skip lane a3: claimed by th31 (expires 2026-12-02T11:19:51Z)' then 'nothing available: no ready item'. out/loop/claims/th31.json has no pid, and Claims.live bounds a pid-less lease by expires, so a lease taken at 23:19Z by a session that ended at 23:26Z still holds the lane at 01:14Z. In a scratch fixture, LOOP_WORKER_PID=<an exited child> bin/loop.mjs pick --claim writes a claim with no pid and a second pick exits 2.",
+      "retracted": "filed on the wrong lane: suggestLane followed th31's files to a3, which th31's dead lease holds; the same report is refiled on a free lane",
+      "notes": "RETRACTED: filed on the wrong lane: suggestLane followed th31's files to a3, which th31's dead lease holds; the same report is refiled on a free lane"
     }
   ],
   "measures": {

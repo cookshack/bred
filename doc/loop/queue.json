@@ -6068,7 +6068,8 @@
       ],
       "repro": "press C-x C-f: the Messages log gains 'refresh: /tmp/'; type one character and it gains 'refresh: /tmp/a'. js/prompt-file.mjs's refresh() calls d('refresh: ' + path.path) unconditionally, and the Open mode's onChange calls refresh on every buffer change, so the prompt itself writes a debug line on open and per keystroke; d() pushes a 'debug' message js/about.mjs draws like any other.",
       "doneHash": "56855395",
-      "proof": "npx mocha --exit test/prompt-file-log.mjs"
+      "proof": "npx mocha --exit test/prompt-file-log.mjs",
+      "note": "The Open prompt (C-x C-f) wrote 'refresh: <path>' into the user's message log on open and again on every keystroke, because js/prompt-file.mjs refresh() called d() unconditionally and the Open mode's onChange calls refresh on each buffer change. Removed the call. Pinned by test/prompt-file-log.mjs, which opens the real prompt through the pane harness with a fake dir.get: red at base printed 'refresh: /tmp/' on open and 'refresh: /tmp/a' after one typed character, green after; the listing is the observable it waits on (two rows, then one filtered). Full suite 2920 passing, 2 pending; npm run check clean. Landed as 56855395 (squashed diff on main ead9fbb1)."
     },
     {
       "id": "ch161",

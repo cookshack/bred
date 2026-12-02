@@ -4,6 +4,7 @@ import Path from 'node:path'
 import * as Cmd from '../js/cmd.mjs'
 import * as Css from '../js/css.mjs'
 import * as Frame from '../js/frame.mjs'
+import * as Mess from '../js/mess.mjs'
 import * as Pane from '../js/Pane.mjs'
 import * as Shell from '../js/shell.mjs'
 import { setupPanes, wait, setBuf, fileBuf } from './pane-helpers.mjs'
@@ -56,6 +57,22 @@ async function emit
 (panes, ch, data) {
   panes.shellChans[ch](data)
   await wait(10)
+}
+
+// The messages the given action added to the log, as text.
+function since
+(before) {
+  return Mess.messages()
+    .slice(before)
+    .map(m => m.text)
+}
+
+// The shell's debug instruments, which are not something the app means to say
+// to the user: `SHELL run ...`, the channel's on/off/attach lines, the IPC
+// call and its answer, and the exit-code line the buffer already shows.
+function shellDebug
+(texts) {
+  return texts.filter(t => /^(SHELL |SC exit:|sending to ch )/.test(t))
 }
 
 function rand
@@ -650,6 +667,22 @@ test('dir', 'an explicit spec dir wins over the invoking pane dir',
 
        buf = await run('ls', { dir: '/tmp/explicit' })
        equal(exitDir(buf), '/tmp/explicit')
+     })
+
+test('log', 'a shell command writes no SHELL debug lines to the message log',
+     async () => {
+       let before, buf, ch, panes, texts
+
+       panes = setupPanes()
+       before = Mess.messages().length
+       buf = await run('echo hi')
+       ch = buf.vars('Shell').ch
+       await emit(panes, ch, { stdout: 'hi\n' })
+       await emit(panes, ch, { close: 1, code: 0 })
+       texts = since(before)
+
+       equal(shellDebug(texts).length, 0,
+             'a shell command added none of: ' + shellDebug(texts).join(' | '))
      })
 
 function mochaIt

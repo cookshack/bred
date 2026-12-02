@@ -76,7 +76,6 @@ function runToString
   // must be completed by the next chunk, not turned into U+FFFD by a fresh
   // decoder (or by decoding each chunk as if it stood alone).
   der = new TextDecoder()
-  d("runToString '" + sc + ' ' + args.join(' ') + "' in " + dir)
 
   // Define the IPC handler so we can remove it later
   handler = (err, data) => {
@@ -173,14 +172,11 @@ function run
 
   function on
   () {
-    d('SHELL ' + ch + ' on - setting up listener')
     chOff = Tron.on(ch, handler)
-    d('SHELL ' + ch + ' on - listener set up')
   }
 
   function off
   () {
-    d('SHELL ' + ch + ' off')
     chOff()
   }
 
@@ -189,7 +185,6 @@ function run
   ch = nextCh()
   bep = b && (b.anyView()?.bep || 0)
 
-  d("SHELL run '" + sc + "' [" + args + '] in ' + dir)
   decoder = new TextDecoder()
 
   if (b) {
@@ -205,7 +200,6 @@ function run
 
                    // only the current process should be interrupted
                    cur = b.vars('Shell').ch
-                   d('SHELL exit ' + cur)
                    if (cur)
                      Tron.send(cur, { exit: 1 })
                  })
@@ -297,7 +291,6 @@ function run
                 }
                 if (spec.onClose)
                   spec.onClose(b, data.code)
-                Mess.log('SC exit: ' + sc + ': ' + data.code)
                 // Clean up listener after command finishes
                 off()
               }
@@ -308,7 +301,6 @@ function run
 
   on()
 
-  d('SHELL ' + ch + ' calling Tron.cmd1')
   if (b) {
     b.ml.set('busy', 'busy')
     b.vars('Shell').ch = ch
@@ -320,7 +312,6 @@ function run
                                          multi: spec.multi,
                                          cols: spec.cols } ],
             (err, tch) => {
-              d('SHELL ' + ch + ' Tron.cmd1 callback: err=' + err + ' tch=' + tch)
               if (err) {
                 off()
                 Mess.toss(err)
@@ -782,7 +773,6 @@ function initShell
         h = p.buf.vars('Shell').hist || hist
         if (h)
           h.add(input)
-        d('sending to ch ' + ch + ': ' + input)
         Tron.send(ch, { input: input + '\n' })
       }
 

@@ -55,13 +55,38 @@ _shared = globalThis.bred?._shared?.() || {}
 _shared.opt = _shared.opt || { values: {}, types: {} }
 globalThis.bred = { _shared: () => _shared }
 
+// The bindings this suite needs on the root map. `bindRoot` is idempotent: it
+// overwrites its own keys and reuses any submaps already there, so running it
+// again neither duplicates nor removes a peer's bindings. It must not call
+// Em.init(), which would wipe every binding other test files made at load time.
+function bindRoot
+() {
+  Em.on('g', 'goto line')
+  Em.on('C-x C-f', 'open file')
+  Em.on('C-c A-g', 'two prefixes')
+}
+
 Em.init()
 Cmd.init()
-Em.on('g', 'goto line')
-Em.on('C-x C-f', 'open file')
-Em.on('C-c A-g', 'two prefixes')
+bindRoot()
+
+// Every one of the em-seq-*.mjs files calls Em.init() while loading, and
+// Em.init() replaces the root map, so a co-loaded file loaded after this one
+// leaves these tests with an empty root. The bindings are installed again
+// before each test rather than once at load: a root hook is not enough, because
+// another suite's own hook can re-init the root after it has run.
 
 tests = {}
+
+// The bindings the tests below ask for. This test is the direct statement of
+// what an em-seq-*.mjs loaded after this file destroys: without the beforeEach
+// binding, the root is empty by the time any test runs and this is 0.
+test('Em.setup', 'root bindings are present whatever ran before',
+     () => {
+       equal(Em.seq('goto line'), 'g')
+       equal(Em.seq('open file'), 'C-x C-f')
+       equal(Em.seq('two prefixes'), 'C-c A-g')
+     })
 
 test('EvParser', 'single key',
      () => {
@@ -614,5 +639,8 @@ test('Em.seq', 'a binding with no command does not throw',
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
-                                                           () => group[1].forEach(t => globalThis.it(t.name,
-                                                                                                     t.cb))))
+                                                           () => {
+                                                             globalThis.beforeEach(bindRoot)
+                                                             group[1].forEach(t => globalThis.it(t.name,
+                                                                                                 t.cb))
+                                                           }))

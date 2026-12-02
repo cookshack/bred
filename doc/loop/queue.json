@@ -5594,7 +5594,8 @@
       "repro": "open a Search Buffers result, press g (Em.on('g','rerun')), or run Cmd.run('rerun') on the results buffer i.e. test/search-buffers.mjs: the command's last statement is Mess.toss('FIX')",
       "notes": "Found reading ext/search-buffers end to end: rerun() computes needle and regex from p.buf.vars('Search Buffers'), validates them, then throws FIX instead of re-running searchBufs. Both values rerun needs are stored by searchBufs, and p.dir is the results buffer's dir, so the call is available. ext/search-lines has the same placeholder and is a separate row.",
       "doneHash": "0a833aef",
-      "proof": "npx mocha --exit test/search-buffers.mjs"
+      "proof": "npx mocha --exit test/search-buffers.mjs",
+      "note": "The Search Buffers 'rerun' command (bound to g in the results mode) was a placeholder: it read and validated the stored needle and regex, then threw Mess.toss('FIX'), so the key reached the user as an error and results could never be refreshed. It now hands those stored values back to searchBufs, which re-reads every editor buffer and replaces the stored lines; p.dir is the results buffer's own dir, so the scan keeps the directory the first search used. test/search-buffers.mjs drives the real Cmd.run('rerun') with MainPeer's line model answering Buf.makePsn's peer.psn.line calls: at base it fails with Error: FIX (1 passing, 1 failing), after the change both pass (2 passing), and npm run check is clean. The row had no proof, so it was gated by a Loop-proof trailer naming that command. ext/search-lines has the same placeholder and is left as a separate row."
     },
     {
       "id": "ch134",

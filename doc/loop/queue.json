@@ -5596,14 +5596,16 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "descending into a directory from a bare ~ in the open prompt produces ~name/, not ~/name/: the keep branch treats ~ as already ending in the separator, so the listing goes empty and Enter yells 'Please use full path instead of ~user'",
       "files": [
         "js/prompt-file.mjs",
         "test/prompt-file.mjs"
       ],
-      "repro": "C-x C-f, type ~ (the listing shows home), select a directory row and press Enter: the prompt becomes ~src/ instead of ~/src/. listDir('~src/') reports an unsupported user tilde (0), so the listing is empty, and expanding ~src/ throws 'Please use full path instead of ~user'. The directory branch of selectFile keeps the text as typed when it is '~' or ends in '/', then concatenates the row's name: '~' has no separator to concatenate onto."
+      "repro": "C-x C-f, type ~ (the listing shows home), select a directory row and press Enter: the prompt becomes ~src/ instead of ~/src/. listDir('~src/') reports an unsupported user tilde (0), so the listing is empty, and expanding ~src/ throws 'Please use full path instead of ~user'. The directory branch of selectFile keeps the text as typed when it is '~' or ends in '/', then concatenates the row's name: '~' has no separator to concatenate onto.",
+      "doneHash": "086f256c",
+      "proof": "npx mocha --exit test/prompt-file.mjs"
     }
   ],
   "measures": {

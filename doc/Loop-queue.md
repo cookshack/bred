@@ -48,12 +48,6 @@ before.
 | ch117 | core | a2 | next | the welcome page's two Recent sections share one budget: the every() that fills Recent dirs stops the scan, so ten recent local paths hide every recent link | js/welcome.mjs, test/welcome.mjs |
 | th38 | tooling | a3 | next | a worker's lease can name no pid, so a dead worker keeps its lane for the whole ttl: th31's finished commit sat on a3 while pick said nothing available | bin/loop.mjs, bin/loop-run.mjs, bin/loop-claims.mjs, test/loop.mjs |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch123 | core | a3 | triage | clicking the x on a background tab closes the current tab instead: 'close tab' reads we.e.dataset.tabid, a property the DOM event never has | js/bred.mjs, test/tab-close.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -384,6 +378,7 @@ before.
 | ch121 | core | a2 | done:8776b175 | three rules in css/exts.css dress classes nothing writes: bred-exts-val, bred-exts-bred-exts and bred-exts-note | css/exts.css, test/exts-css.mjs |
 | th39 | tooling | a1 | done:18f6fdf7 | a worker's lease can name no pid, so a dead worker keeps its lane for the whole ttl: th31's finished commit sat on a3 while pick said nothing available | bin/loop.mjs, bin/loop-run.mjs, bin/loop-claims.mjs, test/loop.mjs |
 | ch122 | core | a2 | done:78156b31 | Open prompt Tab completion over-completes an unsorted listing: prefix() compares only the first and last name | js/prompt-file.mjs, test/prompt-file.mjs |
+| ch123 | core | a3 | done:d185dc43 | clicking the x on a background tab closes the current tab instead: 'close tab' reads we.e.dataset.tabid, a property the DOM event never has | js/bred.mjs, test/tab-close.mjs |
 | ch124 | code | a1 | done:848ff15e | Subagent.finish matches the call by part.callID, which a stored part lacks: it misses its own lane and can end an adopted one | ext/code/subagent.mjs, test/code-events.mjs |
 | ch125 | core | a2 | done:5ab967d2 | Open prompt Tab completion drops a relative directory: `../pro` completes to `project` | js/prompt-file.mjs, test/prompt-file.mjs |
 

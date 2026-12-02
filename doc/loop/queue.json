@@ -5391,7 +5391,7 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "clicking the x on a background tab closes the current tab instead: 'close tab' reads we.e.dataset.tabid, a property the DOM event never has",
       "files": [
@@ -5400,7 +5400,9 @@
       ],
       "repro": "tabs a,b,c with c in the background: click c's x. 'close tab' is run with we={mouse:1,name:'Left',e}, so id=we.e?.dataset?.tabid is undefined (dataset is on we.e.target, as the sibling 'switch to tab' reads it), and the command falls back to Tab.current(area): a closes and c stays open",
       "notes": "Filed on a2, which a peer claimed (ch122) seconds later; moved to the free lane a3 so this worker can take it. Same row, same files, same repro.",
-      "note": "Cmd 'close tab' took the clicked tab's id from we.e.dataset, but Em passes the wrapped event, so we.e is the DOM event and the id is on we.e.target: every x fell back to Tab.current and clicking a background tab's x closed the current tab, and with no event at all (M-x close tab) the fallback threw on we.e. The stale-id path also fell through 'Tab.get(...) || Mess(...)', and Mess is a namespace, so a click that outlived its tab threw instead of closing nothing. js/bred.mjs now reads we?.e?.target?.dataset?.tabid, warns and closes nothing when the id names no tab, and exports initCmds so the test can register the command the way a started window does. Measured at base with only that export added (so the pin could reach the command): 3 of 6 tests failed, each for its own reason -- the clicked tab stayed open, the stale x closed the current tab, and a run with no event threw 'Cannot read properties of undefined (reading e)'; with the fix 6/6 pass, and the 3 pre-existing close tests still pass. npm run check clean, suite ok at d185dc43."
+      "note": "Cmd 'close tab' took the clicked tab's id from we.e.dataset, but Em passes the wrapped event, so we.e is the DOM event and the id is on we.e.target: every x fell back to Tab.current and clicking a background tab's x closed the current tab, and with no event at all (M-x close tab) the fallback threw on we.e. The stale-id path also fell through 'Tab.get(...) || Mess(...)', and Mess is a namespace, so a click that outlived its tab threw instead of closing nothing. js/bred.mjs now reads we?.e?.target?.dataset?.tabid, warns and closes nothing when the id names no tab, and exports initCmds so the test can register the command the way a started window does. Measured at base with only that export added (so the pin could reach the command): 3 of 6 tests failed, each for its own reason -- the clicked tab stayed open, the stale x closed the current tab, and a run with no event threw 'Cannot read properties of undefined (reading e)'; with the fix 6/6 pass, and the 3 pre-existing close tests still pass. npm run check clean, suite ok at d185dc43.",
+      "doneHash": "d185dc43",
+      "proof": "npx mocha --exit test/tab-close.mjs"
     },
     {
       "id": "ch124",

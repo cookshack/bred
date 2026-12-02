@@ -61,6 +61,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch211 | core | a2 | triage | Replace All writes a 'got one' debug line per replaced match to the message log, and "that's all 2" when the scan ends | js/wode.mjs, test/wode-replace-log.mjs |
+| ch213 | code | a3 | triage | opening a Code buffer writes debug lines to the message log: the spawn reply, 'CODE COMM code.spawn message', and a copy of every server log line | ext/code/comm.mjs, test/code-comm-log.mjs |
 
 ## Done
 

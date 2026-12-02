@@ -7021,6 +7021,21 @@
       "doneHash": "2cb2b69a",
       "proof": "npx mocha --exit test/ext-log.mjs",
       "note": "Opening, refreshing and adding to the Extensions page no longer writes to the user's Messages log. js/ext.mjs imported d() live from mess.mjs, and viewInit logged the whole Tron.cmd('ext.all') reply with d({ data }) before building the list, so every open/refresh put '{ data: <object> }' in the log; the add-extension callback logged the same object. The calls now go to a local no-op d, as js/menu.mjs, js/lsp.mjs and js/about.mjs do, so they stay for manual debugging and push nothing; the one call that reported a secondary failure (unload throwing while cleaning up after a failed init) moves to console.warn so it stays visible without entering the log or becoming a throw. Pinned by the new test/ext-log.mjs: setupPanes + Ext.init + Cmd.run('extensions'), wait for the built list, then assert no 'debug' message attributed to js/ext.mjs. Red at base with 'opening the page wrote: { data: <object> }' (1 !== 0), green after; ext, ext-load and ext-free suites pass (19) and npm run check is clean."
+    },
+    {
+      "id": "ch213",
+      "area": "code",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "opening a Code buffer writes debug lines to the message log: the spawn reply, 'CODE COMM code.spawn message', and a copy of every server log line",
+      "files": [
+        "ext/code/comm.mjs",
+        "test/code-comm-log.mjs"
+      ],
+      "repro": "open a Code buffer: ext/code/comm.mjs imports d live from mess.mjs, so ensureClient's code.spawn callback pushes 'CODE COMM code.spawn message' and the whole spawn reply ({ data: <object> }, which carries the server url and auth header) into the user's Messages log on every reply, and its status handler pushes a second copy of each server log line that Ui.appendServerLog already puts in the buffer's own server log. Reproduced headless with a fake tron: one status log line plus the final spawn reply gave 3 debug entries naming ext/code/comm.mjs.",
+      "notes": "d() is not silent: it pushes a 'debug' message js/about.mjs draws like any other. Same shape as the pane (ch208), about (ch207) and ext (ch212) log debris. The server log already has a home in the Code buffer (Ui.appendServerLog), so the d(data.log) copy is pure duplication; the two code.spawn lines are instrument debris on the ordinary path of opening a Code buffer."
     }
   ],
   "measures": {

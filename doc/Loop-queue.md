@@ -54,6 +54,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch161 | core | a3 | triage | pressing a-/ writes a debug line per character the completion scan walks to the message log | js/wode-complete.mjs, test/wode-complete.mjs |
+| ch162 | core | a2 | triage | opening a choose prompt writes a stray 'function' debug line: Prompt.choose calls d(chooseCb) | js/prompt.mjs, test/prompt-log.mjs |
 
 ## Done
 

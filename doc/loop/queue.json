@@ -6084,6 +6084,20 @@
         "test/wode-complete.mjs"
       ],
       "repro": "in a wode buffer press a-/ (the 'complete' command, js/ed.mjs:253): the Messages log gains one 'debug' entry per character getWord walks plus one per search phase, because js/wode-complete.mjs logs unconditionally in a routine path -- d('[' + charAt(...) + ']') at lines 95 and 106, and ~25 more in getRest between 147 and 388 ('fresh buf', 'word: [...]', '== 0 search visible before', 'search for ...', 'pack text: [...]'). Measured: calling WodeComplete.getWord on an EditorState view of 'hello world' with head at 11 wrote 8 lines ('[]','[]','[d]','[l]','[r]','[o]','[w]','[ ]') to Mess.messages(), one per character walked."
+    },
+    {
+      "id": "ch162",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "opening a choose prompt writes a stray 'function' debug line: Prompt.choose calls d(chooseCb)",
+      "files": [
+        "js/prompt.mjs",
+        "test/prompt-log.mjs"
+      ],
+      "repro": "Prompt.choose calls d(chooseCb) unconditionally (js/prompt.mjs:87), so every Agent/model/variant chooser appends a 'function' debug message to the user's Messages log; a test/prompt-log.mjs case that opens a choose prompt and asserts no debug lines is red at base naming 'js/prompt.mjs: function'"
     }
   ],
   "measures": {

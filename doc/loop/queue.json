@@ -6014,7 +6014,8 @@
       ],
       "repro": "select a file in a dir buffer, run Rename, accept the prompt: Mess.messages() gains a debug entry holding the file object and a 'run from: <path>' debug line beside the '⮞' say",
       "doneHash": "746d365b",
-      "proof": "npx mocha --exit test/pane-dir-ops.mjs"
+      "proof": "npx mocha --exit test/pane-dir-ops.mjs",
+      "note": "Renaming a single file wrote two debug lines into the user's message log -- the file object as the prompt opened ({ file: '/here/a.txt' }) and 'run from: <path>' when it ran -- neither of which says more than the 'from ⮞ target' say that already reports the outcome. Both d() calls are gone; the other d() pair in js/dir-ops.mjs belongs to the compare command and stays, so the import stays too. Measured with a new case in test/pane-dir-ops.mjs that renames through the real prompt with the pane harness: at base it printed exactly those two lines, after the change it prints none while the say still arrives; 27 passing in that file, 2731 passing and 2 pending on test-fast, npm run check clean, and the gate reported red at base and green after rebase, suite ok at the integrated tip 746d365b (landed as da0187e5). Not part of this row, but visible in the same run: opening any prompt adds about 25 debug lines of its own (PROMPT ask, PANE setBuf/clearInput, VIEW new view/placeholder, WODE peer.get, HIST add), which is a much wider cluster than the two removed here and would need its own row and file set before anyone judges it debris."
     },
     {
       "id": "ch158",

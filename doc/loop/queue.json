@@ -6118,6 +6118,21 @@
       "note": "Opening one file wrote five debug lines into the user's message log -- WODE get file, WODE got file, WODE new mtime <ms>, mode offered: <mode> and chose mode 2: <mode> -- because js/wode-view.mjs imported d straight from mess.mjs, so every debug call in the module was live; splitting a pane wrote a sixth (WODE ============== viewCopy). The module now uses the local d = () => {} stub the other modules keep (with //d = Mess.d to turn the scaffolding back on) and the import is gone. Pinned by a new test/wode-view-log.mjs: opening a file and splitting its pane each assert zero 'debug' messages from js/wode-view.mjs while also asserting the file really opened ('the file content') and the pane really split (three panes); red at base naming six and seven lines, green after. Measured: the new file 2 passing, test/wode-view + wode-view-log + prompt-log + ed-log 15 passing, npm run check clean; the gate's suite passed and main fast-forwarded to 117bb614. The same open path still logs from js/wode-mode.mjs, js/wode-watch.mjs, js/buf.mjs and js/view.mjs (the probe counted 16 lines for one open), so those are the next reports of this shape.",
       "doneHash": "ed851828",
       "proof": "npx mocha --exit test/wode-view-log.mjs"
+    },
+    {
+      "id": "ch164",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a failed LSP request deletes the callback of whichever request is newest in flight",
+      "files": [
+        "js/lsp.mjs",
+        "test/lsp-req.mjs"
+      ],
+      "repro": "two LSP requests are in flight; the first fails at the transport, and js/lsp.mjs's error path runs 'delete cbs[id]' against the module-level id -- now the second request's id -- so the second request's response finds no callback and is dropped: its caller waits forever",
+      "notes": "found reading js/lsp.mjs end to end; the error path closes over the shared id, not the request's own"
     }
   ],
   "measures": {

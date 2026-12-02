@@ -57,6 +57,12 @@ before.
 | ch189 | core | a1 | next | opening the context menu on a text buffer writes five vregion debug lines to the message log | js/wode.mjs, test/wode-region-log.mjs |
 | ch214 | core | a2 | next | closing a text buffer writes a 'WODE handling remove of buf <name>' debug line to the message log | js/wode.mjs, test/wode-log.mjs |
 
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch217 | core | a3 | triage | File > Save As... does nothing: vsaveAs writes three debug lines and never asks where to save, so C-x C-w loses the new name | js/wode.mjs, js/buf.mjs, test/wode-save-as.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

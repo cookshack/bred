@@ -7093,6 +7093,22 @@
       "note": "Running equal (the '=' key in Dir, or the 'equal' command) on two marked files no longer writes to the user's Messages log. js/dir-ops.mjs's equal() traced its two inputs with d('one: ' + one) and d('two: ' + two) before Shell.spawn1, and js/dir-ops.mjs imported d live from mess.mjs, so every diff left both paths in the log before anything was wrong. Removed the two calls and the now-unused import; the Shell buffer and patch view are the only result, and nothing read the lines back. The pin drives the command the key runs (Cmd.runMo('equal', 'Dir')) with two marked entries and asserts both that the diff starts (a 'SC: diff -u ' Shell buffer) and that no debug message names js/dir-ops.mjs; red at base with exactly 'diffing wrote: one: /here/a.txt | two: /here/b.txt', green after. npm run check clean, test/dir-equal-log.mjs and test/pane-dir-ops.mjs pass together in both load orders (28), and the merge gate ran the full suite green at the rebased tip a2fa384a, landing main at 4ec183a8. Note on the lane: filed ch216 with --lane a1, but a1 was claimed by another worker between file and pick, so the row was moved to the idle a2 lane in a committed queue edit (83b9f93a) rather than waiting on a lane.",
       "doneHash": "a2fa384a",
       "proof": "npx mocha --exit test/dir-equal-log.mjs"
+    },
+    {
+      "id": "ch217",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "File > Save As... does nothing: vsaveAs writes three debug lines and never asks where to save, so C-x C-w loses the new name",
+      "files": [
+        "js/wode.mjs",
+        "js/buf.mjs",
+        "test/wode-save-as.mjs"
+      ],
+      "repro": "press C-x C-w in a text buffer: 'save as', '{ view: ... }' and '{ cb: undefined }' appear in the Messages log, no prompt opens, and nothing is written to the path you would choose; File > Save As... reaches the same stub",
+      "notes": "Found by reading js/wode.mjs for supply on an empty queue: vsaveAs is the only exported backend function whose whole body is d() calls. Trace: js/ed.mjs:1778 binds C-x C-w to 'save as', js/ed.mjs:1678 registers it as Backend.vsaveAs(View.current()), Backend is js/wode.mjs, and its vsaveAs (js/wode.mjs:1282) is d('save as'); d({ view }); d({ cb }) -- three lines into the user's Messages log and nothing else. js/menu.mjs:153's File > Save As... reaches the same command and was made clickable by th9, which fixed the data-run spelling but not the stub. Intended fix: a nested Prompt.ask (placeholder = buf.path) resolves the typed path against the buffer's dir, confirms overwrite through file.stat + Prompt.yn, writes it with the same file.save path vsave uses, then repoints buf.dir/buf.file/buf.name and addToRecents; buf.name has no setter today, so js/buf.mjs gains one that also renames every tab showing the buffer. Red test: a file buffer, Cmd.run('save as'), type b.txt into the nested prompt, submit, assert file.save got dir/b.txt and the buffer text, buf.path/name changed, and Mess has no debug lines from js/wode.mjs."
     }
   ],
   "measures": {

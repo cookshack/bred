@@ -60,7 +60,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch187 | core | a3 | triage | the single-entry Copy, Rename and Link prompts in Dir replace the listing instead of nesting in the pane | js/dir-ops.mjs, test/prompt-nest.mjs, test/pane-dir-ops.mjs |
 | ch188 | core | a1 | triage | dragging the main frame's separator resizes the left frame when the right column is retracted | js/frame.mjs, test/frame.mjs |
 | ch190 | core | a2 | triage | opening the context menu on a text buffer writes five vregion debug lines to the message log | js/wode.mjs, test/wode-region-log.mjs |
 
@@ -452,5 +451,6 @@ before.
 | ch181 | core | a1 | done:dbc5c162 | every icon name Icon.path cannot place answers a letter file that is not there, instead of the shipped letter-question.svg | js/icon.mjs, test/icon.mjs |
 | ch184 | core | a3 | done:ab5ff0b1 | the Chmod prompt in Dir replaces the directory listing instead of nesting in the pane | js/dir-ops.mjs, test/prompt-nest.mjs, test/pane-dir-ops.mjs |
 | ch186 | core | a1 | done:4ab25cda | every start writes two debug lines per stylesheet to the message log | js/style.mjs, test/style-log.mjs |
+| ch187 | core | a3 | done:af053d82 | the single-entry Copy, Rename and Link prompts in Dir replace the listing instead of nesting in the pane | js/dir-ops.mjs, test/prompt-nest.mjs, test/pane-dir-ops.mjs |
 
 <!-- /loop:queue -->

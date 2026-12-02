@@ -6528,7 +6528,7 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "the single-entry Copy, Rename and Link prompts in Dir replace the listing instead of nesting in the pane",
       "files": [
@@ -6537,7 +6537,9 @@
         "test/pane-dir-ops.mjs"
       ],
       "repro": "with the cursor on an entry in a Dir buffer, run copy file, rename or link: prompt.mjs's float takes the pane's buffer, so the listing you were reading disappears behind 'Copy to:'/'Rename to:'/'Link from:'. These three ask for one string and show nothing under the line, which is exactly the shape test/prompt-nest.mjs says must nest (Make Dir and Chmod already do); only dir-ops' marked-file variants pass 'under'.",
-      "note": "Copy, Rename and Link asked for their one string in the bred-float area, so the directory listing you were reading disappeared behind the question; only their marked-file variants have an 'under' file list and belong in a float. Added nest: 1 to the three single-entry prompts in js/dir-ops.mjs. Three new pins in test/prompt-nest.mjs failed at base with 'the pane kept its buffer: the prompt was Prompt2' and pass after; prompt-nest + pane-dir-ops 32 passing, npm run check clean; the gate re-ran the proof red at base and green after the rebase, suite ok at af053d82, and main fast-forwarded to 4bec935a."
+      "note": "Copy, Rename and Link asked for their one string in the bred-float area, so the directory listing you were reading disappeared behind the question; only their marked-file variants have an 'under' file list and belong in a float. Added nest: 1 to the three single-entry prompts in js/dir-ops.mjs. Three new pins in test/prompt-nest.mjs failed at base with 'the pane kept its buffer: the prompt was Prompt2' and pass after; prompt-nest + pane-dir-ops 32 passing, npm run check clean; the gate re-ran the proof red at base and green after the rebase, suite ok at af053d82, and main fast-forwarded to 4bec935a.",
+      "doneHash": "af053d82",
+      "proof": "npx mocha --exit test/prompt-nest.mjs test/pane-dir-ops.mjs"
     },
     {
       "id": "ch188",

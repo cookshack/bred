@@ -6909,7 +6909,8 @@
       "repro": "change one option, or in a booted app call Opt.set('core.welcome.enabled', 0): js/about.mjs registers Opt.onSet(0, ...) and Opt.onSetBuf(0, ...), and each handler opens with d('ABOUT opt <name> changed to \"<value>\"'), so Mess.messages() gains one 'debug' entry from js/about.mjs per option set. Measured: a single Opt.set in a real boot added 31 debug entries -- the welcome page re-applies ~27 editor options and three dir options change on the welcome buffer -- before anything was wrong; the DOM update below the d() is the only part the user needs.",
       "notes": "Found reading js/about.mjs against the ch151-ch199 log sweep's rule: a d() on an ordinary path pushes a debug message js/about.mjs draws like any other, and the user reads Messages when something goes wrong. The option-change handlers are the busiest ordinary path left: every Opt.set runs them, including the ones js/ed.mjs's options page makes on a click.",
       "doneHash": "6e9b9031",
-      "proof": "npx mocha --exit test/about-log.mjs"
+      "proof": "npx mocha --exit test/about-log.mjs",
+      "note": "js/about.mjs's Opt.onSet(0) and Opt.onSetBuf(0) handlers opened with a d('ABOUT opt ...') line, and every Opt.set runs them, so a real boot plus one Opt.set('core.welcome.enabled', 0) wrote 31 debug entries into Mess.messages() -- one per editor option the welcome page re-applies, plus three dir options on the welcome buffer. Replaced the Mess.d import with the local no-op stub the ch150-ch206 sweep uses (js/menu.mjs, js/lsp.mjs), leaving the handlers and their DOM update intact. Pin test/about-log.mjs boots the real initialiser in a child (the test/bred-log.mjs harness), traces that the change reaches the onSet hook, and asserts no js/about.mjs debug message follows: it failed with the 31 ABOUT lines at base and passes after. merge: files 2 inside the set, red at base, green after rebase, suite ok, landed c72b094a."
     },
     {
       "id": "ch208",

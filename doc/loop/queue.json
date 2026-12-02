@@ -5653,7 +5653,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "the hex view reads every file as UTF-8 text: file.get's raw read only skips decompression, so a non-UTF-8 file shows replacement characters and saving it writes them back",
       "files": [
@@ -5663,7 +5663,9 @@
         "test/hex.mjs"
       ],
       "repro": "write a file with bytes 1f 8b 08 00 ff fe 80 00 41 and run Tron.cmd('file.get',[path,1]) as the hex view does: onGet decodes with utf8, so 8b ff fe 80 arrives as four U+FFFD characters (ef bf bd each), the hex byte column shows twelve bytes where the file has five, and C-x C-s writes those replacement bytes over the file",
-      "note": "pick exited 2 with every ready row blocked or retracted, so I read ext/hex end to end and found that file.get's raw flag did nothing: its branch was empty, so a hex open still read with utf8, and every byte in 0x80..0xff arrived as U+FFFD while the view re-encoded the reply anyway. The fix reads bytes for raw and replies with them; the hex view's new toU8s uses a Uint8Array (or ArrayBuffer) reply as-is and still encodes a text reply; saving sends the buffer's bytes and onSave compresses only a string for a .gz path, so a compressed file the view only opened is written back unchanged. Pins: test/main-file.mjs (raw read is bytes and every byte survives; a Uint8Array save to a .gz path is not gzipped) and the new test/hex.mjs (toU8s identity, ArrayBuffer, text fallback, no reply); both fail at base (the raw read was a string, the .gz save was gzipped, toU8s did not exist) and pass after, 38 passing, npm run check clean. Measured 1f 8b 08 00 ff fe 80 00 41 round-tripping through onGet(...,1) -> toU8s -> onSave byte-identically; it used to arrive as 1f ef bf bd 08 00 ef bf bd... Gate merged and landed at 096d08a9."
+      "note": "pick exited 2 with every ready row blocked or retracted, so I read ext/hex end to end and found that file.get's raw flag did nothing: its branch was empty, so a hex open still read with utf8, and every byte in 0x80..0xff arrived as U+FFFD while the view re-encoded the reply anyway. The fix reads bytes for raw and replies with them; the hex view's new toU8s uses a Uint8Array (or ArrayBuffer) reply as-is and still encodes a text reply; saving sends the buffer's bytes and onSave compresses only a string for a .gz path, so a compressed file the view only opened is written back unchanged. Pins: test/main-file.mjs (raw read is bytes and every byte survives; a Uint8Array save to a .gz path is not gzipped) and the new test/hex.mjs (toU8s identity, ArrayBuffer, text fallback, no reply); both fail at base (the raw read was a string, the .gz save was gzipped, toU8s did not exist) and pass after, 38 passing, npm run check clean. Measured 1f 8b 08 00 ff fe 80 00 41 round-tripping through onGet(...,1) -> toU8s -> onSave byte-identically; it used to arrive as 1f ef bf bd 08 00 ef bf bd... Gate merged and landed at 096d08a9.",
+      "doneHash": "575f6069",
+      "proof": "npx mocha --exit test/main-file.mjs test/hex.mjs"
     }
   ],
   "measures": {

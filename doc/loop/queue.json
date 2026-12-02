@@ -7224,6 +7224,20 @@
       "note": "Deleted ext/code/sessions.mjs fetchSessionList's d({ sessions: answer }) on the success path: d() pushes a 'debug' message js/about.mjs draws like any other, so opening Code Sessions -- and every toggle, search or delete that refetches -- wrote the whole session payload into the user's Messages log. New pin test/code-sessions.mjs 'a session list that answers writes no sessions debug line' failed at base with 'fetching the list wrote: { sessions: <object> }' (1 !== 0) while asserting both rows drew, and passes after; npx mocha --exit test/code-sessions.mjs is 34 passing and npm run check clean in the lane, the suite green at the integrated tip 9ed3986c, landed 452d50fb. The two error-path d() calls and the import stay.",
       "doneHash": "9ed3986c",
       "proof": "npx mocha --exit test/code-sessions.mjs"
+    },
+    {
+      "id": "ch222",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "running complete in a text buffer writes 'bep: <bep> line: <n>' debug lines to the message log",
+      "files": [
+        "js/wode.mjs",
+        "test/wode-complete-log.mjs"
+      ],
+      "repro": "in a text buffer, run complete: js/wode.mjs xBep logs 'bep: <bep> line: <n>' for each line it steps over, and completion asks for the viewport bounds twice (topBep for the search start, bottomBep for the popup), so the user's Messages log gains up to twenty debug lines per completion. Reproduced headless: with posAtCoords stubbed (happy-dom has no layout), Wode.topBep(view) and Wode.bottomBep(view) each add one 'debug' message from js/wode.mjs:1207."
     }
   ],
   "measures": {

@@ -56,6 +56,12 @@ before.
 | ch189 | core | a1 | next | opening the context menu on a text buffer writes five vregion debug lines to the message log | js/wode.mjs, test/wode-region-log.mjs |
 | ch214 | core | a2 | next | closing a text buffer writes a 'WODE handling remove of buf <name>' debug line to the message log | js/wode.mjs, test/wode-log.mjs |
 
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch222 | core | a3 | triage | running complete in a text buffer writes 'bep: <bep> line: <n>' debug lines to the message log | js/wode.mjs, test/wode-complete-log.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

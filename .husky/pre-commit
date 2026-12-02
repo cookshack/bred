@@ -6,12 +6,15 @@ log="$root/.pre-commit.log"
 
 printf '== %s %s %s\n' "$(date -Is)" "$(git rev-parse --abbrev-ref HEAD)" "$(git log -1 --format='%h %s')" > "$log"
 
-# Sequential, not parallel: both steps launch test/loop*.mjs, which build real
-# repositories and spawn the loop tool. Run side by side they competed for the
-# same temp dirs and timed out, failing commits that were fine.
+# The commit gate is the checks, not the suite. The suite is slow, and part of
+# it is really the host's rather than the tree's: an installed man page renders
+# differently with a newer page or groff, and a Code test can start a real
+# container, so a red suite at commit time was too often the environment and not
+# the change. The full suite runs at push (`bin/pre-push-check --full`, which
+# `npm run verify` runs by hand), and the loop's `merge` gates its own work at
+# the integrated tip, so nothing lands unverified by accident.
 status=0
 bash -o pipefail -c 'npm run check 2>&1 | tee -a "$1"' sh "$log" || status=1
-bash -o pipefail -c 'npm run test-fast 2>&1 | tee -a "$1"' sh "$log" || status=1
 
 printf '== exit %s\n' "$status" >> "$log"
 exit "$status"

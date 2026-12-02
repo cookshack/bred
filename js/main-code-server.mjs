@@ -348,9 +348,18 @@ function dockerRunArgs
 
 async function spawnDocker
 (spec) {
-  let name, workingDir, config, dockerTimeout, healthTimeout, authPath, args, dataDir, password, worktreeDir, workspaceID, tz
+  let name, workingDir, config, dockerTimeout, healthTimeout, authPath, args, dataDir, password, worktreeDir,
+      workspaceID, tz, spawnFn, send
 
   spec = spec || {}
+  // A spec need not carry `send`: `create` is called by tests with only a
+  // `spawnFn`, and on a host with docker the logs follower then called
+  // `spec.send` and a TypeError killed an unrelated test. The rest of this
+  // module already tolerates a missing one, so this path should too.
+  send = spec.send || (() => {})
+  // The seam `ensureImage` takes for the same reason: a test that fakes the
+  // build must not start a real container beside it.
+  spawnFn = spec.spawnFn || spawn
   name = containerName(spec.bufferID)
   workingDir = spec.workingDir
   workingDir || U.toss('workingDir required')
@@ -392,7 +401,7 @@ async function spawnDocker
                        let proc, output, timedOut, dockerTimer
 
                        timedOut = 0
-                       proc = spawn('docker', args)
+                       proc = spawnFn('docker', args)
                        output = ''
 
                        dockerTimer = setTimeout(() => {
@@ -446,14 +455,14 @@ async function spawnDocker
                                                                            let text
 
                                                                            text = chunk.toString()
-                                                                           spec.send({ log: text })
+                                                                           send({ log: text })
                                                                            d('CO log: ' + text)
                                                                          })
                                               logsProc.stderr.on('data', chunk => {
                                                                            let text
 
                                                                            text = chunk.toString()
-                                                                           spec.send({ log: text })
+                                                                           send({ log: text })
                                                                            d('CO log: ' + text)
                                                                          })
                                               logsProc.on('error', err => {
@@ -474,10 +483,10 @@ async function spawnDocker
 
                                                     d('CODE SERVER docker container ' + containerID + ' on ' + url)
                                                     d('CODE SERVER running health check for ' + containerID + ' on ' + url)
-                                                    return healthCheck(url, healthTimeout, name, spec.send, password).then(async () => {
-                                                                                                                             await seedCredentials(url, password)
-                                                                                                                             return url
-                                                                                                                           })
+                                                    return healthCheck(url, healthTimeout, name, send, password).then(async () => {
+                                                                                                                        await seedCredentials(url, password)
+                                                                                                                        return url
+                                                                                                                      })
                                                   })
                                             .then(url => {
                                                     d('CODE SERVER docker container healthy: ' + containerID)
@@ -491,19 +500,19 @@ async function spawnDocker
                                                   })
                                             .catch(err => {
                                                      d('CODE SERVER docker failed: ' + err.message)
-                                                     spec.send({ log: 'CO spawn failed: ' + err.message })
+                                                     send({ log: 'CO spawn failed: ' + err.message })
                                                      try {
                                                        let finalLogs
 
                                                        finalLogs = spawn('docker', [ 'logs', name ])
                                                        finalLogs.stdout.on('data',
                                                                            chunk => {
-                                                                             spec.send({ log: chunk.toString() })
+                                                                             send({ log: chunk.toString() })
                                                                              d('CO final log: ' + chunk.toString())
                                                                            })
                                                        finalLogs.stderr.on('data',
                                                                            chunk => {
-                                                                             spec.send({ log: chunk.toString() })
+                                                                             send({ log: chunk.toString() })
                                                                              d('CO final log: ' + chunk.toString())
                                                                            })
                                                        finalLogs.on('close',

@@ -1,5 +1,8 @@
 import { EventEmitter } from 'node:events'
 import { equal } from 'node:assert/strict'
+import Fs from 'node:fs'
+import Os from 'node:os'
+import Path from 'node:path'
 import * as Server from '../js/main-code-server.mjs'
 
 let tests
@@ -97,13 +100,17 @@ test('ensureImage', 'a failed build reports itself and does not throw',
 
 test('ensureImage', 'create rebuilds before it spawns a container',
      async () => {
-       let calls
+       let calls, dir
 
        calls = []
+       // The worktree dir is derived from the user's home by default, which a
+       // test must not write into; give it one it owns.
+       dir = Fs.mkdtempSync(Path.join(Os.tmpdir(), 'bred-code-wiring-'))
        try {
          await Server.create({ bufferID: 'test-wiring',
                                workingDir: '/tmp',
                                workspaceID: 'test-wiring',
+                               worktreeDir: dir,
                                timeout: 50,
                                buildTimeout: 50,
                                spawnFn: (cmd, args) => {
@@ -121,8 +128,18 @@ test('ensureImage', 'create rebuilds before it spawns a container',
        catch {
          // The container spawn itself fails on the fake; only the order matters.
        }
-       equal((calls[ 0 ] || '').trim().endsWith('/bin/oc-ensure'), true,
-             'the build is the first thing it does: ' + JSON.stringify(calls))
+       try {
+         equal((calls[ 0 ] || '').trim().endsWith('/bin/oc-ensure'), true,
+               'the build is the first thing it does: ' + JSON.stringify(calls))
+         // The fake has to cover the container spawn too: on a machine with
+         // docker, the real one started a container named for the test and its
+         // logs follower called a `send` the spec did not have.
+         equal(calls.some(c => c.startsWith('docker run ')), true,
+               'the container spawn is the same seam, so no real container starts: ' + JSON.stringify(calls))
+       }
+       finally {
+         Fs.rmSync(dir, { recursive: true, force: true })
+       }
      })
 
 test('ensureImage', 'a script that cannot start is reported',

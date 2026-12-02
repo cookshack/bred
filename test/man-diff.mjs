@@ -1,16 +1,41 @@
 import { equal } from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import Fs from 'node:fs'
+import Path from 'node:path'
 import Url from 'node:url'
 
 import * as ManDiff from '../bin/man-diff'
 
 // keyOf is the comparison key man-diff uses, not the text it reports: a page's
 // own typography must not make two spellings of the same word differ.
-let keyOf, tests
+let keyOf, tests, pages
 
 keyOf = ManDiff.keyOf
 tests = {}
+
+// The reference a page test compares against is man(1)'s rendering of an
+// installed page, so it belongs to the host and not to the tree: a newer page or
+// a newer groff renders differently, and a rule measured on one rendering has
+// nothing to say about another. `man-diff --page` prints that rendering's word
+// count, and the count is the fixture's signature here -- the same reason a page
+// that is missing already skips, extended to a page that is present but is not
+// the one the rule was written on.
+//
+// The counts are what `bin/man-diff --page` reports on the image `make oc`
+// builds. A host whose page differs skips with a line saying so, instead of
+// failing a commit for a fixture the tree does not own.
+pages = { 'TIFFReadScanline.3tiff.gz': 364,
+          'dmsetup.8.gz': 3221,
+          'gittutorial-2.7.gz': 1946,
+          'gitworkflows.7.gz': 2480,
+          'hg.1.gz': 64990,
+          'man.1.gz': 4657,
+          'mendex.1.gz': 1905,
+          'pcre2_compile.3.gz': 539,
+          'pcre2demo.3.gz': 2808,
+          'ps.1.gz': 6692,
+          'rpcgen.1.gz': 1505,
+          'thumbpdf.1.gz': 303 }
 
 function test
 (group, name, cb) {
@@ -23,16 +48,27 @@ function test
 // missing, and return undefined so the test can tell.
 function lostOn
 (file) {
-  let tool
+  let tool, out, name, words, lost, want, have
 
   if (Fs.existsSync(file) == 0)
     return undefined
   if (haveMan() == 0)
     return undefined
   tool = Url.fileURLToPath(new URL('../bin/man-diff', import.meta.url))
-  return Number(/^lost\s+(\d+)/m.exec(execFileSync(process.execPath,
-                                                   [ tool, '--page', file ],
-                                                   { encoding: 'utf8' }))[1])
+  out = execFileSync(process.execPath, [ tool, '--page', file ], { encoding: 'utf8' })
+  name = Path.basename(file)
+  words = /^words\s+\d+\s+ours\s+\/\s+(\d+)\s+man/m.exec(out)
+  want = pages[ name ]
+  have = (words == undefined) ? undefined : Number(words[ 1 ])
+  if (((want == undefined) == 0) && ((have == undefined) || ((have == want) == 0))) {
+    // A silent skip is how a guard stops being read, so say which fixture moved.
+    console.log('man-diff: ' + name + ' reads ' +
+                ((words == undefined) ? 'no reference' : words[ 1 ] + ' man words') +
+                ', not the ' + pages[ name ] + ' this rule was measured on: skipped')
+    return undefined
+  }
+  lost = /^lost\s+(\d+)/m.exec(out)
+  return Number(lost[ 1 ])
 }
 
 function haveMan

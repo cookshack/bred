@@ -1,17 +1,20 @@
 #!/bin/bash
 # The push gate: skip when this tree is already verified, else run the checks.
-# --full runs everything and stamps the tree; --quiet logs without the noise;
-# --stamp writes the stamp for a tree another gate already verified (a loop
-# land, whose round ran check and the full suite at the recorded tip).
+# The default is the full suite, because the commit hook runs the checks only --
+# see .husky/pre-commit for why the suite moved here. --e2e runs just the e2e
+# files; --quiet logs without the noise; --stamp writes the stamp for a tree
+# another gate already verified (a loop land, whose round ran check and the full
+# suite at the recorded tip).
 
 set +e
 
-mode=e2e
+mode=full
 quiet=0
 
 for arg in "$@"; do
   case "$arg" in
     --full) mode=full ;;
+    --e2e) mode=e2e ;;
     --stamp) mode=stamp ;;
     --quiet) quiet=1 ;;
   esac

@@ -50,13 +50,18 @@ Run `npm run check` to verify code style before you're done. This calls eslint w
 
 Run `npm test` (mocha) to run all tests.
 
-Run `npm run verify` to run the checks and stamp the tree, so the pre-push hook
-skips that tree on the next push. A post-merge hook runs it automatically when an
-`agent/*` branch is merged into the main checkout; the merge happens there, not in
-the worktree, so the worktree's own hooks do not run.
+The commit hook runs `npm run check` only. The suite moved to the push gate: it
+is slow, and part of it reads the host (installed man pages render differently
+with a newer page or groff; a Code test can start a real container), so a red
+suite at commit time was too often the environment and not the change.
 
-The pre-push hook itself runs only the e2e files, in parallel:
-`bin/run-tests test/*e2e*.mjs`.
+Run `npm run verify` to run the checks and the full suite by hand and stamp the
+tree, so the pre-push hook skips that tree on the next push. The pre-push hook
+itself runs `bin/pre-push-check` in full (check + `npm test`) unless the tree is
+stamped; `--e2e` narrows it to `bin/run-tests test/*e2e*.mjs`. A post-merge hook
+runs it automatically when an `agent/*` branch is merged into the main checkout;
+the merge happens there, not in the worktree, so the worktree's own hooks do not
+run. The loop's `merge` gates its own work at the integrated tip.
 
 Run `npm run test-indent` for a single test file. Adapt this pattern for others:
 `npx mocha test/<name>.mjs`

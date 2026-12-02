@@ -51,12 +51,6 @@ before.
 | ch167 | core | a3 | next | undo and redo read the modified flag from the undo history instead of the text on disk: undo after a save leaves the buffer unmodified, and redo back to the saved text leaves it modified | js/wode.mjs, js/wode-view.mjs, test/ed-modified.mjs |
 | ch170 | core | a1 | next | every keystroke writes five EM debug lines to the message log: Em.handle logs the event, view and buffer, and originalHandle logs again plus the binding it matched | js/Em.mjs, test/em-log.mjs |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch177 | core | a2 | triage | when i click the sha of a commit in log mode the first time it just sits, only the second time it goes | js/wode.mjs, test/wode-token.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -439,5 +433,6 @@ before.
 | ch174 | core | a2 | done:299ad48b | choosing a file's mode writes three debug lines to the message log | js/wode-mode.mjs, test/wode-mode-log.mjs |
 | ch175 | core | a1 | done:2764a762 | setting a buffer's mode or its on-disk flag writes BUF debug lines to the message log: every file open, mode switch and disk change logs 'BUF setMode' and 'modifiedOnDisk: <n>' | js/buf.mjs, test/buf-log.mjs |
 | ch176 | core | a3 | done:7edd1df6 | the prompt for Make Dir should be nested | js/open.mjs, test/prompt-nest.mjs |
+| ch177 | core | a2 | done:995cc27d | when i click the sha of a commit in log mode the first time it just sits, only the second time it goes | js/wode.mjs, test/wode-token.mjs |
 
 <!-- /loop:queue -->

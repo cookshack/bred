@@ -17,6 +17,17 @@ import Fs from 'node:fs'
 // selector dresses nothing. It is per sheet because a sheet's classes are
 // written by the code that owns it.
 //
+// The rule now runs over every sheet in css/ and ext/*/*.css, not only
+// css/bred.css, because the sheets without a test of their own kept the same
+// defect. Seven rules dressed a class nothing writes: `.buffers-h` (the buffer
+// list's heading, which js/Buf.mjs stopped building), `.options-setting` (the
+// options page has one `options-h` heading, not a heading per setting),
+// `.switch-hw`/`.switch-h` (the switch prompt's old header), `.test_buffer-des-two`
+// (js/bred.mjs builds `test_buffer-des-three` now), `.assist-h` (the Assist
+// sidebar's heading, replaced by `assist-main-h`) and `.query-sug` (the prompt
+// suggestions are `bred-prompt-sug*`). Each matched no element, so deleting it
+// changes no layout.
+//
 // Three namespaces are not bred's to write and are allowed by prefix rather
 // than by name, because the whole namespace is theirs:
 //
@@ -28,9 +39,12 @@ import Fs from 'node:fs'
 //
 // And the four diagnostic severities are allowed by name: js/wode-view.mjs
 // writes the class as `'bred-' + diag.severity`, a suffix a literal scan cannot
-// see, so `bred-error` and its siblings look unwritten when they are not.
+// see, so `bred-error` and its siblings look unwritten when they are not. The
+// rich headings are the same shape with a number: ext/rich/rich.mjs writes
+// `'rich-h' + depth`, so the four names are `built` from a written base rather
+// than spelled whole.
 
-let css, sources, tests
+let css, sources, tests, sheets
 
 function test
 (group, name, cb) {
@@ -96,43 +110,84 @@ function selectorClasses
   return out
 }
 
-let allowed, allowedNames
+let allowed, allowedNames, builtNames, builtBase
 
 // The namespaces and names that are not bred's to write. See the note at the
 // top of this file.
 allowed = [ 'cm-', 'filter-clr-' ]
 allowedNames = [ 'bred-error', 'bred-warning', 'bred-hint', 'bred-info' ]
+// A written base a source appends a number to: ext/rich/rich.mjs's
+// `'rich-h' + depth`. A suffix has to be spelled out somewhere to be read as a
+// build, and the number is the part that is not.
+builtBase = [ 'rich-h' ]
+// A class js/ and ext/ build by appending a literal to an argument:
+// `laneMark`'s `base + '-stopped'`. The base is a variable, so the two halves
+// cannot be joined by a scan; the state mark is the only class built this way.
+builtNames = [ 'code-msg-mark-stopped', 'assist-subagent-state-stopped' ]
 
 function foreign
 (cls) {
   return (allowed.some(prefix => cls.startsWith(prefix)) || allowedNames.includes(cls)) ? 1 : 0
 }
 
-// A class is written when a source names it whole, or when a source appends a
-// quoted suffix to a written base (`'hex-col-' + i`). The suffix is what keeps
-// a constructed class from reading as dead.
+// A class is written when a source names it whole, when a source builds it from
+// a namespace fragment, or when it is one of the named builds above.
 function whole
 (cls, text) {
   return new RegExp('(^|[^A-Za-z0-9_-])' + cls + '($|[^A-Za-z0-9_-])').test(text)
 }
 
+// The namespace fragments a source concatenates, split into their words: a
+// quoted literal that ends with '-' builds a class from a namespace
+// (`'hex-col-' + i`, `'man-r-' + role`, `'mess-' + type`,
+// `'assist-mode-' + key`). The hyphen is what makes the fragment a piece of a
+// class rather than a word: reading every literal beside a `+` as a fragment
+// would make `'buf' + n` name every `buf*` class.
+function prefixes
+() {
+  let out, re
+
+  out = new Set()
+  re = /(['"])([^'"\n]*)\1\s*\+|\+\s*(['"])([^'"\n]*)\3/g
+  sources.forEach(text => addPrefixes(out, text, re))
+  return out
+}
+
+function addPrefixes
+(out, text, re) {
+  let m
+
+  re.lastIndex = 0
+  while ((m = re.exec(text)))
+    ((m[ 2 ] == undefined) ? m[ 4 ] : m[ 2 ])
+      .split(/\s+/)
+      .filter(w => (w.length > 1) && w.endsWith('-'))
+      .forEach(w => out.add(w))
+}
+
+let parts
+
+function numbered
+(cls) {
+  return builtBase.some(base => cls.startsWith(base) && /^[0-9]+$/.test(cls.slice(base.length))) ? 1 : 0
+}
+
+function built
+(cls) {
+  if (builtNames.includes(cls))
+    return 1
+  if (numbered(cls))
+    return 1
+  if ([ ...parts ].some(p => cls.startsWith(p)))
+    return 1
+  return 0
+}
+
 function written
 (cls) {
-  let cut
-
   if (sources.some(text => whole(cls, text)))
     return 1
-  cut = cls.lastIndexOf('-')
-  while (cut > 0) {
-    let base, tail
-
-    base = cls.slice(0, cut)
-    tail = cls.slice(cut)
-    if (sources.some(text => whole(base, text) && text.includes('\'' + tail + '\'')))
-      return 1
-    cut = cls.lastIndexOf('-', cut - 1)
-  }
-  return 0
+  return built(cls)
 }
 
 function readSources
@@ -153,9 +208,44 @@ function readSources
   return out
 }
 
+// Every stylesheet the app loads: css/*.css and ext/*/*.css. A sheet's classes
+// are written by the code that owns it, so the rule is the same one, run per
+// sheet and reported with the sheet's path.
+function readSheets
+() {
+  let out
+
+  out = []
+  Fs.readdirSync(new URL('../css', import.meta.url))
+    .filter(f => f.endsWith('.css'))
+    .forEach(f => out.push({ path: 'css/' + f,
+                             css: Fs.readFileSync(new URL('../css/' + f, import.meta.url), 'utf8') }))
+  Fs.readdirSync(new URL('../ext', import.meta.url))
+    .filter(d => Fs.statSync(new URL('../ext/' + d, import.meta.url)).isDirectory())
+    .forEach(d => {
+               Fs.readdirSync(new URL('../ext/' + d, import.meta.url))
+                 .filter(f => f.endsWith('.css'))
+                 .forEach(f => out.push({ path: 'ext/' + d + '/' + f,
+                                          css: Fs.readFileSync(new URL('../ext/' + d + '/' + f, import.meta.url), 'utf8') }))
+             })
+  return out
+}
+
+// The selectors in one sheet that name a class nothing writes, each pushed as
+// `path: class` so the message names the sheet that has to lose the rule.
+function addDead
+(dead, sheet) {
+  let classes
+
+  classes = selectorClasses(sheet.css).filter(cls => (foreign(cls) == 0) && (written(cls) == 0))
+  classes.forEach(cls => dead.push(sheet.path + ': ' + cls))
+}
+
 tests = {}
 css = Fs.readFileSync(new URL('../css/bred.css', import.meta.url), 'utf8')
 sources = readSources()
+parts = prefixes()
+sheets = readSheets()
 
 test('rules', 'every class a selector names is written by a source',
      () => {
@@ -199,6 +289,36 @@ test('live', 'the float the dead qr selector dressed is still a float',
              'the float container lost its layout')
        equal(blocks(css, '.float-ww.bred-qr').length, 0,
              'the dead qr height selector is back')
+     })
+
+test('rules', 'every class any sheet names is written by a source',
+     () => {
+       let dead
+
+       // One entry per sheet and class, so the message names the sheet that has
+       // to lose the rule. `css/bred.css` is in here too: the rule is the same
+       // one, and running it twice is cheaper than keeping two scans.
+       dead = []
+       sheets.forEach(sheet => addDead(dead, sheet))
+       dead = dead.filter((entry, i) => dead.indexOf(entry) == i)
+       equal(dead.length, 0,
+             'these selectors name a class nothing writes: ' + dead.join(', '))
+     })
+
+test('parser', 'the scanner reads a constructed class and misses a dead one',
+     () => {
+       // The widened rule rests on three constructions, and a scanner that
+       // accepted every `x-y` would make the rule test pass whatever the sheets
+       // said. `hex-col-8` and `man-r-li` are built by a namespace literal
+       // (`'hex-col-' + i`, `'man-r-' + span.role`), `code-msg-mark-stopped` by
+       // a state suffix on a base written whole, and `rich-h2` by a number on a
+       // base a source names.
+       equal(written('hex-col-8'), 1, 'hex-col-8 is built by a namespace literal')
+       equal(written('man-r-li'), 1, 'man-r-li is built by a namespace literal')
+       equal(written('code-msg-mark-stopped'), 1, 'the stopped mark is a base plus a suffix')
+       equal(written('rich-h2'), 1, 'rich-h2 is a written base plus a number')
+       equal(written('buffers-h'), 0, 'buffers-h is written by nothing')
+       equal(written('switch-h'), 0, 'switch-h is written by nothing')
      })
 
 test('parser', 'the parser finds and misses selectors honestly',

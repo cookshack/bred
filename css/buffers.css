@@ -9,12 +9,6 @@
   flex-direction: column;
 }
 
-.buffers-h {
-  margin-bottom: 0.5rem;
-
-  display: flex;
-}
-
 .buffers-w {
   width: 100%;
   height: min-content;

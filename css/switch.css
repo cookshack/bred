@@ -11,16 +11,6 @@
   flex-direction: column;
 }
 
-.switch-hw {
-  grid-column: 1 / span 3;
-  display: flex;
-}
-
-.switch-h {
-  padding: 0.2rem;
-  margin-bottom: 0.3rem;
-}
-
 .switch-list {
   position: relative; /* for .switch-needle */
   width: 100%;

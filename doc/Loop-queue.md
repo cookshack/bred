@@ -60,7 +60,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch199 | core | a3 | triage | every start writes fifteen 'Loading lang' debug lines and the whole language list to the message log | js/wode-lang.mjs, test/wode-lang-log.mjs |
 | ch200 | core | a1 | triage | every start writes a stray '<div>' debug line to the message log: Menu.make builds the Places menu and menu.mjs logs the element | js/menu.mjs, test/menu-log.mjs |
 
 ## Done
@@ -462,6 +461,7 @@ before.
 | ch196 | core | a2 | done:67d11433 | searching a text buffer writes a 'vsetSel' debug line to the message log: every WodeCommon.vsetSel pushes the literal 'vsetSel' | js/wode-common.mjs, test/wode-common-log.mjs |
 | ch197 | core | a2 | done:a8650730 | pressing C-l in a text buffer writes nine RECENTER debug lines to the message log | js/wode.mjs, test/wode-recenter-log.mjs |
 | ch198 | core | a1 | done:12e65bb6 | every start writes seven ED debug lines to the message log, and every file open two more | js/ed.mjs, test/ed-log.mjs |
+| ch199 | core | a3 | done:4b074edb | every start writes fifteen 'Loading lang' debug lines and the whole language list to the message log | js/wode-lang.mjs, test/wode-lang-log.mjs |
 | th41 | tooling | a2 | done:9aeff7a9 | a retracted row keeps owning its lane and counting as load, so a refiled symptom is routed back to the lane the retired row was on | bin/loop.mjs, test/loop.mjs |
 
 <!-- /loop:queue -->

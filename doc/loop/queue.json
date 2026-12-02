@@ -6741,7 +6741,7 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "every start writes fifteen 'Loading lang' debug lines and the whole language list to the message log",
       "files": [
@@ -6750,7 +6750,9 @@
       ],
       "repro": "start bred and open Messages (C-h s): js/wode-lang.mjs's init logs d('Loading lang: ' + file) once for every language it loads (javascript, csharp, csv, elixir, lezer, git-log, lezer-tree, makefile, nasl, nix, org, peg, zig, markdown, richdown) plus d({ langs }) with the entire language array, so sixteen 'debug' entries from js/wode-lang.mjs are in the log before anything is wrong, and each language that does load adds another 'WODE LANG initialised: <file>' (probe: WodeLang.init() in the pane harness adds exactly 16 debug entries whose file is js/wode-lang.mjs)",
       "notes": "Found reading js/wode-lang.mjs end to end for the loop's supply. d is imported straight from mess.mjs (no local no-op), so every call pushes a 'debug' message that js/about.mjs draws like any other: the message log is what the user reads when something goes wrong, and these fire on every ordinary start. Same shape as the style, ed and open startup logs (ch183, ch185, ch198), which removed a per-stylesheet and per-module trail from the same place.",
-      "note": "js/wode-lang.mjs's init wrote sixteen entries to the message log on every start -- one 'Loading lang: <file>' for each of the fifteen languages it names, plus d({ langs }) with the whole language array -- and each loader that ran added a 'WODE LANG initialised: <file>', so a plain start dirtied the log before anything was wrong. Removed those four informational d() calls and the d import (the commented addLang switch now uses Mess.d), and made the loader's catch report a throwing language through Mess.warn instead of a debug line, since a language that fails to load leaves the buffer without its grammar. Measured with test/wode-lang-log.mjs: WodeLang.init() in the pane harness added exactly sixteen debug entries from js/wode-lang.mjs at base and adds none now, and the same test asserts the languages are still registered. Full suite and check green at the integrated tip 4b074edb; landed aa8380ad."
+      "note": "js/wode-lang.mjs's init wrote sixteen entries to the message log on every start -- one 'Loading lang: <file>' for each of the fifteen languages it names, plus d({ langs }) with the whole language array -- and each loader that ran added a 'WODE LANG initialised: <file>', so a plain start dirtied the log before anything was wrong. Removed those four informational d() calls and the d import (the commented addLang switch now uses Mess.d), and made the loader's catch report a throwing language through Mess.warn instead of a debug line, since a language that fails to load leaves the buffer without its grammar. Measured with test/wode-lang-log.mjs: WodeLang.init() in the pane harness added exactly sixteen debug entries from js/wode-lang.mjs at base and adds none now, and the same test asserts the languages are still registered. Full suite and check green at the integrated tip 4b074edb; landed aa8380ad.",
+      "doneHash": "4b074edb",
+      "proof": "npx mocha --exit test/wode-lang-log.mjs"
     },
     {
       "id": "th41",

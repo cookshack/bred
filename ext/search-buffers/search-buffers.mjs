@@ -84,9 +84,9 @@ function init
   function go
   (p, line) {
     if (line)
-      p.setBuf(line.buf, {}, view => {
-                               view.bep = line.from
-                             })
+      p.setBuf(line.buffer, {}, view => {
+                                  view.bep = line.from
+                                })
   }
 
   function goto
@@ -185,7 +185,7 @@ function init
                                if (lines)
                                  line = lines[Ed.bepRow(view, resultLine.from)]
                                if (line)
-                                 return new Marker(line.buf.name, line.row + 1)
+                                 return new Marker(line.buffer.name, line.row + 1)
                              }
                              return null
                            } })

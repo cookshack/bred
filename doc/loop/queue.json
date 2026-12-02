@@ -6899,7 +6899,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "every option change writes an 'ABOUT opt ...' debug line to the message log",
       "files": [
@@ -6907,7 +6907,9 @@
         "test/about-log.mjs"
       ],
       "repro": "change one option, or in a booted app call Opt.set('core.welcome.enabled', 0): js/about.mjs registers Opt.onSet(0, ...) and Opt.onSetBuf(0, ...), and each handler opens with d('ABOUT opt <name> changed to \"<value>\"'), so Mess.messages() gains one 'debug' entry from js/about.mjs per option set. Measured: a single Opt.set in a real boot added 31 debug entries -- the welcome page re-applies ~27 editor options and three dir options change on the welcome buffer -- before anything was wrong; the DOM update below the d() is the only part the user needs.",
-      "notes": "Found reading js/about.mjs against the ch151-ch199 log sweep's rule: a d() on an ordinary path pushes a debug message js/about.mjs draws like any other, and the user reads Messages when something goes wrong. The option-change handlers are the busiest ordinary path left: every Opt.set runs them, including the ones js/ed.mjs's options page makes on a click."
+      "notes": "Found reading js/about.mjs against the ch151-ch199 log sweep's rule: a d() on an ordinary path pushes a debug message js/about.mjs draws like any other, and the user reads Messages when something goes wrong. The option-change handlers are the busiest ordinary path left: every Opt.set runs them, including the ones js/ed.mjs's options page makes on a click.",
+      "doneHash": "6e9b9031",
+      "proof": "npx mocha --exit test/about-log.mjs"
     },
     {
       "id": "ch208",

@@ -61,7 +61,6 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch203 | core | a3 | triage | indenting a line writes a '{ inserted: <object> }' debug line to the message log on every reindent | js/wode.mjs, test/wode-indent-log.mjs |
-| ch207 | core | a1 | triage | every option change writes an 'ABOUT opt ...' debug line to the message log | js/about.mjs, test/about-log.mjs |
 | ch208 | core | a2 | triage | a keystroke during a view's load writes five PANE debug lines to the message log | js/pane.mjs, test/pane-input-log.mjs |
 
 ## Done
@@ -471,5 +470,6 @@ before.
 | ch204 | core | a2 | done:15c3ac4d | every start writes seven WIN debug lines to the message log: Win.make logs each area as it builds the window | js/win.mjs, test/win-log.mjs |
 | ch205 | core | a1 | done:77831b60 | running a shell command in a buffer writes a '{ modes: ... }' debug line to the message log on every run | js/scib.mjs, test/scib-log.mjs |
 | ch206 | core | a2 | done:37ef6b57 | closing the last buffer writes 'using boot buf' debug lines to the message log | js/pane.mjs, test/pane-boot-log.mjs |
+| ch207 | core | a1 | done:6e9b9031 | every option change writes an 'ABOUT opt ...' debug line to the message log | js/about.mjs, test/about-log.mjs |
 
 <!-- /loop:queue -->

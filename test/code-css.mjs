@@ -19,7 +19,7 @@ import Fs from 'node:fs'
 // substrings, so reformatting the file cannot make one pass and a rule that
 // names a property but not the value cannot either.
 
-let css, tests
+let css, sources, tests
 
 function test
 (group, name, cb) {
@@ -74,8 +74,54 @@ function value
   return undefined
 }
 
+// The `code-` classes a selector names, comments stripped first, so a class
+// only mentioned in a comment is not mistaken for one a rule dresses.
+function selectorClasses
+(source) {
+  let out, re, m
+
+  out = []
+  re = /([^{}]+)\{/g
+  while ((m = re.exec(strip(source))))
+    (m[ 1 ].match(/\.code-[A-Za-z0-9_-]+/g) || []).forEach(c => out.push(c.slice(1)))
+  return out
+}
+
+// A class is written when a source names it whole, or when a source appends a
+// quoted suffix to a written base. `laneMark` builds `code-msg-mark-stopped`
+// as `base + '-stopped'`, so a check on the literal name alone would call a
+// constructed class dead.
+function whole
+(cls, text) {
+  return new RegExp('(^|[^A-Za-z0-9_-])' + cls + '($|[^A-Za-z0-9_-])').test(text)
+}
+
+function written
+(cls) {
+  let cut
+
+  if (sources.some(text => whole(cls, text)))
+    return 1
+  cut = cls.lastIndexOf('-')
+  while (cut > 0) {
+    let base, tail
+
+    base = cls.slice(0, cut)
+    tail = cls.slice(cut)
+    if (sources.some(text => whole(base, text) && text.includes('\'' + tail + '\'')))
+      return 1
+    cut = cls.lastIndexOf('-', cut - 1)
+  }
+  return 0
+}
+
 tests = {}
 css = Fs.readFileSync(new URL('../ext/code/code.css', import.meta.url), 'utf8')
+sources = []
+for (let dir of [ 'js', 'ext/code' ])
+  for (let name of Fs.readdirSync(new URL('../' + dir, import.meta.url)))
+    if (/\.mjs$/.test(name))
+      sources.push(Fs.readFileSync(new URL('../' + dir + '/' + name, import.meta.url), 'utf8'))
 
 test('rows', 'every class a session row writes has a rule',
      () => {
@@ -134,6 +180,29 @@ test('lane', 'the lane word is dressed only when it opens the lane',
        equal(value(css, '.code-msg-tab-link[data-run]', 'color'),
              'var(--clr-emph)',
              'the lane word that opens a tab is not emphasised as the link it is')
+     })
+
+test('rules', 'every class a selector names is written by a source',
+     () => {
+       // A rule whose class no source writes dresses nothing, and a rename
+       // leaves it behind to be read as the live rule: `code-patch-view`
+       // outlived the rename to `code-patch-ed`, and `code-msg-ts-agent` the
+       // replacement by `code-msg-foot`.
+       let dead
+
+       dead = selectorClasses(css).filter(cls => written(cls) == 0)
+       equal(dead.length, 0,
+             'these selectors name a class nothing writes: ' + dead.join(', '))
+     })
+
+test('patch', 'the patch editor keeps the monospace its dead rule set',
+     () => {
+       // `code-patch-view .cm-scroller` set the patch editor's font; deleting
+       // the dead selector must not lose the dress, which the rule on the live
+       // container already carries.
+       equal(value(css, '.code-patch-ed', 'font-family'),
+             'var(--font-monospace)',
+             'the patch editor is no longer monospace after the dead rename was deleted')
      })
 
 test('parser', 'the parser finds and misses selectors honestly',

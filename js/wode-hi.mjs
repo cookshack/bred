@@ -1,5 +1,3 @@
-import { d } from './mess.mjs'
-
 import * as CMState from '../lib/@codemirror/state.js'
 import Mk from './mk.mjs'
 
@@ -56,6 +54,5 @@ function init
                                                           value = { tick: ++tick }
                                                       return value
                                                     } })
-    d({ stateHighlighters })
   }
 }

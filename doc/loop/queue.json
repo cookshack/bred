@@ -6173,7 +6173,7 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "next",
       "source": "human",
       "title": "undo and redo read the modified flag from the undo history instead of the text on disk: undo after a save leaves the buffer unmodified, and redo back to the saved text leaves it modified",
       "files": [
@@ -6181,7 +6181,9 @@
         "js/wode-view.mjs",
         "test/ed-modified.mjs"
       ],
-      "repro": "open a file, type, save, press undo (C-x u): buf.modified is 0 although the doc no longer matches the file on disk, so closing the buffer drops the undo without a warning; type an edit, undo back to the saved text, and buf.modified stays 1, so a save is demanded for text the file already holds. Both measured in a real wode view: base gives modified 0 after undo-of-saved and 1 after redo/undo back to the saved text."
+      "repro": "open a file, type, save, press undo (C-x u): buf.modified is 0 although the doc no longer matches the file on disk, so closing the buffer drops the undo without a warning; type an edit, undo back to the saved text, and buf.modified stays 1, so a save is demanded for text the file already holds. Both measured in a real wode view: base gives modified 0 after undo-of-saved and 1 after redo/undo back to the saved text.",
+      "retracted": "the same defect re-filed as ch168 on the free lane a1; this copy was put on a3 by the file-derived lane while a3 was leased, so pick could not take it",
+      "notes": "RETRACTED: the same defect re-filed as ch168 on the free lane a1; this copy was put on a3 by the file-derived lane while a3 was leased, so pick could not take it"
     },
     {
       "id": "ch168",

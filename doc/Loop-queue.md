@@ -48,6 +48,7 @@ before.
 | th38 | tooling | a3 | next | a worker's lease can name no pid, so a dead worker keeps its lane for the whole ttl: th31's finished commit sat on a3 while pick said nothing available | bin/loop.mjs, bin/loop-run.mjs, bin/loop-claims.mjs, test/loop.mjs |
 | ch129 | core | a1 | next | test/clock-timer.mjs re-inits Cmd and Em in beforeEach, wiping state later test files installed at load, so one mocha process fails test/vc.mjs and test/pane-dir-ops.mjs | test/clock-timer.mjs |
 | ch149 | core | a2 | next | every pane switch and nested buffer writes nest-PANE/nest debug lines to the user's message log | js/buf.mjs, js/pane.mjs, js/bred.mjs, test/buf-nest.mjs |
+| ch167 | core | a3 | next | undo and redo read the modified flag from the undo history instead of the text on disk: undo after a save leaves the buffer unmodified, and redo back to the saved text leaves it modified | js/wode.mjs, js/wode-view.mjs, test/ed-modified.mjs |
 
 ## Triage
 
@@ -55,7 +56,6 @@ before.
 |----|------|------|--------|-------|-------|
 | ch162 | core | a2 | triage | opening a choose prompt writes a stray 'function' debug line: Prompt.choose calls d(chooseCb) | js/prompt.mjs, test/prompt-log.mjs |
 | ch166 | core | a3 | triage | moving the cursor writes a 'goalCol: <n>' debug line to the message log on every next-line, buffer-start and buffer-end | js/wode.mjs, test/wode-log.mjs |
-| ch167 | core | a3 | triage | undo and redo read the modified flag from the undo history instead of the text on disk: undo after a save leaves the buffer unmodified, and redo back to the saved text leaves it modified | js/wode.mjs, js/wode-view.mjs, test/ed-modified.mjs |
 | ch168 | core | a1 | triage | undo and redo read the modified flag from the undo history instead of the text on disk: undo after a save leaves the buffer unmodified, and redo back to the saved text leaves it modified | js/wode.mjs, js/wode-view.mjs, test/ed-modified.mjs |
 
 ## Done

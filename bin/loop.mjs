@@ -1597,6 +1597,59 @@ function checkHash
     problems.push(item.id + ': done:' + item.doneHash + ' does not touch the item files')
 }
 
+// `land` can rewrite the commit a merge recorded: `absorbDocOnly` rebases the
+// integration branch when main gained a doc-only commit while the gate ran, so
+// the hash in `merges.jsonl` is no longer on main even though its patch is. The
+// record is the truth about what happened, so `settle` maps the hash to the
+// commit that landed rather than leaving work that is on main looking lost --
+// which is how five done rows came to read "not on main" on main itself.
+//
+// A rebase preserves the author date and the patch, and git keeps both exactly,
+// so the two together name the landing. The hash's diff alone is not enough (two
+// rows can carry the same fix) and the subject is not either (it is prose). The
+// row's files are the third check: `check` rejects a hash that touches none of
+// them anyway, so a twin that does not touch them is not this row's.
+//
+// Returns `hash` unchanged when it is already on main, the landed commit's short
+// hash when it can be found, and 0 when neither.
+function landedCommit
+(item, hash) {
+  let cands, date, i, want
+
+  if ((hash == undefined) || (hash.length == 0))
+    return 0
+  // The common case first: a hash the queue already names and main already has.
+  if (ok(root, 'merge-base', '--is-ancestor', hash, 'main'))
+    return hash
+  if (ok(root, 'cat-file', '-e', hash) == 0)
+    return 0
+  want = patchText(hash)
+  if (want.length == 0)
+    return 0
+  date = git(root, 'log', '-1', '--format=%aI', hash)
+  cands = lines(git(root, 'log', 'main', '--format=%H %aI'))
+  i = 0
+  while (i < cands.length) {
+    let parts
+
+    parts = cands[ i ].split(' ')
+    if ((parts[ 1 ] == date) && (patchText(parts[ 0 ]) == want) && hashOwns(item, parts[ 0 ]))
+      return parts[ 0 ].slice(0, 8)
+    i += 1
+  }
+  return 0
+}
+
+function patchText
+(hash) {
+  try {
+    return git(root, 'diff-tree', '-p', '--no-commit-id', '--root', hash)
+  }
+  catch {
+    return ''
+  }
+}
+
 function checkCmd
 () {
   let q, problems, t, i, ref
@@ -2607,6 +2660,8 @@ function mergeCmd
     settled = applyMerges()
     if (settled.applied > 0)
       console.log('settle   ' + settled.applied + ' of ' + settled.log + ' logged, before the merge')
+    if (settled.corrected > 0)
+      console.log('settle   ' + settled.corrected + ' recorded hash(es) mapped to the landed commit')
     settled.problems.forEach(p => console.log('problem  ' + p))
 
     res = Merge.mergeRound(root, { lanes: [ lane ],
@@ -2652,6 +2707,32 @@ function mergeCmd
         res.parked.push(id)
         res.problems.push('the lane tip ' + String(laneTip).slice(0, 8) +
                           ' does not touch the row\'s files; the work on that branch is not this row\'s')
+      }
+    }
+
+    // `land` folds a doc-only advance of main into the integration branch, and
+    // that rebase rewrites the lane's commit: the hash `logMerge` recorded from
+    // the lane branch is then a commit main does not contain, which is what
+    // `check` reported as five done rows "not on main" (th42, ch211, ch213,
+    // ch215, ch216). Fold here instead, before the record is written, so the
+    // hash the row derives is the commit that actually lands. `absorbDocOnly`
+    // accepts only a doc/ advance, so the gate's verdict still holds; a real
+    // commit on main re-gates, which is a park, not a landing.
+    if ((res.ok == 1) && ((res.already || []).includes(id) == 0)) {
+      let folded
+
+      folded = Merge.absorbDocOnly(root, 'loop/i' + id, { logDir: loopDir })
+      if (folded.length > 0) {
+        res.ok = 0
+        res.merged = res.merged.filter(x => (x == id) == 0)
+        res.parked.push(id)
+        res.problems.push(folded)
+      }
+      else if ((revParse(root, 'loop/i' + id) == res.tip) == 0) {
+        // main moved while the gate ran, so the lane's commit on the
+        // integration branch is the new hash -- and it is the one that lands.
+        res.tip = revParse(root, 'loop/i' + id)
+        res.notes.push('folded a doc-only advance of main in before the record')
       }
     }
 
@@ -2709,8 +2790,12 @@ function mergeCmd
 // checkout, because `land` refuses a dirty doc tree. It is doc-only, which is
 // what `docOnly` allows after the verified tip.
 //
-// `hash` is the lane's own commit, not main's: a done hash must be the commit
-// that did the work, and `check` verifies that its diff touches the row's files.
+// `hash` is the commit on the integration branch that does the work, not main's
+// tip: a done hash must be the commit that did the work, and `check` verifies
+// that its diff touches the row's files. It is read from `res.tip` rather than
+// from the lane branch because `mergeCmd` may have folded a doc-only advance of
+// main in, which rebases the lane's commit onto the new main and so changes its
+// hash; the branch still holds the old one.
 //
 // `proof` is set only when the gate ran a command the row did not have, which
 // today means a `Loop-proof:` trailer on a triage lane. It travels with the
@@ -2721,8 +2806,7 @@ function logMerge
 (item, work, res, lane) {
   let hash, rec, scratch
 
-  hash = git(root, 'rev-parse', '--short=8',
-             revParse(root, 'agent/bred-' + workspace() + '-' + item.lane))
+  hash = String(res.tip).slice(0, 8)
   rec = { id: item.id,
           lane: item.lane,
           hash,
@@ -3295,27 +3379,41 @@ function leastLoaded
 // Returns the same shape the command reports, so the two cannot drift.
 function applyMerges
 () {
-  let applied, i, log, q
+  let applied, corrected, i, log, q
 
   log = readMerges()
   if (log.length == 0)
-    return { log: 0, applied: 0, problems: [] }
+    return { log: 0, applied: 0, corrected: 0, problems: [] }
 
   q = loadQueue()
   applied = 0
+  corrected = 0
   i = 0
 
   while (i < log.length) {
-    let item, rec
+    let item, landed, rec
 
     rec = log[ i ]
     i += 1
     item = q.items.filter(x => x.id == rec.id)[ 0 ]
+    if (item == undefined)
+      continue
+    // A done row is skipped, but its hash is still checked: a landing whose
+    // commit `land` rewrote names a commit main does not contain, and the row is
+    // done already -- so no later merge would ever correct it. That is the
+    // state main was in when th44 was filed: five rows marked by today's merges.
+    if (item.status == 'done') {
+      landed = landedCommit(item, item.doneHash)
+      if (landed && (landed == item.doneHash) == 0) {
+        item.doneHash = landed
+        corrected += 1
+      }
+      continue
+    }
     // Idempotent: a line for an item already marked is skipped, so running
     // settle twice, or after a crash, changes nothing.
-    if ((item == undefined) || (item.status == 'done'))
-      continue
-    Queue.finish(q, rec.id, rec.hash)
+    landed = landedCommit(item, rec.hash)
+    Queue.finish(q, rec.id, landed == 0 ? rec.hash : landed)
     // A triage row was gated on a `Loop-proof:` trailer, and the row had no
     // proof of its own. Write it here, once, so the derived queue says how the
     // item was gated: `finish` sets the status and hash but knows nothing about
@@ -3327,11 +3425,12 @@ function applyMerges
     applied += 1
   }
 
-  if (applied == 0)
-    return { log: log.length, applied: 0, problems: [] }
+  if ((applied == 0) && (corrected == 0))
+    return { log: log.length, applied: 0, corrected: 0, problems: [] }
 
-  commitQueue(q, 'loop: settle ' + applied + (applied == 1 ? ' merge' : ' merges'))
-  return { log: log.length, applied, problems: Queue.check(q) }
+  commitQueue(q, 'loop: settle ' + applied + (applied == 1 ? ' merge' : ' merges') +
+                 (corrected > 0 ? ', ' + corrected + (corrected == 1 ? ' hash' : ' hashes') : ''))
+  return { log: log.length, applied, corrected, problems: Queue.check(q) }
 }
 
 function settleCmd
@@ -3353,12 +3452,13 @@ function settleCmd
     console.log('settle   0 merges logged; nothing to do')
     return 0
   }
-  if (res.applied == 0) {
+  if ((res.applied == 0) && (res.corrected == 0)) {
     console.log('settle   ' + res.log + ' logged, 0 to apply')
     return 0
   }
   res.problems.forEach(p => console.log('problem  ' + p))
-  console.log('settle   applied ' + res.applied + ' of ' + res.log)
+  console.log('settle   applied ' + res.applied + ' of ' + res.log +
+              (res.corrected > 0 ? ', ' + res.corrected + ' hash(es) corrected' : ''))
   return res.problems.length > 0 ? 1 : 0
 }
 

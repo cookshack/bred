@@ -731,6 +731,11 @@ function docOnly
 //
 // Returns an empty string when the branch may fast-forward, or the reason it
 // cannot.
+//
+// Exported because `merge <id>` has to run it before writing the merge record:
+// the rebase here rewrites the lane's commit, and a record that names the hash
+// the lane branch held before it names a commit main does not contain.
+export
 function absorbDocOnly
 (repo, work, opts) {
   let tip, mb, dir

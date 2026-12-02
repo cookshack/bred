@@ -2383,6 +2383,98 @@ function mergeOneItem
         'check is clean after settle: ' + loopRaw(dir, [ 'check' ]).out)
 }
 
+// th44: `land` folds a doc-only advance of main into the integration branch, and
+// that rebase rewrites the lane's commit. `logMerge` read the hash off the lane
+// branch before `land` ran, so a peer's `loop: note` -- or a `loop: file` --
+// landing while the gate runs left a done hash that main does not contain, and
+// `check` reported five landed rows as missing. The fold has to happen before the
+// record is written, so the hash the row derives is the commit that landed.
+//
+// The proof is the move itself: red at base because the lane's file is absent,
+// and on its green run it commits one doc-only file to main, the way a peer does
+// while a two-minute suite runs.
+function mergeRecordsTheLandedHash
+(dir) {
+  let out, laneTip, recorded, proof
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\n')
+  Fs.writeFileSync(Path.join(dir, 'doc', 'Loop-queue.md'),
+                   '# Queue\n\n<!-- loop:queue -->\nold\n<!-- /loop:queue -->\n')
+  proof = 'test -f allowed.js && git -C ' + JSON.stringify(dir) + ' add doc/loop/peer.md && ' +
+          'git -C ' + JSON.stringify(dir) + ' commit -qm "loop: file p9"'
+  writeRowsCommitted(dir, [ queueRow('p1', { status: 'ready',
+                                             files: [ 'allowed.js', 'test/allowed.mjs' ],
+                                             proof }) ])
+  // Untracked until the proof commits it, so the green gate is what moves main.
+  Fs.writeFileSync(Path.join(dir, 'doc', 'loop', 'peer.md'), 'x\n')
+  loop(dir, [ 'lanes-up' ])
+
+  Fs.mkdirSync(Path.join(lane(dir, 1), 'test'), { recursive: true })
+  Fs.writeFileSync(Path.join(lane(dir, 1), 'allowed.js'), 'x\n')
+  Fs.writeFileSync(Path.join(lane(dir, 1), 'test', 'allowed.mjs'), 'x\n')
+  git(lane(dir, 1), [ 'add', '-A' ])
+  git(lane(dir, 1), [ 'commit', '-qm', 'lane work\n\nLoop-item: p1' ])
+  laneTip = git(lane(dir, 1), [ 'rev-parse', 'HEAD' ])
+
+  loop(dir, [ 'pick', '--claim', '--n', '1' ])
+  out = loop(dir, [ 'merge', 'p1', '--no-suite' ])
+  equal(out.includes('landed'), true, out)
+
+  loop(dir, [ 'settle' ])
+  recorded = queueOf(dir).items.filter(i => i.id == 'p1')[ 0 ].doneHash
+  equal(loopRaw(dir, [ 'check' ]).out.includes('is not on main'), false,
+        'check does not report the landed work as missing: ' + loopRaw(dir, [ 'check' ]).out)
+  equal(git(dir, [ 'merge-base', '--is-ancestor', recorded, 'main' ]) == '', true,
+        'the recorded hash is the commit that landed: ' + recorded)
+  equal(recorded == laneTip.slice(0, 8), false,
+        'the rebase rewrote the lane commit, so the row cannot name it')
+  equal(loopRaw(dir, [ 'check' ]).out.includes('0 problem(s)'), true,
+        'check is clean after settle: ' + loopRaw(dir, [ 'check' ]).out)
+}
+
+// The rows a fold cannot help -- a hash a merge recorded before the fold existed
+// -- are still in merges.jsonl and on the row. Settle maps a recorded hash that
+// is not on main to the commit whose patch it is: a rebase preserves the author
+// date and the patch, so together they name the landing. This is the state main
+// was in when th44 was filed (th42, ch211, ch213, ch215, ch216).
+function settleMapsARebasedHash
+(dir) {
+  let side, twin, hash, rec
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\n')
+  Fs.writeFileSync(Path.join(dir, 'doc', 'Loop-queue.md'),
+                   '# Queue\n\n<!-- loop:queue -->\nold\n<!-- /loop:queue -->\n')
+  // main gains one doc-only commit after the lane is cut -- the advance a land
+  // folds in. The twin therefore has the same patch and author date as the lane
+  // commit but a different parent, which is exactly what a rebase produces.
+  commit(dir, 'loop: file p9', 'doc/loop/peer.md')
+  git(dir, [ 'checkout', '-q', '-b', 'side', 'main~1' ])
+  Fs.writeFileSync(Path.join(dir, 'work.js'), 'x\n')
+  git(dir, [ 'add', 'work.js' ])
+  git(dir, [ 'commit', '-qm', 'the lane work', '--date', '2020-01-01T00:00:00Z' ])
+  side = git(dir, [ 'rev-parse', 'HEAD' ])
+  git(dir, [ 'checkout', '-q', 'main' ])
+  Fs.writeFileSync(Path.join(dir, 'work.js'), 'x\n')
+  git(dir, [ 'add', 'work.js' ])
+  git(dir, [ 'commit', '-qm', 'the lane work', '--date', '2020-01-01T00:00:00Z' ])
+  twin = git(dir, [ 'rev-parse', 'HEAD' ])
+
+  writeRowsCommitted(dir, [ queueRow('p1', { status: 'done',
+                                             doneHash: side.slice(0, 8),
+                                             files: [ 'work.js' ] }) ])
+  rec = { id: 'p1', lane: 'a1', hash: side.slice(0, 8), tip: side }
+  Fs.appendFileSync(Path.join(dir, 'doc', 'loop', 'merges.jsonl'),
+                    JSON.stringify(rec) + '\n')
+  git(dir, [ 'add', '-A' ])
+  git(dir, [ 'commit', '-qm', 'the record' ])
+
+  loop(dir, [ 'settle' ])
+  hash = queueOf(dir).items.filter(i => i.id == 'p1')[ 0 ].doneHash
+  equal(hash, twin.slice(0, 8), 'settle maps the recorded hash to the commit that landed')
+  equal(loopRaw(dir, [ 'check' ]).out.includes('0 problem(s)'), true,
+        'check is clean: ' + loopRaw(dir, [ 'check' ]).out)
+}
+
 // A triage row is a symptom filed before anyone knows how to prove it, so it has
 // no `proof`; `pick --claim --triage` hands one out anyway, because writing the
 // red test is the job that turns a symptom into an item. But the worker cannot
@@ -2962,6 +3054,10 @@ test('try', 'answers from the main checkout when run in a lane', withRepo(tryFro
 test('note', 'writes one paragraph onto the row', withRepo(noteWrites))
 
 test('merge', 'gates one item, lands one fast-forward and marks the row', withRepo(mergeOneItem))
+test('merge', 'records the hash that landed when main gains a doc-only commit during the gate',
+     withRepo(mergeRecordsTheLandedHash))
+test('settle', 'maps a recorded hash a rebase rewrote to the commit that landed',
+     withRepo(settleMapsARebasedHash))
 test('merge', 'a merge settles', withRepo(mergeSettles))
 
 // `mergeOne`'s "already on <work>" branch returns before the files gate, so a

@@ -371,6 +371,20 @@ test('queue', 'check names a missing area, an unknown type and a bad source',
                              'p1: unknown source made-up' ])
      })
 
+// A try row's repro is the link back to its TRY.md entry, and `try` answers
+// "filed already" by comparing it. A row that lost the text -- a hand edit, or a
+// proposal through `apply` -- is a duplicate waiting for the next idle worker.
+test('queue', 'check requires a try row to name its entry on the repro',
+     () => {
+       let queue, problems
+
+       queue = Queue.empty()
+       queue.items = [ item('p1', [ 'a.mjs' ], { source: 'try', repro: 'the button is dead' }),
+                       item('p2', [ 'b.mjs' ], { source: 'try', repro: 'try: the button is dead' }) ]
+       problems = Queue.check(queue)
+       deepEqual(problems, [ 'p1: a try row\'s repro must name its entry as "try: ..."' ])
+     })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,
                                                                                                      t.cb))))

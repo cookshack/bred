@@ -151,6 +151,8 @@ function main
     return settleCmd()
   case 'file':
     return fileCmd()
+  case 'try':
+    return tryCmd()
   case 'land':
     return landCmd()
   case 'measure':
@@ -174,7 +176,7 @@ function main
 
 function usage
 () {
-  console.log('usage: bin/loop.mjs [status|lanes-up|carry|pick|claim|release|reap|check|round|merge|land|measure|mark|note|retract|settle|apply|file|report|help]')
+  console.log('usage: bin/loop.mjs [status|lanes-up|carry|pick|claim|release|reap|check|round|merge|land|measure|mark|note|retract|settle|apply|file|try|report|help]')
   return 2
 }
 
@@ -230,8 +232,12 @@ function help
   console.log('              offering it and its stranded commit parks the lane')
   console.log('  settle      apply doc/loop/merges.jsonl to the queue, idempotently')
   console.log('  file --title "..." --files a,b [--area x] [--lane a1] [--repro "..."]')
-  console.log('       [--notes "..."] [--source human|hunt]')
+  console.log('       [--notes "..."] [--source human|hunt] [--try n]')
   console.log('              a symptom somebody noticed, as a triage row (source: human)')
+  console.log('              --try files entry n of TRY.md and carries its own words as')
+  console.log('              the repro, so `try` can say what became of it (source: try)')
+  console.log('  try         TRY.md\'s entries and what the queue says about each: new,')
+  console.log('              filed, a verdict, or landed (--json). One entry per line')
   console.log('  land <n>    fast-forward main to loop/r<n>, only once its tip carries')
   console.log('              the round record (`Loop-verify:`); never a force')
   console.log('  measure     --area man (default) or --area all, at --tip: each area in a')
@@ -2876,13 +2882,118 @@ function commitQueue
   git(root, 'commit', '-q', '--no-verify', '-m', message)
 }
 
+// TRY.md is the user's own list of things noticed while using bred -- the
+// symptom in the words it was noticed in, before anybody knows where it lives.
+// It is the intake `doc/Loop-workers.md` said the rig lacked, and the one source
+// that reports what no gate in the repository would ever find.
+//
+// The file is never written by the loop. The row is the record: `file --try <n>`
+// files an entry and puts its own words on the row as `try: <text>`, and a
+// verdict is the existing `retract --why`. `try` derives each entry's status
+// from the queue, so there is no second place to keep in step -- and a
+// re-worded entry reads as new, which is right, because it is a new report.
+//
+// One entry per line, because that is how the file is written. Blank lines and
+// `#` headings are skipped, so it can grow sections.
+function canonicalRoot
+() {
+  let first
+
+  if (canonical())
+    return root
+  first = lines(tryGit(root, 'worktree', 'list', '--porcelain')).find(l => l.startsWith('worktree '))
+  return first == undefined ? root : first.slice('worktree '.length)
+}
+
+// `try` is read-only, so unlike `file` it may run in a lane -- but TRY.md and
+// the queue both live in the main checkout, and answering from a lane's stale
+// copy would report a landed row as new. `root` follows the script, so it names
+// the lane when the tool is run from one.
+function tryPath
+() {
+  return Path.join(canonicalRoot(), 'TRY.md')
+}
+
+function tryEntries
+() {
+  let lines_
+
+  if (exists(tryPath()) == 0)
+    return undefined
+  lines_ = Fs.readFileSync(tryPath(), 'utf8').split('\n').map(line => line.trim())
+  return lines_.filter(text => (text.length > 0) && (text.startsWith('#') == 0))
+}
+
+// Case and spacing are what a re-typed entry gets wrong; the words are the key,
+// so `file --try` and `try` always agree about which row an entry has.
+function tryKey
+(text) {
+  return String(text).toLowerCase().replace(/\s+/g, ' ').trim()
+}
+
+function tryRow
+(q, entry) {
+  let key
+
+  key = tryKey('try: ' + entry)
+  // Rows are appended as the queue grows, so the last match is the newest: a
+  // re-filed entry supersedes the row that filed it before.
+  return q.items.filter(i => tryKey(i.repro || '') == key).pop()
+}
+
+function tryStatus
+(row) {
+  if (row == undefined)
+    return 'new'
+  if (row.retracted)
+    return 'verdict ' + row.id + ': ' + row.retracted
+  if (row.status == 'done')
+    return 'landed ' + row.id + ' ' + (row.doneHash || '')
+  return 'filed ' + row.id + ' (' + row.status + ')'
+}
+
+// One line of `try`: the entry, and the row the queue already has for it.
+function tryStatusRow
+(q, text, i) {
+  let row
+
+  row = tryRow(q, text)
+  return { n: i + 1, id: row == undefined ? undefined : row.id, status: tryStatus(row), text }
+}
+
+function tryCmd
+() {
+  let entries, q, out
+
+  entries = tryEntries()
+  if (entries == undefined) {
+    console.error('loop: no TRY.md at ' + tryPath())
+    return 1
+  }
+  q = Queue.load(Path.join(canonicalRoot(), 'doc', 'loop', 'queue.json'))
+  out = entries.map((text, i) => tryStatusRow(q, text, i))
+  if (flag('--json')) {
+    console.log(JSON.stringify({ file: tryPath(), entries: out }, null, 2))
+    return 0
+  }
+  console.log('try        ' + tryPath())
+  out.forEach(e => console.log(String(e.n).padStart(3) + '  ' + e.status.padEnd(24) + e.text))
+  if (out.some(e => e.status == 'new')) {
+    console.log('')
+    console.log('file one: bin/loop.mjs file --try <n> --files a,b   (the entry is the repro)')
+  }
+  if (out.some(e => e.status.startsWith('filed ')))
+    console.log('a verdict: bin/loop.mjs retract <id> --why "why it is not work"')
+  return 0
+}
+
 // The door the rig never had: a symptom somebody noticed becomes a row. It files
 // `triage`, not `ready`, because a symptom is not an item until a failing test
 // pins it -- that is what triage means here, and a triage worker's job is to
 // write that test and promote the row.
 function fileCmd
 () {
-  let area, files, id, lane, notes, q, repro, source, title
+  let area, entry, entries, files, id, lane, n, notes, q, repro, source, title, tryN
 
   // A queue write must happen in the canonical checkout. `root` is resolved
   // from the script's directory, so a worker running this from its lane
@@ -2894,14 +3005,50 @@ function fileCmd
     return 1
   }
 
+  q = loadQueue()
+  tryN = option('--try')
+  entry = undefined
+  entries = undefined
+  if (tryN) {
+    let existing
+
+    entries = tryEntries()
+    if (entries == undefined) {
+      console.error('loop: --try wants TRY.md at ' + tryPath())
+      return 2
+    }
+    n = Number(tryN)
+    if ((Number.isInteger(n) == 0) || (n < 1) || (n > entries.length)) {
+      console.error('loop: --try wants an entry number from 1 to ' + entries.length)
+      return 2
+    }
+    entry = entries[ n - 1 ]
+    // The entry is the reproduction -- it says what the user saw -- so the flag
+    // that rewrites it would break the link `try` reads back. How the worker
+    // reproduced it belongs in --notes.
+    if ((option('--repro') == undefined) == 0) {
+      console.error('loop: --try carries the entry as the repro; put what you saw in --notes')
+      return 2
+    }
+    existing = tryRow(q, entry)
+    if (existing) {
+      console.log('already  ' + existing.id + '  ' + tryStatus(existing))
+      console.log('nothing filed: an entry is filed once, so that row is its record')
+      return 2
+    }
+    repro = 'try: ' + entry
+  }
+  else
+    repro = option('--repro')
   title = option('--title')
+  if (tryN && (title == undefined))
+    title = entry
   if ((title == undefined) || (title.length == 0)) {
-    console.error('loop: file wants --title "what is wrong"')
+    console.error('loop: file wants --title "what is wrong", or --try <n> to file a TRY.md entry')
     return 1
   }
   // An empty reproduces field reads as "there is no reproduction" when the truth
   // is "nobody wrote it down", and it is what a triage worker starts from.
-  repro = option('--repro')
   if ((repro == undefined) == 0 && (repro.trim().length == 0)) {
     console.error('loop: --repro is empty; write the symptom, or leave the flag off')
     return 2
@@ -2912,13 +3059,12 @@ function fileCmd
     return 2
   }
   notes = option('--notes')
-  source = option('--source') || 'human'
-  if ([ 'human', 'hunt', 'lane', 'triage', 'measure' ].includes(source) == 0) {
-    console.error('loop: --source must be human, hunt, lane, triage or measure')
+  source = option('--source') || (tryN == undefined ? 'human' : 'try')
+  if ([ 'human', 'hunt', 'lane', 'triage', 'measure', 'try' ].includes(source) == 0) {
+    console.error('loop: --source must be human, hunt, lane, triage, measure or try')
     return 2
   }
   area = option('--area') || suggestArea(files)
-  q = loadQueue()
   lane = option('--lane') || suggestLane(files, q, leasedLanes())
   id = freeId(q, area)
   q.items.push({ id,
@@ -2936,6 +3082,8 @@ function fileCmd
   commitQueue(q, 'loop: file ' + id + '\n\nLoop-file: ' + id)
   console.log('filed    ' + id + '  ' + area + '  ' + lane + '  triage')
   console.log('files    ' + files.join(' '))
+  if (entry)
+    console.log('try      entry ' + n + ' of ' + tryPath())
   if (repro)
     console.log('repro    ' + repro)
   console.log('next: a triage worker writes the failing test, then promotes it to ready with a proof')

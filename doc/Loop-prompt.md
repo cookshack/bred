@@ -74,19 +74,34 @@ on it.
     the last resort for supply -- a rig that idles because the queue is empty is
     the failure this design exists to remove:
 
-    1. Run an audit with a rule and a proof. `node bin/css-hunt.mjs` is the worked
+    1. Run `bin/loop.mjs try`. `TRY.md` is the user's own list of things noticed
+       while using bred -- the symptom in the words it was noticed in, and the one
+       supply no gate in this repository can find. Entries outrank anything you
+       would invent; `try` says what the queue already knows about each (`new`,
+       `filed`, a `verdict`, `landed`). Take one that is `new`:
+
+           reproduce that entry, then
+           bin/loop.mjs file --try <n> --files a,b --notes "how you saw it"
+
+       The entry's own words become the row's repro, which is how `try` reads it
+       back later -- so do not pass `--repro`. Reproduce it before filing: a row
+       whose red test does not fail for the stated reason is worse than no row.
+       If it does not reproduce, or it needs a hand on a real mouse, that is a
+       verdict and not a failure: file it, then `retract <id> --why "..."` so the
+       next worker reads the answer instead of spending a turn rediscovering it.
+    2. Run an audit with a rule and a proof. `node bin/css-hunt.mjs` is the worked
        example: it prints a row shape for each dead CSS class, and its "written,
        no rule defines it, nothing reads it back" rule turned 231 candidates into
        47 real rows. A rule you cannot state in one sentence is the one that files
        false rows, so state it in the row's `--repro`.
-    2. There is a laws harness (`bin/law-hunt.mjs hunt <suite> --seeds N`) for
+    3. There is a laws harness (`bin/law-hunt.mjs hunt <suite> --seeds N`) for
        invariants that hold over a sequence of operations, but it has found
        nothing on two toy suites and is parked: use it only with a real invariant,
        not because it is there.
-    3. Otherwise read one module end to end and look for what is actually wrong: a
+    4. Otherwise read one module end to end and look for what is actually wrong: a
        guard that cannot fire, an error swallowed, a path that disagrees with its
        comment, a test that passes whatever the code does.
-    4. File what you find, then take it:
+    5. File what you find, then take it:
 
            bin/loop.mjs file --title "the symptom" --files a,b \
                             --repro "how to see it"

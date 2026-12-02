@@ -282,6 +282,29 @@ The cheap path matters as much as the command: an agent should file one from a
 sentence in chat, without being asked twice, and `file` should default `area`
 and `lane` from the files named.
 
+### `TRY.md`: the same door, written by the user
+
+`TRY.md` at the repository root is the user's scratch list of things noticed
+while using bred -- one entry per line, in the words they were noticed in. It is
+tracked so every checkout sees it, and the loop never writes it.
+
+    bin/loop.mjs try                       # each entry and what became of it
+    bin/loop.mjs file --try <n> --files a,b --notes "how you saw it"
+
+`file --try` files one entry as a `triage` row with `source: try` and the
+entry's own words on the row as `try: <text>`. That text is the link `try` reads
+back, so the row is the only record and the file stays untouched -- which also
+means a re-worded entry reads as `new`, correctly, because it is a new report.
+
+A verdict is the existing `retract <id> --why`. Both answers a TRY entry can
+have are recorded there: "not a defect" (works as designed, or the request is a
+judgement the user should make) and "cannot verify unattended" (it needs a hand
+on a real mouse). The second is the one worth insisting on: no row is filed with
+a passing test dressed up as a failing one, and no lane spends a second turn on
+a question the first worker already answered. The worker prompt's supply step
+puts `try` ahead of every hunt, because a symptom the user actually hit outranks
+anything a generator can propose.
+
 ## Where new work comes from
 
 Drop man from the default supply, keeping it available. It is done: 0 lost words

@@ -27,7 +27,7 @@ let schema, statuses, types, sources
 schema = 1
 statuses = [ 'ready', 'in-round', 'next', 'triage', 'done' ]
 types = [ 'fix', 'triage', 'verify', 'measure', 'hunt', 'infra' ]
-sources = [ 'measure', 'lane', 'triage', 'hunt', 'human' ]
+sources = [ 'measure', 'lane', 'triage', 'hunt', 'human', 'try' ]
 
 export
 function empty
@@ -218,6 +218,12 @@ function check
                             problems.push(item.id + ': unknown source ' + item.source)
                           if (item.repro && (typeof item.repro == 'string') == 0)
                             problems.push(item.id + ': repro is not a string')
+                          // A try row's repro is its link to the TRY.md entry it
+                          // came from, and `try` reads it back to answer "filed
+                          // already" -- a row that lost the text is a duplicate
+                          // waiting to be filed on the next idle worker.
+                          if (item.source == 'try' && (/^try: /i.test(item.repro || '') == 0))
+                            problems.push(item.id + ': a try row\'s repro must name its entry as "try: ..."')
                           if (item.status == 'done' && item.doneHash == undefined)
                             problems.push(item.id + ': done without a hash')
                           if (item.status == 'done')

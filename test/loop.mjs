@@ -2711,6 +2711,112 @@ test('css hunt', 'a class a test reads back is not dead', cssHuntReadsTests)
 test('css hunt', 'does not file rows for classes the tests read', cssHuntRealTree)
 test('file', 'a filing is the loop\'s own commit and touches only the queue', withRepo(fileIsOurs))
 
+// TRY.md is the user's own list of things noticed while using bred, and the row
+// is the record: `file --try` puts the entry's own words on the row's repro,
+// `try` reads them back, and a verdict is the existing retract. Nothing writes
+// the file, so a re-worded entry reads as new -- correctly, it is a new report.
+function tryLists
+(dir) {
+  let out
+
+  Fs.writeFileSync(Path.join(dir, 'TRY.md'),
+                   '# noticed\n\nwhen i click the sha of a commit it takes two clicks\nthe Make Dir prompt should be nested\n')
+  out = loop(dir, [ 'try' ])
+  equal(out.includes('1  new'), true, out)
+  equal(out.includes('2  new'), true, out)
+  equal(out.includes('when i click the sha'), true, 'the entry prints, so it can be taken by number')
+  equal(out.includes('the Make Dir prompt'), true)
+  equal(out.includes('# noticed'), false, 'a heading is not an entry')
+}
+
+test('try', 'lists TRY.md entries with what the queue says about them', withRepo(tryLists))
+
+function tryFiles
+(dir) {
+  let out, q, res, text
+
+  text = 'the Make Dir prompt should be nested'
+  Fs.writeFileSync(Path.join(dir, 'TRY.md'), text + '\n')
+  out = loop(dir, [ 'file', '--try', '1', '--files', 'js/open.mjs',
+                    '--notes', 'it opens a frame prompt while every other prompt nests' ])
+  equal(out.includes('filed'), true, out)
+  q = queueOf(dir)
+  equal(q.items.length, 1)
+  equal(q.items[ 0 ].status, 'triage')
+  equal(q.items[ 0 ].source, 'try')
+  equal(q.items[ 0 ].title, text, 'the entry is the title when none is given')
+  equal(q.items[ 0 ].repro, 'try: ' + text, 'the entry is the repro, which is the link try reads back')
+  equal(q.items[ 0 ].notes, 'it opens a frame prompt while every other prompt nests')
+  out = loop(dir, [ 'try' ])
+  equal(out.includes('filed ' + q.items[ 0 ].id), true, out)
+  // Filing the same entry twice gives the next idle worker the same question.
+  res = loopRaw(dir, [ 'file', '--try', '1', '--files', 'js/open.mjs' ])
+  equal(res.status, 2)
+  equal(res.out.includes('already  ' + q.items[ 0 ].id), true, res.out)
+  equal(queueOf(dir).items.length, 1, 'the refusal files nothing')
+}
+
+test('try', 'files an entry once, with the entry itself as the repro', withRepo(tryFiles))
+
+function tryVerdict
+(dir) {
+  let id, out
+
+  Fs.writeFileSync(Path.join(dir, 'TRY.md'), 'the Make Dir prompt should be nested\n')
+  loop(dir, [ 'file', '--try', '1', '--files', 'js/open.mjs' ])
+  id = queueOf(dir).items[ 0 ].id
+  loop(dir, [ 'retract', id, '--why', 'the frame prompt is deliberate here', '--force' ])
+  out = loop(dir, [ 'try' ])
+  equal(out.includes('verdict ' + id + ': the frame prompt is deliberate here'), true, out)
+}
+
+test('try', 'a retracted row is the verdict on its entry', withRepo(tryVerdict))
+
+function tryRefusals
+(dir) {
+  let res
+
+  Fs.writeFileSync(Path.join(dir, 'TRY.md'), 'one entry\n')
+  res = loopRaw(dir, [ 'file', '--try', '2', '--files', 'js/open.mjs' ])
+  equal(res.status, 2)
+  equal(res.out.includes('1 to 1'), true, res.out)
+  res = loopRaw(dir, [ 'file', '--try', '1', '--files', 'js/open.mjs', '--repro', 'mine' ])
+  equal(res.status, 2)
+  equal(res.out.includes('carries the entry as the repro'), true, res.out)
+  Fs.rmSync(Path.join(dir, 'TRY.md'))
+  res = loopRaw(dir, [ 'try' ])
+  equal(res.status, 1)
+  equal(res.out.includes('no TRY.md'), true, res.out)
+}
+
+test('try', 'refuses an entry that is absent, out of range, or given its own repro', withRepo(tryRefusals))
+
+// A worker runs from the main checkout, but a lane is where a person stands when
+// they ask what is left. `try` is read-only, so it answers from the main
+// checkout's TRY.md and queue rather than reading a lane's stale copies.
+function tryFromLane
+(dir) {
+  let env, out, res
+
+  Fs.writeFileSync(Path.join(dir, 'TRY.md'), 'a symptom seen from a lane\n')
+  // The tool has to be in the lane for it to run there; the fixture keeps its
+  // bin/ untracked until a test needs a worktree of it.
+  git(dir, [ 'add', '-A' ])
+  git(dir, [ 'commit', '-qm', 'the tool and the list' ])
+  loop(dir, [ 'lanes-up' ])
+  // An entry added after the lane was cut exists only in the main checkout, so
+  // finding it is what says `try` answered from there.
+  Fs.writeFileSync(Path.join(dir, 'TRY.md'), 'a symptom seen from a lane\nand one added after the lane was cut\n')
+  env = { ...gitEnv(), BRED_WORKTREE_ROOT: Path.join(dir, 'wt'), BRED_WORKSPACE: 'test1234' }
+  res = spawnSync('node', [ Path.join(lane(dir, 1), 'bin', 'loop.mjs'), 'try' ],
+                  { cwd: lane(dir, 1), encoding: 'utf8', env })
+  out = (res.stdout || '') + (res.stderr || '')
+  equal(res.status, 0, out)
+  equal(out.includes('and one added after the lane was cut'), true, out)
+}
+
+test('try', 'answers from the main checkout when run in a lane', withRepo(tryFromLane))
+
 test('note', 'writes one paragraph onto the row', withRepo(noteWrites))
 
 test('merge', 'gates one item, lands one fast-forward and marks the row', withRepo(mergeOneItem))

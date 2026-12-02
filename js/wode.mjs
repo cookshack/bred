@@ -1204,7 +1204,10 @@ function xBep
 
     line = view.ed.state.doc.lineAt(bep)
     if (line) {
-      d('bep: ' + bep + ' line: ' + line.number)
+      // No log line here: `d()` pushes into the user's Messages log, and
+      // completion asks for these bounds twice per call, so the loop's tracing
+      // wrote up to twenty lines of debris per `complete` (see
+      // test/wode-complete-log.mjs).
       if (lineFullyVisible(view, rect, bep))
         return bep
       if (bottom)

@@ -11,7 +11,6 @@ import * as Opt from '../../js/opt.mjs'
 import * as Pane from '../../js/Pane.mjs'
 import * as Tron from '../../js/tron.mjs'
 import * as Win from '../../js/win.mjs'
-import { d } from '../../js/mess.mjs'
 
 import * as CMJS from '../../lib/@codemirror/lang-javascript.js'
 import * as CMLint from '../../lib/@codemirror/lint.js'
@@ -19,7 +18,16 @@ import * as CMState from '../../lib/@codemirror/state.js'
 import * as CMView from '../../lib/@codemirror/view.js'
 import * as EslintConfig from '../../lib/@cookshack/eslint-config.js'
 
-let wexts, part, Eslint, eslintConfig
+// `d()` is not silent: it pushes a 'debug' message that js/about.mjs draws like
+// any other. The Tron.on('lsp') handler logged 'LINT lsp' plus the whole
+// message object for every message js/main-lsp.mjs forwards from the language
+// server -- an edit makes the server push textDocument/publishDiagnostics --
+// and makeCmDiag logged 'LINT diag' plus each diagnostic. Stub it locally, as
+// js/view.mjs does, so the calls stay for manual debugging and push nothing.
+let d, wexts, part, Eslint, eslintConfig
+
+d = () => {}
+//d = Mess.d
 
 eslintConfig = { languageOptions: EslintConfig.languageOptions,
                  plugins: EslintConfig.plugins,

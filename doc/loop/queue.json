@@ -5928,6 +5928,20 @@
       "note": "A successful Make Link no longer writes the two `file.ln:` lines (from/target as typed and absolute, plus the cwd) to the user's message log; the outcome was already there as the `say` (\"from ⮜⮞ target\"), so the success path now adds only that. The `data` callback argument went with the lines, and both branches' comments now say what each must do with an absent payload instead of describing a read that no longer exists. Pinned by test/pane-dir-ops.mjs: a successful link adds no message starting `file.ln:` and still adds the say; red at base printed exactly those two lines (with the mock's undefined fields), green after the change, gate red/green and `npm run check` clean, suite green at the integrated tip abafd1a4 (landed as 594694d2). Nothing measured: no oracle population is involved.",
       "doneHash": "abafd1a4",
       "proof": "npx mocha --exit test/pane-dir-ops.mjs"
+    },
+    {
+      "id": "ch153",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "one shell command writes seven SHELL/SC debug lines to the message log",
+      "files": [
+        "js/shell.mjs",
+        "test/pane-shell.mjs"
+      ],
+      "repro": "run a command in a shell buffer (Shell.shell1 to close) and watch Messages: 'SHELL run ...', 'SHELL <ch> on - setting up listener', '... listener set up', 'SHELL <ch> calling Tron.cmd1', 'SHELL <ch> Tron.cmd1 callback: ...', 'SC exit: <sc>: <code>' and 'SHELL <ch> off' -- seven lines for one command that already reports its output and exit code in the buffer"
     }
   ],
   "measures": {

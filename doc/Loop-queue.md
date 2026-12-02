@@ -54,6 +54,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch151 | core | a1 | triage | the switch prompt writes SW debug lines to the message log on every keystroke | js/switch.mjs, test/switch.mjs |
+| ch153 | core | a2 | triage | one shell command writes seven SHELL/SC debug lines to the message log | js/shell.mjs, test/pane-shell.mjs |
 
 ## Done
 

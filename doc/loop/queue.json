@@ -7184,6 +7184,21 @@
       "note": "There is no ready row (pick --claim --triage exits 2 with 0 ready and every triage row on a busy lane), so I read js/wode.mjs's remaining live d() calls and filed this: Wode.firstDiagnostic -- the command behind the lint marker in an editor head (data-run 'first diagnostic', js/ed.mjs:607) -- opened its forEachDiagnostic callback with d(diag), so each press pushed the whole diagnostic object to the user's Messages log. Deleted the call (the shape ch215 used on the same file) and added test/wode-diag-log.mjs, which sets a diagnostic on a real editor, runs the command, asserts the point moved to it, and asserts no 'debug' message from js/wode.mjs. Measured: the proof failed at base with \"first diagnostic wrote: { from: 6, to: 7, severity: 'error', message: 'nope', source: 'eslint' }\" (1 !== 0) and passes after; test/wode.mjs + test/wode-diag-log.mjs + test/ed-log.mjs 54 passing; npm run check clean; merge gate red at base, green after rebase, suite ok at f9f08fa5, landed aa1ce0b8.",
       "doneHash": "f9f08fa5",
       "proof": "npx mocha --exit test/wode-diag-log.mjs"
+    },
+    {
+      "id": "ch220",
+      "area": "code",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "try",
+      "title": "when i'm scrolled up in a Code buf and a new \"subsession:\" msg appears it jumps me to the bottom of the pane",
+      "files": [
+        "ext/code/ui.mjs",
+        "test/code-events.mjs"
+      ],
+      "repro": "try: when i'm scrolled up in a Code buf and a new \"subsession:\" msg appears it jumps me to the bottom of the pane",
+      "notes": "Read: a child session's prompt arrives as message.user, which calls Subagent.notePrompt, which calls Ui.appendMsg with role 'user' and a spec.sessionID. appendMsg's user branch unconditionally calls scroll(underW) after appending, whatever the reader's position -- and the child's prompt goes into its own (hidden) lane box, so the only visible effect is the shared scroller jumping to the end. That is the jump reported when a new Subsession line appears: session.spawned adopts the lane, then the child's prompt lands and yanks the pane. An adopted subsession is the only path that hits it, because a called lane carries its prompt in the tool part instead."
     }
   ],
   "measures": {

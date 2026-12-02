@@ -62,6 +62,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | th44 | tooling | a1 | triage | a merge that folds a doc-only advance of main records a lane hash that is no longer on main, so check reports done hashes not on main | bin/loop.mjs, bin/loop-merge.mjs, test/loop.mjs |
+| ch220 | code | a3 | triage | when i'm scrolled up in a Code buf and a new "subsession:" msg appears it jumps me to the bottom of the pane | ext/code/ui.mjs, test/code-events.mjs |
 
 ## Done
 

@@ -5766,7 +5766,8 @@
         "ext/minesweeper/minesweeper.mjs",
         "test/ext-reopen.mjs"
       ],
-      "repro": "run the ascii command twice: two ASCII buffers exist, because Mode.add('ASCII') sets mode.name to 'Ascii' and the find tests 'ascii'; the same holds for minesweeper ('Minesweeper' vs 'minesweeper')"
+      "repro": "run the ascii command twice: two ASCII buffers exist, because Mode.add('ASCII') sets mode.name to 'Ascii' and the find tests 'ascii'; the same holds for minesweeper ('Minesweeper' vs 'minesweeper')",
+      "note": "Both commands looked for their buffer with mode.name against a lowercase literal; Mode.add stores the capitalised display name in name ('Ascii', 'Minesweeper') and the lowercase identity in key, so the lookup never matched and each use opened a second buffer with independent state. Both now compare mode.key, as calendar already does. New test/ext-reopen.mjs opens each command twice, asserts the same buffer comes back and that exactly one exists; it was red at base (2 buffers, different identity) and green after the rebase, and the full suite and check passed at 3b2a517d. Filed separately: ext/syntax-tree/syntax-tree.mjs has the same mode.name == 'lezer tree' comparison; it needs a booted window (the lezer tree mode is created by the language loader) to prove, so it is left as a triage row rather than folded in unproven."
     }
   ],
   "measures": {

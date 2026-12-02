@@ -6432,7 +6432,8 @@
       "repro": "Icon.path('3d') and Icon.path('?') answer img/letter/letter-3.svg and img/letter/letter-?.svg; neither file exists, while img/letter/letter-question.svg does and nothing ever answers it. A name that is not a letter has no fallback, so the icon is the browser's missing-image indicator",
       "notes": "Found by an audit of js/icon.mjs against its own fallback: the last two lines of path() take name[0].toLowerCase() and answer img/letter/letter-<c>.svg for any unknown name, but img/letter/ only holds a-z, and the one shipped for exactly this case, letter-question.svg, is never returned. Measured: node -e \"import('./js/icon.mjs').then(I => console.log(I.path('3d'), I.path('?')))\" prints the two missing paths.",
       "proof": "npx mocha --exit test/icon.mjs",
-      "doneHash": "0846e328"
+      "doneHash": "0846e328",
+      "note": "js/icon.mjs's last fallback took name[0] and answered img/letter/letter-<c>.svg for any name it did not know, but img/letter/ ships a-z only (plus letter-question.svg, which nothing ever returned), so any name whose first character is not an ascii letter answered a file that is not there and rendered as the browser's missing-image indicator. Reachable: Icon.mode('2048') was letter-2 and ext/2048/2048.mjs makes a buffer in mode 2048, so the game's tab icon was broken. path() and mode() now answer letter-question for such a name; the empty name still answers img/blank.svg. Measured: two added tests red at base with 'letter-2' vs 'letter-question', green after; test/icon.mjs 22 passing, suite 2792 passing and 2 pending, npm run check clean."
     }
   ],
   "measures": {

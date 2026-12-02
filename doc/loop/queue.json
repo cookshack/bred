@@ -232,7 +232,8 @@
       "area": "core",
       "type": "fix",
       "notes": "reproduced under c8 in the core measure (test/wode-view-e2e.mjs fails under coverage overhead); the flake is real, but a proof that fails at base is still missing, so it stays next Groomed 2026-11-25: blocked as a red-gate fix. The 350ms event-driven test passes at base, and re-applying fbdef92a still passes (it only fails under coverage/load), so it cannot gate. Decision needed: accept the coverage-under-load measurement as the proof, or land the fix with the event-driven test as regression cover.",
-      "doneHash": "9de793c3"
+      "doneHash": "9de793c3",
+      "note": "Re-applied fbdef92's two stale-push tests onto the current test file (keeping p66's unreadable-collab-field test, which it predates); the 350ms sleep is replaced by a wait on the push reaching main, the revert callback and the peer flush, plus a slow-file.get variant. No code change was needed: the flushPeer wait the tests pin is already in main (ed847330, kept by c1562d78), so the proof is green at base and the lane landed test-only with a Loop-not-red reason. The tests are load-bearing, not vacuous: skipping the flushPeer call makes them fail at 'the old editor is still current' (0 !== 1), 4 failures in all. Measured at the lane tip: test file 69 passing; full suite 3026 passing, 2 pending, green on three runs; npm run check clean. Landed e6b5852f via loop/ip50."
     },
     {
       "id": "p64",

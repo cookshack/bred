@@ -6929,6 +6929,21 @@
       "doneHash": "5fad420f",
       "proof": "npx mocha --exit test/pane-input-log.mjs",
       "note": "Removed the five live d() calls in js/pane.mjs's input buffer: enqueueInput logged 'PANE enqueue', the whole event object and 'PANE we.name', and flushInput logged 'PANE flush <n>' plus the whole array, so one keystroke buffered during a slow view load left five debug lines in the user's Messages log. The queue, the flush and the event handed to Em are unchanged; test/pane-input-log.mjs is red at base with exactly those five lines and asserts the buffered event still reaches Em via the buf flushInput stamps on it. Merged 5fad420f, settled at 22d8b78d; suite and check clean, proof green."
+    },
+    {
+      "id": "ch209",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "every language-server message writes LINT debug lines to the message log",
+      "files": [
+        "ext/core/lint.mjs",
+        "test/lint-log.mjs"
+      ],
+      "repro": "with the core extension's lint module initialised, its Tron.on('lsp') handler logs 'LINT lsp' plus the whole { data } object for every message the language server sends, and adds 'LINT diags' plus the diagnostics array when the method is textDocument/publishDiagnostics; makeCmDiag adds 'LINT diag' plus the diagnostic object for each one. Measured with a captured handler: a plain lsp message leaves 2 debug entries naming ext/core/lint.mjs, a publishDiagnostics with no matching buffer leaves 4, and makeCmDiag(view, diag) leaves 2. Every edit with a language server running pushes these to the user's message log.",
+      "notes": "Found reading ext/core/lint.mjs against the ch151-ch207 rule (a d() on an ordinary path pushes to the message log). main-lsp.mjs sends every server message on 'lsp', so publishDiagnostics -- one per edit -- lands in this handler."
     }
   ],
   "measures": {

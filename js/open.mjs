@@ -162,7 +162,8 @@ function initMakeDir
     }
 
     pane = Pane.current()
-    Prompt.ask({ text: 'Make Dir:' },
+    Prompt.ask({ text: 'Make Dir:',
+                 nest: 1 },
                name => make(name, pane.dir))
   }
 

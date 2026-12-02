@@ -6606,7 +6606,8 @@
         "test/watch.mjs"
       ],
       "repro": "open any file in bred, then open Messages (C-h s): js/wode-watch.mjs's asked() calls d('WODE 👀 watch ' + path) every time a buffer's watch is acknowledged, so each file opened adds 'WODE 👀 watch <path>' as a debug entry before anything is wrong. A second view of the same file adds none (the watch is shared), but every new path adds one. In isolation: a fake tron that answers file.watch, Watch.init(), Watch.watch({onRemove(){}}, '/tmp/f.mjs'), then Mess.messages() gains one debug entry whose file is js/wode-watch.mjs. The failure path below it is Mess.log and stays.",
-      "notes": "found reading wode-watch.mjs end to end for the loop's supply; the d() import is the only pusher, the console.log in changed() is devtools only"
+      "notes": "found reading wode-watch.mjs end to end for the loop's supply; the d() import is the only pusher, the console.log in changed() is devtools only",
+      "note": "js/wode-watch.mjs imported d straight from mess.mjs, so every acknowledged watch pushed 'WODE 👀 watch <path>' into the user's Messages log: opening any file added a debug line before anything was wrong. Stubbed d locally, the way js/lsp.mjs and js/view.mjs do, so the call stays for manual debugging and pushes nothing; the failure path below is Mess.log and is unchanged. Measured in test/watch.mjs with the message seam: red at base with exactly one line from js/wode-watch.mjs for a fake file.watch reply, green after; the file's existing four watch tests still pass (7 passing), the failure test still reports ENOSPC, npm run check clean, and the merge gate's suite was green at dfaa2fa0. Landed as b8c75818."
     },
     {
       "id": "ch192",

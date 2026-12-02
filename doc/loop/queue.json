@@ -5451,7 +5451,8 @@
         "ext/code/code.mjs",
         "test/code-events.mjs"
       ],
-      "repro": "feed form.created then form.replied (data.id = the form's id) for the same form: Ev.translate has no form.replied case, so the event is dropped and buf.vars('code').questions still holds the answered form; Util.promptBlocked reports 'Question pending' until the turn ends, and reconcileQuestions then labels it 'cancelled' although it was answered. The vendored reference removes the form on form.replied exactly as on form.cancelled (ext/code/lib/opencode/chunks/shared-events-m77rqa4a.js, 'case form.replied: case form.cancelled: removeForm'), and bred handles the sibling permission.replied for the same reason "
+      "repro": "feed form.created then form.replied (data.id = the form's id) for the same form: Ev.translate has no form.replied case, so the event is dropped and buf.vars('code').questions still holds the answered form; Util.promptBlocked reports 'Question pending' until the turn ends, and reconcileQuestions then labels it 'cancelled' although it was answered. The vendored reference removes the form on form.replied exactly as on form.cancelled (ext/code/lib/opencode/chunks/shared-events-m77rqa4a.js, 'case form.replied: case form.cancelled: removeForm'), and bred handles the sibling permission.replied for the same reason ",
+      "note": "test note"
     },
     {
       "id": "ch127",

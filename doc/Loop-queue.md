@@ -52,7 +52,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch143 | core | a2 | triage | the ascii and minesweeper commands look for their buffer by display name, so every open adds another one | ext/ascii/ascii.mjs, ext/minesweeper/minesweeper.mjs, test/ext-reopen.mjs |
 | ch144 | core | a3 | triage | the syntax tree command looks for its buffer by display name, so it adds a new .leztree buffer every time | ext/syntax-tree/syntax-tree.mjs |
 
 ## Done
@@ -406,5 +405,6 @@ before.
 | ch140 | core | a3 | done:e00b01b6 | a malformed LSP frame throws out of the stdout handler and wedges the language server: parse() leaves the bad body in the buffer and dereferences undefined after JSON.parse fails | js/main-lsp.mjs, test/main-lsp.mjs, test/fixtures/lsp/fake-clangd |
 | ch141 | core | a1 | done:aeb3c223 | onGet never answers dir.get when getent cannot be spawned: the `proc.error` guard cannot fire and no 'error' listener is attached, so the reply is dropped and the throw is uncaught | js/main-dir.mjs, test/main-dir.mjs |
 | ch142 | core | a3 | done:c8455773 | the Cuts view's newest entry inserts a truncated cut after consecutive Cut Lines: grow() updates the entry's text but not its data-cut, so clicking the entry inserts only the first fragment of the merged ring entry | js/cut.mjs, test/cut.mjs |
+| ch143 | core | a2 | done:3b2a517d | the ascii and minesweeper commands look for their buffer by display name, so every open adds another one | ext/ascii/ascii.mjs, ext/minesweeper/minesweeper.mjs, test/ext-reopen.mjs |
 
 <!-- /loop:queue -->

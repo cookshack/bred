@@ -1295,32 +1295,34 @@ function vsave
 (view, cb) { // (err)
   if (view?.ed)
     if (view.buf.path) {
-      let ele
+      let ele, text
 
       ele = view.ele
       if (ele)
         Css.disable(ele)
-      Tron.cmd('file.save', [ Loc.make(view.buf.path).expand(), view.ed.state.doc.toString() ], (err, data) => {
-                                                                                                  if (ele) {
-                                                                                                    Css.enable(ele)
-                                                                                                    view.ed.focus()
-                                                                                                  }
-                                                                                                  if (err) {
-                                                                                                    if (cb)
-                                                                                                      cb(err)
-                                                                                                    else
-                                                                                                      Mess.yell(err.message)
-                                                                                                    return
-                                                                                                  }
-                                                                                                  view.buf.modified = 0
-                                                                                                  view.buf.modifiedOnDisk = 0
-                                                                                                  view.buf.stat = data.stat
-                                                                                                  Ed.setIcon(view.buf, '.edMl-mod', 'blank')
-                                                                                                  if (cb)
-                                                                                                    cb()
-                                                                                                  else
-                                                                                                    Mess.say('Saved')
-                                                                                                })
+      text = view.ed.state.doc.toString()
+      Tron.cmd('file.save', [ Loc.make(view.buf.path).expand(), text ], (err, data) => {
+                                                                          if (ele) {
+                                                                            Css.enable(ele)
+                                                                            view.ed.focus()
+                                                                          }
+                                                                          if (err) {
+                                                                            if (cb)
+                                                                              cb(err)
+                                                                            else
+                                                                              Mess.yell(err.message)
+                                                                            return
+                                                                          }
+                                                                          view.buf.savedText = text
+                                                                          view.buf.modified = 0
+                                                                          view.buf.modifiedOnDisk = 0
+                                                                          view.buf.stat = data.stat
+                                                                          Ed.setIcon(view.buf, '.edMl-mod', 'blank')
+                                                                          if (cb)
+                                                                            cb()
+                                                                          else
+                                                                            Mess.say('Saved')
+                                                                        })
     }
     else if (cb)
       cb(new Error('Buf needs path'))
@@ -1333,27 +1335,50 @@ function vsave
 
 // modify
 
+// `modified` means the document differs from the text the file was last read or
+// written with, so undo and redo cannot read it off the undo history. Undoing
+// the edit that was just saved leaves text the file does not hold, and undoing
+// an unsaved edit restores text it does; both used to guess from the history,
+// where an undo with history left the flag alone and the last undo cleared it.
+// Compare the document with `savedText`, the text of that read or write. A
+// buffer that never crossed a file (a prompt, a synthetic buffer) has none, and
+// keeps whatever flag it had.
+function setModifiedFromSaved
+(view) {
+  let buf
+
+  buf = view.buf
+  if ((typeof buf.savedText == 'string') == 0)
+    return
+  if (view.ed.state.doc.toString() == buf.savedText) {
+    buf.modified = 0
+    Ed.setIcon(buf, '.edMl-mod', 'blank')
+  }
+  else {
+    buf.modified = 1
+    Ed.setIcon(buf, '.edMl-mod', 'save', 'save')
+  }
+}
+
 export
 function undo
 () {
   let view
 
   view = View.current()
-  if (exec(CMComm.undo)) {
-    if (CMComm.undoDepth(view.ed.state) > 0)
-      // there's more to undo
-      return
-  }
-  else
+  if (exec(CMComm.undo) == 0)
     Mess.say("That's all")
-  view.buf.modified = 0
-  Ed.setIcon(view.buf, '.edMl-mod', 'blank')
+  setModifiedFromSaved(view)
 }
 
 export
 function redo
 () {
+  let view
+
+  view = View.current()
   exec(CMComm.redo)
+  setModifiedFromSaved(view)
 }
 
 export

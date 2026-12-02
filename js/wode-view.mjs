@@ -452,6 +452,10 @@ function loadContent
                                      buf.addToRecents()
 
                                      WodeCommon.setValue(ed, data.data, false)
+                                     // What undo and redo compare the document
+                                     // with to decide the modified flag: the
+                                     // text this file was last read with.
+                                     buf.savedText = data.data
                                      if (view == View.current())
                                        ed.focus()
                                      if (Number.isFinite(parseInt(lineNum))) {

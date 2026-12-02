@@ -6383,6 +6383,23 @@
       "doneHash": "81f7e185",
       "proof": "npx mocha --exit test/code-scroll.mjs",
       "note": "Clicking the up arrow in a Code buffer moved the transcript about one line instead of to the previous user message. A code buffer holds one .code-out per session -- the main transcript plus one per subagent lane -- and every box but the shown one is display:none, so its .code-msg-user elements come back from an all-zero rect: in scroll coordinates a top far ABOVE the viewport (-27 in the probe), which is exactly what prevMsgIndex looks for. So every click re-selected the same hidden lane message, scrollIntoView did nothing on a display:none element, and the click only ran its 'scrollTop -= pad', i.e. 8px. That is the reported 'small amount, maybe 1 line'; the thinking toggle is a red herring, it needs only a lane tab to exist. Fixed by having Ui.msgEls keep only messages with a layout box (a new scroll.visibleOnly: a rect with non-zero width and height) and by making prevMsgIndex/nextMsgIndex also reject a negative top, so a future caller that forgets the filter still cannot pick a hidden message. Measured in Chromium against the real css/bred.css, ext/code/code.css and the real markup from Ui.divW/appendMsg: before, three clicks moved 8px each to the same hidden lane message; after, 214/218/217px per click to user 15, user 14, user 13. Red at base with only the test file copied onto 217e208f, as the gate does: 'prev from the last message steps to the one before it, not back into the hidden lane' returned 4 (the hidden lane's index) where 1 was expected; green after, 17 passing. test/code-prompt-e2e.mjs 73 passing, code-util/code-css/code-md 121 passing, npm run check clean. The gate agreed (files inside the set, red, green after the rebase, suite ok at e4f25f04) and landed main at 96469cca."
+    },
+    {
+      "id": "ch179",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "try",
+      "title": "the .darkButton icon is showing up as the missing image indicator (on the Welcome page)",
+      "files": [
+        "js/icon.mjs",
+        "js/welcome.mjs",
+        "test/welcome.mjs",
+        "test/icon.mjs"
+      ],
+      "repro": "try: the .darkButton icon is showing up as the missing image indicator (on the Welcome page)",
+      "notes": "Reproduced in the real renderer (Chromium, js/init.mjs with a fake tron): with lib/svg absent, js/bred.mjs start1 sets have=1 and then asks main for file.stat, and js/welcome.mjs builds the two theme buttons from Icon.path() before that answer lands. The built page holds lib/svg/material-icons/light_mode/... and .../dark_mode/... , both 404, naturalWidth 0. The light theme retracts the light button, so the dark one is the visible one: the browser's missing-image indicator."
     }
   ],
   "measures": {

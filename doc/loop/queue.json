@@ -5309,6 +5309,20 @@
         "test/main-project.mjs"
       ],
       "repro": "Rule: a path belongs to a project only when it is that project's dir or sits below it at a separator, and a path that is itself a directory is resolved from itself, not its parent. Symptom: with /x/alpha registered by Project.get, Project.onRoot(0, ['/x/alpha2/src']) answers /x/alpha because find() tests path.startsWith(p1.dir) with no separator bound, so a hunk applied through vc's abs() is patched into the wrong repo; and Project.onRoot(0, ['/x/beta']) answers {} for a repo root directory because get() runs git rev-parse in Path.dirname(path), which for a directory is the parent, outside the repo. Probe at base: both answers are the wrong dir."
+    },
+    {
+      "id": "ch121",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "three rules in css/exts.css dress classes nothing writes: bred-exts-val, bred-exts-bred-exts and bred-exts-note",
+      "files": [
+        "css/exts.css",
+        "test/exts-css.mjs"
+      ],
+      "repro": "git grep -n 'bred-exts-val\\|bred-exts-bred-exts\\|bred-exts-note' finds the three classes only in css/exts.css; js/ext.mjs's viewInit writes bred-exts-ww/-w/-h/-all/-name and a plain div for the button, so .bred-exts-val's padding, the old group heading and the note rule dress no element. A new test/exts-css.mjs asserts every class a css/exts.css selector names is written by a source (the rule test/code-css.mjs and test/vc-css.mjs apply to their sheets): red at base for those three, green after deleting them."
     }
   ],
   "measures": {

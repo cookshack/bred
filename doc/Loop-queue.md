@@ -58,6 +58,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch120 | core | a1 | triage | project.root answers the wrong repository root: get() matches a sibling whose path is a prefix and resolves a directory through its parent | js/main-project.mjs, test/main-project.mjs |
+| ch121 | core | a2 | triage | three rules in css/exts.css dress classes nothing writes: bred-exts-val, bred-exts-bred-exts and bred-exts-note | css/exts.css, test/exts-css.mjs |
 
 ## Done
 

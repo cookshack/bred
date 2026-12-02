@@ -6661,6 +6661,20 @@
       ],
       "repro": "run 'vc review' on a PR whose branch is checked out: it says 'Ensuring main is up to date' then 'Local  missing' and never starts the agent; the git commands issued are fetch origin, symbolic-ref refs/remotes/origin/HEAD, rev-parse <empty>, instead of rev-parse main",
       "notes": "Found reading js/vc.mjs end to end for supply. The nested Shell.runToString callbacks were renamed to out2/out3/out4 in commit 45a37c1c but every assignment still reads the outer 'out' (the git fetch output): defaultBranch becomes the fetch text, so 'git rev-parse <branch>' gets an empty/incorrect name and fails with 'Local  missing'; even if that passed, localMain and remoteMain would both be the fetch output and compare equal, skipping the update. Symptom: C-x v R (vc review) never starts the review agent."
+    },
+    {
+      "id": "ch195",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "pressing C-l in a non-editor view writes a stray 'r' to the message log: the global recenter binding runs Pane.recenter, whose whole body is d('r')",
+      "files": [
+        "js/Pane.mjs",
+        "test/pane-log.mjs"
+      ],
+      "repro": "open a directory, the welcome page or a man page and press C-l: the Messages buffer gains a 'debug' line reading 'r' from js/Pane.mjs. js/bred.mjs binds Em.on('C-l', 'recenter') to Cmd.add('recenter', () => Pane.recenter()), and js/Pane.mjs's recenter is only d('r'); an editor view hides it because the Ed mode binds its own C-l. Probe at base: Pane.recenter() adds exactly one debug message, text 'r', file js/Pane.mjs."
     }
   ],
   "measures": {

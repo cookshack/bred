@@ -61,6 +61,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch194 | core | a1 | triage | vc review can never update main: ensureMainUpToDate builds the branch, local and remote from the outer fetch output, so it compares the fetch output with itself | js/vc.mjs, test/vc-main-up-to-date.mjs |
+| ch195 | core | a3 | triage | pressing C-l in a non-editor view writes a stray 'r' to the message log: the global recenter binding runs Pane.recenter, whose whole body is d('r') | js/Pane.mjs, test/pane-log.mjs |
 
 ## Done
 

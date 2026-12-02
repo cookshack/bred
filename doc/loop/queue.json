@@ -5942,6 +5942,20 @@
         "test/pane-shell.mjs"
       ],
       "repro": "run a command in a shell buffer (Shell.shell1 to close) and watch Messages: 'SHELL run ...', 'SHELL <ch> on - setting up listener', '... listener set up', 'SHELL <ch> calling Tron.cmd1', 'SHELL <ch> Tron.cmd1 callback: ...', 'SC exit: <sc>: <code>' and 'SHELL <ch> off' -- seven lines for one command that already reports its output and exit code in the buffer"
+    },
+    {
+      "id": "ch154",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "opening or refreshing a directory writes DIR debug lines to the message log",
+      "files": [
+        "js/dir.mjs",
+        "test/dir-sort.mjs"
+      ],
+      "repro": "open a directory in a pane, or let a watch event refresh it: the Messages log gains 'DIR viewInit', 'DIR refresh', 'DIR refresh go' and 'DIR fill' lines, because js/dir.mjs calls Mess.d() unconditionally on the routine listing path (fill, refresh, refreshKeep, viewInit)"
     }
   ],
   "measures": {

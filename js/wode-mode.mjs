@@ -8,7 +8,11 @@ import * as Mode from './mode.mjs'
 import * as U from './common-util.mjs'
 import * as Wode from './wode.mjs'
 import * as WodeDecor from './wode-decor.mjs'
-import { d } from './mess.mjs'
+
+let d
+
+d = () => {}
+//d = Mess.d
 
 export let wexts
 

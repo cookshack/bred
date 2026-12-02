@@ -100,7 +100,13 @@ export
 function set
 (name, value) {
   value = OptUtil.clean(name, value)
-  Tron.cmd1('profile.set', [ 'opt', name, value ], () => {
+  // The write can fail and the value is already in memory, so report it rather
+  // than drop it. console.warn, not Mess.warn, for the reason js/hist.mjs and
+  // js/recent.mjs give: a profile write that failed is not fatal, and
+  // core.throwOnWarn.enabled must not turn it into a throw.
+  Tron.cmd1('profile.set', [ 'opt', name, value ], err => {
+                                                     if (err)
+                                                       console.warn('Error saving option ' + name + ': ' + (err?.message || err))
                                                    })
   return setMem(name, value)
 }

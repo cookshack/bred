@@ -91,6 +91,42 @@ test('set', 'bool type cleans value',
        equal(Opt.get('opt.s2'), true)
      })
 
+// `Opt.set` applies the value in memory and then writes it to the profile. The
+// write can fail -- the store throws on a locked or unwritable db, the invoke
+// rejects, and `Tron.cmd1` hands the error to its callback -- so an empty
+// callback loses the change with nothing said: the option reads as set until
+// the next start, when it comes back at its old value. The two other profile
+// writers report the same failure with console.warn (js/hist.mjs,
+// js/recent.mjs), for the reason they give there: a profile write is not fatal,
+// so it must not go through Mess.warn, which throws when
+// core.throwOnWarn.enabled is on.
+test('set', 'a failed profile write is reported, not discarded',
+     async () => {
+       let caught, onRej, prevTron, prevWarn, warns
+
+       caught = []
+       warns = []
+       onRej = reason => caught.push(reason?.message || String(reason))
+       process.on('unhandledRejection', onRej)
+       prevTron = globalThis.tron
+       prevWarn = console.warn
+       console.warn = msg => warns.push(String(msg))
+       globalThis.tron = { cmd: async () => {
+                                       throw new Error('profile db is locked')
+                                     } }
+       Opt.declare('opt.w1', 'int', 0)
+       Opt.set('opt.w1', 5)
+       await new Promise(r => setTimeout(r, 20))
+       globalThis.tron = prevTron
+       console.warn = prevWarn
+       process.removeListener('unhandledRejection', onRej)
+       equal(caught.length, 0, 'the failed write raised an unhandled rejection: ' + caught.join(', '))
+       equal(Opt.get('opt.w1'), 5, 'the value the user chose is still in memory')
+       equal(warns.length, 1, 'nothing was said about a setting that could not be saved')
+       equal(warns[0].includes('opt.w1'), true, 'the report names the option: ' + warns[0])
+       equal(warns[0].includes('profile db is locked'), true, 'and carries the reason: ' + warns[0])
+     })
+
 test('toggle', 'flips bool',
      () => {
        Opt.declare('opt.t1', 'bool', 0)

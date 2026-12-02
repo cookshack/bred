@@ -5267,7 +5267,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "the welcome page's two Recent sections share one budget: the every() that fills Recent dirs stops the scan, so ten recent local paths hide every recent link",
       "files": [
@@ -5275,7 +5275,9 @@
         "test/welcome.mjs"
       ],
       "repro": "with ten file:// visits newer than two http links, the welcome page's Recent links section is empty although two links are in the list: divW's Recent.get(1) callback returns count < 10 from the same Array.prototype.every that the http branch shares, and every() stops the whole scan at the first section that fills, so the link branch is never reached (probe: 12 file:// rows then 2 https rows gives dirs 10, links 0)",
-      "note": "The welcome page fills 'Recent dirs' and 'Recent links' from ONE list -- profile.hist.get returns local visits and URLs interleaved, newest first -- and both ten-item counters were read out of the same Array.prototype.every. every stops at the first falsy answer, so the dir branch's 'count < 10' ended the whole scan and no link behind it was ever examined: with ten recent local paths (ten opened files is an ordinary day) the links section was empty, and the mirror case emptied the dirs. The new exported recentSections splits the one list into two, each bounded on its own, and divW builds the same divs from it. Measured: test/welcome.mjs gains five cases -- twelve paths then two https links gives dirs 10 / links 2, the mirror case, an order-preserving file:// plus absolute-path pair, a scheme neither section opens, and the empty list; red at base, 12 passing after. The gate reported red at base, green after the rebase, 2 files inside the set, suite ok at 45f00012, one fast-forward of main to 6a0427b2. Route note: the first filing (ch117) took lane a2 because ch53, a retracted next row, names js/welcome.mjs there, and a2 was leased by th37 a minute later, so it was refiled on the free lane a1 as ch118 (the ch106 -> ch107 shape); ch117 is retracted with that reason."
+      "note": "The welcome page fills 'Recent dirs' and 'Recent links' from ONE list -- profile.hist.get returns local visits and URLs interleaved, newest first -- and both ten-item counters were read out of the same Array.prototype.every. every stops at the first falsy answer, so the dir branch's 'count < 10' ended the whole scan and no link behind it was ever examined: with ten recent local paths (ten opened files is an ordinary day) the links section was empty, and the mirror case emptied the dirs. The new exported recentSections splits the one list into two, each bounded on its own, and divW builds the same divs from it. Measured: test/welcome.mjs gains five cases -- twelve paths then two https links gives dirs 10 / links 2, the mirror case, an order-preserving file:// plus absolute-path pair, a scheme neither section opens, and the empty list; red at base, 12 passing after. The gate reported red at base, green after the rebase, 2 files inside the set, suite ok at 45f00012, one fast-forward of main to 6a0427b2. Route note: the first filing (ch117) took lane a2 because ch53, a retracted next row, names js/welcome.mjs there, and a2 was leased by th37 a minute later, so it was refiled on the free lane a1 as ch118 (the ch106 -> ch107 shape); ch117 is retracted with that reason.",
+      "doneHash": "45f00012",
+      "proof": "npx mocha --exit test/welcome.mjs"
     },
     {
       "id": "ch119",

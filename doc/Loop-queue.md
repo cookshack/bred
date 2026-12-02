@@ -57,7 +57,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch118 | core | a1 | triage | the welcome page's two Recent sections share one budget: the every() that fills Recent dirs stops the scan, so ten recent local paths hide every recent link | js/welcome.mjs, test/welcome.mjs |
 | ch119 | core | a2 | triage | three rules in css/vc.css dress classes nothing writes: the old log wrapper's vc_log-ww, vc_log-w and vc_log-line | css/vc.css, test/vc-css.mjs |
 
 ## Done
@@ -383,5 +382,6 @@ before.
 | ch115 | core | a1 | done:93ff932f | the assist patch Files list marks the file under the cursor with assist-patch-files-current, but no stylesheet names it, so the current file looks like every other | ext/assist/assist.css, test/assist-css.mjs |
 | ch116 | code | a2 | done:47ee08e6 | two rules in code.css name classes no source writes: code-patch-view survived the rename to code-patch-ed and code-msg-ts-agent was replaced by code-msg-foot | ext/code/code.css, test/code-css.mjs |
 | th37 | tooling | a2 | done:c737258b | css-hunt counts Css.add/remove as readers, so two classes nothing styles are never reported: 'search' on #mini (about.mjs) and 'bred-blur' on cursors (wode-view.mjs) | bin/css-hunt.mjs, test/css-hunt.mjs, js/about.mjs, js/wode-view.mjs |
+| ch118 | core | a1 | done:45f00012 | the welcome page's two Recent sections share one budget: the every() that fills Recent dirs stops the scan, so ten recent local paths hide every recent link | js/welcome.mjs, test/welcome.mjs |
 
 <!-- /loop:queue -->

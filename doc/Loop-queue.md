@@ -53,6 +53,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | th39 | tooling | a1 | triage | a worker's lease can name no pid, so a dead worker keeps its lane for the whole ttl: th31's finished commit sat on a3 while pick said nothing available | bin/loop.mjs, bin/loop-run.mjs, bin/loop-claims.mjs, test/loop.mjs |
+| ch122 | core | a2 | triage | Open prompt Tab completion over-completes an unsorted listing: prefix() compares only the first and last name | js/prompt-file.mjs, test/prompt-file.mjs |
 
 ## Done
 

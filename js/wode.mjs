@@ -261,13 +261,18 @@ function posRow
   return 0
 }
 
+// `col` is the raw 0-based column a `Pos.make` carries, and it must come first:
+// that pos also exposes `column` with the same 0-based value, so reading
+// `column` first and subtracting 1 left every real view's column one to the
+// left. `column` is only a conversion for a Mon-style pos, which has no `col`
+// and numbers its columns from 1.
 export
 function posCol
 (pos) {
-  if (pos?.column)
-    return pos.column - 1
   if (pos?.col)
     return pos.col
+  if (pos?.column)
+    return pos.column - 1
   return 0
 }
 

@@ -1,5 +1,6 @@
 import { equal } from 'node:assert/strict'
 import { make } from '../js/pos.mjs'
+import * as Wode from '../js/wode.mjs'
 
 let tests
 
@@ -125,6 +126,18 @@ test('make', 'independent positions',
        a.row = 9
        equal(b.row, 2)
        equal(a.row, 9)
+     })
+
+// A Pos.make carries the raw 0-based column as `col` and exposes the same value
+// as `column`, so converting one back to a column must return it unchanged.
+// `posCol` used to read `column` first and subtract 1, which is right for a
+// Mon-style position that has no raw field and wrong for every Pos.make.
+test('make', 'posCol returns a Pos.make\'s 0-based column',
+     () => {
+       let p
+
+       p = make(2, 3)
+       equal(Wode.posCol(p), 3)
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

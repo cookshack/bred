@@ -6483,7 +6483,7 @@
         "test/prompt-nest.mjs",
         "test/pane-dir-ops.mjs"
       ],
-      "repro": "with the cursor on a dir entry, DirOps.chmod() opens a float 'Prompt2' in the bred-float area and the pane's buffer becomes the prompt (nest 0, same buffer 0, float 1), so the listing you were looking at disappears behind the mode question; the marked-file variant lists its files via an 'under' element and should stay a float",
+      "repro": "try: the Chmod prompt in Dir should also be nested",
       "notes": "TRY.md entry 5: the Chmod prompt in Dir should also be nested. Reproduced headless in the pane harness before filing. Supersedes ch182, retracted because its file set left out test/pane-dir-ops.mjs, whose chmod tests submit through the float prompt helper and pin a minimal fake dir buf; both must learn the nested shape."
     },
     {

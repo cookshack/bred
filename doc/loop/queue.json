@@ -6888,7 +6888,8 @@
       "repro": "close the last buffer in a pane (the close-buffer command on the only buffer; Buf.remove falls back to Pane.bootBuf): js/pane.mjs's bootBuf() logs 'using boot buf' before its cache check and 'Making boot buf' when it builds the empty buffer, so Mess.messages() gains one or two 'debug' entries whose file is js/pane.mjs on an ordinary path; a probe of setupPanes()+Buf.remove measured exactly [ 'using boot buf', 'Making boot buf' ]",
       "notes": "found reading js/pane.mjs for supply after try had no 'new' entry and css-hunt reported 0 dead classes",
       "doneHash": "37ef6b57",
-      "proof": "npx mocha --exit test/pane-boot-log.mjs"
+      "proof": "npx mocha --exit test/pane-boot-log.mjs",
+      "note": "Removed the two debug calls at the top of js/pane.mjs's bootBuf(): 'using boot buf' ran on every call, before the cache check, and 'Making boot buf' on the first. Buf.remove calls bootBuf when the ring has no successor, so closing the last buffer in a pane -- the ordinary close-buffer path -- pushed one or two 'debug' entries naming js/pane.mjs into the user's Messages log; the empty div buffer it builds is unchanged. New pin test/pane-boot-log.mjs closes the last buffer via setupPanes()+Buf.remove: red at base with exactly [ 'using boot buf', 'Making boot buf' ], green after, and a second test asserts the fallback is still an empty drawable buffer. npm run check clean, buf/pane tests 83 passing, gate suite ok; landed at 096be962. Filed as ch206 from supply: try had no 'new' entry and css-hunt reported 0 dead classes."
     }
   ],
   "measures": {

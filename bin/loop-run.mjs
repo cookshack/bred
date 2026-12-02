@@ -586,14 +586,16 @@ function drain
 }
 
 // A drain that outlives its workers is a rig that will never be seen to stop. A
-// turn is bounded (the worker's own `--timeout`, and `opencode run` gives up on
-// its own), so this is a backstop for something already broken rather than the
-// normal path; when it fires the rig says so instead of exiting quietly.
+// turn is bounded by the model and by `opencode run`, but the bound is loose --
+// the longest turn seen on a real run was 1h39m -- so the backstop has to be
+// longer than a turn, not shorter than it. When it fires the rig says so instead
+// of exiting quietly, and it does not kill the workers: the `finally` in `main`
+// skips `killAll` while draining, so a productive one is left to finish.
 function drainExpired
 () {
   let limit
 
-  limit = num('--drain-limit', 90 * 60) * 1000
+  limit = num('--drain-limit', 180 * 60) * 1000
   return (state.draining == 1) && ((Date.now() - state.drainingSince) > limit)
 }
 
@@ -684,6 +686,15 @@ function nextExit
                      })
 }
 
+// How often the drain branch stops waiting to re-read the backstop. An exit used
+// to be the only thing that woke it, so a worker that never exits -- the one
+// case the backstop exists for -- was never seen as overdue. A second is short
+// enough that an exit is still noticed at once, and the poll costs nothing; the
+// heartbeat has its own timer in `main`.
+let drainTickMs
+
+drainTickMs = 1000
+
 // Fill every free slot, then handle one exit at a time. Serialising the queue
 // work is deliberate: a worker's `settle` must not land while another's merge is
 // mid-flight, and while the integration lock already refuses a second merge, a
@@ -721,12 +732,18 @@ async function runLoop
       break
     }
     // While draining, no new worker is started, the clock no longer refuses a
-    // finish, and the loop leaves as soon as the last one exits.
+    // finish, and the loop leaves as soon as the last one exits. It polls rather
+    // than waiting on `nextExit` so the backstop above is re-read while a worker
+    // is still running: an abandoned waiter would also consume the next exit
+    // when one did arrive.
     if (state.draining == 1) {
       if (Object.keys(state.running).length == 0)
         break
-      done = await nextExit()
-      afterExit(done)
+      if (state.exits.length > 0) {
+        afterExit(state.exits.shift())
+        continue
+      }
+      await sleep(drainTickMs)
       continue
     }
 
@@ -791,7 +808,7 @@ async function main
   if (flag('--help')) {
     console.log('usage: bin/loop-run.mjs [--workers N] [--once] [--model ID] [--cmd CMD] ' +
                 '[--parent SESSION] [--agent NAME] [--server URL] [--backoff SEC] ' +
-                '[--idle-limit N] [--fail-limit N] [--park-limit N]')
+                '[--idle-limit N] [--fail-limit N] [--park-limit N] [--drain-limit MIN]')
     return 0
   }
 

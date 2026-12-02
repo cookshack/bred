@@ -84,11 +84,15 @@ on it.
            bin/loop.mjs file --try <n> --files a,b --notes "how you saw it"
 
        The entry's own words become the row's repro, which is how `try` reads it
-       back later -- so do not pass `--repro`. Reproduce it before filing: a row
-       whose red test does not fail for the stated reason is worse than no row.
-       If it does not reproduce, or it needs a hand on a real mouse, that is a
-       verdict and not a failure: file it, then `retract <id> --why "..."` so the
-       next worker reads the answer instead of spending a turn rediscovering it.
+       back later -- so do not pass `--repro`. Find the code behind it first: a
+       row whose red test does not fail for the stated reason is worse than no
+       row. Read the main checkout all you like, but do not edit a tracked file
+       there -- it is shared with every other worker, and a dirty one blocks the
+       next fast-forward. Once you know the files, file the entry, `pick --claim`,
+       and make the change and its failing test in the lane you are given. If it
+       does not reproduce, or it needs a hand on a real mouse, that is a verdict
+       and not a failure: file it, then `retract <id> --why "..."` so the next
+       worker reads the answer instead of spending a turn rediscovering it.
     2. Run an audit with a rule and a proof. `node bin/css-hunt.mjs` is the worked
        example: it prints a row shape for each dead CSS class, and its "written,
        no rule defines it, nothing reads it back" rule turned 231 candidates into

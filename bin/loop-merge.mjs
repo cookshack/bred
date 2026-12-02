@@ -728,13 +728,20 @@ function land
   if (tip == 0)
     return { ok: 0, why: 'no branch ' + work, tip: 0 }
 
-  // The aggregate docs belong in the round's record commit. Seventeen rounds
-  // of summary edits once sat uncommitted in the checkout because nothing
-  // checked; a dirty doc tree is now a refusal, not a reminder.
+  // A lane lands by fast-forwarding into this checkout, so anything uncommitted
+  // there is in its way. The aggregate docs are the case the rule was written
+  // for -- seventeen rounds of summary edits once sat uncommitted because
+  // nothing checked, and a new untracked one counts -- and a worker's prototype
+  // in the shared checkout is the other: no lane owns it, and the fast-forward
+  // either collides with it or sweeps it into somebody else's commit. Outside
+  // doc/, untracked scratch is not in the way and is allowed.
   dirty = lines(tryGit(repo, 'status', '--porcelain', '--', 'doc/'))
 
   if (dirty.length > 0)
     return { ok: 0, why: 'doc/ is dirty, commit or discard it first: ' + dirty.join(', '), tip }
+  dirty = lines(tryGit(repo, 'status', '--porcelain', '--untracked-files=no')).map(p => p.slice(3).split(' -> ').pop())
+  if (dirty.length > 0)
+    return { ok: 0, why: 'the checkout has uncommitted tracked changes, so a lane cannot fast-forward into it: ' + dirty.join(', '), tip }
   if (opts.verify && (ok(repo, 'merge-base', '--is-ancestor', opts.verify, tip) == 0))
     return { ok: 0, why: 'the verified tip ' + opts.verify + ' is not an ancestor of ' + work, tip }
   if (opts.verify && (docOnly(repo, opts.verify + '..' + tip) == 0))

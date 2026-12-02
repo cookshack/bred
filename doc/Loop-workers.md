@@ -165,8 +165,12 @@ closed: there is no terminal to signal from and no pid to find. `out/loop/` is i
 the checkout, so the request reaches the supervisor from any container or from
 the host. The supervisor records `drain` in the log, removes the file when it is
 honoured, and exits. A drain that outlives its workers (a turn that never ends)
-is abandoned after `--drain-limit` minutes (90 by default) with a `<stop>` rather
-than a silent hang.
+is abandoned after `--drain-limit` minutes (180 by default, measured from the
+request and re-read while it waits) with a `<stop>` rather than a silent hang.
+The workers are not killed on that path: the supervisor stops waiting and exits,
+and a productive turn keeps its lane commit and its claim. The limit is longer
+than a real turn on purpose -- one item took 1h39m -- so it is a backstop for a
+wedged process, not a budget for work.
 
 A signal (`SIGINT`/`SIGTERM`) still means stop now, and still kills.
 
@@ -295,6 +299,13 @@ tracked so every checkout sees it, and the loop never writes it.
 entry's own words on the row as `try: <text>`. That text is the link `try` reads
 back, so the row is the only record and the file stays untouched -- which also
 means a re-worded entry reads as `new`, correctly, because it is a new report.
+
+Reading the checkout to find the code behind an entry is the work; editing a
+tracked file there is not. The checkout is shared with every other worker, and a
+dirty one blocks the next fast-forward (`land` now refuses it by name). So the
+order is read, file, `pick --claim`, and then make the change and its failing
+test in the lane. A worker that prototypes in the checkout has to move its work
+into the lane before the merge, which is exactly the step this order removes.
 
 A verdict is the existing `retract <id> --why`. Both answers a TRY entry can
 have are recorded there: "not a defect" (works as designed, or the request is a

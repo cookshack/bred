@@ -1271,6 +1271,30 @@ function landDirtyDocs
 
 test('land', 'refuses while doc/ is dirty', withRepo(landDirtyDocs))
 
+// A worker's prototype in the shared checkout is the other way a fast-forward
+// is blocked: no lane owns it, and the ff either collides with it or sweeps it
+// into somebody else's commit. The refusal names the file, because "somebody's
+// work" is not actionable. Untracked scratch is not in the way, so it passes.
+function landDirtyCode
+(dir) {
+  let res
+
+  git(dir, [ 'branch', 'work', 'main' ])
+  Fs.writeFileSync(Path.join(dir, 'a.txt'), 'prototype\n')
+  res = land(dir, { work: 'work' })
+  equal(res.ok, 0)
+  equal(res.why.includes('uncommitted tracked changes'), true, res.why)
+  equal(res.why.includes('a.txt'), true, res.why)
+
+  git(dir, [ 'checkout', '--', 'a.txt' ])
+  Fs.writeFileSync(Path.join(dir, 'scratch.txt'), 'x\n')
+  res = land(dir, { work: 'work' })
+  equal(res.ok, 1, 'an untracked file is not in the way: ' + res.why)
+  Fs.rmSync(Path.join(dir, 'scratch.txt'))
+}
+
+test('land', 'refuses an uncommitted tracked change, but not untracked scratch', withRepo(landDirtyCode))
+
 function checkFields
 () {
   let q, problems

@@ -39,10 +39,8 @@ export
 function bootBuf
 () {
   // delayed til needed, so that iwd is set
-  d('using boot buf')
   if (boot)
     return boot
-  d('Making boot buf')
   return boot = Buf.make({ dir: Loc.iwd().path })
 }
 

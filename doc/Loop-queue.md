@@ -56,6 +56,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch176 | core | a3 | triage | the prompt for Make Dir should be nested | js/open.mjs, test/prompt-nest.mjs |
+| ch177 | core | a3 | triage | when i click the sha of a commit in log mode the first time it just sits, only the second time it goes | js/wode.mjs, test/wode-token.mjs |
 
 ## Done
 

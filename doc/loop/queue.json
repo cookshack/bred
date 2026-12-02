@@ -6343,6 +6343,21 @@
       ],
       "repro": "try: the prompt for Make Dir should be nested",
       "notes": "reproduced in the pane harness: Cmd.run('make dir') puts a float 'Prompt2' in the bred-float area and the pane's buffer becomes the prompt, with no vars('prompt').nest and no nested view; with nest: 1 the current buffer stays and a 'Nested Prompt' view is nested into the pane. Make Dir has neither a hist nor an 'under' list, which are the two things that keep dir-ops' copy/move/rename prompts in the float."
+    },
+    {
+      "id": "ch177",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "try",
+      "title": "when i click the sha of a commit in log mode the first time it just sits, only the second time it goes",
+      "files": [
+        "js/wode.mjs",
+        "test/wode-token.mjs"
+      ],
+      "repro": "try: when i click the sha of a commit in log mode the first time it just sits, only the second time it goes",
+      "notes": "reproduced headless: a git log buffer whose sha is past CodeMirror's initial 3000-char parse returns node name 'Log' with the whole document as its text, so vc log's click handler sees tok?.name != 'Hash' and runs nothing. The second click lands after the background parse has caught up, which is why it takes two."
     }
   ],
   "measures": {

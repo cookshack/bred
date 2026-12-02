@@ -58,6 +58,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | th37 | tooling | a2 | triage | css-hunt counts Css.add/remove as readers, so two classes nothing styles are never reported: 'search' on #mini (about.mjs) and 'bred-blur' on cursors (wode-view.mjs) | bin/css-hunt.mjs, test/css-hunt.mjs, js/about.mjs, js/wode-view.mjs |
+| ch118 | core | a1 | triage | the welcome page's two Recent sections share one budget: the every() that fills Recent dirs stops the scan, so ten recent local paths hide every recent link | js/welcome.mjs, test/welcome.mjs |
 
 ## Done
 

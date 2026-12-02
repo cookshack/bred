@@ -5258,6 +5258,20 @@
       "repro": "with ten file:// visits newer than two http links, the welcome page's Recent links section is empty although two links are in the list: divW's Recent.get(1) callback returns count < 10 from the same Array.prototype.every that the http branch shares, and every() stops the whole scan at the first section that fills, so the link branch is never reached (probe: 12 file:// rows then 2 https rows gives dirs 10, links 0)",
       "retracted": "filed onto lane a2 while a2 was leased by th37 (a filing takes the lane of an open row that names the same file, and ch53 names js/welcome.mjs there), so no worker could pick it; refiled on the free lane a1 as the same item",
       "notes": "RETRACTED: filed onto lane a2 while a2 was leased by th37 (a filing takes the lane of an open row that names the same file, and ch53 names js/welcome.mjs there), so no worker could pick it; refiled on the free lane a1 as the same item"
+    },
+    {
+      "id": "ch118",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the welcome page's two Recent sections share one budget: the every() that fills Recent dirs stops the scan, so ten recent local paths hide every recent link",
+      "files": [
+        "js/welcome.mjs",
+        "test/welcome.mjs"
+      ],
+      "repro": "with ten file:// visits newer than two http links, the welcome page's Recent links section is empty although two links are in the list: divW's Recent.get(1) callback returns count < 10 from the same Array.prototype.every that the http branch shares, and every() stops the whole scan at the first section that fills, so the link branch is never reached (probe: 12 file:// rows then 2 https rows gives dirs 10, links 0)"
     }
   ],
   "measures": {

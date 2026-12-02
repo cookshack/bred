@@ -7073,7 +7073,7 @@
     {
       "id": "ch216",
       "area": "core",
-      "lane": "a1",
+      "lane": "a2",
       "type": "triage",
       "status": "triage",
       "source": "human",

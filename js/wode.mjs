@@ -2286,7 +2286,6 @@ function clearDecorAll
 export
 function onBufRemove
 (buf) {
-  d('WODE handling remove of buf ' + buf.name)
   buf.views.forEach(view => {
                       if (view.ed)
                         view.ed.destroy()

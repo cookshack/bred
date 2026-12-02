@@ -1,4 +1,5 @@
 import { equal } from 'node:assert/strict'
+import * as Buf from '../js/Buf.mjs'
 import * as Cmd from '../js/cmd.mjs'
 import * as Mess from '../js/mess.mjs'
 import * as View from '../js/view.mjs'
@@ -81,6 +82,23 @@ test('log', 'moving to the buffer start writes no WODE debug lines',
        debris = wodeDebris(before)
        equal(v.ed.state.selection.main.head, 0, 'the cursor did not reach the start')
        equal(debris.length, 0, 'buffer start wrote: ' + debris.join(' | '))
+     })
+
+test('log', 'closing a text buffer writes no WODE debug lines',
+     async () => {
+       let before, debris, f, panes
+
+       panes = setupPanes()
+       f = fileBuf('a.txt')
+       await setBuf(panes.pB, f)
+       await wait(20)
+       before = Mess.messages().length
+       // close buffer reaches this on a clean file; a modified one prompts first,
+       // and the log line is the same either way.
+       panes.pB.buf.remove()
+       debris = wodeDebris(before)
+       equal(Buf.find(b => b.id == f.id), undefined, 'the buffer was not removed')
+       equal(debris.length, 0, 'close buffer wrote: ' + debris.join(' | '))
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

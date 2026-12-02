@@ -5071,7 +5071,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "LSP Content-Length counts UTF-16 characters, not UTF-8 bytes, so any non-ASCII edit truncates a frame and desynchronises the language server",
       "files": [
@@ -5080,7 +5080,9 @@
         "test/fixtures/lsp/fake-clangd"
       ],
       "repro": "js/main-lsp.mjs _req writes 'Content-Length: ' + str.length, but a JS string length counts UTF-16 code units while the body is written as UTF-8. Measured with a fake clangd on PATH: initialize 681/681 bytes, didOpen 140/140, then didChange of 'x = \"café ☕\"' declares 160 for a 162-byte body, so a server reading the declared length gets invalid JSON and every later frame is offset. The same happens on didOpen of any file whose text has a non-ASCII character.",
-      "note": "Fixed the LSP client's framing: js/main-lsp.mjs built Content-Length from str.length, a count of UTF-16 code units, while the message is written as UTF-8, so any body with a non-ASCII character declared fewer bytes than it wrote and the server read a truncated message, leaving the connection offset from then on. The header now uses Buffer.byteLength. Measured with a fake clangd on PATH that frames and parses the wire itself (test/fixtures/lsp/fake-clangd): opening a file whose text is 'x = \"café ☕\"' declared 170 bytes for a 173-byte didOpen at base (JSON.parse failed, 3 bytes left over) and declares 173 after the fix; test/main-lsp.mjs is red at base with only the lane's test files copied on and green after, and npm run check is clean. Merged as e35c13f1, suite ok at 224d00c5, main fast-forwarded to 64f5dcef."
+      "note": "Fixed the LSP client's framing: js/main-lsp.mjs built Content-Length from str.length, a count of UTF-16 code units, while the message is written as UTF-8, so any body with a non-ASCII character declared fewer bytes than it wrote and the server read a truncated message, leaving the connection offset from then on. The header now uses Buffer.byteLength. Measured with a fake clangd on PATH that frames and parses the wire itself (test/fixtures/lsp/fake-clangd): opening a file whose text is 'x = \"café ☕\"' declared 170 bytes for a 173-byte didOpen at base (JSON.parse failed, 3 bytes left over) and declares 173 after the fix; test/main-lsp.mjs is red at base with only the lane's test files copied on and green after, and npm run check is clean. Merged as e35c13f1, suite ok at 224d00c5, main fast-forwarded to 64f5dcef.",
+      "doneHash": "224d00c5",
+      "proof": "npx mocha --exit test/main-lsp.mjs"
     },
     {
       "id": "ch110",

@@ -56,7 +56,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch109 | core | a2 | triage | LSP Content-Length counts UTF-16 characters, not UTF-8 bytes, so any non-ASCII edit truncates a frame and desynchronises the language server | js/main-lsp.mjs, test/main-lsp.mjs, test/fixtures/lsp/fake-clangd |
 | ch110 | core | a1 | triage | an extension's free() does not take back its modes: query leaves Chat/Chat Tool and step leaves Css Comp/Css Rules/Dom registered, so a disabled extension's modes and '<key> mode' commands survive the unload | test/ext-free.mjs, ext/query/query.mjs, ext/step/step.mjs |
 
 ## Done
@@ -372,5 +371,6 @@ before.
 | ch105 | core | a1 | done:e19d7736 | closing the only buffer leaves a dead buffer in its pane: remove() reads the ring after splicing, so the fallback is undefined and setBuf keeps the buffer it just removed | js/buf.mjs, js/pane.mjs, js/Pane.mjs, test/buf-make.mjs |
 | ch107 | core | a2 | done:36f80122 | a directory holding a symlink loop never lists: onGet's stat follows the link with statSync, so ELOOP escapes the readdir callback and no reply is sent | js/main-dir.mjs, test/main-dir.mjs |
 | ch108 | core | a2 | done:4097ff96 | a listing still hangs when an entry cannot be stat-ed: onGet's lstat runs unguarded inside the readdir callback, so EACCES or ENAMETOOLONG escapes and no reply is sent | js/main-dir.mjs, test/main-dir.mjs |
+| ch109 | core | a2 | done:224d00c5 | LSP Content-Length counts UTF-16 characters, not UTF-8 bytes, so any non-ASCII edit truncates a frame and desynchronises the language server | js/main-lsp.mjs, test/main-lsp.mjs, test/fixtures/lsp/fake-clangd |
 
 <!-- /loop:queue -->

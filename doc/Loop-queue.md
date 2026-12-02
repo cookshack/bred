@@ -52,7 +52,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch127 | core | a2 | triage | a Clock view's one-second interval is never stopped: closing the buffer leaves it writing to a detached node, and each viewInit adds another | ext/clock/clock.mjs, test/clock-timer.mjs |
 | ch128 | core | a1 | triage | closing a tab leaves every pane's view open: no view.onClose runs, so a browse view's BrowserView is never closed, and the buffer keeps a ready view with a detached element that anyView still returns | js/tab.mjs, test/tab-close.mjs |
 
 ## Done
@@ -389,5 +388,6 @@ before.
 | ch124 | code | a1 | done:848ff15e | Subagent.finish matches the call by part.callID, which a stored part lacks: it misses its own lane and can end an adopted one | ext/code/subagent.mjs, test/code-events.mjs |
 | ch125 | core | a2 | done:5ab967d2 | Open prompt Tab completion drops a relative directory: `../pro` completes to `project` | js/prompt-file.mjs, test/prompt-file.mjs |
 | ch126 | code | a1 | done:3013800f | the code UI drops form.replied, so a form answered by another client keeps its question on screen and blocks the prompt | ext/code/event.mjs, ext/code/code.mjs, test/code-events.mjs |
+| ch127 | core | a2 | done:7b929c73 | a Clock view's one-second interval is never stopped: closing the buffer leaves it writing to a detached node, and each viewInit adds another | ext/clock/clock.mjs, test/clock-timer.mjs |
 
 <!-- /loop:queue -->

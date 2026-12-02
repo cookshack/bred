@@ -5400,6 +5400,20 @@
       ],
       "repro": "tabs a,b,c with c in the background: click c's x. 'close tab' is run with we={mouse:1,name:'Left',e}, so id=we.e?.dataset?.tabid is undefined (dataset is on we.e.target, as the sibling 'switch to tab' reads it), and the command falls back to Tab.current(area): a closes and c stays open",
       "notes": "Filed on a2, which a peer claimed (ch122) seconds later; moved to the free lane a3 so this worker can take it. Same row, same files, same repro."
+    },
+    {
+      "id": "ch124",
+      "area": "code",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "Subagent.finish matches the call by part.callID, which a stored part lacks: it misses its own lane and can end an adopted one",
+      "files": [
+        "ext/code/subagent.mjs",
+        "test/code-events.mjs"
+      ],
+      "repro": "a buffer with an adopted lane, then Subagent.finish(buf, { id: 'p9', state: { input: {} } }, 'done') returns that lane and marks it done; a lane registered by ensure from a stored part (id only) is never found by finish and stays running"
     }
   ],
   "measures": {

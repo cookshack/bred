@@ -53,6 +53,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch123 | core | a3 | triage | clicking the x on a background tab closes the current tab instead: 'close tab' reads we.e.dataset.tabid, a property the DOM event never has | js/bred.mjs, test/tab-close.mjs |
+| ch124 | code | a1 | triage | Subagent.finish matches the call by part.callID, which a stored part lacks: it misses its own lane and can end an adopted one | ext/code/subagent.mjs, test/code-events.mjs |
 
 ## Done
 

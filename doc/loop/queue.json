@@ -7018,7 +7018,8 @@
       "repro": "run the 'extensions' command: the Extensions buffer's viewInit calls Tron.cmd('ext.all') and then d({ data }) before building the list, so every open/refresh pushes '{ data: <object> }' into the user's Messages log; the add-extension success callback logs d({ data }) too. Reproduced headless with setupPanes + Ext.init and Cmd.run('extensions'): one debug message attributed to js/ext.mjs.",
       "notes": "d() is not silent: it pushes a 'debug' message that js/about.mjs draws like any other. js/ext.mjs imports d live from mess.mjs and never stubs it, so its three calls are user-visible instrumentation -- the same shape as the menu, about, lint and browse debris (ch200, ch207, ch209, ch210).",
       "doneHash": "2cb2b69a",
-      "proof": "npx mocha --exit test/ext-log.mjs"
+      "proof": "npx mocha --exit test/ext-log.mjs",
+      "note": "Opening, refreshing and adding to the Extensions page no longer writes to the user's Messages log. js/ext.mjs imported d() live from mess.mjs, and viewInit logged the whole Tron.cmd('ext.all') reply with d({ data }) before building the list, so every open/refresh put '{ data: <object> }' in the log; the add-extension callback logged the same object. The calls now go to a local no-op d, as js/menu.mjs, js/lsp.mjs and js/about.mjs do, so they stay for manual debugging and push nothing; the one call that reported a secondary failure (unload throwing while cleaning up after a failed init) moves to console.warn so it stays visible without entering the log or becoming a throw. Pinned by the new test/ext-log.mjs: setupPanes + Ext.init + Cmd.run('extensions'), wait for the built list, then assert no 'debug' message attributed to js/ext.mjs. Red at base with 'opening the page wrote: { data: <object> }' (1 !== 0), green after; ext, ext-load and ext-free suites pass (19) and npm run check is clean."
     }
   ],
   "measures": {

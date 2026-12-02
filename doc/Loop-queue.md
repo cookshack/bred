@@ -62,6 +62,7 @@ before.
 |----|------|------|--------|-------|-------|
 | ch199 | core | a3 | triage | every start writes fifteen 'Loading lang' debug lines and the whole language list to the message log | js/wode-lang.mjs, test/wode-lang-log.mjs |
 | th41 | tooling | a2 | triage | a retracted row keeps owning its lane and counting as load, so a refiled symptom is routed back to the lane the retired row was on | bin/loop.mjs, test/loop.mjs |
+| ch200 | core | a1 | triage | every start writes a stray '<div>' debug line to the message log: Menu.make builds the Places menu and menu.mjs logs the element | js/menu.mjs, test/menu-log.mjs |
 
 ## Done
 

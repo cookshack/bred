@@ -6765,6 +6765,20 @@
       ],
       "repro": "ch183 was retracted with its verified fix stranded, and its refile ch185 was filed onto a3 again because suggestLane followed the retracted row; ch189 did the same to a2 as ch190. Probe: a fixture whose only row naming js/thing.mjs is retracted (status next, retracted set) still sends 'file --files js/thing.mjs' to that row's lane a3, and retired rows also count in laneLoads so a lane with nothing but retired rows looks busy",
       "notes": "found reading suggestLane/ownerLanes/laneLoads against retract, which sets status next and leaves the row; ownerLanes filters only on status != done, so a retired row still names its lane as the owner of its files"
+    },
+    {
+      "id": "ch200",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "every start writes a stray '<div>' debug line to the message log: Menu.make builds the Places menu and menu.mjs logs the element",
+      "files": [
+        "js/menu.mjs",
+        "test/menu-log.mjs"
+      ],
+      "repro": "start bred and the Messages log holds a line reading '<div>': Menu.make calls places.update, whose d(places.el) pushes the element"
     }
   ],
   "measures": {

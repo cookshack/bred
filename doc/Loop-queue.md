@@ -56,6 +56,7 @@ before.
 |----|------|------|--------|-------|-------|
 | ch162 | core | a2 | triage | opening a choose prompt writes a stray 'function' debug line: Prompt.choose calls d(chooseCb) | js/prompt.mjs, test/prompt-log.mjs |
 | ch168 | core | a1 | triage | undo and redo read the modified flag from the undo history instead of the text on disk: undo after a save leaves the buffer unmodified, and redo back to the saved text leaves it modified | js/wode.mjs, js/wode-view.mjs, test/ed-modified.mjs |
+| ch169 | core | a3 | triage | the find bar writes two 'vfind' debug lines to the message log on every keystroke | js/wode-find.mjs, test/wode-find.mjs |
 
 ## Done
 

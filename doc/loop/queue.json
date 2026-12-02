@@ -6202,6 +6202,20 @@
         "test/ed-modified.mjs"
       ],
       "repro": "open a file, type, save, press undo (C-x u): buf.modified is 0 although the doc no longer matches the file on disk, so closing the buffer drops the undo without a warning; type an edit, undo back to the saved text, and buf.modified stays 1, so a save is demanded for text the file already holds. Both measured in a real wode view: base gives modified 0 after undo-of-saved and 1 after redo/undo back to the saved text."
+    },
+    {
+      "id": "ch169",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the find bar writes two 'vfind' debug lines to the message log on every keystroke",
+      "files": [
+        "js/wode-find.mjs",
+        "test/wode-find.mjs"
+      ],
+      "repro": "start an incremental search and type: each change calls vfind, which pushes 'vfind forward <needle> decor off' and 'vfind init forward, needle: <needle>' into the Messages log, two debug entries per key. Measured with the test seam: two vfind calls on an EditorState added four 'debug' messages whose file is js/wode-find.mjs."
     }
   ],
   "measures": {

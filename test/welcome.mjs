@@ -142,6 +142,30 @@ test('recentSections', 'an empty list gives two empty sections',
        deepEqual(Welcome.recentSections([]), { dirs: [], links: [] })
      })
 
+// A Recent row's label. `profile.hist.get` also holds directories, which
+// js/dir.mjs records with the trailing slash `Loc.make(dir).ensureSlash()`
+// leaves: `file:///home/matt/project/`. `Loc.filename` answers 0 for a path
+// ending in '/', and `div(0, ...)` appends no text, so the row was nameless --
+// and it still counted against the ten-entry budget, so ten recently opened
+// directories left "Recent files" with nothing but its header.
+test('recentName', 'a directory keeps its last component',
+     () => {
+       equal(Welcome.recentName('file:///home/matt/project/'), 'project')
+       equal(Welcome.recentName('/home/matt/project/'), 'project')
+     })
+
+test('recentName', 'a visited file keeps its name',
+     () => {
+       equal(Welcome.recentName('file:///home/matt/notes.txt'), 'notes.txt')
+       equal(Welcome.recentName('/home/matt/notes.txt'), 'notes.txt')
+     })
+
+test('recentName', 'the root is a name, not a blank row',
+     () => {
+       equal(Welcome.recentName('file:///'), '/')
+       equal(Welcome.recentName('/'), '/')
+     })
+
 // Each Recent section is built with a `Loading...` child and filled by an async
 // read. A failing read has to replace that child, in the buffer's own content
 // and in any view that already cloned it: the error branch logged and returned,

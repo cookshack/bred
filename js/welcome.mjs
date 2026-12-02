@@ -80,6 +80,27 @@ function recentSections
   return { dirs, links }
 }
 
+// The label a Recent row shows. `profile.hist.get` also holds directories,
+// which js/dir.mjs records with the trailing slash `ensureSlash` leaves
+// (`file:///home/matt/project/`), and `Loc.filename` answers 0 for a path that
+// ends in '/'. `div(0, ...)` appends no text, so the row was nameless -- and it
+// still counted against the ten-entry budget, so ten recently opened
+// directories left "Recent files" with its header and nothing under it.
+export
+function recentName
+(href) {
+  let loc, name
+
+  loc = Loc.make(href)
+  loc.expand()
+  loc.removeSlash()
+  name = loc.filename
+  if (name)
+    return name
+  // The root has no component to name it by, but a blank row is the bug.
+  return loc.length ? loc.path : '/'
+}
+
 // The sections are built with a `Loading...` child, so a failed read has to
 // take that child away: logging and returning leaves the page reading as a
 // read still in progress for the life of the window. `repaint` mirrors the
@@ -209,11 +230,8 @@ function init
                                     //d(r)
                                     if (r.href.startsWith('file://')
             || r.href.startsWith('/')) {
-                                      let loc
-
                                       count++
-                                      loc = Loc.make(r.href)
-                                      rfs.append(div(loc.filename,
+                                      rfs.append(div(recentName(r.href),
                                                      { 'data-run': 'open link',
                                                        'data-runaux': 'open link in new tab',
                                                        'data-path': r.href }))

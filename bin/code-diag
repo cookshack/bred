@@ -50,6 +50,13 @@ resolve() {
   printf '%s\n' "$arg"
 }
 
+case "${1:-}" in
+  -h|--help)
+    sed -n '3,20p' "$0" | sed 's/^# \{0,1\}//'
+    exit 0
+    ;;
+esac
+
 command -v docker >/dev/null 2>&1 || die 'docker is not on PATH'
 
 NAME="$(resolve "${1:-}")"

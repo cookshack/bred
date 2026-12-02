@@ -5636,7 +5636,7 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "seven rules in css/bred.css dress classes nothing writes: menu-panel, bred-devtools, showLink/lightLink, bred-filler, bred-zebra, bred-ed-link, and .float-ww.bred-qr",
       "files": [
@@ -5644,7 +5644,9 @@
         "test/bred-css.mjs"
       ],
       "repro": "git grep for menu-panel, bred-devtools, showLink, lightLink, bred-filler, bred-zebra and bred-ed-link finds them only in css/bred.css (the only other hit is an old sample patch under ext/samples/samples/), and the qr float is written as bred-qr-ww by js/ed.mjs's qrLayoutW, not bred-qr; a test that requires every class a css/bred.css selector names to be written by js/ or ext/ is red at base for those eight classes",
-      "note": "Deleted eight rules in css/bred.css that dressed classes nothing writes: .menu-panel and #menu-panel-mid (the old menu bar), .bred-devtools (replaced by .bred-add-tab/.bred-restart, so only the dead name left their shared selector lists), .showLink/.lightLink, .float-ww.bred-qr (the qr float is written as bred-qr-ww by js/ed.mjs's qrLayoutW, so the height rule matched nothing), .bred-filler (only an old patch sample under ext/samples names it), .bred-zebra (ext/zebra uses the vendored cm-zebraStripe), and .bred-ed-link (clickable things carry data-run). New test/bred-css.mjs applies the rule test/code-css.mjs and test/vc-css.mjs already apply to their sheets: every class a css/bred.css selector names must be written by js/ or ext/*/*.mjs, allowing only the namespaces that are not bred's to write (cm- for CodeMirror and the vendored ext libs, filter-clr- for the theme's filters) and the four diagnostic severities js/wode-view.mjs builds as 'bred-' + diag.severity. Measured: red at base naming exactly menu-panel, bred-devtools, showLink, lightLink, bred-qr, bred-filler, bred-zebra, bred-ed-link; 5 passing after the deletion; check-css-vars, vc-css, code-css and exts-css still pass (23 passing together); npm run check clean; the gate ran the suite green at 895cbd04. No visual change by construction: every deleted selector matched no element."
+      "note": "Deleted eight rules in css/bred.css that dressed classes nothing writes: .menu-panel and #menu-panel-mid (the old menu bar), .bred-devtools (replaced by .bred-add-tab/.bred-restart, so only the dead name left their shared selector lists), .showLink/.lightLink, .float-ww.bred-qr (the qr float is written as bred-qr-ww by js/ed.mjs's qrLayoutW, so the height rule matched nothing), .bred-filler (only an old patch sample under ext/samples names it), .bred-zebra (ext/zebra uses the vendored cm-zebraStripe), and .bred-ed-link (clickable things carry data-run). New test/bred-css.mjs applies the rule test/code-css.mjs and test/vc-css.mjs already apply to their sheets: every class a css/bred.css selector names must be written by js/ or ext/*/*.mjs, allowing only the namespaces that are not bred's to write (cm- for CodeMirror and the vendored ext libs, filter-clr- for the theme's filters) and the four diagnostic severities js/wode-view.mjs builds as 'bred-' + diag.severity. Measured: red at base naming exactly menu-panel, bred-devtools, showLink, lightLink, bred-qr, bred-filler, bred-zebra, bred-ed-link; 5 passing after the deletion; check-css-vars, vc-css, code-css and exts-css still pass (23 passing together); npm run check clean; the gate ran the suite green at 895cbd04. No visual change by construction: every deleted selector matched no element.",
+      "doneHash": "895cbd04",
+      "proof": "npx mocha --exit test/bred-css.mjs"
     },
     {
       "id": "ch137",

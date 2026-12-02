@@ -52,6 +52,12 @@ before.
 | ch170 | core | a1 | next | every keystroke writes five EM debug lines to the message log: Em.handle logs the event, view and buffer, and originalHandle logs again plus the binding it matched | js/Em.mjs, test/em-log.mjs |
 | ch179 | core | a2 | next | the .darkButton icon is showing up as the missing image indicator (on the Welcome page) | js/icon.mjs, js/welcome.mjs, test/welcome.mjs, test/icon.mjs |
 
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch180 | core | a2 | triage | every icon built during startup embeds a lib/svg path that is not there, because js/bred.mjs turns the richer tree on before it asks whether it exists | js/bred.mjs, test/icon.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

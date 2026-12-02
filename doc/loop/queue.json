@@ -6401,6 +6401,21 @@
       "repro": "try: the .darkButton icon is showing up as the missing image indicator (on the Welcome page)",
       "notes": "Reproduced in the real renderer (Chromium, js/init.mjs with a fake tron): with lib/svg absent, js/bred.mjs start1 sets have=1 and then asks main for file.stat, and js/welcome.mjs builds the two theme buttons from Icon.path() before that answer lands. The built page holds lib/svg/material-icons/light_mode/... and .../dark_mode/... , both 404, naturalWidth 0. The light theme retracts the light button, so the dark one is the visible one: the browser's missing-image indicator. RETRACTED: the symptom is real (reproduced in the real renderer) but this row's file set is wrong: the optimistic Icon.setHave(1) that opens the window is in js/bred.mjs, which calls it and only falls back in the file.stat callback, while js/welcome.mjs and every other page built during start2/start3 embed Icon.path() then. Filed again as the same symptom with js/bred.mjs and test/icon.mjs, which is where the fix and its pin belong.",
       "retracted": "the symptom is real (reproduced in the real renderer) but this row's file set is wrong: the optimistic Icon.setHave(1) that opens the window is in js/bred.mjs, which calls it and only falls back in the file.stat callback, while js/welcome.mjs and every other page built during start2/start3 embed Icon.path() then. Filed again as the same symptom with js/bred.mjs and test/icon.mjs, which is where the fix and its pin belong."
+    },
+    {
+      "id": "ch180",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "every icon built during startup embeds a lib/svg path that is not there, because js/bred.mjs turns the richer tree on before it asks whether it exists",
+      "files": [
+        "js/bred.mjs",
+        "test/icon.mjs"
+      ],
+      "repro": "with the README's lib/svg symlink absent, start the editor: the welcome page's .buttonDark, the mini bar's menu and welcome icons, the dir listing's dir icons and the messages list all show the browser's missing-image indicator. js/bred.mjs start1 calls Icon.setHave(1), then Tron.cmd('file.stat', Icon.path('javascript')) and only Icon.setHave(0) in that callback; start2/start3 build every one of those pages in between, so they embed lib/svg/... which never loads. Measured in the real renderer with the probe answered honestly: the two theme imgs are lib/svg/material-icons/{light,dark}_mode/materialiconsoutlined/24px.svg with naturalWidth 0; after the probe answers, Icon.path answers img/, so only icons built later are correct.",
+      "notes": "TRY.md entry 3 in the user's words: the .darkButton icon is showing up as the missing image indicator (on the Welcome page)."
     }
   ],
   "measures": {

@@ -6166,7 +6166,8 @@
         "js/wode.mjs",
         "test/wode-log.mjs"
       ],
-      "repro": "open a two-line file in a wode buffer: C-n delivers 'goalCol: 0' to the Messages log from js/wode.mjs, and C-x ] / M-< deliver 'goalCol: undefined'; d() pushes a 'debug' message js/about.mjs draws like any other"
+      "repro": "open a two-line file in a wode buffer: C-n delivers 'goalCol: 0' to the Messages log from js/wode.mjs, and C-x ] / M-< deliver 'goalCol: undefined'; d() pushes a 'debug' message js/about.mjs draws like any other",
+      "note": "js/wode.mjs called Mess.d('goalCol: ' + spec.goalCol) unconditionally in vsetBepSpec, the function every cursor placement goes through, and d() pushes a 'debug' message that js/about.mjs draws like any other: 'next line' delivered 'goalCol: 0' and 'buffer start'/'buffer end' delivered 'goalCol: undefined' to the user's Messages log, one entry per key. Deleted that one call. Pinned by a new test/wode-log.mjs that opens a three-line file, runs next line / buffer end / buffer start, asserts the cursor moved and that js/wode.mjs added no debug message -- red at base for exactly those three lines (goalCol 0 and undefined x2), green after; the wode test set is 100 passing and npm run check is clean. The gate reported files inside the set, red at base, green after rebase, and suite ok at the integrated tip e96aa541; landed as bdb40f64. The merge needed a second try: another worker moved main during the first gate, so land refused with 'main is not an ancestor of loop/ich166', and the retry rebased and gated again cleanly. Still in js/wode.mjs and not part of this row: the push/from/to/end lines in vregion (region commands), the redecorate pair on every edit, and the scroll/viewport block around line 1250, which are the same debris on other routine paths."
     },
     {
       "id": "ch167",

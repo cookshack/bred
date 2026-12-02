@@ -1,5 +1,5 @@
 import { equal } from 'node:assert/strict'
-import { completionText, descendText } from '../js/prompt-file.mjs'
+import { completionText, descendText, partialName } from '../js/prompt-file.mjs'
 
 let tests
 
@@ -134,6 +134,54 @@ test('descendText', 'empty text is a row in the current directory',
      () => {
        equal(descendText('', 'foo/'), 'foo/')
        equal(descendText(undefined, 'foo/'), 'foo/')
+     })
+
+// `~` is not Loc's only home form: `:` and `home:` expand to home too, and
+// `isAbsoluteish` says so, which is what makes the open prompt list home for
+// them. The three places that split a typed path read the whole scheme as a
+// name instead. `Loc.make(':').filename` is `:`, so the listing filtered every
+// home row out and read "Create file in /home/user/" with nothing to pick;
+// Tab read `:s` as the name and returned `src`, dropping the `:`; and entering
+// a row read `:` as a bare name and produced a relative `src/`.
+test('partialName', 'a home scheme names the directory, not a name',
+     () => {
+       equal(partialName(':'), 0)
+       equal(partialName('home:'), 0)
+       equal(partialName('~'), 0)
+     })
+
+test('partialName', 'the scheme is not part of the name being typed',
+     () => {
+       equal(partialName(':s'), 's')
+       equal(partialName('home:s'), 's')
+       equal(partialName(':a/s'), 's')
+       equal(partialName('home:a/s'), 's')
+     })
+
+test('partialName', 'a path outside a scheme is its last segment',
+     () => {
+       equal(partialName('src'), 'src')
+       equal(partialName('/a/b'), 'b')
+       equal(partialName('a/'), 0)
+       equal(partialName(''), 0)
+     })
+
+test('completionText', 'a home scheme is kept, like a tilde',
+     () => {
+       equal(completionText(':', [ 'src/' ]), ':src/')
+       equal(completionText(':s', [ 'src/' ]), ':src/')
+       equal(completionText('home:', [ 'src/' ]), 'home:src/')
+       equal(completionText('home:s', [ 'src/' ]), 'home:src/')
+       equal(completionText(':a/s', [ 'src/' ]), ':a/src/')
+     })
+
+test('descendText', 'a home scheme does not turn the row relative',
+     () => {
+       equal(descendText(':', 'src/'), ':src/')
+       equal(descendText('home:', 'src/'), 'home:src/')
+       equal(descendText(':a', 'src/'), ':src/')
+       equal(descendText(':a/b', 'src/'), ':a/src/')
+       equal(descendText(':a/', 'src/'), ':a/src/')
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

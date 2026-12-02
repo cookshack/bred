@@ -42,6 +42,37 @@ function prefix
   return files[0].slice(0, i)
 }
 
+// The text's home scheme, or 0. `~` is not one of these: Loc expands `:` and
+// `home:` to home too, and `~` has its own rule in each caller because it is a
+// directory without a separator (`~/src`, not `~src`).
+function homeLead
+(text) {
+  if (text.startsWith('home:'))
+    return 'home:'
+  if (text.startsWith(':'))
+    return ':'
+  return 0
+}
+
+// The partial name the listing filters by: the last segment of a typed path,
+// with a home scheme removed. `:` and `home:` name the directory being listed,
+// so they filter nothing -- but `Loc.make(':').filename` is `:`, which kept no
+// row of the home listing the prompt had just asked for. `~` is the same case,
+// and a trailing `/` is a directory too.
+export
+function partialName
+(text) {
+  let lead, rest
+
+  text = text || ''
+  if ((text == '~') || text.endsWith('/'))
+    return 0
+  lead = homeLead(text)
+  rest = lead ? text.slice(lead.length) : text
+  rest = rest.slice(rest.lastIndexOf('/') + 1)
+  return rest.length ? rest : 0
+}
+
 // The text completion inserts, or 0 when the listing adds nothing to the name
 // being typed. The listing's names are bare (`project/`), while the text is
 // whatever the user has typed, which may be a path: comparing the bare prefix
@@ -52,7 +83,8 @@ function prefix
 // That applies to every path form, not only `/` and `~/`: a relative path may
 // name a directory too (`../pro`, `./pro`, `src/pro`), and reading it as a bare
 // name replaced it with `project`, so the prompt listed the current directory
-// instead of the one that was typed.
+// instead of the one that was typed. A home scheme is a prefix, not part of
+// the name (`:pro` is home's `pro`), so it stays in front like `~/` does.
 export
 function completionText
 (text, files) {
@@ -70,16 +102,12 @@ function completionText
     typed = ''
     lead = '~/'
   }
-  else if (text.includes('/')) {
-    typed = Loc.make(text).filename || ''
-    lead = text.slice(0, text.length - typed.length)
-  }
   else {
-    typed = text
-    lead = ''
+    typed = partialName(text)
+    lead = text.slice(0, text.length - (typed || '').length)
   }
 
-  if (pre.length <= typed.length)
+  if (pre.length <= (typed || '').length)
     return 0
   return lead + pre
 }
@@ -93,6 +121,11 @@ function completionText
 // user tilde: `listDir` answered 0 (the listing went empty) and `expand` threw
 // "Please use full path instead of ~user". `~/src/` is the path the row names.
 // Any other text may end in a partial name, which has to come off first.
+//
+// `:` and `home:` are home too, but they keep the name's slash off the prefix:
+// `:src/` expands to home's `src/`, while `:/src/` would leave a doubled
+// separator. Reading them as bare names made the row relative instead, so
+// entering home's `src/` from `:` listed `./src/`.
 export
 function descendText
 (text, name) {
@@ -101,6 +134,12 @@ function descendText
     return text + '/' + name
   if (text.endsWith('/'))
     return text + name
+  if (homeLead(text)) {
+    let typed
+
+    typed = partialName(text)
+    return text.slice(0, text.length - (typed || '').length) + name
+  }
   return Loc.make(text).dirname + name
 }
 
@@ -323,11 +362,10 @@ function init
                                               divCl('nav-dir', Dir.nav(dir, 'select dir')) ])
                                }
 
-                               // `~` and `~/` name the directory that is listed,
-                               // so the listing should not filter to a name.
-                               textFile = (text == '~' || text.endsWith('/'))
-                                          ? 0
-                                          : Loc.make(text).filename
+                               // `~`, `:` and `home:` name the directory that
+                               // is listed, so the listing should not filter to
+                               // a name; see `partialName`.
+                               textFile = partialName(text)
                                if (textFile)
                                  textFile = textFile.toLowerCase()
 

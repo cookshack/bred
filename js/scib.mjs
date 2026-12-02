@@ -6,7 +6,6 @@ import * as Prompt from './prompt.mjs'
 import * as Shell from './shell.mjs'
 import * as Win from './win.mjs'
 import * as Wode from './wode.mjs'
-import { d } from './mess.mjs'
 
 let hist
 
@@ -32,7 +31,6 @@ function runText
                    buf.vars('Shell').hist = spec.shellHist
                    buf.opts.set('ansi.enabled', 1)
                    buf.opts.set('core.highlight.specials.enabled', 0)
-                   d({ modes })
                    if (modes && modes.length) {
                      buf.mode = modes[0]
                      if (modes.length > 1)

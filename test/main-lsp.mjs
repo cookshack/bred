@@ -118,6 +118,92 @@ test('frame', 'a non-ascii body is framed by its byte length',
        rmSync(dir, { recursive: true, force: true })
      })
 
+// A body that is not JSON still arrives framed like any other message. parse()
+// logged the JSON.parse error, then dereferenced the undefined result and threw
+// out of the stdout handler -- an uncaught exception in the main process. It
+// threw before consuming the body, so the bad body stayed at the head of the
+// buffer: the initialize response behind it never parsed, and nothing after it
+// did either. The client has to drop the frame and keep reading.
+test('frame', 'a malformed frame is dropped instead of wedging the client',
+     async () => {
+       let dir, onUncaught, oldPath, prevBad, prevReport, proxy, report, sent, uncaught
+
+       dir = mkdtempSync(Path.join(Os.tmpdir(), 'bred-lsp-'))
+       report = Path.join(dir, 'report.jsonl')
+       proxy = Path.join(dir, 'clangd')
+
+       copyFileSync(Url.fileURLToPath(new URL('./fixtures/lsp/fake-clangd', import.meta.url)), proxy)
+       chmodSync(proxy, 0o755)
+       writeFileSync(report, '')
+
+       oldPath = process.env.PATH
+       prevReport = process.env.LSP_FAKE_REPORT
+       prevBad = process.env.LSP_FAKE_BAD_FRAME
+       process.env.PATH = dir + ':' + oldPath
+       process.env.LSP_FAKE_REPORT = report
+       process.env.LSP_FAKE_BAD_FRAME = '1'
+
+       // The throw out of the data handler is the defect, not a reason to abort
+       // the run: record it, and assert on it with a message that names it.
+       uncaught = []
+       onUncaught = err => uncaught.push(err)
+       process.on('uncaughtException', onUncaught)
+
+       sent = []
+       Lsp.setWin({ webContents: { send: (ch, data) => data.response && sent.push(data.response) } })
+
+       try {
+         let i, lsp, opened
+
+         MainPeer.get(1).text = CMState.Text.of([ 'int main(void) { return 0; }' ])
+         lsp = Lsp.make('c', dir)
+         // open() is a no-op until the initialize response has been parsed. In
+         // this server that response is behind the malformed frame, so the
+         // document opening at all says the frame was skipped correctly.
+         i = 0
+         opened = 0
+         while ((opened == 0) && (i < 300)) {
+           lsp.open('c', Path.join(dir, 'x.c'), 1)
+           await sleep(10)
+           opened = (frames(report).length >= 2) ? 1 : 0
+           i += 1
+         }
+         if (opened)
+           lsp.req('c',
+                   Path.join(dir, 'x.c'),
+                   { method: 'textDocument/completion', id: 2, params: {} })
+         try {
+           await until(() => sent.some(r => r.id == 2), 4000)
+         }
+         catch {
+           // The assertions below say which half failed and why.
+         }
+       }
+       finally {
+         process.removeListener('uncaughtException', onUncaught)
+         Lsp.setWin()
+         process.env.PATH = oldPath
+         if (prevReport == undefined)
+           delete process.env.LSP_FAKE_REPORT
+         else
+           process.env.LSP_FAKE_REPORT = prevReport
+         if (prevBad == undefined)
+           delete process.env.LSP_FAKE_BAD_FRAME
+         else
+           process.env.LSP_FAKE_BAD_FRAME = prevBad
+       }
+
+       equal(uncaught.length,
+             0,
+             'a malformed frame threw out of the client: '
+             + (uncaught[0] ? uncaught[0].message : ''))
+       equal(sent.some(r => r.id == 2),
+             true,
+             'no response arrived after the malformed frame: the buffer is wedged')
+
+       rmSync(dir, { recursive: true, force: true })
+     })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,
                                                                                                      mochaIt(t.cb)))))

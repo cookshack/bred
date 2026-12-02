@@ -244,26 +244,37 @@ function make
         }
         catch (err) {
           console.error('JSON.parse: ' + err.message)
+          json = null
         }
-        dbg('LSP RESPONSE:')
-        //d('  id: ' + json.id)
-        // if id call any handler
-        dbg(JSON.stringify(json, null, 2))
-        d(JSON.stringify(json, null, 2).substring(0, 1000))
-        if (json.id == 1) {
-          if (json.error) {
-            console.error('LSP: initialize FAILED: ' + json.error.message)
-            return
+        if (json == null) {
+          // A body that is not a JSON-RPC message. Throwing here left it at the
+          // head of the buffer -- the slice below never ran -- so every later
+          // frame started with the bad body and the server never answered
+          // again. Drop it and keep reading.
+          dbg('LSP DROPPED: [' + str + ']')
+          buffer = buffer.slice(clen)
+        }
+        else {
+          dbg('LSP RESPONSE:')
+          //d('  id: ' + json.id)
+          // if id call any handler
+          dbg(JSON.stringify(json, null, 2))
+          d(JSON.stringify(json, null, 2).substring(0, 1000))
+          if (json.id == 1) {
+            if (json.error) {
+              console.error('LSP: initialize FAILED: ' + json.error.message)
+              return
+            }
+            d('LSP INITIALIZED')
+            d(JSON.stringify(json))
+            initialized = 1
           }
-          d('LSP INITIALIZED')
-          d(JSON.stringify(json))
-          initialized = 1
+          else if (win)
+            win.webContents.send('lsp', { response: json })
+          else
+            console.error('LSP MISSING: win')
+          buffer = buffer.slice(clen)
         }
-        else if (win)
-          win.webContents.send('lsp', { response: json })
-        else
-          console.error('LSP MISSING: win')
-        buffer = buffer.slice(clen)
         clen = undefined
       }
       else

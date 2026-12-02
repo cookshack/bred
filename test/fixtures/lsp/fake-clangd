@@ -22,6 +22,14 @@ function reply (object) {
   process.stdout.write('Content-Length: ' + Buffer.byteLength(text) + '\r\n\r\n' + text)
 }
 
+// A framed body that is not JSON, which a server can send after a protocol
+// mismatch or a truncated write. LSP_FAKE_BAD_FRAME puts one in front of the
+// initialize response, so the client has to drop it and keep reading.
+function badFrame () {
+  const text = 'not json'
+  process.stdout.write('Content-Length: ' + Buffer.byteLength(text) + '\r\n\r\n' + text)
+}
+
 function handle () {
   while (1) {
     const end = buffer.indexOf('\r\n\r\n')
@@ -49,9 +57,17 @@ function handle () {
     note({ declared, method: json ? json.method : 0, parsed: json ? 1 : 0, leftover: buffer.length })
     if (json == 0)
       process.exit(0)
-    if (json.id == 1)
+    if (json.id == 1) {
+      if (process.env.LSP_FAKE_BAD_FRAME)
+        badFrame()
       reply({ jsonrpc: '2.0', id: 1, result: { capabilities: {} } })
-    if (json.method == 'textDocument/didOpen')
+    }
+    if (json.method == 'textDocument/completion')
+      reply({ jsonrpc: '2.0', id: json.id, result: { items: [] } })
+    // Bad-frame mode keeps the server up so the client can make a request after
+    // the malformed frame. The default exits once the document is open.
+    if ((json.method == 'textDocument/didOpen')
+        && (process.env.LSP_FAKE_BAD_FRAME == null))
       process.exit(0)
   }
 }

@@ -5605,7 +5605,8 @@
       ],
       "repro": "C-x C-f, type ~ (the listing shows home), select a directory row and press Enter: the prompt becomes ~src/ instead of ~/src/. listDir('~src/') reports an unsupported user tilde (0), so the listing is empty, and expanding ~src/ throws 'Please use full path instead of ~user'. The directory branch of selectFile keeps the text as typed when it is '~' or ends in '/', then concatenates the row's name: '~' has no separator to concatenate onto.",
       "doneHash": "086f256c",
-      "proof": "npx mocha --exit test/prompt-file.mjs"
+      "proof": "npx mocha --exit test/prompt-file.mjs",
+      "note": "The open prompt's directory branch kept the typed text when it was `~` and joined the row's bare name onto it, so entering a directory from a bare tilde produced `~src/`; measured at base, `listDir('~src/')` answers 0 (the listing goes empty on the next keystroke) and expanding it throws 'Please use full path instead of ~user', while `~/src/` lists and expands. The join is now one exported function, `descendText`: `~` gains the separator, a trailing `/` is kept as typed, any other text loses its partial name first, and empty text is a row in the current directory. test/prompt-file.mjs pins all four cases and could not import the seam at base; with the seam but the old join the bare-tilde case fails '~src/' !== '~/src/' (seen while writing it). Proof: npx mocha --exit test/prompt-file.mjs (19 passing). Landed at a8b3e702, no files outside the row."
     }
   ],
   "measures": {

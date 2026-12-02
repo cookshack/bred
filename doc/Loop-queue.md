@@ -57,12 +57,6 @@ before.
 | ch189 | core | a1 | next | opening the context menu on a text buffer writes five vregion debug lines to the message log | js/wode.mjs, test/wode-region-log.mjs |
 | ch214 | core | a2 | next | closing a text buffer writes a 'WODE handling remove of buf <name>' debug line to the message log | js/wode.mjs, test/wode-log.mjs |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch216 | core | a2 | triage | running equal on two marked files writes 'one:' and 'two:' debug lines to the message log | js/dir-ops.mjs, test/dir-equal-log.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -480,5 +474,6 @@ before.
 | ch212 | core | a1 | done:2cb2b69a | opening the Extensions page writes the whole ext.all reply to the message log | js/ext.mjs, test/ext-log.mjs |
 | ch213 | code | a3 | done:0f95499b | opening a Code buffer writes debug lines to the message log: the spawn reply, 'CODE COMM code.spawn message', and a copy of every server log line | ext/code/comm.mjs, test/code-comm-log.mjs |
 | ch215 | core | a1 | done:69c95df1 | closing a text buffer writes a 'WODE handling remove of buf <name>' debug line to the message log | js/wode.mjs, test/wode-log.mjs |
+| ch216 | core | a2 | done:a2fa384a | running equal on two marked files writes 'one:' and 'two:' debug lines to the message log | js/dir-ops.mjs, test/dir-equal-log.mjs |
 
 <!-- /loop:queue -->

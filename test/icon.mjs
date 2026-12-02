@@ -111,6 +111,31 @@ test('path', 'letter name',
 test('path', 'unknown falls back to first letter',
      () => equal(Icon.path('pythonish'), 'img/letter/letter-p.svg'))
 
+// The letter fallback answers `img/letter/letter-<c>.svg` for any name it does
+// not know, but `img/letter/` only holds a-z, and the file shipped for exactly
+// this case, `letter-question.svg`, was never returned. So a name whose first
+// character is not an ascii letter answered a file that is not there, and the
+// icon was the browser's missing-image indicator: `Icon.mode('2048')` is
+// `letter-2`, and `ext/2048/2048.mjs` makes a buffer in mode `2048`.
+test('path', 'a name with no letter is the question icon, not a missing file',
+     () => {
+       let root, missing
+
+       root = Path.resolve(Path.dirname(Url.fileURLToPath(import.meta.url)), '..')
+       Icon.setHave(0)
+       equal(Icon.path('2048'), 'img/letter/letter-question.svg')
+       equal(Icon.path('?'), 'img/letter/letter-question.svg')
+       equal(Icon.path('.hidden'), 'img/letter/letter-question.svg')
+       missing = [ '2048', '?', '.hidden' ].filter(n => Fs.existsSync(Path.join(root, Icon.path(n))) == 0)
+       equal(missing.length, 0, 'these answer a path that does not exist: ' + missing.join(', '))
+     })
+
+test('mode', 'a key with no letter is the question icon',
+     () => {
+       equal(Icon.mode('2048').name, 'letter-question')
+       equal(Icon.mode('?').name, 'letter-question')
+     })
+
 test('path', 'blank',
      () => equal(Icon.path('blank'), 'img/blank.svg'))
 

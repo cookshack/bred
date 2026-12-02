@@ -297,8 +297,14 @@ function path
     return 'img/letter/' + name + '.svg'
   if (name == 'blank')
     return 'img/blank.svg'
+  // The letter fallback is only a fallback while `img/letter/` holds the
+  // letter: it ships a-z, and `letter-question.svg` for exactly this case. A
+  // name starting with anything else answered a file that does not exist, so
+  // the icon was the browser's missing-image indicator -- `Icon.mode('2048')`
+  // is `letter-2` and `ext/2048/2048.mjs` makes a buffer in mode `2048`.
   if (name.length)
-    return 'img/letter/letter-' + name[0].toLowerCase() + '.svg'
+    return 'img/letter/letter-' +
+           (/^[a-z]/i.test(name) ? name[0].toLowerCase() : 'question') + '.svg'
   return 'img/blank.svg'
 }
 
@@ -336,7 +342,8 @@ function mode
     if (key == 'tex') return { name: 'tex' }
     if (key == 'text') return { name: 'text' }
     if (key == 'zig') return { name: 'zig' }
-    if (key.length) return { name: 'letter-' + key.slice(0, 1) }
+    if (key.length)
+      return { name: 'letter-' + (/^[a-z]/i.test(key) ? key.slice(0, 1) : 'question') }
   }
   return 0
 }

@@ -60,7 +60,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch209 | core | a1 | triage | every language-server message writes LINT debug lines to the message log | ext/core/lint.mjs, test/lint-log.mjs |
 | th42 | tooling | a3 | triage | merge releases round.lock before land, and land refuses any advance of main, so another worker's loop: file commit during the suite parks a green gate | bin/loop.mjs, bin/loop-merge.mjs, test/loop.mjs |
 
 ## Done
@@ -473,5 +472,6 @@ before.
 | ch206 | core | a2 | done:37ef6b57 | closing the last buffer writes 'using boot buf' debug lines to the message log | js/pane.mjs, test/pane-boot-log.mjs |
 | ch207 | core | a1 | done:6e9b9031 | every option change writes an 'ABOUT opt ...' debug line to the message log | js/about.mjs, test/about-log.mjs |
 | ch208 | core | a2 | done:5fad420f | a keystroke during a view's load writes five PANE debug lines to the message log | js/pane.mjs, test/pane-input-log.mjs |
+| ch209 | core | a1 | done:c3646895 | every language-server message writes LINT debug lines to the message log | ext/core/lint.mjs, test/lint-log.mjs |
 
 <!-- /loop:queue -->

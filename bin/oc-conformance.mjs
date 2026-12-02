@@ -2,9 +2,10 @@
 
 // A measure for ext/code's v2 -> legacy event translation: run recorded v2
 // events through the real translate() and count, per input type, whether it
-// became one or more legacy events, was dropped, or came out malformed. The
-// per-type rows are the first queue items for the area: a dropped type is an
-// event the code UI never sees.
+// became one or more legacy events, was dropped, came out malformed, or was
+// deliberately ignored. The per-type rows are the first queue items for the
+// area: a dropped type is an event the code UI never sees, and only an ignored
+// one carries a reason from `Ev.ignoredReason`.
 //
 //   bin/oc-conformance.mjs test/fixtures/oc-events/minimal.jsonl
 //   bin/oc-conformance.mjs recording.jsonl --json
@@ -35,7 +36,7 @@ function valid
 export
 function empty
 () {
-  return { total: 0, translated: 0, dropped: 0, malformed: 0, types: {} }
+  return { total: 0, translated: 0, ignored: 0, dropped: 0, malformed: 0, types: {} }
 }
 
 // classify(events, translate) walks the inputs in order. The translator is a
@@ -60,7 +61,7 @@ function classify
       name = '(no type)'
     row = record.types[ name ]
     if (row == undefined) {
-      row = { total: 0, translated: 0, dropped: 0, malformed: 0 }
+      row = { total: 0, translated: 0, ignored: 0, dropped: 0, malformed: 0 }
       record.types[ name ] = row
     }
     record.total += 1
@@ -72,7 +73,9 @@ function classify
       if (Array.isArray(out) == 0)
         status = 'malformed'
       else if (out.length == 0)
-        status = 'dropped'
+        // A type with a recorded reason was dropped on purpose; an unnamed one
+        // is an event nobody handled, and that is the row the measure files.
+        status = Ev.ignoredReason(name) ? 'ignored' : 'dropped'
       else
         status = 'translated'
       if (status == 'translated')
@@ -98,16 +101,18 @@ function merge
 
                                     row = into.types[ name ]
                                     if (row == undefined) {
-                                      row = { total: 0, translated: 0, dropped: 0, malformed: 0 }
+                                      row = { total: 0, translated: 0, ignored: 0, dropped: 0, malformed: 0 }
                                       into.types[ name ] = row
                                     }
                                     row.total += from.types[ name ].total
                                     row.translated += from.types[ name ].translated
+                                    row.ignored += from.types[ name ].ignored
                                     row.dropped += from.types[ name ].dropped
                                     row.malformed += from.types[ name ].malformed
                                   })
   into.total += from.total
   into.translated += from.translated
+  into.ignored += from.ignored
   into.dropped += from.dropped
   into.malformed += from.malformed
   return into
@@ -120,6 +125,7 @@ function format
 
   lines = [ 'total ' + record.total +
             '  translated ' + record.translated +
+            '  ignored ' + record.ignored +
             '  dropped ' + record.dropped +
             '  malformed ' + record.malformed ]
   Object.keys(record.types).sort().forEach(name => {
@@ -129,6 +135,7 @@ function format
                                              lines.push(name +
                                                        '  total ' + row.total +
                                                        '  translated ' + row.translated +
+                                                       '  ignored ' + row.ignored +
                                                        '  dropped ' + row.dropped +
                                                        '  malformed ' + row.malformed)
                                            })

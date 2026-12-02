@@ -13,13 +13,17 @@ let ignored
 
 ignored = { 'session.step.streamed': 'the reference sets assistant.time.streamed, and bred reads no first-token time',
             'provider.updated': 'session-less: the reference invalidates a provider store and re-syncs it, and bred calls provider.list fresh',
-            'model.updated': 'session-less: the reference invalidates a model store and re-syncs it, and bred calls model.list fresh' }
+            'model.updated': 'session-less: the reference invalidates a model store and re-syncs it, and bred calls model.list fresh',
+            'session.reasoning.started': 'it opens a reasoning part and draws nothing until the delta or the ended event, which derive the part id from the event',
+            'session.compaction.delta': 'the ended event carries the whole summary, so the streamed deltas are not drawn',
+            'session.inbox.enqueued': 'the prompt is held until session.inbox.delivered, because a cancellation or revert means it was never a message',
+            'session.inbox.cancelled': 'the prompt never became a message, so there is nothing to draw' }
 
-// Events the reference client acts on but bred deliberately does not translate,
-// with the reason. They are named rather than left to the silent `default`, so a
-// decided drop stays distinguishable from an unhandled one: the conformance
-// measure counts every event with no legacy output as dropped, and only this
-// function says which of those drops were decisions.
+// Events bred deliberately does not translate into a legacy event, with the
+// reason. They are named rather than left to the silent `default` or an empty
+// case, so a decided drop stays distinguishable from an unhandled one:
+// bin/oc-conformance.mjs counts a type with no legacy output as `ignored` when
+// this answers, and as `dropped` when it does not.
 export
 function ignoredReason
 (type) {

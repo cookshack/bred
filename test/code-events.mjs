@@ -562,6 +562,26 @@ test('translate', 'a decided drop is named, not silent',
        equal(leg.length, 0, 'a named ignore still translates to nothing')
      })
 
+// The table above is only as good as its coverage: a case that exists to be a
+// no-op, and a type that falls through because the event is state rather than
+// transcript, are both "decided, no legacy event" -- and an unnamed one reads
+// as an unhandled drop to the measure. Each of these four translates to nothing
+// on purpose, so each must say why.
+test('translate', 'every zero-output case is a named drop',
+     () => {
+       let names
+
+       names = [ 'session.reasoning.started',
+                 'session.compaction.delta',
+                 'session.inbox.enqueued',
+                 'session.inbox.cancelled' ]
+       names.forEach(name => {
+                       equal(typeof Ev.ignoredReason(name), 'string', name + ' has a recorded reason')
+                       equal(Ev.translate(makeBuf(), Fake.event(name, { sessionID: 's1' })).length, 0,
+                             name + ' still translates to nothing')
+                     })
+     })
+
 // provider.updated and model.updated are session-less: their data is empty and
 // the only thing they carry is a location. The reference client acts on them by
 // invalidating a provider/model store and re-syncing it, and bred has no such

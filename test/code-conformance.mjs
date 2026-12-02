@@ -99,9 +99,34 @@ test('measure', 'a sanitized live recording classifies from the recorder shape',
        record = Conf.classify(live, translator())
        equal(record.total, 9)
        equal(record.translated, 8)
-       equal(record.dropped, 1)
+       equal(record.ignored, 1)
+       equal(record.dropped, 0)
        equal(record.malformed, 0)
-       equal(record.types[ 'session.step.streamed' ].dropped, 1)
+       equal(record.types[ 'session.step.streamed' ].ignored, 1)
+     })
+
+// A drop is what files a code-area row, so the report has to tell a named
+// decision from a type nobody handled: `session.step.streamed` and
+// `session.reasoning.started` both translate to nothing on purpose, and an
+// unknown type translates to nothing by omission. Counting the first two as
+// dropped is the defect the ignore table exists to prevent.
+test('measure', 'a decided drop is counted apart from an unhandled one',
+     () => {
+       let events, record
+
+       events = [ { type: 'session.step.streamed', data: { sessionID: 's1' } },
+                  { type: 'session.reasoning.started', data: { sessionID: 's1' } },
+                  { type: 'session.nobody.handles.this', data: { sessionID: 's1' } } ]
+       record = Conf.classify(events, translator())
+       equal(record.total, 3)
+       equal(record.translated, 0)
+       equal(record.ignored, 2, 'the two named decisions are not drops')
+       equal(record.dropped, 1, 'the unknown type is still a drop')
+       equal(record.types[ 'session.step.streamed' ].ignored, 1)
+       equal(record.types[ 'session.reasoning.started' ].ignored, 1)
+       equal(record.types[ 'session.nobody.handles.this' ].dropped, 1)
+       equal(Conf.format(record).split('\n')[ 0 ],
+             'total 3  translated 0  ignored 2  dropped 1  malformed 0')
      })
 
 test('measure', 'a legacy event without properties is malformed',
@@ -128,7 +153,7 @@ test('measure', 'format prints the totals and a line per input type',
        let lines
 
        lines = Conf.format(Conf.classify(fixture, translator())).split('\n')
-       equal(lines[ 0 ], 'total 11  translated 11  dropped 0  malformed 0')
+       equal(lines[ 0 ], 'total 11  translated 11  ignored 0  dropped 0  malformed 0')
        equal(lines.some(line => line.startsWith('session.tool.success  total 1')), true)
      })
 

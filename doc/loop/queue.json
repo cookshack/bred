@@ -7212,7 +7212,7 @@
       "area": "code",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "opening the Code Sessions list dumps every session into the message log: fetchSessionList calls d({ sessions: answer }) on its success path",
       "files": [
@@ -7221,7 +7221,9 @@
       ],
       "repro": "open a Code Sessions buffer with a store that answers (or call Sessions.fetchSessionList on a view whose buf.vars gives a client): the success path calls d({ sessions: answer }), and d() pushes a 'debug' message that js/about.mjs draws like any other, so the Messages log gains one entry naming ext/code/sessions.mjs and carrying the whole session payload; the test probe built from test/code-sessions.mjs's listView and a fake session store measures 1 such message, and 0 once the call goes",
       "notes": "Found reading ext/code/sessions.mjs after the ch151-ch215 d() campaign: every remaining live 'import { d } from mess.mjs' in js/ is either a guarded call or an error path, but ext/code was not swept. sessions.mjs has three d() calls: two on error paths (subagent fetch, adopted children) and line 723, d({ sessions: answer }), which runs on every list fetch -- opening the buffer, toggling subagents, searching, deleting. Same shape as ch215 (wode onBufRemove) and ch190 (vregion): the fix is to delete the ordinary-path call, not the import.",
-      "note": "Deleted ext/code/sessions.mjs fetchSessionList's d({ sessions: answer }) on the success path: d() pushes a 'debug' message js/about.mjs draws like any other, so opening Code Sessions -- and every toggle, search or delete that refetches -- wrote the whole session payload into the user's Messages log. New pin test/code-sessions.mjs 'a session list that answers writes no sessions debug line' failed at base with 'fetching the list wrote: { sessions: <object> }' (1 !== 0) while asserting both rows drew, and passes after; npx mocha --exit test/code-sessions.mjs is 34 passing and npm run check clean in the lane, the suite green at the integrated tip 9ed3986c, landed 452d50fb. The two error-path d() calls and the import stay."
+      "note": "Deleted ext/code/sessions.mjs fetchSessionList's d({ sessions: answer }) on the success path: d() pushes a 'debug' message js/about.mjs draws like any other, so opening Code Sessions -- and every toggle, search or delete that refetches -- wrote the whole session payload into the user's Messages log. New pin test/code-sessions.mjs 'a session list that answers writes no sessions debug line' failed at base with 'fetching the list wrote: { sessions: <object> }' (1 !== 0) while asserting both rows drew, and passes after; npx mocha --exit test/code-sessions.mjs is 34 passing and npm run check clean in the lane, the suite green at the integrated tip 9ed3986c, landed 452d50fb. The two error-path d() calls and the import stay.",
+      "doneHash": "9ed3986c",
+      "proof": "npx mocha --exit test/code-sessions.mjs"
     }
   ],
   "measures": {

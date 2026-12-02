@@ -56,12 +56,6 @@ before.
 | ch189 | core | a1 | next | opening the context menu on a text buffer writes five vregion debug lines to the message log | js/wode.mjs, test/wode-region-log.mjs |
 | ch214 | core | a2 | next | closing a text buffer writes a 'WODE handling remove of buf <name>' debug line to the message log | js/wode.mjs, test/wode-log.mjs |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch221 | code | a3 | triage | opening the Code Sessions list dumps every session into the message log: fetchSessionList calls d({ sessions: answer }) on its success path | ext/code/sessions.mjs, test/code-sessions.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -487,5 +481,6 @@ before.
 | ch218 | core | a2 | done:833d6e42 | jumping between hunks in a diff writes one debug line per skipped line, and applying a hunk dumps the whole parsed patch, into the user's message log | js/vc.mjs, test/vc-log.mjs |
 | ch219 | core | a3 | done:f9f08fa5 | jumping to the first diagnostic writes the whole diagnostic object to the message log | js/wode.mjs, test/wode-diag-log.mjs |
 | ch220 | code | a3 | done:919b0cec | when i'm scrolled up in a Code buf and a new "subsession:" msg appears it jumps me to the bottom of the pane | ext/code/ui.mjs, test/code-events.mjs |
+| ch221 | code | a3 | done:9ed3986c | opening the Code Sessions list dumps every session into the message log: fetchSessionList calls d({ sessions: answer }) on its success path | ext/code/sessions.mjs, test/code-sessions.mjs |
 
 <!-- /loop:queue -->

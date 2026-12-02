@@ -7238,6 +7238,21 @@
         "test/wode-complete-log.mjs"
       ],
       "repro": "in a text buffer, run complete: js/wode.mjs xBep logs 'bep: <bep> line: <n>' for each line it steps over, and completion asks for the viewport bounds twice (topBep for the search start, bottomBep for the popup), so the user's Messages log gains up to twenty debug lines per completion. Reproduced headless: with posAtCoords stubbed (happy-dom has no layout), Wode.topBep(view) and Wode.bottomBep(view) each add one 'debug' message from js/wode.mjs:1207."
+    },
+    {
+      "id": "ch223",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a decorator ref that declines a line writes a 'decorate: ref missing mark' debug line to the message log: the shell decorator returns 0 for every $ output line after the first",
+      "files": [
+        "js/wode-decor.mjs",
+        "test/wode-decor-log.mjs"
+      ],
+      "repro": "in a shell buffer with a command echoed on line 1, deliver output whose line begins with '$' through the buffer's shell channel (panes.shellChans[ch]({ stdout: '$ not a command\\n' })): js/wode-decor.mjs's makeDecorations calls refCmdLine for that match, js/shell.mjs returns 0 because the line is not line 1, and the message log gains 'decorate: ref missing mark'",
+      "notes": "reading js/wode-decor.mjs against the message-log rule the ch15x-ch22x sweep applies: makeDecorations treats a ref's return value as a mark, and a ref that returns 0 (the documented way to decline, e.g. js/shell.mjs's refCmdLine for any line number above 1) falls into the final else and calls d('decorate: ref missing mark'). d() pushes a 'debug' message js/about.mjs draws, so a shell buffer whose output begins a line with '$' (test/pane-e2e.mjs's own '$ not a command' fixture) leaves that line in the user's Messages log, once per render. The other two calls in the same function ('decorate: missing view', 'decorate: missing mark') are render-path instrumentation too: a decoration that cannot be placed must not write to the user's log."
     }
   ],
   "measures": {

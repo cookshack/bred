@@ -61,6 +61,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch222 | core | a3 | triage | running complete in a text buffer writes 'bep: <bep> line: <n>' debug lines to the message log | js/wode.mjs, test/wode-complete-log.mjs |
+| ch223 | core | a1 | triage | a decorator ref that declines a line writes a 'decorate: ref missing mark' debug line to the message log: the shell decorator returns 0 for every $ output line after the first | js/wode-decor.mjs, test/wode-decor-log.mjs |
 
 ## Done
 

@@ -48,12 +48,6 @@ before.
 | ch117 | core | a2 | next | the welcome page's two Recent sections share one budget: the every() that fills Recent dirs stops the scan, so ten recent local paths hide every recent link | js/welcome.mjs, test/welcome.mjs |
 | th38 | tooling | a3 | next | a worker's lease can name no pid, so a dead worker keeps its lane for the whole ttl: th31's finished commit sat on a3 while pick said nothing available | bin/loop.mjs, bin/loop-run.mjs, bin/loop-claims.mjs, test/loop.mjs |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch128 | core | a1 | triage | closing a tab leaves every pane's view open: no view.onClose runs, so a browse view's BrowserView is never closed, and the buffer keeps a ready view with a detached element that anyView still returns | js/tab.mjs, test/tab-close.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -389,5 +383,6 @@ before.
 | ch125 | core | a2 | done:5ab967d2 | Open prompt Tab completion drops a relative directory: `../pro` completes to `project` | js/prompt-file.mjs, test/prompt-file.mjs |
 | ch126 | code | a1 | done:3013800f | the code UI drops form.replied, so a form answered by another client keeps its question on screen and blocks the prompt | ext/code/event.mjs, ext/code/code.mjs, test/code-events.mjs |
 | ch127 | core | a2 | done:7b929c73 | a Clock view's one-second interval is never stopped: closing the buffer leaves it writing to a detached node, and each viewInit adds another | ext/clock/clock.mjs, test/clock-timer.mjs |
+| ch128 | core | a1 | done:cf3c72c9 | closing a tab leaves every pane's view open: no view.onClose runs, so a browse view's BrowserView is never closed, and the buffer keeps a ready view with a detached element that anyView still returns | js/tab.mjs, test/tab-close.mjs |
 
 <!-- /loop:queue -->

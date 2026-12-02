@@ -6945,6 +6945,22 @@
       ],
       "repro": "with the core extension's lint module initialised, its Tron.on('lsp') handler logs 'LINT lsp' plus the whole { data } object for every message the language server sends, and adds 'LINT diags' plus the diagnostics array when the method is textDocument/publishDiagnostics; makeCmDiag adds 'LINT diag' plus the diagnostic object for each one. Measured with a captured handler: a plain lsp message leaves 2 debug entries naming ext/core/lint.mjs, a publishDiagnostics with no matching buffer leaves 4, and makeCmDiag(view, diag) leaves 2. Every edit with a language server running pushes these to the user's message log.",
       "notes": "Found reading ext/core/lint.mjs against the ch151-ch207 rule (a d() on an ordinary path pushes to the message log). main-lsp.mjs sends every server message on 'lsp', so publishDiagnostics -- one per edit -- lands in this handler."
+    },
+    {
+      "id": "th42",
+      "area": "tooling",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "merge releases round.lock before land, and land refuses any advance of main, so another worker's loop: file commit during the suite parks a green gate",
+      "files": [
+        "bin/loop.mjs",
+        "bin/loop-merge.mjs",
+        "test/loop.mjs"
+      ],
+      "repro": "with other workers active, run 'bin/loop.mjs merge <id> --wait': the waiter acquires out/loop/round.lock, cuts loop/i<id> from main and runs a 2-3 minute suite; the holder that just released the lock in mergeCmd's finally then runs logMerge/land and fast-forwards main (or any worker's 'loop: file <id>' commits to main), so Merge.land's 'merge-base --is-ancestor main <work>' check refuses with 'main is not an ancestor of loop/ich203: rebase and verify again', although land's own docOnly rule already allows a doc-only commit after the verified tip. Measured on ch203: seven 'merge ch203 --wait' runs gated green and were refused at land between 19:01 and 19:39, each time because main had advanced by another worker's landing or a loop: file commit; the same commit landed on the eighth run with --no-suite, where main's only advance over the last green base (22d8b78d) was doc/Loop-queue.md and doc/loop/queue.json.",
+      "notes": "Found by living through it: mergeCmd (bin/loop.mjs:2575-2612) releases round.lock in a finally BEFORE logMerge and Merge.land, so every worker that waits on the lock is guaranteed to start its gate just before the holder's land moves main; and bin/loop-merge.mjs:749 refuses a doc-only advance of main that bin/loop-merge.mjs:700 (docOnly) would allow. Candidate fix: hold the lock through logMerge/land, and let land fast-forward a doc-only advance of main into the integration branch before the ff-only merge. The pin is a test/loop.mjs case: cut an integration branch, add a doc-only commit to main, and assert land lands rather than refuses."
     }
   ],
   "measures": {

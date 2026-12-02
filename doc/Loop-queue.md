@@ -62,6 +62,7 @@ before.
 |----|------|------|--------|-------|-------|
 | ch203 | core | a3 | triage | indenting a line writes a '{ inserted: <object> }' debug line to the message log on every reindent | js/wode.mjs, test/wode-indent-log.mjs |
 | ch209 | core | a1 | triage | every language-server message writes LINT debug lines to the message log | ext/core/lint.mjs, test/lint-log.mjs |
+| th42 | tooling | a3 | triage | merge releases round.lock before land, and land refuses any advance of main, so another worker's loop: file commit during the suite parks a green gate | bin/loop.mjs, bin/loop-merge.mjs, test/loop.mjs |
 
 ## Done
 

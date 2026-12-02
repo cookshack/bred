@@ -23,8 +23,6 @@ import * as WodeMode from './wode-mode.mjs'
 import * as WodePeer from './wode-peer.mjs'
 import * as WodeRange from './wode-range.mjs'
 import * as WodeWatch from './wode-watch.mjs'
-import { d } from './mess.mjs'
-
 import * as CMAuto from '../lib/@codemirror/autocomplete.js'
 import * as CMCollab from '../lib/@codemirror/collab.js'
 import * as CMComm from '../lib/@codemirror/commands.js'
@@ -33,6 +31,11 @@ import * as CMLint from '../lib/@codemirror/lint.js'
 import * as CMState from '../lib/@codemirror/state.js'
 import * as CMView from '../lib/@codemirror/view.js'
 import { colorPicker } from '../lib/@replit/codemirror-css-color-picker.js'
+
+let d
+
+d = () => {}
+//d = Mess.d
 
 export
 function vonChange

@@ -6766,7 +6766,8 @@
       "repro": "ch183 was retracted with its verified fix stranded, and its refile ch185 was filed onto a3 again because suggestLane followed the retracted row; ch189 did the same to a2 as ch190. Probe: a fixture whose only row naming js/thing.mjs is retracted (status next, retracted set) still sends 'file --files js/thing.mjs' to that row's lane a3, and retired rows also count in laneLoads so a lane with nothing but retired rows looks busy",
       "notes": "found reading suggestLane/ownerLanes/laneLoads against retract, which sets status next and leaves the row; ownerLanes filters only on status != done, so a retired row still names its lane as the owner of its files",
       "doneHash": "9aeff7a9",
-      "proof": "npx mocha --exit test/loop.mjs"
+      "proof": "npx mocha --exit test/loop.mjs",
+      "note": "retract leaves a row next so no pick offers it, but every other reader asked only 'is it done?', so a retired row still owned its files and counted as load: ch183's verified fix was refiled as ch185 onto a held a3 and stranded, ch189 did the same to a2 as ch190. One predicate now says whether a row is open work (not done, no retracted reason); suggestLane uses it for ownership and load, status's area line for 'open' (core reads 4 open instead of 20), and itemForLane for attributing a stranded commit. Measured red at base in a fixture for all three: a refile of a retired row's file went to a3 instead of a1, a cold filing went to a1 instead of the empty a2, status said 'core: 2 open' instead of 1. test/loop.mjs's new pin is 156 passing green with the fix, npm run check clean; suite ok at 9aeff7a9."
     },
     {
       "id": "ch200",

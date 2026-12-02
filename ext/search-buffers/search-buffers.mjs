@@ -119,12 +119,16 @@ function init
 
   function rerun
   () {
-    let p, needle
+    let p, needle, regex
 
     p = Pane.current()
     needle = p.buf.vars('Search Buffers').needle ?? Mess.toss('Missing needle')
     needle.length || Mess.toss('Empty needle')
-    Mess.toss('FIX')
+    // The stored `regex` is the flag searchBufs was given, not the RegExp it
+    // derived, and searchBufs derives it again -- so passing the flag re-applies
+    // the same match the first search used.
+    regex = p.buf.vars('Search Buffers').regex
+    searchBufs(p.dir, regex, needle, hist)
   }
 
   function prompt

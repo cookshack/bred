@@ -5427,7 +5427,8 @@
         "js/prompt-file.mjs",
         "test/prompt-file.mjs"
       ],
-      "repro": "In the open prompt, type `../pro` where the parent directory holds `project/`; Tab replaces the text with `project`, dropping `../`, so the prompt lists the child directory and Enter opens or creates the wrong path. `completionText` treats only `/` and `~/` as carrying a directory; any other path with a dirname is inserted as if it were a bare name."
+      "repro": "In the open prompt, type `../pro` where the parent directory holds `project/`; Tab replaces the text with `project`, dropping `../`, so the prompt lists the child directory and Enter opens or creates the wrong path. `completionText` treats only `/` and `~/` as carrying a directory; any other path with a dirname is inserted as if it were a bare name.",
+      "note": "The open prompt's Tab completion lost the directory in front of the name for every relative path: completionText treated only '/tmp/pro' and '~/pro' as carrying one, so '../pro' completed to 'project', './pro' lost its './', and 'src/pro' inserted nothing because the bare prefix read as shorter than the path. It now takes the last segment of any text holding a '/' as the name and keeps everything before it as typed, which is the rule the two earlier rows in this function (ch97 for '/' and '~/', ch122 for the listing prefix) had already established. Measured in the lane: the three new cases fail at base for the stated reasons ('project' !== '../project', 'project' !== './project', 0 !== 'src/project'), all 15 cases in test/prompt-file.mjs pass after the fix, the merge gate reported red at base and green after the rebase, the suite at the integrated tip passed, and 'npm run check' was clean; main is f81fa6a9."
     }
   ],
   "measures": {

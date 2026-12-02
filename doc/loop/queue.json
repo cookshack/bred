@@ -5379,6 +5379,20 @@
         "test/prompt-file.mjs"
       ],
       "repro": "the Open prompt's Tab completes against dir.get, which is readdir order, not sorted. prefix() (js/prompt-file.mjs) finds the common prefix by comparing files[0] with files[files.length-1], which is only the common prefix when the list is sorted. Type s in a directory whose readdir order is src/, setup.js, srv/: first and last share 'sr', so Tab inserts 'sr' where all three names share only 's'."
+    },
+    {
+      "id": "ch123",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "clicking the x on a background tab closes the current tab instead: 'close tab' reads we.e.dataset.tabid, a property the DOM event never has",
+      "files": [
+        "js/bred.mjs",
+        "test/tab-close.mjs"
+      ],
+      "repro": "tabs a,b,c with c in the background: click c's x. 'close tab' is run with we={mouse:1,name:'Left',e}, so id=we.e?.dataset?.tabid is undefined (dataset is on we.e.target, as the sibling 'switch to tab' reads it), and the command falls back to Tab.current(area): a closes and c stays open"
     }
   ],
   "measures": {

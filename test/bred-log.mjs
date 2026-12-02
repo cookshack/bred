@@ -156,10 +156,23 @@ function runBoot
            err: (res.stderr || '').slice(-2000) }
 }
 
+// Every debug message a start wrote, as 'js/file.mjs: text', so a failure names
+// the file as well as the line. The pin read js/bred.mjs only, and the sweep
+// that emptied the start's log did it one file at a time: each file got a pin
+// of its own, so the last line still writing was the one file nobody had a pin
+// for -- js/browse.mjs's `d(mo)` in initWeb, which logged the Web mode object
+// on every start. The claim is about the whole start, so the pin does too.
+function startDebris
+(msgs) {
+  return (msgs || [])
+    .filter(m => m.type == 'debug')
+    .map(m => String(m.file).split('/').slice(-2).join('/') + ': ' + m.text)
+}
+
 tests = {}
 repoRoot = Path.resolve(Path.dirname(Url.fileURLToPath(import.meta.url)), '..')
 
-test('log', 'a start writes no BRED debug line',
+test('log', 'a start writes no debug line',
      function tb
      () {
        let res, debris
@@ -170,9 +183,7 @@ test('log', 'a start writes no BRED debug line',
        equal(res.status, 0, res.err)
        // Without this a boot that never ran would pass the assertion below.
        equal(res.marker.built, true, 'the welcome page was never built: ' + res.out)
-       debris = (res.marker.msgs || [])
-         .filter(m => m.type == 'debug' && m.file.endsWith('js/bred.mjs'))
-         .map(m => m.text)
+       debris = startDebris(res.marker.msgs)
        equal(debris.length, 0, 'a start wrote: ' + debris.join(' | '))
      })
 

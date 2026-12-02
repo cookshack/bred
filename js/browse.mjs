@@ -12,7 +12,17 @@ import * as Open from './open.mjs'
 import * as Pane from './Pane.mjs'
 import * as Tron from './tron.mjs'
 import * as U from './common-util.mjs'
-import { d } from './mess.mjs'
+
+// `d()` is not silent: it pushes a 'debug' message that js/about.mjs draws like
+// any other. initWeb logged the Web mode object at every start, and the view
+// lifecycle logs the preload path, dom-ready, the context menu, the close and
+// each browse event, so opening a page filled the user's Messages log with
+// instrument lines. Stub it locally, as js/view.mjs does, so the calls stay for
+// manual debugging and push nothing.
+let d
+
+d = () => {}
+//d = Mess.d
 
 function initWeb
 () {

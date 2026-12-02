@@ -17,17 +17,7 @@ import * as CMLint from '../../lib/@codemirror/lint.js'
 import * as CMState from '../../lib/@codemirror/state.js'
 import * as CMView from '../../lib/@codemirror/view.js'
 import * as EslintConfig from '../../lib/@cookshack/eslint-config.js'
-
-// `d()` is not silent: it pushes a 'debug' message that js/about.mjs draws like
-// any other. The Tron.on('lsp') handler logged 'LINT lsp' plus the whole
-// message object for every message js/main-lsp.mjs forwards from the language
-// server -- an edit makes the server push textDocument/publishDiagnostics --
-// and makeCmDiag logged 'LINT diag' plus each diagnostic. Stub it locally, as
-// js/view.mjs does, so the calls stay for manual debugging and push nothing.
-let d, wexts, part, Eslint, eslintConfig
-
-d = () => {}
-//d = Mess.d
+let wexts, part, Eslint, eslintConfig
 
 eslintConfig = { languageOptions: EslintConfig.languageOptions,
                  plugins: EslintConfig.plugins,
@@ -110,7 +100,6 @@ function maybeLintTooltip
 
 function handleTooltipLintGutter
 (diags) {
-  //d({ diags })
   //diagnose(win, diags.filter(d => d).at(0))
   //diagnose(win, { message: 'test', severity: 'error' })
   return diags
@@ -118,7 +107,6 @@ function handleTooltipLintGutter
 
 function handleTooltipLint
 () {
-  //d({ diags })
   //diagnose(win, diags.filter(d => d).at(0))
   //tip(win, diags)
   return [] // turn off std tooltip
@@ -135,7 +123,6 @@ function reconfLintMarker
   if (view.ele && view.ed) {
     let p
 
-    //d('reconfLintMarker')
     state = state || view.ed.state
     p = p || Pane.holdingView(view)
     p?.showLintMarker(CMLint.diagnosticCount(state))
@@ -145,11 +132,8 @@ function reconfLintMarker
 function updateListener
 (view) {
   return CMView.EditorView.updateListener.of(update => {
-                                               //d('lint update')
-                                               if (update.docChanged || update.changes) {
-                                                 0 && d('docChanged')
+                                               if (update.docChanged || update.changes)
                                                  reconfLintMarker(view, update.state)
-                                               }
                                              })
 }
 
@@ -216,8 +200,6 @@ function makeCmDiag
 (view, diag) {
   let doc, fromLine, toLine
 
-  d('LINT diag')
-  d({ diag })
   doc = view.ed.state.doc
   fromLine = diag.range.start.line
   toLine = diag.range.end.line
@@ -244,8 +226,6 @@ function handleLspDiagnostics
                         if (view.ed && view.ele) {
                           let cmDiags
 
-                          d('LINT handleLspDiagnostics diags')
-                          d({ diags: data.response.params.diagnostics })
                           cmDiags = data.response.params.diagnostics.map(diag => makeCmDiag(view, diag))
                           cmDiags = cmDiags.filter(diag => diag)
                           view.ed.dispatch(CMLint.setDiagnostics(view.ed.state, cmDiags))
@@ -272,13 +252,8 @@ function init
   Cmd.add('buffer enable lint gutter', u => Ed.enableBuf(u, 'core.lint.gutter.enabled'))
 
   Tron.on('lsp', (err, data) => {
-                   d('LINT lsp')
-                   d({ data })
-                   if (data.response?.method == 'textDocument/publishDiagnostics') {
-                     d('LINT diags')
-                     d({ diags: data.response.params.diagnostics })
+                   if (data.response?.method == 'textDocument/publishDiagnostics')
                      handleLspDiagnostics(data)
-                   }
                  })
 
   initEslint()

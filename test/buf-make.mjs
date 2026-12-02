@@ -570,11 +570,6 @@ test('register', 'no reconf pushes ext',
        equal(BufCommon.divExts.length, before + 1)
      })
 
-test('print', 'no crash with empty views',
-     () => {
-       Buf.print()
-     })
-
 test('placeholder', 'from spec',
      () => {
        let b

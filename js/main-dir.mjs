@@ -1,4 +1,4 @@
-import { d, log } from './main-log.mjs'
+import { log } from './main-log.mjs'
 import { errMsg, makeErr } from './main-err.mjs'
 import Fs from 'node:fs'
 import Path from 'node:path'
@@ -148,11 +148,9 @@ function onGet
     if (readyU && readyG) {
       ents = ents.split(/\r?\n/)
       ents = ents.map(ent => ent.split(':'))
-      0 && ents.forEach(entry => d(entry.join()))
 
       groups = groups.split(/\r?\n/)
       groups = groups.map(ent => ent.split(':'))
-      0 && groups.forEach(entry => d(entry.join()))
 
       Fs.readdir(dir, {}, (err, data) => {
                             if (err)
@@ -260,9 +258,6 @@ function onWatch
   function handle
   (type, name) {
     try {
-      //d('--- handle ---')
-      //d('type: ' + type)
-      //d('name: ' + name)
       // Some events (eg the watched dir going away) have no filename; treat
       // them as a plain change rather than throwing and closing the watcher.
       name = name ? String(name) : ''

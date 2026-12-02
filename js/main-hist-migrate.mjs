@@ -1,5 +1,3 @@
-import { d } from './main-log.mjs'
-
 function setVersion
 (db, version) {
   db.prepare("INSERT INTO meta (name, value) VALUES ('db_version', ?) ON CONFLICT (name) DO UPDATE SET value = EXCLUDED.value")
@@ -20,49 +18,40 @@ function migrate
 
   row = db.prepare("SELECT value FROM meta WHERE name = 'db_version'").get()
   ver = parseInt(row?.value || 0)
-  d('Check migration...')
-  d('Current version: ' + ver)
   if (ver == 0) {
     // Version 0 is either a pre-migration db (has an old urls table) or a
     // brand new db (no tables yet). Only migrate when the old table exists.
-    if (hasTable(db, 'urls')) {
-      d('Migrating: 0 to 1')
+    if (hasTable(db, 'urls'))
       db.transaction(() => {
                        db.prepare('ALTER TABLE urls RENAME TO visits').run()
                        setVersion(db, 1)
                      })()
-    }
-    else {
-      d('New hist database')
+    else
       setVersion(db, 1)
-    }
     ver = 1
   }
 
   db.prepare('CREATE TABLE IF NOT EXISTS urls (id INTEGER PRIMARY KEY, type, href, title, hostname, port, pathname, search, hash, last, count, UNIQUE(href))').run()
   db.prepare('CREATE TABLE IF NOT EXISTS visits (id INTEGER PRIMARY KEY, type, href, title, hostname, port, pathname, search, hash, time)').run()
 
-  if (ver == 1) {
-    d('Migrating: 1 to 2')
+  if (ver == 1)
     db.transaction(() => {
-                     // One row per href, carrying that href's most recent visit.
-                     // It used to take MIN(id) per href, which is the row created
-                     // first, so a migrated url's `last` was its FIRST visit --
-                     // and Recent, which sorts on `last`, put a url you opened
-                     // this morning behind one you had not touched in a year.
+                   // One row per href, carrying that href's most recent visit.
+                   // It used to take MIN(id) per href, which is the row created
+                   // first, so a migrated url's `last` was its FIRST visit --
+                   // and Recent, which sorts on `last`, put a url you opened
+                   // this morning behind one you had not touched in a year.
                      db.prepare(`WITH ranked_table AS (SELECT *,
-                                        ROW_NUMBER() OVER (PARTITION BY href ORDER BY time DESC, id DESC) AS rn
-                                        FROM visits)
-                                  INSERT INTO urls (type, href, title, hostname, port, pathname, search, hash, last, count)
-                                  SELECT type, href, title, hostname, port, pathname, search, hash, time, 1
-                                  FROM ranked_table
-                                  WHERE rn = 1`)
+                                      ROW_NUMBER() OVER (PARTITION BY href ORDER BY time DESC, id DESC) AS rn
+                                      FROM visits)
+                                INSERT INTO urls (type, href, title, hostname, port, pathname, search, hash, last, count)
+                                SELECT type, href, title, hostname, port, pathname, search, hash, time, 1
+                                FROM ranked_table
+                                WHERE rn = 1`)
                        .run()
                      setVersion(db, 2)
                    })()
-  }
 
   db.prepare('CREATE TABLE IF NOT EXISTS prompts (id INTEGER PRIMARY KEY, name, text, time)').run()
 
-  d('Check migration... done.')
 }

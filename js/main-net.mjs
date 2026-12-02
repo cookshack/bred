@@ -4,8 +4,6 @@
 
 import Os from 'node:os'
 
-import { d } from './main-log.mjs'
-
 let last, started
 
 // A stable summary of the machine's network identity. IPv4 is preferred
@@ -59,7 +57,6 @@ function update
   next = fingerprint(interfaces)
   if (same(previous, next))
     return previous
-  d('NET change ' + (next.length ? next.join(',') : 'offline'))
   send({ fingerprint: next, hasNetwork: next.length ? 1 : 0 })
   return next
 }

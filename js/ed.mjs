@@ -37,17 +37,7 @@ export let ctags
 
 let bepRow, bepCol, bepGt, bepGtEq, bepLt, bepLtEq, posRow, posCol, tokenRe, nonTokenRe, onCursors
 let bepToPos, offToBep, posToBep
-let pageBreakRe, pageCmds, search, d
-
-// `d()` is not silent: it pushes a 'debug' message that js/about.mjs draws like
-// any other. This module's init logged its seven phases ('set backend',
-// 'backend loaded', 'init theme', 'add ed mode', 'init backend', 'add modes',
-// 'add cmds') on every start, and every file open logged 'get pos' and 'make
-// buf' around the profile lookup, filling the user's Messages log before
-// anything was wrong. Stub it locally, as js/buf.mjs, js/view.mjs and
-// js/lsp.mjs do, so the calls stay for manual debugging and push nothing.
-d = () => {}
-//d = Mess.d
+let pageBreakRe, pageCmds, search
 
 export { bepRow, bepCol, bepGt, bepGtEq, bepLt, bepLtEq, posRow, posCol, tokenRe, nonTokenRe, onCursors }
 export { bepToPos, offToBep, posToBep }
@@ -184,13 +174,11 @@ function make
 
       spec.dir = Buf.prepDir(spec.dir)
       path = spec.dir + spec.file
-      d('get pos')
       Tron.cmd1('profile.get', [ 'poss', path ], (err, resp) => {
                                                    if (err)
                                                      Mess.log('Error getting line num of ' + path + ', will use 1: ' + err.message)
                                                    else if (resp.data)
                                                      spec.lineNum = resp.data.row + 1
-                                                   d('make buf')
                                                    makeBuf()
                                                  })
     }
@@ -234,7 +222,6 @@ function supports
 (mtype) {
   function yes
   (m) {
-    //d(m.mime)
     return m.mime?.find(mt => mt.type == mtype)
   }
   return Mode.find(yes) ? 1 : 0
@@ -445,10 +432,8 @@ function initQR
       Css.expand(bs)
       st.toBuf.addMode(moQrPrompt)
     }
-    else {
-      d("that's all")
+    else
       closeQr()
-    }
   }
 
   function replaceOne
@@ -938,8 +923,6 @@ function initTheme
   if (css) {
     let root
     root = css.cssRules[0]
-    d('css.cssRules')
-    d(css.cssRules)
     for (let clr in theme.clrs) {
   */
 
@@ -949,7 +932,6 @@ function initTheme
   let sheet
   //sheet = globalThis.document.querySelector('#cssBred')
   sheet = globalThis.document.styleSheets[0]
-  d(sheet)
   if (sheet) {
     let css
     css = ':root {\n'
@@ -998,7 +980,6 @@ function setBackend
   (file) {
     import(file).then(m => {
                         Backend = m
-                        d('backend loaded')
                         cb()
                       },
                       err => {
@@ -1149,7 +1130,6 @@ function initModeFns
         movePoint = 1
       else
         movePoint = 0
-      //d(b.name + ": append: " + str)
       Backend.vinsertAt(view, end, 1, str, movePoint)
     }
     else
@@ -1164,7 +1144,6 @@ function initModeFns
     // still reaches its (stashed) editor doc
     view = viewFor(b) || Mess.log('ED insert missing view')
     if (view?.ed) {
-      //d(b.name + ": insert: " + str)
       Backend.vinsertAt(view, bep, 1, str)
       // have to do this after otherwise the insert moves the mark
       Backend.addMarkAt && Backend.addMarkAt(view, bep)
@@ -1392,9 +1371,7 @@ function indentRigidly
 (u) {
   let view, str, psns, rows, singleRow, region
 
-  //d('ir')
   str = ' '.repeat(u || 1)
-  //d('[' + str + ']')
   view = View.current()
   region = view.region
   psns = region.psns
@@ -1551,7 +1528,6 @@ function enableBuf
 export
 function init
 (be, cb) { // (err)
-  d('set backend')
 
   ctags = []
   onCursors = []
@@ -1585,7 +1561,6 @@ function init
                    vfind = Backend.vfind
                    makeRange = Backend.makeRange
 
-                   d('init theme')
                    if (Backend.Theme)
                      initTheme(Backend.Theme)
 
@@ -1595,7 +1570,6 @@ function init
                    Em.on('C-g', 'close demand', emRevert)
                    Em.on('Escape', 'close demand', emRevert)
 
-                   d('add ed mode')
                    mo = Mode.add('Ed', { hidePoint: 1,
                                          viewInit: Backend.viewInit,
                                          viewCopy: Backend.viewCopy,
@@ -1605,13 +1579,10 @@ function init
                                          //
                                          onRemove: Backend.onBufRemove })
 
-                   d('init backend')
                    Backend.init(mo)
 
-                   d('add modes')
                    Backend.addModes()
 
-                   d('add cmds')
                    Cmd.add('activate mark', () => Backend.activateMark(), mo)
                    Cmd.add('delete previous char', () => Backend.delPrevChar(), mo)
                    Cmd.add('delete next char', () => Backend.delNextChar(), mo)

@@ -10,18 +10,6 @@ import * as Place from './place.mjs'
 import * as Tab from './tab.mjs'
 
 import * as MenuCommon from './menu-common.mjs'
-
-// `d()` is not silent: it pushes a 'debug' message that js/about.mjs draws like
-// any other. Menu.make ends with `places.update()`, which logged the Places
-// menu element before filling it, and adding a menu logged its spec, so every
-// start -- Win.add calls Menu.make for each window -- left a '<div>' line in the
-// user's Messages log. Stub it locally, as js/view.mjs and js/buf.mjs do, so the
-// calls stay for manual debugging and push nothing.
-let d
-
-d = () => {}
-//d = Mess.d
-
 function itemsEl
 (items) {
   return items.map(it => {
@@ -59,7 +47,6 @@ function make
     let m0
 
     m0 = menu.spec.find(s => s.name == parent)
-    d({ m0 })
     if (m0) {
       m0.items = m0.items || []
       m0.items.push(spec)
@@ -129,7 +116,6 @@ function make
              () {
                let menu1, map
 
-               d(places.el)
                menu1 = places.el.firstElementChild
                menu1.innerHTML = ''
                map = Place.map(p => MenuCommon.item(p.name, 'open link', { 'data-path': p.path }))

@@ -25,7 +25,6 @@ function ensure
     return h
   h = make(name)
   hists.push(h)
-  //d('HIST added ' + name)
   return h
 }
 
@@ -159,7 +158,6 @@ function make
            add: it => {
              if (items.length && (it == items[0]))
                return
-             //d({ items })
              items.unshift(it)
              reset()
              // `add` cannot wait on the save: the command has already run and

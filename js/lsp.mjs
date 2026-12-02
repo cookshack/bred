@@ -2,16 +2,7 @@ import * as Ed from './ed.mjs'
 import * as Mess from './mess.mjs'
 import * as Timing from './timing.mjs'
 import * as Tron from './tron.mjs'
-
-// `d()` is not silent: it pushes a 'debug' message that js/about.mjs draws like
-// any other. Every request logged its method, lang, path and id plus the whole
-// params object, and every response logged the raw data, so an ordinary
-// completion keystroke filled the user's Messages log. Stub it locally, as
-// js/view.mjs does, so the calls stay for manual debugging and push nothing.
-let id, cbs, d
-
-d = () => {}
-//d = Mess.d
+let id, cbs
 
 function call
 (lang, path, // absolute
@@ -26,8 +17,6 @@ function call
   reqId = ++id
   if (cb)
     cbs[reqId] = cb
-  d('lsp.req ' + method + ' ' + lang + ' ' + path + ' ' + reqId)
-  d({ params })
   Tron.cmd1('lsp.req', [ lang, path, bufId, method, reqId, params || {} ], err => {
                                                                              if (err) {
                                                                                Mess.yell('ERR lsp.req: ' + err.message)
@@ -59,8 +48,6 @@ function callers
       cbSig()
   }
 
-  d('LSP callers')
-
   if (avail(lang))
     call(lang,
          file,
@@ -74,7 +61,6 @@ function callers
            if (response.error)
              console.warn('LSP callers prep: ' + response.error.message)
 
-           d({ response })
            if (response?.result?.length) {
              let result
 
@@ -85,14 +71,12 @@ function callers
                   'callHierarchy/incomingCalls',
                   { item: result },
                   r2 => {
-                    d({ r2 })
                     if (r2.error) {
                       console.warn('LSP callers incoming: ' + r2.error.message)
                       cb({ callers: r2.result, def: result })
                     }
                     else
                       Tron.cmd('files.lines', r2.result, (err, r4) => {
-                                                           d({ r4 })
                                                            if (err) {
                                                              console.warn('LSP files.lines: ' + err.message)
                                                              cb({ callers: r2.result, def: result })
@@ -113,7 +97,6 @@ function callers
                     if (r3.error)
                       console.warn('LSP callers sig: ' + r3.error.message)
 
-                    d({ r3 })
                     cbSig({ sig: r3.result })
                   })
            }
@@ -186,7 +169,6 @@ function complete
  bufId,
  word, // { view, from, to, text }
  cb) { // (words)
-  //d('LSP complete')
 
   function clean
   (name) {
@@ -210,7 +192,6 @@ function complete
          if (response.error)
            console.warn('LSP complete: ' + response.error.message)
 
-         //d({ response })
          words = []
          if (response?.result?.items)
            for (let i = 0; i < Math.min(response.result.items.length, 100); i++) {
@@ -232,7 +213,6 @@ function init
   (response) {
     let parsedId, cb
 
-    d('HANDLE')
     parsedId = parseInt(response.id)
     cb = cbs[parsedId]
     if (cb) {
@@ -247,9 +227,6 @@ function init
   id = 1
 
   Tron.on('lsp', (err, data) => {
-                   d('LSP')
-                   d(data?.response?.id)
-                   d(data)
                    if (data.log)
                      Mess.log(data.log)
                    if (data.response) {

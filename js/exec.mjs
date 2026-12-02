@@ -7,7 +7,6 @@ import * as Em from './Em.mjs'
 import * as Mode from './mode.mjs'
 import * as Pane from './Pane.mjs'
 import * as U from './common-util.mjs'
-import { d } from './mess.mjs'
 
 export
 function divW
@@ -175,14 +174,10 @@ function init
   (w) {
     let all, needles
 
-    //d('needle: ' + needle)
-    //d(callerBuf)
-
     all = Cmd.getAll(callerBuf)
     if (needle.length)
       all = all.filter(cmd => matches(cmd.name, needle))
     all = order(all.map(co => co.name), needle, Cmd.hist.items)
-    //all.forEach(co => d(co.name))
 
     w.innerHTML = ''
 
@@ -214,10 +209,9 @@ function init
   }
 
   function delPrev
-  (u, we) {
+  () {
     let p, w
 
-    0 && d('delPrev ' + we.e.key)
     p = Pane.current()
     w = p.view.ele.querySelector('.execute-w')
     if (Css.has(w, 'execute-w')) {
@@ -230,7 +224,6 @@ function init
   (u, we) {
     let p, w
 
-    //d('adding ' + we.e.key)
     p = Pane.current()
     w = p.view.ele.querySelector('.execute-w')
     if (Css.has(w, 'execute-w')) {

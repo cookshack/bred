@@ -227,7 +227,6 @@ function init
                                    'bred-welcome-rf-h-link',
                                    { 'data-run': 'open recent' })))
                     recents.every(r => {
-                                    //d(r)
                                     if (r.href.startsWith('file://')
             || r.href.startsWith('/')) {
                                       count++

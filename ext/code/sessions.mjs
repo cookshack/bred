@@ -13,7 +13,6 @@ import * as Pane from '../../js/Pane.mjs'
 import * as Tron from '../../js/tron.mjs'
 import * as View from '../../js/view.mjs'
 import { ask } from '../../js/prompt.mjs'
-import { d } from '../../js/mess.mjs'
 
 import * as Comm from './comm.mjs'
 import * as Ev from './event.mjs'
@@ -249,8 +248,7 @@ async function fetchSubagentMessages
     try {
       children.set(call.sessionID, (await fetchMessages(c, call.sessionID)).data)
     }
-    catch (err) {
-      d('CO subagent fetch failed: ' + err.message)
+    catch {
     }
   if (adopt)
     await fetchAdoptedChildren(c, adopt, calls, children, infos)
@@ -285,8 +283,7 @@ async function fetchAdoptedChildren
         children.set(child.id, (await fetchMessages(c, child.id)).data)
       }
   }
-  catch (err) {
-    d('CO adopted children fetch failed: ' + err.message)
+  catch {
   }
 }
 
@@ -941,8 +938,7 @@ function init
                                                         return
                                                       }
                                                       showMounts(candidates)
-                                                    }).catch(err => {
-                                                               d('CO mounts: ' + err.message)
+                                                    }).catch(() => {
                                                                open(null)
                                                              })
     }

@@ -15,18 +15,6 @@ import * as U from './common-util.mjs'
 import * as Win from './win.mjs'
 
 import * as BufCommon from './buf-common.mjs'
-
-// `d()` is not silent: it pushes a 'debug' message that js/about.mjs draws like
-// any other. Every `b.mode = key` went through `setMode`, so every file open
-// and every mode switch logged 'BUF setMode', and every on-disk change logged
-// 'modifiedOnDisk: <n>', filling the user's Messages log with instrument lines.
-// Stub it locally, as js/view.mjs does, so the calls stay for manual debugging
-// and push nothing.
-let d
-
-d = () => {}
-//d = Mess.d
-
 export
 function shared
 () {
@@ -132,7 +120,6 @@ function make
   (key) {
     let mo
 
-    d('BUF setMode')
     mo = Mode.getOrAdd(key)
     if (mo) {
       mode?.stop(b)
@@ -371,7 +358,6 @@ function make
   () {
     // reconf all the 'div' extensions for this buf so they're initialised for the view
     BufCommon.divExts.forEach(dext => {
-                                0 && d('dext ' + dext.name)
                                 if (dext?.reconf)
                                   dext.reconf(b)
                               })
@@ -634,7 +620,6 @@ function make
         },
         set modifiedOnDisk
         (val) {
-          d('modifiedOnDisk: ' + val)
           modifiedOnDisk = val ? 1 : 0
           if (modifiedOnDisk)
             b.views.forEach(v => {

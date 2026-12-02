@@ -49,7 +49,6 @@ function vfind
     initialSel = view.ed.state.selection.main
 
   ret = find.bind(query)(view.ed.state, initialBep, initialBep)
-  //d(ret)
   if (ret) {
     let bep
 
@@ -80,7 +79,6 @@ function vfind
 
                                                                                               // is range selected?
                                                                                               selected = state.selection.ranges.some(r => r.from == from && r.to == to)
-                                                                                              //d('ADD all ' + from + ' ' + to)
                                                                                               add(from, to,
                                                                                                   CMView.Decoration.mark({ class: 'bred-search-all' + (selected ? ' bred-search-selected' : '') }),
                                                                                                   10)
@@ -98,7 +96,6 @@ function vfind
 
                                                          // is range selected?
                                                          selected = state.selection.ranges.some(r => r.from == ret.from && r.to == ret.to) // <=?
-                                                         //d('ADD match ' + ret.from + ' ' + ret.to)
                                                          add(ret.from, ret.to,
                                                              CMView.Decoration.mark({ class: 'bred-search-match' + (selected ? ' bred-search-selected' : '') }),
                                                              11)

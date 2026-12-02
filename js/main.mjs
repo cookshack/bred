@@ -9,7 +9,7 @@ import * as MainFile from './main-file.mjs'
 import * as Files from './main-files.mjs'
 import * as Hover from './main-hover.mjs'
 import * as InitArgs from './common-init-args.mjs'
-import { d, log } from './main-log.mjs'
+import { log } from './main-log.mjs'
 import * as Log from './main-log.mjs'
 import * as Lsp from './main-lsp.mjs'
 import { makeErr } from './main-err.mjs'
@@ -31,7 +31,7 @@ import Util from 'node:util'
 import { spawn, spawnSync } from 'node:child_process'
 import * as Commander from 'commander'
 
-let version, options, dirUserData, shell, lastClipWrite, _win, mainStart, logWindow, logBuffer, platformHint, logFile
+let version, options, dirUserData, shell, lastClipWrite, _win, logWindow, logBuffer, platformHint, logFile
 
 function onUncaughtException
 (err) {
@@ -112,7 +112,6 @@ function onLoadInit
 
     file = Path.join(dirUserData, 'init.js')
     log('Loading ' + file + '...')
-    d('Loading ' + file + '...')
     fs.readFile(file, 'utf8', (err, js) => {
                                 if (err) {
                                   if (err.code == 'ENOENT') {
@@ -127,7 +126,6 @@ function onLoadInit
                                 js = '(function (' + InitArgs.params() + ') { "use strict"; Mess.log("Loading your init.js...");\n' + js + ';\nMess.log("Loading your init.js... done"); })(' + InitArgs.call() + ')'
                                 win.webContents.executeJavaScript(js).then(() => {
                                                                              log('Loading ' + file + ': done.')
-                                                                             d('Loading ' + file + ': done.')
                                                                              setTimeout(() => e.sender.send(ch, { exist: 1 })) // timeout because wtf slow
                                                                            })
                               })
@@ -214,7 +212,6 @@ function saveMainWindowState
     if (_win) {
       Profile.stores.state.set('isDevToolsOpened', _win.webContents.isDevToolsOpened())
       WindowState.saveWindowState(_win, Profile.stores.state)
-      d('window bounds saved ' + JSON.stringify(_win.getBounds()))
     }
   }
   catch (err) {
@@ -242,9 +239,6 @@ function relaunch
   //quit()
 
   try {
-    d('Process.env.PPID ' + Process.env.PPID)
-    d('Process.env.BRED_SCRIPT_PID ' + Process.env.BRED_SCRIPT_PID)
-    d('writing 1 to /tmp/bred-' + Process.env.BRED_SCRIPT_PID + '-relaunch')
     fs.writeFileSync('/tmp/bred-' + Process.env.BRED_SCRIPT_PID + '-relaunch', '1', {})
   }
   catch (err) {
@@ -346,8 +340,6 @@ async function onAcmd
 
   if (name == 'project.root')
     return Project.onRoot(e, args)
-
-  d('onAcmd: missing: ' + name)
 
   return { err: { message: 'onAcmd: Missing: ' + name } }
 }
@@ -559,15 +551,8 @@ async function onCmd
   if ((name == 'dir.get') && logFile) {
     // Skip because the dir watch handler calls dir.get, so this would cause recursive behaviour.
   }
-  else
-    d(ch + ': ' + name) // + " on " + args)
 
   ret = onCmdCh(ch, e, name, args)
-
-  if ((name == 'dir.get') && logFile) {
-  }
-  else
-    d(ch + ': ' + name + ': done')
 
   return ret
 }
@@ -604,7 +589,6 @@ function createWindow
   mode = Profile.stores.opt.get('core.theme.mode')
   savedBounds = options.bounds || Profile.stores.state.get('bounds')
   savedMaximized = Profile.stores.state.get('maximized')
-  d('window bounds restore ' + JSON.stringify(savedBounds) + ' maximized ' + savedMaximized)
 
   opts = opts || { backgroundColor: (mode == 'dark') ? '#002b36' : '#fdf6e3', // --color-primary-bg
                    frame: false,
@@ -621,10 +605,8 @@ function createWindow
                                               delay: 250 })
 
   win.on('blur', () => {
-                   d('BLUR WIN')
                  })
   win.on('focus', () => {
-                    d('FOCUS WIN')
                   })
 
   win.on('maximize', () => {
@@ -635,10 +617,8 @@ function createWindow
                        })
 
   win.webContents.on('blur', () => {
-                               d('BLUR MAIN')
                              })
   win.webContents.on('focus', () => {
-                                d('FOCUS MAIN')
                               })
 
   hover = { bg: 0,
@@ -652,10 +632,8 @@ function createWindow
               hover.view = new WebContentsView()
               hover.view.setBackgroundColor((mode == 'dark') ? '#15414b' : '#eee8d5') // --clr-fill
               hover.view.webContents.on('blur', () => {
-                d('BLUR')
               })
               hover.view.webContents.on('focus', () => {
-                d('FOCUS')
                 // workaround for the view stealing the focus.
                 // https://github.com/electron/electron/issues/42339
                 //
@@ -663,8 +641,6 @@ function createWindow
                 setTimeout(() => {
                   if (win.webContents)
                     win.webContents.focus()
-                  else
-                    d('MISS')
                 })
               })
               win.contentView.addChildView(hover.view)
@@ -777,12 +753,10 @@ function createWindow
 
   if ((options.devtools == 'on')
       || ((options.devtools == 'auto') && Profile.stores.state.get('isDevToolsOpened'))) {
-    d('opening devtools')
     win.webContents.openDevTools({ activate: 0, // keeps main focus when detached
                                    title: 'Developer Tools - Bred' })
     // wait for devtools, so that breakpoints in init are hit
     win.webContents.once('devtools-opened', () => {
-                                              d('loading ' + html)
                                               if (options.waitForDevtools)
                                                 win.loadFile(html)
                                               // would be nice to focus current pane here, for when devtools docked
@@ -791,7 +765,6 @@ function createWindow
     options.waitForDevtools || win.loadFile(html)
   }
   else {
-    d('loading ' + html)
     win.webContents.closeDevTools()
     win.loadFile(html)
   }
@@ -816,7 +789,6 @@ function createMainWindow
 
   _win = createWindow(html)
   Lsp.setWin(_win)
-  d('timing: main startup: ' + Math.round(performance.now() - mainStart) + 'ms')
 }
 
 function setVersion
@@ -864,14 +836,12 @@ function watchClip
     try {
       let text
 
-      //d('check')
       text = await Clip.readClipboard(Clipboard)
       if (text && text.length) {
         if (text == last)
           return
         if (text == lastClipWrite)
           return
-        //d('clip.new ' + text)
         last = text
         _win.webContents.send('clip.new', { text })
       }
@@ -919,10 +889,8 @@ function checkDepsWin
                                        })
 
   win.webContents.on('before-input-event', (e, input) => {
-                                             if (input.control && input.key.toLowerCase() == 'c') {
-                                               d('Ctrl-C in deps window')
+                                             if (input.control && input.key.toLowerCase() == 'c')
                                                app.quit()
-                                             }
                                            })
 
   win.webContents.on('did-create-window', ch => {
@@ -934,12 +902,10 @@ function checkDepsWin
                                           })
 
   if (options.devtools == 'on') {
-    d('opening devtools')
     win.webContents.openDevTools({ activate: 0, // keeps main focus when detached
                                    title: 'Developer Tools - Bred' })
     // wait for devtools, so that breakpoints in init are hit
     win.webContents.once('devtools-opened', () => {
-                                              d('loading html')
                                               if (options.waitForDevtools)
                                                 win.loadURL(uri)
                                               // would be nice to focus current pane here, for when devtools docked
@@ -948,7 +914,6 @@ function checkDepsWin
     options.waitForDevtools || win.loadURL(uri)
   }
   else {
-    d('loading html')
     win.webContents.closeDevTools()
     win.loadURL(uri)
   }
@@ -985,12 +950,10 @@ function checkDeps
       throw res.error
     currentCommit = res.stdout.trim()
   }
-  catch (e) {
-    d('Failed to get current commit: ' + e.message)
+  catch {
     currentCommit = ''
   }
 
-  d('Creating check window...')
   win = checkDepsWin()
 
   win.webContents.on('dom-ready',
@@ -1006,7 +969,6 @@ function checkDeps
 
                        runMakeOc(() => {
                                    if (lastCheckCommit && currentCommit && (lastCheckCommit == currentCommit)) {
-                                     d('Dependencies already checked for commit ' + currentCommit)
                                      setTimeout(() => {
                                                   logWindow = null
                                                   win.close()
@@ -1015,28 +977,23 @@ function checkDeps
                                      return
                                    }
 
-                                   d('Checking dependencies...')
                                    CheckDeps({ install: true,
                                                verbose: true }).then(output => {
                                                                        if (output.status) {
-                                                                         d('Checking dependencies... ERR')
                                                                          app.quit()
                                                                          return
                                                                        }
                                                                        if (output.installWasNeeded) {
-                                                                         d('Checking dependencies... installed, restarting')
                                                                          relaunch()
                                                                          return
                                                                        }
-                                                                       d('Checking dependencies... OK')
 
                                                                        // Record the commit we checked
                                                                        if (currentCommit)
                                                                          try {
                                                                            fs.writeFileSync(lastCheckFile, currentCommit)
                                                                          }
-                                                                         catch (e) {
-                                                                           d('Failed to write last deps check: ' + e.message)
+                                                                         catch {
                                                                          }
 
                                                                        setTimeout(() => {
@@ -1052,7 +1009,6 @@ function checkDeps
 
 function runMakeOc
 (cb) { // ()
-  d('Running make oc...')
 
   {
     let child, appPath
@@ -1067,15 +1023,12 @@ function runMakeOc
     child.stderr.on('data', data => {
                               console.log(data.toString().trimEnd())
                             })
-    child.on('error', err => {
-                        d('make oc error: ' + err.message)
+    child.on('error', () => {
                         cb()
                       })
     child.on('exit', code => {
-                       if (code == 0)
-                         d('make oc OK')
-                       else
-                         d('make oc failed with code ' + code)
+                       if (code)
+                         console.warn('make oc failed with code ' + code)
                        cb()
                      })
   }
@@ -1111,14 +1064,12 @@ function socket
                            let json
 
                            json = JSON.stringify({ path }) + '\n'
-                           d('to client: ' + json)
                            client.write(json)
                          })
     client.on('data', data => {
                         let str
 
                         str = data.toString().trim()
-                        d('from client: ' + str)
                         if (str == 'done')
                           app.quit()
                       })
@@ -1138,26 +1089,19 @@ function socket
                                                 let msg
 
                                                 msg = JSON.parse(data)
-                                                d('SOCKET in ' + data)
-                                                if (pendingPaths[msg.path]) {
-                                                  d('SOCKET ERR already editing')
+                                                if (pendingPaths[msg.path])
                                                   conn.end('Error: already editing this path')
-                                                }
                                                 else if (_win) {
                                                   pendingPaths[msg.path] = conn
-                                                  d('SOCKET to renderer: socket-open-file: ' + msg.path)
                                                   _win.webContents.send('socket-open-file', { path: msg.path })
                                                   conn.write('ok\n')
                                                 }
-                                                else {
-                                                  d('SOCKET ERR missing window')
+                                                else
                                                   conn.end('Error: missing window')
-                                                }
                                               })
                             })
 
   server.listen(sockPath)
-  d('SOCKET listening on ' + sockPath)
 
   ipcMain.on('socket-file-done', (e, path) => {
                                    let conn
@@ -1182,25 +1126,21 @@ function netChanged
 
 function whenHaveDeps
 (program) {
-  d(JSON.stringify(Process.env, null, 2))
 
   log('Bred ' + version)
   log('    Node: ' + Process.versions.node)
   log('    Electron: ' + Process.versions.electron)
   log('    Chrome: ' + Process.versions.chrome)
   log('    Backend: ' + options.backend)
-  d('printed version')
 
   /* see bf above
   protocol.handle('bf', (request) => {
     let file, response
     file = request.url
     file = file.slice('bf://'.length)
-    //d('fetch ' + file)
     return net.fetch(Url.pathToFileURL(Path.join(import.meta.dirname, file)).toString()).then(response => {
       if (response.ok) {
         let headers
-        //d(JSON.stringify(response))
         headers = new Headers(response.headers)
         headers.append('Cache-Control', 'max-age=31536000, immutable') // 1yr
         return new Response(response.body,
@@ -1219,16 +1159,11 @@ function whenHaveDeps
   if (socket(program))
     return
 
-  d('creating window')
   createMainWindow()
 
-  d('starting network watcher')
   NetWatch.start(netChanged)
 
-  d('setting up clipboard watcher')
   watchClip()
-
-  d('setting app handlers')
 
   app.on('activate', () => {
                        if (BrowserWindow.getAllWindows().length)
@@ -1239,7 +1174,7 @@ function whenHaveDeps
 
 async function whenReady
 () {
-  let program, profileStart
+  let program
 
   function appendToLogWindow
   (type, args) {
@@ -1345,12 +1280,10 @@ async function whenReady
     console.warn('failed to get userData: ' + err.message)
   }
 
-  profileStart = performance.now()
   if (Profile.init(options.profile, dirUserData)) {
     app.quit()
     return
   }
-  d('timing: profile.init: ' + Math.round(performance.now() - profileStart) + 'ms')
 
   logFile = findLogFile()
   if (logFile)
@@ -1359,7 +1292,6 @@ async function whenReady
   if (options.logfile) {
     let file
 
-    d('logging to ' + options.logfile)
     fs.mkdirSync(Path.dirname(options.logfile),
                  { recursive: true,
                    mode: 0o777 }) // drwxrwxrwx
@@ -1370,8 +1302,6 @@ async function whenReady
                   file.write(Util.format(msg) + '\n')
                 })
   }
-  else
-    d('logging to stdout')
 
   Browse.init()
   Project.init()
@@ -1391,5 +1321,4 @@ platformHint = Platform.ozonePlatform(Process.env)
 if (platformHint)
   app.commandLine.appendSwitch('ozone-platform', platformHint)
 
-mainStart = performance.now()
 app.whenReady().then(whenReady)

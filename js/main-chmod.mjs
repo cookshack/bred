@@ -1,4 +1,4 @@
-import { d } from './main-log.mjs'
+
 import { errMsg } from './main-err.mjs'
 import Fs from 'node:fs/promises'
 
@@ -280,7 +280,6 @@ async function onChmod
   // applied, and it must not reach the file system at all.
 
   mode = update(stat.mode, str, { umask: process.umask(), isDir: stat.isDirectory() })
-  0 && d('mode: ' + mode)
 
   // set mode
 

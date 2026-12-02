@@ -1,7 +1,6 @@
 import * as Tron from './tron.mjs'
 import * as Timing from './timing.mjs'
 import * as U from './common-util.mjs'
-import { d } from './opt-util.mjs'
 
 import * as OptUtil from './opt-util.mjs'
 
@@ -36,7 +35,6 @@ function load
                                      load1(prefix + kv[0] + '.', kv[1])
                                      return
                                    }
-                                   d('opt ' + prefix + kv[0] + ': ' + kv[1])
                                    values[prefix + kv[0]] = kv[1]
                                  })
   }
@@ -72,7 +70,6 @@ function declare
  value) {
   check(name)
   OptUtil.shared().types[name] = typeName
-  d('OPT ' + name + ' DECLARED ' + typeName)
   if (U.isDefined(get(name)))
     return get(name)
   return setMem(name, OptUtil.clean(name, value))
@@ -81,7 +78,6 @@ function declare
 export
 function get
 (name) {
-  d('OPT ' + name + ': ' + OptUtil.shared().values[name])
   return OptUtil.shared().values[name]
 }
 
@@ -90,7 +86,6 @@ function setMem
  value) { // must be clean
   check(name)
   OptUtil.shared().values[name] = value
-  d('OPT ' + name + ' SET TO ' + value)
   OptUtil.shared().onSets[name]?.forEach(cb => cb(value, name))
   OptUtil.shared().onSetAlls.forEach(cb => cb(value, name))
   return value

@@ -13,7 +13,6 @@ import * as Pane from './Pane.mjs'
 import * as Tron from './tron.mjs'
 import * as View from './view.mjs'
 import * as Win from './win.mjs'
-import { d } from './mess.mjs'
 
 import * as BufCommon from './buf-common.mjs'
 import { make, shared } from './buf.mjs'
@@ -227,17 +226,6 @@ function init
 
   Em.on('g', 'refresh', mo)
   Em.on('Enter', 'open buffer', mo)
-}
-
-export
-function print
-() {
-  d('-- BUFS')
-  shared().buffers.forEach(buf => {
-                             d('-- VIEWS in buf ' + buf.id + ' ' + buf.name)
-                             buf.views?.forEach(v => d('-- ' + v.vid + ', ele: ' + v.ele.innerHTML))
-                           })
-  d('-- end')
 }
 
 // like Ed.register, but for div bufs

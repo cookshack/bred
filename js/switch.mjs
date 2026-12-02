@@ -12,7 +12,6 @@ import * as Mess from './mess.mjs'
 import * as Mode from './mode.mjs'
 import * as Pane from './Pane.mjs'
 import * as Recent from './recent.mjs'
-import { d } from './mess.mjs'
 
 let pickFn
 
@@ -89,7 +88,6 @@ function init
           // so match can have any word chars then must have some other chars then must have the split
           re += '[^\\p{L}]+' + Ed.escapeForRe(split[i]) + '\\p{L}*'
         re += '.*'
-        0 && d('REGEX: ' + re)
         regex = new RegExp(re, 'ui') // unicode, insensitive
       }
     }
@@ -104,7 +102,6 @@ function init
 
                     rec = []
                     recents.forEach(r => {
-                                      //d(r)
                                       if (r.href.startsWith('file://')
             || r.href.startsWith('/')) {
                                         let loc

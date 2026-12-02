@@ -25,17 +25,13 @@ function init
     (yr, mo) {
       let last
 
-      //d("addMonth " + mo + " of yr " + yr)
-
       last = new Date(yr, mo + 1, 0)
-      //d("last: " + last)
       last = last.getDate()
       if (last >= 1) {
         let day, days, first
 
         days = []
         first = new Date(yr, mo, 1)
-        //d("first: " + first)
 
         // add days of previous month to fill back to monday
         day = first.getDay() // 0 sun, 1 mon

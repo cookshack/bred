@@ -4,7 +4,6 @@ import * as Mess from './mess.mjs'
 import * as Pane from './Pane.mjs'
 import * as Shell from './shell.mjs'
 import * as Tron from './tron.mjs'
-import { d } from './mess.mjs'
 
 // https://www.freedesktop.org/wiki/Specifications/desktop-bookmark-spec/
 
@@ -23,7 +22,6 @@ async function add
   let p
 
   if (mtype == 'inode/directory') {
-    //d('================ DIR')
     // The visit has already happened, so a failed save is reported, not
     // repaired. The rejection used to be dropped, which reached the window as an
     // unhandled rejection and left the directory out of Recent with nothing
@@ -35,7 +33,6 @@ async function add
   }
 
   p = Pane.current()
-  0 && d('Recent.add: ' + path + ' ' + mtype)
   if (path.startsWith('file:///')) {
     // ok
   }
@@ -111,16 +108,11 @@ function get
                                      meta = byType[i].parentNode
                                      info = meta.parentNode
                                      bookmark = info.parentNode
-                                     //d(type)
                                      if (Ed.supports(type))
                                        recents.unshift({ type,
                                                          visited: Date.parse(bookmark.getAttribute('visited') ?? 0),
                                                          href: bookmark.getAttribute('href') })
-                                     //d("YES")
                                    }
-
-                                   //d({ recents })
-                                   //recents.forEach(r => d("recent: " + r.href))
 
                                    recents = recents.sort((r1,r2) => r2.visited - r1.visited)
 

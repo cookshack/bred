@@ -8,7 +8,6 @@ import * as Mess from '../../js/mess.mjs'
 import * as Mode from '../../js/mode.mjs'
 import * as Pane from '../../js/Pane.mjs'
 import * as Shell from '../../js/shell.mjs'
-import { d } from '../../js/mess.mjs'
 
 function dockerMl
 () {
@@ -41,10 +40,8 @@ function onPsResult
 (view, str, code) {
   let ids, lines, i, maxId, maxName, text
 
-  if (code) {
-    d('docker ps failed: ' + code)
+  if (code)
     return
-  }
   ids = []
   str = str.trim()
   lines = str.split('\n').map(l => l.trim()).filter(l => l.length)

@@ -12,21 +12,8 @@ import * as Open from './open.mjs'
 import * as Pane from './Pane.mjs'
 import * as Tron from './tron.mjs'
 import * as U from './common-util.mjs'
-
-// `d()` is not silent: it pushes a 'debug' message that js/about.mjs draws like
-// any other. initWeb logged the Web mode object at every start, and the view
-// lifecycle logs the preload path, dom-ready, the context menu, the close and
-// each browse event, so opening a page filled the user's Messages log with
-// instrument lines. Stub it locally, as js/view.mjs does, so the calls stay for
-// manual debugging and push nothing.
-let d
-
-d = () => {}
-//d = Mess.d
-
 function initWeb
 () {
-  let mo
 
   function divW
   () {
@@ -40,14 +27,12 @@ function initWeb
     w = view.ele.firstElementChild.firstElementChild
     w.innerHTML = ''
     preload = 'file://' + Loc.appDir().join('js/preload-web.js')
-    d({ preload })
     wv = Dom.create('webview', [], '',
                     { src: 'https://en.wikipedia.org/wiki/Edvard_Munch',
                       preload })
 
     append(w, wv)
     wv.addEventListener('context-menu', e => {
-                                          d('context menu')
                                           e.clientX = e.params.x
                                           e.clientY = e.params.y
                                           e.x = e.params.x
@@ -55,7 +40,6 @@ function initWeb
                                           Cmd.run('context menu', 0, 1, { mouse: 1, name: 'context', e })
                                         })
     wv.addEventListener('dom-ready', () => {
-                                       d('dom-ready')
                                        //wv.executeJavascript('console.log("OK")')
                                      })
     //wv.executeJavascript('console.log("OK")')
@@ -64,8 +48,7 @@ function initWeb
       cb(view)
   }
 
-  mo = Mode.add('Web', { viewInit })
-  d(mo)
+  Mode.add('Web', { viewInit })
 
   Cmd.add('web', () => {
                    let b, p
@@ -129,7 +112,6 @@ function initBrowse
 
   function viewCopy
   (to, from, lineNum, whenReady) {
-    d('================== browse viewCopy')
     to.buf.vars('browse').url = from.buf.vars('browse')?.url
     viewInit(to,
              { lineNum },
@@ -139,8 +121,6 @@ function initBrowse
   function viewReopen
   (view, lineNum, whenReady) {
     let id
-
-    d('================== browse viewReopen')
 
     id = view.vars('browse').id ?? Mess.toss('Missing id')
     if (view.ele)
@@ -198,14 +178,10 @@ function initBrowse
     view.onClose(async () => {
                    let data
 
-                   d('view.onClose')
-                   d(id)
-
                    if (view.vars('Browse').off)
                      view.vars('Browse').off()
 
                    data = await Tron.acmd('browse.close', [ id ])
-                   d('wasF: ' + data.wasFocused)
                    if (data.wasFocused)
                      view.elPane?.focus()
                  })
@@ -223,7 +199,6 @@ function initBrowse
                Math.floor(r.height),
                url ],
              (openErr, openData) => {
-               let obs
 
                if (openErr) {
                  Mess.warn('browse.open: ' + openErr.message)
@@ -231,8 +206,6 @@ function initBrowse
                }
 
                view.vars('Browse').off = Tron.on(openData.ch, (err, data) => {
-                                                                d('--- browse ev ---')
-                                                                d({ data })
                                                                 if (data.ev == 'focus') {
                                                                   Pane.focusView(view, 1, 1)
                                                                   return
@@ -260,10 +233,9 @@ function initBrowse
                                                               })
 
                if (view.elPane)
-                 obs = new globalThis.ResizeObserver(roe => resize(openData.ch, roe), { box: 'border-box' }).observe(view.elPane)
+                 new globalThis.ResizeObserver(roe => resize(openData.ch, roe), { box: 'border-box' }).observe(view.elPane)
                else
                  Mess.log('FIX browser viewInit view.ele missing for ResizeObserver')
-               d({ obs })
                id = openData.id
                view.vars('Browse').id = id
              })
@@ -373,7 +345,6 @@ function initBrowse
     let id
 
     n = n || 1
-    d('back ' + n)
     id = Pane.current().view.vars('browse').id ?? Mess.toss('Missing id')
     Tron.acmd('browse.back', [ id, n ]).then(data => data.err && Mess.yell(data.err.message))
   }

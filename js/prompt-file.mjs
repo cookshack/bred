@@ -12,7 +12,6 @@ import * as Mode from './mode.mjs'
 import * as Pane from './Pane.mjs'
 import * as Tron from './tron.mjs'
 import * as U from './common-util.mjs'
-import { d } from './mess.mjs'
 
 // The common prefix of the listing's names, and therefore the most completion
 // may insert. Every name has to agree, not only the last one: `dir.get` answers
@@ -302,9 +301,7 @@ function init
   }
 
   function makeF
-  (dir, f, index) {
-    if (0)
-      d(f.name + ' ' + index)
+  (dir, f) {
     return divCl('bred-open-under-f onfill',
                  (f.name || '') + (isDir(f) ? '/' : ''),
                  { 'data-name': (f.name || '') + (isDir(f) ? '/' : ''),

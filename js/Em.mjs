@@ -10,10 +10,7 @@ export { make } from './em.mjs'
 
 import * as EvParser from '../lib/ev-parser.mjs'
 
-let root, wes, ems, getActive, d
-
-d = () => {}
-//d = Mess.d
+let root, wes, ems, getActive
 
 export
 function init
@@ -60,7 +57,6 @@ function split
   spec = ''
 
   evs = EvParser.parse(sequence)
-  d(evs)
   eend = evs.length - 1
   for (let ei = 0; ei <= eend; ei++) {
     let keys, em
@@ -102,10 +98,8 @@ function split
       Mess.toss('- out of place (spec: ' + spec + ')')
 
     if (ei == eend) {
-      d('binding ' + to + ' to ' + keys + ' (' + spec + ')')
       ret.at(-1).on(keys, to)
       ret.push(keys)
-      d(ret)
       return ret
     }
     spec += keys
@@ -186,7 +180,6 @@ function look
   active ||= getActive(buf)
   for (let i = 0; (i < active.length); i++)
     if (active[i].look(wrappedEvents, to => {
-      d('look to: ' + to)
       if (to) {
         ret = { map: active[i], to }
         return 1
@@ -223,9 +216,7 @@ function originalHandle
     Mess.echoMore(name)
   }
 
-  d('EM originalHandle')
   buf = view?.buf
-  d({ buf })
 
   if (we.mouse) {
     // Primary (often left)
@@ -250,7 +241,6 @@ function originalHandle
 
         Css.remove(target.parentNode?.parentNode, 'bred-open')
 
-        d('cmd on data-run: ' + run.cmd)
         Cmd.run(run.cmd, buf, Cmd.universal(run.cmd), we)
         if (run.after)
           Cmd.run(run.after, buf, 1, we)
@@ -288,7 +278,6 @@ function originalHandle
 
         Css.remove(target.parentNode?.parentNode, 'bred-open')
 
-        d('cmd on data-runaux: ' + run)
         Cmd.run(run, buf, Cmd.universal(run), we)
         if (target.dataset.afteraux)
           Cmd.run(target.dataset.afteraux, buf, 1, we)
@@ -305,8 +294,6 @@ function originalHandle
 
   active = getActive(buf, targetEm)
 
-  //active.forEach(em => d(em))
-
   if (wes.length == 0)
     Mess.say('')
 
@@ -315,7 +302,6 @@ function originalHandle
        active,
        buf,
        (map, to) => {
-         d('handle to: ' + to)
          if (to) {
            we.e.preventDefault()
 
@@ -370,10 +356,6 @@ function handle
 (we, view) {
   let pane
 
-  d('EM handle')
-  d({ we })
-  d({ view })
-
   pane = Pane.current()
 
   // Check if current pane is initializing and needs input buffering
@@ -415,12 +397,8 @@ function seqA
 
     binding = ons[i]
 
-    //d("consider " + binding.key)
-    //d(binding)
-
     if (binding.to == cmdName)
       // found
-      //d("found")
       return [ ...acc, binding.key ]
 
     // `Em.on(seq, to)` accepts a binding whose command is missing, and Em.look
@@ -431,14 +409,12 @@ function seqA
       let newAcc
 
       // recurse into map
-      //d("recurse")
       newAcc = seqA(cmdName, binding.to, [ ...acc, binding.key ])
       if (newAcc)
         return newAcc
     }
 
     // try next
-    //d("try next")
   }
   return 0
 }

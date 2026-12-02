@@ -1,5 +1,4 @@
 import { execFileSync } from 'node:child_process'
-import { d } from './main-log.mjs'
 
 // ASYNC: shell - spawn pty and stream output
 //
@@ -17,15 +16,11 @@ function run
     stdOutLen = stdoutBuffer.length
     stdErrLen = stderrBuffer.length
     if (stdOutLen > 0) {
-      d(ch + ' flush stdout ' + stdOutLen)
       sender.send(ch, { stdout: stdoutBuffer })
-      d(ch + ' sent stdout to renderer')
       stdoutBuffer = Buffer.alloc(0)
     }
     if (stdErrLen > 0) {
-      d(ch + ' flush stderr ' + stdErrLen)
       sender.send(ch, { stderr: stderrBuffer })
-      d(ch + ' sent stderr to renderer')
       stderrBuffer = Buffer.alloc(0)
     }
     lastFlushTime = Date.now()
@@ -38,15 +33,11 @@ function run
     timeSinceLastFlush = Date.now() - lastFlushTime
 
     // Flush if enough time has passed (100ms) or if buffers are large
-    d(ch + ' scheduleFlush: timeSinceLastFlush=' + timeSinceLastFlush + ' stdOut=' + stdoutBuffer.length + ' stdErr=' + stderrBuffer.length)
     if (timeSinceLastFlush > 100 || stdoutBuffer.length > 8192 || stderrBuffer.length > 8192)
       flushBuffers()
-    else if (flushTimer)
-      d(ch + ' scheduleFlush: timer already scheduled')
     else
       // Schedule a flush for later
       flushTimer = setTimeout(() => {
-                                d(ch + ' timer flush')
                                 flushBuffers()
                                 flushTimer = null
                               }, 100 - timeSinceLastFlush)
@@ -55,17 +46,12 @@ function run
   function close
   () {
     if (flushTimer) {
-      d(ch + ' close: clearing timer')
       clearTimeout(flushTimer)
       flushTimer = null
     }
     // Flush any remaining buffered data before closing
     flushBuffers()
   }
-
-  d(ch + ' run: starting')
-  d(ch + ' run: cmd=' + sc + ' args=' + JSON.stringify(args))
-  d(ch + ' run: dir=' + dir)
 
   stdoutBuffer = Buffer.alloc(0)
   stderrBuffer = Buffer.alloc(0)
@@ -95,7 +81,6 @@ function run
 
     function onInput
     (ev, data) {
-      d(ch + ': on: ' + JSON.stringify(data))
       // ignore inputs meant for another run that reuses the channel
       if (ev.sender == sender) {
         if (data.input && data.input.length)
@@ -113,15 +98,13 @@ function run
         pgid = parseInt(execFileSync('ps', [ '-o', 'tpgid=', '-p', String(proc.pid) ],
                                      { encoding: 'utf8' }).trim(), 10)
       }
-      catch (err) {
-        0 && d('tpgid lookup failed: ' + err.message)
+      catch {
       }
       pgid = (Number.isInteger(pgid) && pgid >= 2) ? pgid : proc.pid
       try {
         process.kill(-pgid, sig)
       }
-      catch (err) {
-        0 && d('kill group failed: ' + err.message)
+      catch {
       }
     }
 
@@ -137,8 +120,7 @@ function run
       try {
         process.kill(proc.pid, 'SIGHUP')
       }
-      catch (err) {
-        0 && d('hangup failed: ' + err.message)
+      catch {
       }
     }
 
@@ -157,8 +139,7 @@ function run
       try {
         proc.write('\x03')
       }
-      catch (err) {
-        0 && d('write \\x03 failed: ' + err.message)
+      catch {
       }
       // Fallback SIGINT to the foreground process group: covers children
       // that put the terminal in raw mode, where \x03 is just data.
@@ -185,7 +166,6 @@ function run
         // exits.
         args = [ '--init-file', deps.appPath + '/etc/single.bashrc', '-i', '-c', sc ]
       runInShell = sc
-      //d('runInShell: ' + runInShell)
       sc = ctx.shell
     }
 
@@ -202,8 +182,6 @@ function run
     //env.TERM = 'xterm-256color'
     //env.COLORTERM = 'truecolor'
 
-    //d(JSON.stringify(env, null, 2))
-    d('spawn ' + sc + ' [' + args + '] in ' + dir)
     //process.stdin.setRawMode(true)
     // could be useful: const cwd = await fs.promises.readlink(`/proc/${this.#realPty.pid}/cwd`, {encoding: "utf8"})
     cols = parseInt(spec.cols ?? 10000)
@@ -225,29 +203,19 @@ function run
     {
       let tty, TtyWrap
 
-      //d(proc.ptsName)
-      //d(proc.fd)
       TtyWrap = process.binding('tty_wrap')
       tty = new TtyWrap.TTY(proc.fd, true)
-      //d('tty.isTTY: ' + tty.isTTY)
-      if (1) { // (TtyWrap.IsTTY(tty)) { // (tty.isTTY)
-        0 && d('setRawMode')
+      if (1) // (TtyWrap.IsTTY(tty)) { // (tty.isTTY)
         tty.setRawMode(true)
-      }
     }
 
     // A single run got its command from -c, so there is no typed input. A
     // multi run is a live shell, so type the first command (if any) into it.
     if (runInShell && spec.multi)
-      if (runInShell.length) {
-        d('proc.write cmd: ' + runInShell)
+      if (runInShell.length)
         proc.write(runInShell + '\n')
-      }
-      else
-        d('runInShell empty')
 
     proc.onData(data => {
-                  d(ch + ' data: ' + data.length + ' bytes')
                   // Keep the pty's bytes: a Buffer concatenation, not `+=`,
                   // which would decode as UTF-8 and turn every byte at or
                   // above 0x80 into U+FFFD before the renderer can sniff it.
@@ -257,23 +225,18 @@ function run
                 })
 
     proc.onExit(ret => {
-                  d(ch + ': child process exited with code ' + ret.exitCode + ' stdOut=' + stdoutBuffer.length + ' stdErr=' + stderrBuffer.length)
                   exited = true
                   clearKillTimers()
                   stopListening()
                   // Ensure all buffered data is sent before closing
                   flushBuffers()
-                  d(ch + ': sent close')
                   sender.send(ch, { close: 1, code: ret.exitCode })
-                  d(ch + ': close sent, calling close()')
                   close()
-                  d(ch + ': close() done')
                 })
 
     // seems node-pty doesn't have this
     if (0)
       proc.onError(err => {
-                     d(ch + ': child process error: ' + err)
                      stderrBuffer = Buffer.concat([ stderrBuffer,
                                                     Buffer.from('Process error: ' + err.message + '\n') ])
                      scheduleFlush()
@@ -283,7 +246,6 @@ function run
     listening = 1
   }
   catch (err) {
-    d(ch + ' child process caught err ' + err)
     sender.send(ch, { err })
   }
 }

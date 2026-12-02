@@ -23,17 +23,7 @@ import * as View from './view.mjs'
 
 import * as Diff from '../lib/diff.js'
 import * as Opt from './opt.mjs'
-
-// `d()` is not silent: it pushes a 'debug' message that js/about.mjs draws like
-// any other. This file was the last one importing it live, so `nextH` wrote
-// every line it stepped over into the user's Messages log -- the diff they were
-// reading -- and `applyH` wrote the whole parsed patch, its hunk index, its file
-// and the absolute path it resolved. Stub it locally, as js/Em.mjs and
-// js/browse.mjs do, so the calls stay for manual debugging and push nothing.
-let clrs, cachedNotifications, cachedReleases, cachedUser, d
-
-d = () => {}
-//d = Mess.d
+let clrs, cachedNotifications, cachedReleases, cachedUser
 
 function vcMl
 (args, mode) {
@@ -306,8 +296,6 @@ function branchDir
   Shell.runToString(path, 'git', [ 'branch', '--show-current' ], 0, (out, code) => {
                                                                       let currentBranch
 
-                                                                      d('VC ' + out)
-
                                                                       if (code) {
                                                                         Mess.yell('Is this a git dir? ' + path)
                                                                         return
@@ -322,7 +310,6 @@ function branchDir
 
                                                                       Mess.say('Currently in ' + name)
                                                                       Shell.runToString(path, 'git', [ 'status', '--porcelain' ], 0, (out2, code2) => {
-                                                                                                                                       d('VC ' + out2)
                                                                                                                                        if (code2) {
                                                                                                                                          Mess.yell('git status failed')
                                                                                                                                          return
@@ -334,7 +321,6 @@ function branchDir
                                                                                                                                        Mess.say('Fetching ' + name)
                                                                                                                                        Shell.runToString(path, 'git', [ 'fetch', 'origin', name + ':' + name ], 0,
                                                                                                                                                          (out3, code3) => {
-                                                                                                                                                           d('VC ' + out3)
                                                                                                                                                            if (code3) {
                                                                                                                                                              Mess.yell('Fetch failed: ' + code3)
                                                                                                                                                              return
@@ -342,7 +328,6 @@ function branchDir
                                                                                                                                                            Mess.say('Checking out ' + name)
                                                                                                                                                            Shell.runToString(path, 'git', [ 'checkout', name ], 0,
                                                                                                                                                                              (out4, code4) => {
-                                                                                                                                                                               d('VC ' + out4)
                                                                                                                                                                                if (code4) {
                                                                                                                                                                                  Mess.yell('Checkout failed: ' + code4)
                                                                                                                                                                                  return
@@ -447,7 +432,6 @@ function prEqual
   let url
 
   url = 'https://api.github.com/repos/' + ownerRepo + '/pulls/' + prNum + '.diff'
-  d('get ' + url)
   VcGithub.get(url,
                { accept: 'application/vnd.github.diff' },
                (err, status, data) => {
@@ -554,13 +538,11 @@ function initHub
     url = 'https://api.github.com/notifications'
     if (Opt.get('core.vc.github.notifications.all'))
       url += '?all=true'
-    d('get ' + url)
     VcGithub.get(url,
                  { lastModified: useCache && lastModified },
                  (err, status, data, headers) => {
                    if (err) {
                      if (status == 304) {
-                       d('VC 304 using cached notifications')
                        cb(cachedNotifications)
                        return
                      }
@@ -628,7 +610,6 @@ function initHub
                        else if (type == 'PullRequest') {
                          prNum = n.subject.url?.split('/pulls/').pop() || n.subject.latest_comment_url?.split('/pulls/').pop()
                          prNum || Mess.log('VC PullRequest missing prNum')
-                         prNum || d({ n })
                          url = url + '/pull/' + prNum
                        }
                        else if (type == 'Issue') {
@@ -746,7 +727,6 @@ function initHub
 
     p = Pane.current()
     threadId = p.view.buf.vars('hub').threadIds[p.view.pos.row]
-    d('VC json ' + threadId)
     if (threadId)
       VcGithub.get('https://api.github.com/notifications/threads/' + threadId,
                    0,
@@ -815,7 +795,6 @@ function initHub
     p = Pane.current()
     row = p.view.pos.row
     threadId = p.view.buf.vars('hub').threadIds[row]
-    d('VC markRead ' + threadId)
     if (threadId)
       VcGithub.patch('https://api.github.com/notifications/threads/' + threadId,
                      err => {
@@ -846,7 +825,6 @@ function initHub
       p = Pane.current()
       row = p.view.pos.row
       threadId = p.view.buf.vars('hub').threadIds[row]
-      d('VC markDone ' + threadId)
       if (threadId)
         VcGithub.del('https://api.github.com/notifications/threads/' + threadId,
                      err => {
@@ -960,7 +938,6 @@ function initHub
 
                                             if (code2) {
                                               Mess.yell('Error getting git remote')
-                                              d(out2)
                                               return
                                             }
 
@@ -1394,7 +1371,6 @@ function initPrs
                      return
                    }
                    cachedUser = data.login
-                   d('VC user: ' + cachedUser)
                    Mess.say('')
                    cb(cachedUser)
                  })
@@ -1774,7 +1750,6 @@ function initEqual
         return
       }
       line = p.view.lineAt(pos)
-      d(line)
       if (line.startsWith('@@')) {
         p.view.bep = Ed.posToBep(p.view, pos)
         return
@@ -1859,7 +1834,6 @@ function initEqual
     function abs
     (f, dir, cb) { // (file)
       Tron.acmd('project.root', [ dir ]).then(data => {
-                                                d({ data })
                                                 if (data.dir)
                                                   cb(Loc.make(data.dir).join(f))
                                                 else {
@@ -1897,14 +1871,11 @@ function initEqual
     // Parse the patch.
 
     entries = Diff.parsePatch(p.buf.text())
-    d(entries)
 
     // Strip it down to just the hunk.
 
     iHunk = currentH(p)
     file = currentOldFile(p)
-    d({ iHunk })
-    d({ file })
     entries = entries.filter(f => f.oldFileName == file)
     if (entries.length == 0) {
       Mess.yell('Empty')
@@ -1916,14 +1887,12 @@ function initEqual
     }
     hunk = entries[0].hunks[iHunk]
     entries[0].hunks = [ hunk ]
-    d(entries)
     // May be wrong if file modified since patch made.
     lineNum = hunk.newStart
 
     // Build patch text.
 
     text = Diff.formatPatch(entries)
-    d(text)
 
     // Get the actual file name.
 
@@ -1931,7 +1900,6 @@ function initEqual
 
                            // Apply it.
 
-                           d({ absFile })
                            // Make sure file is open
                            p.open(absFile, null, view => {
                                                    // Must be saved
@@ -2051,11 +2019,9 @@ function initEqual
                        return
                      }
                      line = p.view.lineAt(pos)
-                     //d('EQ line: ' + line)
                      if ((lineNum == -1) && line.startsWith('@@ ')) {
                        let num
 
-                       //d('hunk line: ' + line)
                        num = /^@@ -[^ ]+ +\+([0-9]+)/.exec(line)
                        if (num)
                          num = num[1]
@@ -2077,7 +2043,6 @@ function initEqual
                      if (line.startsWith('+++ ')) {
                        let loc, file
 
-                       //d('EQ file line: ' + line)
                        file = line.slice(4)
                        loc = Loc.make(p.buf.dir)
                        loc.ensureSlash()
@@ -2087,19 +2052,15 @@ function initEqual
                                                            if (err.code == 'ENOENT')
                                                            // try relative to the current git root
                                                              gitFile(p.buf.dir, file, repoFile => {
-                                                                                        if (repoFile) {
-                                                                                          d('open repoFile ' + repoFile + ' at ' + lineNum)
+                                                                                        if (repoFile)
                                                                                           Pane.openFile(repoFile, lineNum)
-                                                                                        }
                                                                                         else
                                                                                           Mess.toss('File missing')
                                                                                       })
                                                            else
                                                              Mess.toss(err)
-                                                         else {
-                                                           d('open loc.path ' + loc.path + ' at ' + lineNum)
+                                                         else
                                                            Pane.openFile(loc.path, lineNum)
-                                                         }
                                                        })
                        return
                      }
@@ -2539,8 +2500,7 @@ function initAnnotate
     let buf, file
 
     function onStdout
-    (str) {
-      d(str)
+    () {
     }
 
     function onStderr
@@ -2554,7 +2514,6 @@ function initAnnotate
         let text
 
         text = line.slice(name.length + 1)
-        //d({ text })
         commit[name] = text
         if (isTime) {
           let date
@@ -2584,7 +2543,6 @@ function initAnnotate
       Shell.runToString(Loc.make(file).dirname, 'git', [ 'annotate', '--line-porcelain', file ], 0, str => {
                                                                                                       let out, commits, rows, commit, previous
 
-                                                                                                      d('VC porcelain ready')
                                                                                                       out = ''
                                                                                                       commits = []
                                                                                                       rows = []
@@ -2592,7 +2550,6 @@ function initAnnotate
                                                                                                       str.split(/\r?\n/).forEach(line => {
                                                                                                                                    let m
 
-                                                                                                                                   //d({line})
                                                                                                                                    m = line.match(/^([0-9a-f]{39,40})\s.*/)
                                                                                                                                    if (m) {
                                                                                                                                      let hash, clr
@@ -2656,13 +2613,9 @@ function initAnnotate
                     + ' ' + (commit['author-time-formatted'] || '').padStart(10, ' ')
                     + line // starts with tab
                     + '\n')
-                                                                                                                                     //d(out1)
-                                                                                                                                     //d(out1.split('\n').length - 1)
                                                                                                                                      out += out1
                                                                                                                                    }
                                                                                                                                  })
-                                                                                                      //d({ commits })
-                                                                                                      //d({ rows })
                                                                                                       buf.vars('VC Annotate').commits = commits
                                                                                                       buf.vars('VC Annotate').rows = rows
                                                                                                       buf.append(out, 1)

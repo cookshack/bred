@@ -14,15 +14,7 @@ import * as Tron from './tron.mjs'
 // async reply, so a second view of the same file in that window opened a second
 // watch and overwrote the first one's `off` (and only one buffer ever got the
 // change flag).
-let d, watching
-
-// `d()` is not silent: it pushes a 'debug' message that js/about.mjs draws like
-// any other, so the watch acknowledgement for every file opened wrote
-// 'WODE 👀 watch <path>' into the user's Messages log. Stub it locally, as
-// js/lsp.mjs and js/view.mjs do, so the call stays for manual debugging and
-// pushes nothing. The failure path below is `Mess.log` and is unaffected.
-d = () => {}
-//d = Mess.d
+let watching
 
 function stop
 (rec) {
@@ -70,7 +62,6 @@ function watch
 
   function asked
   (err, ch) {
-    d('WODE 👀 watch ' + path)
 
     if (err) {
       Mess.log('watch failed on ' + path + ': ' + (err.message || err))

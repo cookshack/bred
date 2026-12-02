@@ -2,7 +2,6 @@ import { spawnSync } from 'node:child_process'
 import * as Lsp from './main-lsp.mjs'
 import Fs from 'node:fs'
 import Path from 'node:path'
-import { d } from './main-log.mjs'
 
 let projects
 
@@ -25,7 +24,6 @@ function add
 
   function open
   (lang, path, bufId) {
-    d('PROJ open ' + path)
     _add(lang)
     if (bufId) {
       let lsp
@@ -34,8 +32,6 @@ function add
       lsp?.open(lang, path, bufId)
     }
   }
-
-  d('PROJ add ' + dir)
 
   dir = dir || ''
 
@@ -62,18 +58,12 @@ function get
 (lang, path, bufId) {
   let p
 
-  d('PROJ get ' + path)
-
   // search existing projects
   p = projects.find(p1 => {
-                      if (p1.dir.length) {
-                        d('  ' + p1.dir)
+                      if (p1.dir.length)
                         return inside(path, p1.dir)
-                      }
                     })
-  if (p)
-    d('PROJ found in existing')
-  else {
+  if (p == undefined) {
     let cwd, res
 
     // `path` is a file when a buffer asks (the LSP path) and a directory when
@@ -97,8 +87,6 @@ function get
                     [ 'rev-parse', '--show-toplevel' ],
                     { cwd,
                       encoding: 'utf-8' })
-    if (res.error)
-      d(res.error)
     if (res.error || (res.stdout.trim().length == 0))
       // fallback to the catchall project 'main'
       p = projects[0]
@@ -120,8 +108,6 @@ function onRoot
   let [ dir ] = onArgs
   let p
 
-  d('PROJ root')
-  d(dir)
   p = get(0, dir)
 
   if (p.main)

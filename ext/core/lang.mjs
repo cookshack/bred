@@ -4,7 +4,6 @@ import * as Lsp from '../../js/lsp.mjs'
 import * as Mess from '../../js/mess.mjs'
 import * as Opt from '../../js/opt.mjs'
 import * as Pane from '../../js/Pane.mjs'
-import { d } from '../../js/mess.mjs'
 
 import * as CMAuto from '../../lib/@codemirror/autocomplete.js'
 import * as CMState from '../../lib/@codemirror/state.js'
@@ -18,8 +17,6 @@ function makeAutocomplete
   function autocompleteTags
   (context) {
     let word, options, p
-
-    d('AC tags')
 
     word = context.matchBefore(/\w*/)
     if (context.explicit ? 0 : (word.from == word.to))
@@ -46,8 +43,6 @@ function makeAutocomplete
   (lang, context) {
     let word, options, p
 
-    d('AC lsp')
-
     word = context.matchBefore(/\w*/)
     if (context.explicit ? 0 : (word.from == word.to))
       return null
@@ -59,7 +54,6 @@ function makeAutocomplete
 
     return new Promise(resolve => {
                          Lsp.complete(lang, p.buf.path, p.buf.id, word, words => {
-                                                                          d({ words })
                                                                           if (words.length)
                                                                             options = words.map(w => {
                                                                                                   return { label: w.name, type: w.kind }

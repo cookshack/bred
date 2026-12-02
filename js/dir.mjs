@@ -282,7 +282,6 @@ function nearestLine
 
   h = v.ele.querySelector('.dir-h')
   if (v.point.over(h)) {
-    //d('over')
     topLine(v, skipScroll)
     return
   }
@@ -291,7 +290,6 @@ function nearestLine
       // only search when inside the dir-w
       && el.closest('.dir-w')) {
     el = el.parentNode
-    //d(el.className)
     do {
       if (Css.has(el.firstElementChild, 'dir-name')) {
         put(v, el.firstElementChild, skipScroll)
@@ -475,8 +473,6 @@ function fill
                               }
 
                               // TODO could have modified buffer eg refresh before arrives?
-                              //d(data)
-                              //d(data.data)
 
                               co = data.data
                               if (hid) {

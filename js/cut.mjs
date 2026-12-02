@@ -10,7 +10,6 @@ import * as Pane from './Pane.mjs'
 import * as Tron from './tron.mjs'
 import * as View from './view.mjs'
 import * as Win from './win.mjs'
-import { d } from './mess.mjs'
 
 export
 function shared
@@ -178,7 +177,6 @@ function init
                           Mess.log('clip.new: ' + err.message)
                           return
                         }
-                        0 && d('CUT clip ' + data.text)
                         add(data.text)
                       })
 }

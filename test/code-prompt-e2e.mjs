@@ -352,23 +352,31 @@ test('startup', 'burying before the prompt appears still yields a usable prompt'
 
 test('startup', 'the startup report names the step and probes the server',
      async () => {
-       let before, buf, lines, panes
+       let buf, lines, panes
+
+       // The report is drawn into the buffer as log rows, not pushed to the
+       // message log: it is a diagnostic for the person reading the pane, and
+       // `d()` (which used to mirror it into Messages) is not an instrument
+       // this build keeps on.
+       function report
+       () {
+         let w
+
+         w = buf.views.find(v => v.ele)?.ele
+         return [ ...(w?.querySelectorAll('.code-msg-log .code-msg-text') || []) ]
+           .map(el => el.textContent)
+           .filter(t => t.startsWith('startup: '))
+       }
 
        ({ panes, buf } = await setupPrompt())
        panes.pB.focus()
        buf.vars('code').client = Fake.make({ responses: { 'server.info': { pid: 4242, version: '2.0.32' },
                                                           'debug.location.list': [ { directory: '/tmp' } ],
                                                           'session.get': { id: 'ses-highlight' } } })
-       before = Mess.messages().length
        Cmd.run('code startup report', buf)
-       await waitFor(() => Mess.messages()
-         .slice(before)
-         .some(m => String(m.text).startsWith('startup: session ok')))
+       await waitFor(() => report().some(t => t.startsWith('startup: session ok')))
 
-       lines = Mess.messages()
-         .slice(before)
-         .map(m => String(m.text))
-         .filter(t => t.startsWith('startup: '))
+       lines = report()
 
        equal(lines[0],
              'startup: step=manual busy=0 session=ses-highlight server=none gen=0 container=none',

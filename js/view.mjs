@@ -10,11 +10,6 @@ import * as Win from './win.mjs'
 
 export let onFocuss, onMouseDowns
 
-let d
-
-d = () => {}
-//d = Mess.d
-
 export
 function onFocus
 (cb) { // (view)
@@ -131,7 +126,6 @@ function make
 
   function close
   () {
-    d('VIEW ' + b.id + '.' + spec.vid + ' closing')
     // a closed view must not report ready later: the pane would repoint at it
     if (readyTimeout) {
       clearTimeout(readyTimeout)
@@ -162,7 +156,6 @@ function make
     }
 
     if (b.views.length > 1) {
-      d('VIEW ' + b.id + '.' + spec.vid + ' remove')
       U.arrRm1(b.views, v1 => v == v1)
       onRemoves.forEach(cb => cb(v))
     }
@@ -170,7 +163,6 @@ function make
 
   function reopen
   (newPaneEle, newPointEle, lineNum, whenReopenReady) {
-    d('VIEW ' + b.id + '.' + spec.vid + ' reopen ')
     ready = 0
     active = 1
     spec.ele = newPaneEle
@@ -402,10 +394,8 @@ function make
       if (b.mode?.key)
         if (b.mode?.forward)
           b.mode.forward(v, times)
-        else {
-          d(b.mode)
+        else
           Mess.say('buf.add: forward missing: ' + b.mode.key)
-        }
 
     }
     else
@@ -467,10 +457,8 @@ function make
       clearTimeout(readyTimeout)
     readyTimeout = setTimeout(() => {
                                 readyTimeout = 0
-                                if (v.active == 0) {
-                                  d('VIEW ' + b.id + '.' + spec.vid + ' deferred ready: closed')
+                                if (v.active == 0)
                                   return
-                                }
                                 cb()
                               })
   }
@@ -478,7 +466,6 @@ function make
   function ready1
   () {
     // timeout so behaves like viewInit,viewCopy
-    d('VIEW ready1 timeout')
     deferReady(whenReady1)
   }
 
@@ -486,10 +473,8 @@ function make
   () {
     // The ready timeout can outlive its window (a closed window, or a test
     // that swapped the DOM globals), and there is nothing to attach to then.
-    if (globalThis.document?.createElement == undefined) {
-      d('VIEW ready1: no document')
+    if (globalThis.document?.createElement == undefined)
       return
-    }
     attachScrollbar()
     ready = 1
     if (whenReady)
@@ -500,7 +485,6 @@ function make
   () {
     let head
 
-    //d('VIEW reconfHead')
     head = (spec.ele || null)?.parentNode.querySelector('.bred-head-w')
     if (head)
       if (b.opt('core.head.enabled'))
@@ -522,7 +506,6 @@ function make
   win = Win.current()
   v = spec.views.find(v1 => (v1.win == win) && (v1.active == 0))
   if (v) {
-    d('VIEW ' + b.id + '.' + v.vid + ' being reused')
     v.reopen(spec.ele, spec.elePoint, spec.lineNum, whenReady)
     return v
   }
@@ -677,18 +660,13 @@ function make
   ready = 0
   prep()
   existing = spec.views.find(v2 => v2.ele && (v2.win == v.win))
-  if (existing) {
+  if (existing)
     // use content from existing view
-    d('VIEW ' + b.id + '.' + spec.vid + ' reuse content')
     if (spec.mode && spec.mode.viewCopy) {
-      d('VIEW ' + b.id + '.' + spec.vid + ' mode has viewCopy')
       if (b.co) {
         let clone
 
-        d('VIEW ' + b.id + '.' + spec.vid + ' buf has co')
-
         clone = b.co.cloneNode(1)
-        d('  clone: ' + clone.innerHTML)
         append(spec.ele, divCl('bred-view-w', clone))
       }
       spec.mode.viewCopy(v, spec.views[0], spec.lineNum,
@@ -712,7 +690,6 @@ function make
       append(spec.ele, divCl('bred-view-w', co))
       ready1()
     }
-  }
   else {
     if (b.co) {
       append(spec.ele, divCl('bred-view-w', b.co.cloneNode(1)))

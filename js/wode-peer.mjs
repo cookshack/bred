@@ -1,5 +1,5 @@
 import * as Tron from './tron.mjs'
-import { d } from './mess.mjs'
+import { warn } from './mess.mjs'
 
 import * as CMCollab from '../lib/@codemirror/collab.js'
 import * as CMState from '../lib/@codemirror/state.js'
@@ -38,10 +38,7 @@ function make
       let version
 
       version = CMCollab.getSyncedVersion(this.view.state)
-      Tron.cmd('peer.pull', [ id, version, this.ch ], err => {
-                                                        if (err)
-                                                          d('peer.pull: ' + err.message)
-                                                      })
+      Tron.cmd('peer.pull', [ id, version, this.ch ])
     }
 
     // Apply a batch from main only when it starts at our synced version.
@@ -99,8 +96,7 @@ function make
       try {
         data = await pushUpdates(id, version, updates)
       }
-      catch (err) {
-        d('peer.push: ' + err.message)
+      catch {
       }
       finally {
         this.pushing = 0
@@ -117,10 +113,8 @@ function make
 
     pull
     (err, data) {
-      if (err) {
-        d('makePeer pull: ' + err.message)
+      if (err)
         return
-      }
       if (this.done)
         return
       this.applyUpdates(data)
@@ -136,7 +130,7 @@ function make
       if (this.retry)
         clearTimeout(this.retry)
       this.chOff && this.chOff()
-      Tron.acmd('peer.unpull', [ id, this.ch ]).catch(err => d('peer.unpull: ' + err.message))
+      Tron.acmd('peer.unpull', [ id, this.ch ]).catch(err => warn('peer.unpull: ' + err.message))
     }
   })
 

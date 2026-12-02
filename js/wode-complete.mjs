@@ -285,7 +285,6 @@ function init
           if (count <= ctags)
             // already used
             continue
-          //d('found ' + Ed.ctags[i].name)
           return { text: ctag.name.slice(word.length),
                    pos,
                    phase,

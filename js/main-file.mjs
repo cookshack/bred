@@ -1,4 +1,4 @@
-import { d, log } from './main-log.mjs'
+import { log } from './main-log.mjs'
 import { errMsg, makeErr } from './main-err.mjs'
 import Fs from 'node:fs'
 import FsP from 'node:fs/promises'
@@ -129,7 +129,6 @@ function onGet
 
   path = U.stripFilePrefix(path)
 
-  d('FILE onGet')
   // `raw` is the hex view's read: it draws one column per byte, so it needs the
   // bytes on disk -- the ones that are not UTF-8 included -- and for a
   // compressed file it wants the compressed bytes, because those are what it
@@ -137,7 +136,6 @@ function onGet
   // 0x80..0xff into U+FFFD, so the view showed the wrong bytes and saving it
   // wrote them back over the file.
   if (raw) {
-    d('FILE read raw')
     Fs.readFile(path, (err, data) => {
                         if (err)
                           e.sender.send(ch, { err })
@@ -147,7 +145,6 @@ function onGet
     return
   }
   if (U.compressedExt(path)) {
-    d('FILE read compressed')
     Fs.readFile(path, (err, data) => {
                         let text
 
@@ -170,7 +167,6 @@ function onGet
     return
   }
 
-  d('FILE read plain')
   Fs.readFile(path, 'utf8', (err, data) => {
                               if (err)
                                 e.sender.send(ch, { err })
@@ -656,9 +652,6 @@ function onWatch
   function handle
   (type, name) {
     try {
-      //d('--- handle ---')
-      //d('type: ' + type)
-      //d('name: ' + name)
       e.sender.send(ch,
                     { type,
                       name,

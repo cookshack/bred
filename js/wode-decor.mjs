@@ -53,7 +53,6 @@ function makeDecorator
             index = match.indices[i]
             from = line.from + index[0]
             to = line.from + index[1]
-            //d('adding ' + from + ' ' + to)
             mark = marks[i - 1]
             if (mark?.ref) {
               let view

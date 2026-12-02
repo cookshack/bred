@@ -68,7 +68,6 @@ function divW
 
 function scroll
 (underW) {
-  //d('CO SCROLL')
   underW.scrollIntoView({ block: 'end', inline: 'nearest', behavior: 'instant' })
 }
 
@@ -107,7 +106,6 @@ function withScroll
   anchor = scrollAnchor(w)
 
   wasVisible = stick(w)
-  //d({ wasVisible })
 
   if (cb)
     cb(anchor)

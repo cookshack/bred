@@ -4,7 +4,6 @@ import * as Mess from './mess.mjs'
 import * as Opt from './opt.mjs'
 import * as Pane from './Pane.mjs'
 import * as U from './common-util.mjs'
-import { d } from './mess.mjs'
 
 let modes
 
@@ -96,10 +95,7 @@ function add
   spec = spec || {}
 
   m = get(key)
-  if (m)
-    0 && d('mode.add: ' + key + ' (update)')
-  else {
-    //d('mode.add: ' + key)
+  if (m == undefined) {
     m = {}
     modes.set(key, m)
   }
@@ -124,20 +120,14 @@ function add
   m.stop = stop
   m.seize = spec.seize
 
-  if (spec.viewCopy?.length < 4) {
+  if (spec.viewCopy?.length < 4)
     Mess.log('🚨 ERR: ' + m.key + ': viewCopy must have a whenReady arg')
-    d({ spec })
-  }
   m.viewCopy = spec.viewCopy
-  if (spec.viewInit?.length < 3) {
+  if (spec.viewInit?.length < 3)
     Mess.log('🚨 ERR: ' + m.key + ': viewInit must have a whenReady arg')
-    d({ spec })
-  }
   m.viewInit = spec.viewInit
-  if (spec.viewReopen?.length < 3) {
+  if (spec.viewReopen?.length < 3)
     Mess.log('🚨 ERR: ' + m.key + ': viewReopen must have a whenReady arg')
-    d({ spec })
-  }
   if (m.viewCopy || m.viewInit) {
     // `viewInit` alone is the ordinary shape -- a mode that does not copy its
     // view needs nothing else, and 27 of the app's own specs are that shape.

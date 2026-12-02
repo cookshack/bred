@@ -5,7 +5,6 @@ import * as Mess from './mess.mjs'
 import * as Tab from './tab.mjs'
 import * as Pane from './Pane.mjs'
 import * as Tron from './tron.mjs'
-import { d } from './mess.mjs'
 
 export
 function init
@@ -49,13 +48,11 @@ function add
 
     e.preventDefault()
 
-    //d(e.clientX)
     rect = f.el.getBoundingClientRect()
     change = e.clientX - rect.right
     if (change == 0)
       return
     changeP = (change / globalThis.innerWidth) * 100
-    0 && d(changeP + '%')
     width = parseFloat(f.el.dataset.width) + changeP
 
     if (f == tab.frame1) {
@@ -72,7 +69,6 @@ function add
         f.el.style.width = width + '%'
         // shrink/grow frames to the right
         changeP = changeP / count
-        //d(changeP + '%')
         tab.framesRight.forEach(fr => {
                                   if (Css.has(fr.el, 'retracted'))
                                     return
@@ -117,7 +113,6 @@ function add
         f.el.style.width = width + '%'
         // shrink/grow them
         changeP = changeP / count
-        //d(changeP + '%')
         for (let j = i; j < tab.framesRight.length; j++) {
           let fr
 
@@ -196,8 +191,6 @@ function add
         frame1.el.style.width = width + '%'
       }
     }
-    else
-      d('adj for mid')
     updateSepVisibility(tab)
   }
 
@@ -232,8 +225,6 @@ function add
         frame1.el.style.width = width + '%'
       }
     }
-    else
-      d('adj for mid')
     updateSepVisibility(tab)
   }
 

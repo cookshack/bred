@@ -46,20 +46,7 @@ import { v4 as uuidv4 } from '../lib/uuid/index.js'
 
 //import * as Linters from "../lib/ace-linters/ace-linters.js"
 
-let $os, $version, mouse, d
-
-// `d()` is not silent: it pushes a 'debug' message that js/about.mjs draws like
-// any other. This module's ordinary paths use it as a startup trace --
-// initPackages/initDoc/start1/start2/start3 and initCmds run on every boot and
-// logged their phase markers ('start1', 'init packages', the whole paths object,
-// 'initCss', 'start2 (backend is loaded)', 'init bindings', 'building', 'init
-// handlers', 'filling panes', 'running welcome', 'loading init', 'get paths'),
-// and the socket-open-file handlers logged each open and close -- so before
-// anything was wrong the user's Messages log held a boot trace. Stub it
-// locally, as js/ed.mjs, js/buf.mjs, js/view.mjs and js/lsp.mjs do, so the calls
-// stay for manual debugging and push nothing.
-d = () => {}
-//d = Mess.d
+let $os, $version, mouse
 
 export
 function version
@@ -111,7 +98,6 @@ function clickAux
 function initPackages
 (backend, cb) { // (err)
   // order is important
-  d('init packages')
   // Opt already happened
   Scroll.init()
   Hist.init()
@@ -175,7 +161,6 @@ function initPackages
 function initDoc
 (devtools) {
   Mess.say('Building...')
-  d('building')
   if (globalThis.bredWin)
     return
   Win.add(globalThis, { devtools })
@@ -316,8 +301,6 @@ function initCmds
 
   function defAt
   (l, col) { // 1 indexed
-    d(l)
-    d(col)
     if (typeof l == 'string') {
       let end
 
@@ -339,8 +322,6 @@ function initCmds
         }
 
       l = l.slice(col)
-      d(col)
-      d(l)
       col = 0
       end = l.length
       // mv forward over word chars to get end
@@ -365,9 +346,7 @@ function initCmds
     incr = incr || 1
 
     px = parseFloat(globalThis.getComputedStyle(globalThis.document.documentElement).fontSize)
-    //d('px: ' + px)
     globalThis.document.documentElement.style.fontSize = (px + incr) + 'px'
-    //d('new size: ' + parseFloat(globalThis.getComputedStyle(globalThis.document.documentElement).fontSize))
     Opt.set('core.fontSize', (px + incr))
   }
 
@@ -419,11 +398,9 @@ function initCmds
                              })
 
   Cmd.add('switch to tab', (u, we) => {
-                             d('s')
                              if (we.e.target.dataset.id) {
                                let tab
 
-                               d(we.e.target.dataset.id)
                                tab = Tab.get(Win.current().main, we.e.target.dataset.id)
                                if (tab)
                                  tab.show()
@@ -643,14 +620,10 @@ function initCmds
                                pos = view.pos
                                def = defAt(l, pos.col)
                                ctag = Ed.getCTag(def)
-                               if (ctag) {
-                                 d(ctag)
-                                 d('def: ' + def)
-                                 d('opening: ' + ctag.path)
+                               if (ctag)
                                  Pane.open(ctag.path, 1, v => {
                                                            let ret
 
-                                                           d('going to line: ' + ctag.regex)
                                                            ctag.regex || Mess.toss('Ctag missing regex')
                                                            ret = Ed.vfind(v,
                                                                           ctag.regex,
@@ -664,7 +637,6 @@ function initCmds
                                                                             reveal: 2 })
                                                            ret || Mess.yell('Failed search for ' + ctag.regex)
                                                          })
-                               }
                                else
                                  Mess.yell('Missing: ' + def)
                              })
@@ -673,7 +645,6 @@ function initCmds
   Cmd.add('goto home', () => Pane.open(Loc.home()))
 
   Cmd.add('evaluate expression', () => {
-                                   d('ee')
                                  })
 
   Cmd.add('open externally', (u, we) => {
@@ -1084,7 +1055,6 @@ function initSearch
       Css.remove(s.st.echo, 'mini-search-fail')
     }
     else {
-      //d("got all")
       s.st.stack.push({ failed: 1, needle: s.st.needle })
       Css.add(s.st.echo, 'mini-search-fail')
     }
@@ -1096,7 +1066,6 @@ function initSearch
   (skipCurrent) {
     let range
 
-    //d("previous: " + s.st.needle)
     if ((s.st.needle.length == 0)
         && lastNeedle)
       s.st.needle = lastNeedle
@@ -1129,7 +1098,6 @@ function initSearch
 
       s.st.stack.pop()
       if (s.st.stack.length == 0) {
-        d('stack now empty')
         s.st.needle = ''
         s.st.echo.innerText = ''
         spec.cleanup && spec.cleanup(s)
@@ -1137,9 +1105,7 @@ function initSearch
         return
       }
 
-      d(s.st.stack)
       match = s.st.stack.at(-1)
-      d(match)
 
       oldNeedle = s.st.needle
       s.st.needle = match.needle
@@ -1164,8 +1130,6 @@ function initSearch
       else
         Css.remove(s.st.echo, 'mini-search-fail')
     }
-    else
-      d('stack was empty')
   }
 
   function addCharToSearch
@@ -1173,7 +1137,6 @@ function initSearch
     if (s.st) {
       let match
 
-      //d("adding '" + we.e.key + "'")
       s.st.needle += we.e.key
       match = s.st.stack?.at(-1)
       if (match?.range)
@@ -1208,7 +1171,6 @@ function initSearch
         spec.Backend?.vsetBep(s.st.view, match.range.startBep)
 
       needleRe = Ed.escapeForRe(s.st.needle) + '[^a-zA-Z0-9]*[a-zA-Z0-9]+'
-      //d('addWordToSearch needleRe: ' + needleRe)
       range = vfind(s.st.view,
                     needleRe,
                     s.st,
@@ -1302,7 +1264,6 @@ function initSearch
 
                                                    // empty/error
                                                    // if in regular em then exit and run the original handler
-                                                   d('empty/error')
                                                    Em.look(wes, 0, s.st.view?.buf, (map, to2) => {
                                                                                      // Simple because only want to know if there's a binding.
                                                                                      if (to2) { // cmd/map
@@ -1369,7 +1330,6 @@ function initDivSearch
    //   wrap,
    //   stayInPlace }
    spec) {
-    d('div vfind')
     // A div range carries a bep at each end, so a phrase that crosses an
     // inline element has its two ends in different text nodes.
     return view.point.search(needle, spec)
@@ -1400,7 +1360,6 @@ function initDivSearch
 
 function initBindings
 () {
-  d('init bindings')
 
   Em.on('click', 'click')
   Em.on('click.aux', 'click aux')
@@ -1487,7 +1446,6 @@ function initHandlers
       if (e.target.closest?.('[data-native]'))
         // native control, eg a checkbox the ui handles itself
         return
-      //d('BRED handleClick')
       handleMouse('click', e)
     }
     else if (e.button == 1)
@@ -1507,7 +1465,6 @@ function initHandlers
     }
   }
 
-  d('init handlers')
   globalThis.onauxclick = handleClick
   globalThis.onclick = handleClick
   globalThis.oncontextmenu = e => handleMouse('context', e)
@@ -1852,7 +1809,6 @@ function initDivMode
 function start1
 (data) {
   Timing.start('bred.start1')
-  d('start1')
 
   Tron.on('thrown', err => {
                       Mess.yell(err.message)
@@ -1864,10 +1820,8 @@ function start1
                                 let path
 
                                 path = fileData.path
-                                d('📥 socket-open-file: ' + path)
                                 Pane.open(path, 1, view => {
                                                      view.buf.onRemove(() => {
-                                                                         d('socket file closed: ' + path)
                                                                          Tron.send('socket-file-done', path)
                                                                        })
                                                    })
@@ -1885,7 +1839,6 @@ function start1
                                  probeIcons(() => setTimeout(() => start2(data.devtools, data.frames)))
                              })
 
-  d(data)
   Mess.log('   home: ' + data.home)
   Mess.log('    app: ' + data.app)
   Mess.log('   user: ' + data.user)
@@ -1904,7 +1857,6 @@ function start1
 
   Ed.initCTags()
 
-  d('initCss')
   Style.initCss(Mess.yell)
   Timing.stop('bred.start1')
 }
@@ -1952,7 +1904,6 @@ function start2
   let p, tab
 
   Timing.start('bred.start2')
-  d('start2 (backend is loaded)')
 
   initDivMode()
   initCmds()
@@ -1966,7 +1917,6 @@ function start2
 
   initRecent()
 
-  d('filling panes')
   tab = Tab.current(Win.current().main)
   if (frames.left == 0)
     tab.frameLeft.retract()
@@ -1992,14 +1942,12 @@ function start2
 function start3
 (tab) {
   Timing.start('bred.start3')
-  d('running welcome')
   if (Opt.get('core.welcome.enabled'))
     Cmd.run('welcome')
   Pane.top(tab.frame1).focus()
 
   if (1) {
     Mess.say('Loading init...')
-    d('loading init')
     Tron.cmd('init.load', [], (err, data) => {
                                 // err first: Tron.cmd's reject path calls back
                                 // with no payload, so `data.exist` here was a
@@ -2021,7 +1969,6 @@ function start3
 function start0
 () {
   Timing.start('bred.start0')
-  d('get paths')
 
   Tron.cmd1('paths', [], (err, paths) => {
                            if (err) {

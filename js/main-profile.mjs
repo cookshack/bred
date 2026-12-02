@@ -6,19 +6,17 @@ import Store from 'electron-store'
 
 let stores, profile, hist, prompt
 
-import { d, log } from './main-log.mjs'
+import { log } from './main-log.mjs'
 import * as Migrate from './main-hist-migrate.mjs'
 
 function initPrompt
 (db) {
   function add
   (profileName, text) {
-    d('PROFILE.PROMPT add ' + text)
     db.prepare('INSERT INTO prompts (name, text, time) VALUES (?, ?, ?)')
       .run(profileName,
            text,
            Date.now())
-    d('PROFILE.HIST added')
   }
 
   function load
@@ -42,7 +40,6 @@ function initHist
   (href, spec) {
     let url, now
 
-    d('PROFILE.HIST add ' + href)
     spec = spec || ''
     spec.title = spec.title || ''
     spec.type = spec.type || 'url'
@@ -76,7 +73,6 @@ function initHist
            url?.search ?? '',
            url?.hash ?? '',
            now)
-    d('PROFILE.HIST added')
   }
 
   function filter
@@ -103,8 +99,6 @@ function initHist
   function suggest
   (query) {
     let fuse, rows, urls, tmin, tmax, fmin, fmax, weightFuse, weightTime, weightFreq
-
-    d('SUGGEST')
 
     weightTime = 0.3 // recency
     weightFreq = 0.3
@@ -141,11 +135,6 @@ function initHist
                    if (url.item.count > fmax)
                      fmax = url.item.count
                  })
-
-    d(tmin)
-    d(tmax)
-    d(fmin)
-    d(fmax)
 
     if ((tmin >= 0) && (tmax >= 0) && (tmax >= tmin)
         && (fmin >= 0) && (fmax >= 0) && (fmax >= fmin)) {
@@ -263,15 +252,11 @@ function onSave
 (e, ch, args) {
   let s
 
-  //d('PROFILE save ' + args[0])
   s = getStore(args[0])
   args[1].forEach(a => {
-                    //d('PROFILE save ' + args[0] + ': ' + a[0] + ':')
-                    //d(JSON.stringify(a[1]))
                     s.set(a[0], a[1])
                   })
 
-  //d('PROFILE save ' + args[0] + ': done')
   return {}
 }
 

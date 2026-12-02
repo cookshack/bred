@@ -6,7 +6,6 @@ import { fileURLToPath } from 'node:url'
 import { randomBytes } from 'node:crypto'
 import * as U from './common-util.mjs'
 import * as Mounts from './main-code-mounts.mjs'
-import { d } from './main-log.mjs'
 
 import { resolveDataDir } from './main-oc-data.mjs'
 import { resolveTz } from './main-oc-tz.mjs'
@@ -188,7 +187,6 @@ function healthCheck
   attempts = 0
   headers = password ? { authorization: basicAuth(password) } : undefined
 
-  d('CODE SERVER waiting for ' + url)
   send({ log: 'Waiting for server at ' + url })
 
   return new Promise((resolve, reject) => {
@@ -207,7 +205,6 @@ function healthCheck
                            // out the same way but send the reader elsewhere.
                            if (lastErr)
                              msg += ' (last error: ' + lastErr + ')'
-                           d('CODE SERVER ' + msg)
                            reject(new Error(msg))
                            return
                          }
@@ -225,7 +222,6 @@ function healthCheck
                          req = http.get(url + '/api/info', { headers }, res => {
                                                                           if (res.statusCode == 200) {
                                                                             res.resume()
-                                                                            d('CODE SERVER healthy ' + url)
                                                                             resolve()
                                                                             return
                                                                           }
@@ -238,8 +234,6 @@ function healthCheck
                                               })
                          req.on('error', err => {
                                            lastErr = err.message
-                                           if (attempts == 1 || attempts % 50 == 0)
-                                             d('CODE SERVER health check error: ' + err.message)
                                            setTimeout(check, ms)
                                          })
                        }
@@ -311,10 +305,9 @@ async function seedCredentials
                                                                             value: { type: 'key', key: keys[i][1] } }) })
       }
       if (res.ok == 0)
-        d('CODE SERVER credential seed failed for ' + keys[i][0] + ': ' + res.status)
+        console.warn('CODE SERVER credential seed failed for ' + keys[i][0] + ': ' + res.status)
     }
-    catch (err) {
-      d('CODE SERVER credential seed failed for ' + keys[i][0] + ': ' + err.message)
+    catch {
     }
   }
 }
@@ -395,7 +388,6 @@ async function spawnDocker
                          password,
                          config,
                          tz })
-  d('CODE SERVER docker: ' + args.join(' '))
 
   return new Promise((resolve, reject) => {
                        let proc, output, timedOut, dockerTimer
@@ -432,7 +424,6 @@ async function spawnDocker
                                           function stop
                                           () {
                                             stopLogFollower()
-                                            d('CODE SERVER docker stop ' + name)
                                             spawn('docker', [ 'stop', name ])
                                           }
 
@@ -456,24 +447,18 @@ async function spawnDocker
 
                                                                            text = chunk.toString()
                                                                            send({ log: text })
-                                                                           d('CO log: ' + text)
                                                                          })
                                               logsProc.stderr.on('data', chunk => {
                                                                            let text
 
                                                                            text = chunk.toString()
                                                                            send({ log: text })
-                                                                           d('CO log: ' + text)
                                                                          })
-                                              logsProc.on('error', err => {
-                                                                     d('CO logs proc error: ' + err.message)
+                                              logsProc.on('error', () => {
                                                                    })
                                             }
-                                            catch (ex) {
-                                              d('CO logs spawn failed: ' + ex.message)
+                                            catch {
                                             }
-
-                                          d('CODE SERVER docker container ' + containerID + ' fetching assigned port')
 
                                           containerPort(name)
                                             .then(hostPort => {
@@ -481,15 +466,12 @@ async function spawnDocker
 
                                                     url = 'http://127.0.0.1:' + hostPort
 
-                                                    d('CODE SERVER docker container ' + containerID + ' on ' + url)
-                                                    d('CODE SERVER running health check for ' + containerID + ' on ' + url)
                                                     return healthCheck(url, healthTimeout, name, send, password).then(async () => {
                                                                                                                         await seedCredentials(url, password)
                                                                                                                         return url
                                                                                                                       })
                                                   })
                                             .then(url => {
-                                                    d('CODE SERVER docker container healthy: ' + containerID)
                                                     resolve({ url,
                                                               containerName: name,
                                                               containerID,
@@ -499,7 +481,6 @@ async function spawnDocker
                                                               close: stop })
                                                   })
                                             .catch(err => {
-                                                     d('CODE SERVER docker failed: ' + err.message)
                                                      send({ log: 'CO spawn failed: ' + err.message })
                                                      try {
                                                        let finalLogs
@@ -508,12 +489,10 @@ async function spawnDocker
                                                        finalLogs.stdout.on('data',
                                                                            chunk => {
                                                                              send({ log: chunk.toString() })
-                                                                             d('CO final log: ' + chunk.toString())
                                                                            })
                                                        finalLogs.stderr.on('data',
                                                                            chunk => {
                                                                              send({ log: chunk.toString() })
-                                                                             d('CO final log: ' + chunk.toString())
                                                                            })
                                                        finalLogs.on('close',
                                                                     () => {
@@ -526,8 +505,7 @@ async function spawnDocker
                                                                       reject(err)
                                                                     })
                                                      }
-                                                     catch (ex) {
-                                                       d('CO final logs spawn failed: ' + ex.message)
+                                                     catch {
                                                        stop()
                                                        reject(err)
                                                      }
@@ -680,7 +658,7 @@ async function create
   }
   built = await ensureImage(spec, spec?.spawnFn)
   if (built.ok == 0)
-    d('CO image not rebuilt: ' + built.why)
+    console.warn('CO image not rebuilt: ' + built.why)
 
   return spawnDocker(spec)
 }

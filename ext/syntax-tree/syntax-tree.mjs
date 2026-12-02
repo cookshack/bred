@@ -2,7 +2,6 @@ import * as Buf from '../../js/Buf.mjs'
 import * as Cmd from '../../js/cmd.mjs'
 import * as Ed from '../../js/ed.mjs'
 import * as Pane from '../../js/Pane.mjs'
-import { d } from '../../js/mess.mjs'
 
 // The buffer a tree name belongs to, if one is open. It has to be the mode's
 // *key*: `Mode.add` stores the capitalised display name (`Lezer tree`) in
@@ -33,7 +32,6 @@ function init
 
     function fill
     (view) {
-      d('fill')
       view.buf.clear()
       view.insert(txt + (txt.length ? '\n' : ''))
       view.buf.modified = 0

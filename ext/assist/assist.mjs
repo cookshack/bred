@@ -15,7 +15,6 @@ import * as Shell from '../../js/shell.mjs'
 import * as U from '../../js/common-util.mjs'
 import * as View from '../../js/view.mjs'
 import * as Win from '../../js/win.mjs'
-import { d } from '../../js/mess.mjs'
 
 let onCursor, onFocus, onSetBuf, icon, refreshNow, tout
 
@@ -172,7 +171,6 @@ function init
           prev = { start: Ed.offToBep(view, 0) }
           point = view.bep
           Ed.vforLines(view, line => {
-                               0 && d(line)
                                if (next) {
                                  let text
 

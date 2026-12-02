@@ -15,7 +15,6 @@ import * as Tron from './tron.mjs'
 import * as U from './common-util.mjs'
 import * as View from './view.mjs'
 import * as Win from './win.mjs'
-import { d } from './mess.mjs'
 
 import * as WodeBep from './wode-bep.mjs'
 import * as WodeCommon from './wode-common.mjs'
@@ -74,7 +73,6 @@ function viewFromState
 
 function reconfigureOpt
 (buf, name) {
-  //d('reconfigureOpt ' + name)
   buf.views.forEach(view => {
                       if (view.ed && (view.win == Win.current()))
                         WodeMode.wexts.forEach(b => {
@@ -323,7 +321,6 @@ export
 function vsetBep
 (view, bep, reveal, // 1 nearest, 2 center
  keepSelection) {
-  //d('vsetBep ' + bep)
   return vsetBepSpec(view, bep, { reveal, keepSelection })
 }
 
@@ -422,7 +419,6 @@ function vlen
 
 function addMinor
 (b, mode) {
-  //d(' ed adding minor ' + mode.key + ' to ' + b.name)
   if (mode.minor)
     b.views.forEach(v => {
                       let effects, exts
@@ -561,9 +557,8 @@ function initModeFns
                         try {
                           WodeCommon.setValue(v.ed, '', true)
                         }
-                        catch (e) {
+                        catch {
                           // I dunno, maybe ed was already destroyed.
-                          d('clear: ' + e)
                         }
                     })
   }
@@ -758,7 +753,6 @@ function prevLine1
   bep = WodeBep.vgetBep(v)
   line = v.ed.state.doc.lineAt(bep)
   goalCol = v.ed.state.selection.main.goalColumn
-  //d('goalCol was ' + goalCol)
   if (goalCol)
     col = goalCol
   else
@@ -773,9 +767,7 @@ function prevLine1
     else
       bep += col
   }
-  //d('goalCol set ' + col)
   vsetBepSpec(v, bep, { goalCol: col, reveal: 1 })
-  //d('goalCol now ' + v.ed.state.selection.main.goalColumn)
 }
 
 export
@@ -794,7 +786,6 @@ function nextLine1
   bep = WodeBep.vgetBep(v)
   line = v.ed.state.doc.lineAt(bep)
   goalCol = v.ed.state.selection.main.goalColumn
-  //d('goalCol was ' + goalCol)
   if (goalCol)
     col = goalCol
   else
@@ -808,9 +799,7 @@ function nextLine1
     else
       bep += col
   }
-  //d('goalCol set ' + col)
   vsetBepSpec(v, bep, { goalCol: col, reveal: 1 })
-  //d('goalCol now ' + v.ed.state.selection.main.goalColumn)
 }
 
 export
@@ -916,7 +905,6 @@ function setMark
       clearSelection(view)
     view.markActive = 1
     Mess.say('Mark pushed')
-    //d(p.view.marks)
     //p.view.ed.setSelection(new Mon.Selection(pos.lineNumber, pos.column, pos.lineNumber, pos.column))
   }
 }
@@ -1064,7 +1052,6 @@ function topLevelStart
   view = View.current()
 
   bep = WodeBep.vgetBep(view)
-  //d('endLine: ' + endLine)
   l = view.ed.state.doc.lineAt(bep)
   while ((l.number > 1) && lineIsText(l, extras)) {
     bep = l.from - 1
@@ -1091,7 +1078,6 @@ function topLevelEnd
 
   bep = WodeBep.vgetBep(view)
   endLine = vlen(view)
-  //d('endLine: ' + endLine)
   l = view.ed.state.doc.lineAt(bep)
   while ((l.number < endLine) && lineIsText(l, extras)) {
     bep = l.to + 1
@@ -1111,7 +1097,6 @@ function topLevelEnd
 
 function containsVertically
 (rect1, rect2) {
-  //d(rect2)
   return ((rect1.y <= rect2.y)
           && (rect1.bottom >= rect2.bottom))
 }
@@ -1165,9 +1150,7 @@ function xBep
   //return view.ed.viewport.from
   //return view.ed.visibleRanges.at(0)?.from || 0
 
-  //d(view.ed.dom)
   scroller = view.ed.scrollDOM
-  //d(scroller)
   rect = makeRect(scroller.getBoundingClientRect(), scroller)
   yEdge = bottom ? rect.bottom : rect.top
   xEdge = rect.x
@@ -1195,7 +1178,6 @@ function xBep
       }
   }
 
-  //d(rect)
   bep = view.ed.posAtCoords({ x: xEdge, y: yEdge }) || 0
   bep = vlineStart(view, bep)
   first = bep
@@ -1498,7 +1480,6 @@ function vinsertAt
       text = text.toString()
     for (let i = 0; i < u; i++) {
       if (setBep) {
-        //d('insertAt ' + bep + ' replace')
 
         // this way in case there are chars like backspace in the string that will be filtered out by cm
         // (if use selection with changes dispatch below then the selection will be wrong if cm filters
@@ -1512,7 +1493,6 @@ function vinsertAt
         return
       }
 
-      //d('insertAt ' + bep)
       v.ed.dispatch({ changes: { from: bep ?? 0,
                                  to: to ?? (bep ?? 0),
                                  insert: text } })
@@ -2463,15 +2443,11 @@ function fill
   if (text.length) {
     let wrap, prep, bep
 
-    //d({ text })
-
     bep = WodeBep.vgetBep(view)
 
     prep = text.replaceAll('\n', ' ').trim()
-    //d({ prep })
 
     wrap = Wrap.wrap(prep, col)
-    //d({ wrap })
     if (wrap == text)
       return
     vreplaceAt(view, range, wrap)

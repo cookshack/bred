@@ -5,7 +5,6 @@ import * as Cmd from '../../js/cmd.mjs'
 import * as Em from '../../js/Em.mjs'
 import * as Mode from '../../js/mode.mjs'
 import * as Pane from '../../js/Pane.mjs'
-import { d } from '../../js/mess.mjs'
 
 import './lib/2048-webcomponent.js'
 
@@ -32,12 +31,10 @@ function init
                       restart = globalThis.document.getElementById('two048-restart')
 
                       game.addEventListener('2048:game-won', () => {
-                                                               d('won')
                                                                restart.innerHTML = '😎'
                                                              })
 
                       game.addEventListener('2048:game-lost', () => {
-                                                                d('bomb')
                                                                 restart.innerHTML = '😑'
                                                               })
                     })

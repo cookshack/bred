@@ -14,18 +14,6 @@ import * as Win from './win.mjs'
 
 export
 let _internals
-
-// `d()` is not silent: it pushes a 'debug' message that js/about.mjs draws like
-// any other. `viewInit` logged the whole `Tron.cmd('ext.all')` reply before
-// building the list, and the add-extension callback logged the same object, so
-// every open, refresh or add put '{ data: <object> }' in the user's Messages
-// log before anything was wrong. Stub it locally, as js/menu.mjs and js/lsp.mjs
-// do, so the calls stay for manual debugging and push nothing.
-let d
-
-d = () => {}
-//d = Mess.d
-
 let exts
 
 export
@@ -205,7 +193,6 @@ function init
     Tron.cmd('ext.all', [], (err, data) => {
                               let all
 
-                              d({ data })
                               if (err)
                                 Mess.toss('Error getting extensions')
 
@@ -245,11 +232,10 @@ function init
 
     if (name) {
       Css.disable(target)
-      Tron.cmd('ext.add', [ name ], (err, data) => {
+      Tron.cmd('ext.add', [ name ], err => {
                                       let dir
 
                                       Css.enable(target)
-                                      d({ data })
                                       if (err)
                                         Mess.toss('Error: ' + err.message)
 

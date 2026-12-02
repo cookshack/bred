@@ -1,10 +1,5 @@
 import * as Mess from './mess.mjs'
 
-let d
-
-d = () => {}
-//d = Mess.d
-
 export
 function make
 (name, spec) {
@@ -61,14 +56,10 @@ function make
         return 0
       }
 
-      if (w.mouse) {
-        d('look1  ' + w.name)
+      if (w.mouse)
         kb = to.ons[w.name]
-      }
       else {
         let k
-
-        d('look1  ' + w.e.code + ' ' + w.e.key)
 
         k = w.e.key
 
@@ -76,10 +67,8 @@ function make
         // in the os. If so then on down of capslock the browser sends
         // keydown event as CapsLock instead of Control.
         if (w.e.ctrlKey) {
-          d('look1  ctrlKey')
           kb = to.ons['Control']
           if (kb && kb.to && kb.to.ons) {
-            d('look1  Control is a map')
             chain.push(to)
             to = kb.to
             // For control+space Chrome now sends: key=Unidentified, code=Space
@@ -94,10 +83,8 @@ function make
         }
 
         if (w.e.altKey && descend) {
-          d('look1  altKey')
           kb = to.ons['Alt']
           if (kb && kb.to && kb.to.ons) {
-            d('look1  Alt is a map')
             chain.push(to)
             to = kb.to
           }
@@ -122,7 +109,6 @@ function make
 
       if (kb) {
         if (kb.to) {
-          d('look1  kb is a ' + (kb.to.ons ? 'map' : 'cmd'))
           if (kb.to.ons)
             chain.push(to)
           to = kb.to
@@ -140,7 +126,6 @@ function make
            () {
              return otherwise ? otherwise.to : undefined
            } }
-    d('look in ' + name)
     if (wes.every(look1))
       return cb(to)
     return cb()

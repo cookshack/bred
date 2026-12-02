@@ -1,6 +1,5 @@
 import * as U from '../../js/common-util.mjs'
 import * as Tron from '../../js/tron.mjs'
-import { d } from '../../js/mess.mjs'
 
 import * as Comm from './comm.mjs'
 import * as Pacer from './pacer.mjs'
@@ -337,7 +336,7 @@ function handle
   // draw, and dispatching it anyway (the skip used to be a log line with no
   // return) let another project's session.idle end this buffer's turn. The skip
   // is ordinary -- a second project streams past this buffer continuously -- so
-  // it is silent as well: `d()` draws in the message log.
+  // it says nothing either.
   if (ev.location?.directory && (Util.sameDir(ev.location.directory, buf.dir) == 0))
     return
 
@@ -348,10 +347,6 @@ function handle
                      h = events[le.type]
                      if (h?.onArrive)
                        h.onArrive(buf, le)
-                     else if (h == null)
-                       // unknown event type (the handler map has entries with no
-                       // onArrive, eg sync, that we intentionally ignore)
-                       d('🌱 TODO handle ' + le.type)
                    })
 }
 
@@ -432,7 +427,6 @@ function startSub
         catch {
         }
       if (alive == 0) {
-        d('CO server unreachable, respawning')
         if (state.spawnedBufferID) {
           try {
             await Tron.acmd('code.close', [ state.spawnedBufferID ])
@@ -448,8 +442,7 @@ function startSub
     try {
       client = await Comm.ensureClient(buf)
     }
-    catch (err) {
-      d('CO reconnect spawn failed: ' + err.message)
+    catch {
       queueReconnect()
       return
     }
@@ -467,7 +460,6 @@ function startSub
     }
     catch (err) {
       if (err.name == 'AbortError') return
-      d('CO subscribe error: ' + err.message)
       queueReconnect()
       return
     }
@@ -504,10 +496,6 @@ function startSub
       }
       catch (err) {
         if (err.name == 'AbortError') return
-        if (err.message == 'heartbeat-timeout')
-          d('CO heartbeat timeout, reconnecting')
-        else
-          d('CO stream error: ' + err.message)
         // A dead stream is not a subscription to keep: abort it so the client
         // tears down the old connection before the retry makes another.
         controller.abort()
@@ -525,8 +513,7 @@ function startSub
   state.streamReady = new Promise(resolve => state._resolveStreamReady = resolve)
   Ui.updateStatus(buf, '🔁 CONNECTING', '', '')
 
-  Comm.ensureClient(buf).then(runStream).catch(err => {
-                                                 d('CO spawn failed: ' + err.message)
+  Comm.ensureClient(buf).then(runStream).catch(() => {
                                                  queueReconnect()
                                                })
 }

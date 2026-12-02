@@ -18,7 +18,6 @@ import * as Tron from '../../js/tron.mjs'
 import * as View from '../../js/view.mjs'
 import * as Win from '../../js/win.mjs'
 import { v4 as uuidv4 } from '../../lib/uuid/index.js'
-import { d } from '../../js/mess.mjs'
 
 import * as Comm from './comm.mjs'
 import * as Ev from './event.mjs'
@@ -193,16 +192,12 @@ function updateDeepinfraCredits
                                                                          setCreditsText(buf, 'DI:-$' + (-left).toFixed(2))
                                                                      }
                                                                    })
-                                                .catch(err => {
-                                                         d('ERR .json: ' + err.message)
+                                                .catch(() => {
                                                        })
                                               return
                                             }
-                                            d('Error fetching deepinfra credits')
                                           })
-                                    .catch(err => {
-                                             d('ERR fetch:')
-                                             d(err.message)
+                                    .catch(() => {
                                            })
                               })
 }
@@ -229,24 +224,18 @@ function updateCredits
                 response.json().then(data => {
                                        let dol
 
-                                       d({ data })
-                                       d(data.data.limit_remaining)
                                        dol = parseFloat(data.data.limit_remaining)
                                        if (isNaN(dol))
                                          setCreditsText(buf, 'OR:$')
                                        else
                                          setCreditsText(buf, 'OR:$' + dol.toFixed(2))
                                      })
-                  .catch(err => {
-                           d('ERR .json: ' + err.message)
+                  .catch(() => {
                          })
                 return
               }
-              d('Error fetching credit info')
             })
-      .catch(err => {
-               d('ERR fetch:')
-               d(err.message)
+      .catch(() => {
              })
     return
   }
@@ -288,10 +277,8 @@ function refreshUsage
                                                let usage
 
                                                usagePending[provider] = 0
-                                               if (res?.err) {
-                                                 d('CO usage: ' + res.err)
+                                               if (res?.err)
                                                  return
-                                               }
                                                usage = Util.usageFor(res)
                                                usageCache[provider] = usage
                                                Buf.forEach(b => {
@@ -301,9 +288,8 @@ function refreshUsage
                                                              }
                                                            })
                                              })
-    .catch(err => {
+    .catch(() => {
              usagePending[provider] = 0
-             d('CO usage failed: ' + err.message)
            })
 }
 
@@ -328,7 +314,7 @@ function refreshMounts
                                                  if (buf.vars('code').mounts == null)
                                                    buf.vars('code').mounts = Util.mountPaths(candidates)
                                                  Ui.updateMounts(buf, candidates)
-                                               }).catch(err => d('CO mounts: ' + err.message))
+                                               }).catch(err => Mess.warn('CO mounts: ' + err.message))
   }
   else
     Ui.updateMounts(buf, 0)
@@ -401,10 +387,8 @@ function ynRespond
   buf.vars('code').turnActive = 1
   showBusy(buf)
 
-  d('CO permission reply: ' + response)
   Comm.ensureClient(buf).then(async c => {
                                 try {
-                                  d('CO calling permission.respond, dir=' + buf.dir)
 
                                   // Seems they often move args and things break, so if you're stuck:
                                   // Check the SDK method parameters against the OpenAPI spec in
@@ -414,11 +398,9 @@ function ynRespond
                                                              requestID: id,
                                                              decision: response })
                                 }
-                                catch (err) {
-                                  d('CO permission respond error: ' + err.message)
+                                catch {
                                 }
-                              }).catch(err => {
-                                         d('CO permission Comm.ensureClient error: ' + err.message)
+                              }).catch(() => {
                                        })
 
   // Drop it by id, not by position: the queue is the same one the server's
@@ -456,7 +438,6 @@ function dropPermission
 export
 function permissionReplied
 (buf, id) {
-  d('CO permission replied: ' + id)
   dropPermission(buf, id)
 }
 
@@ -573,7 +554,7 @@ function reconcileLanes
   Comm.ensureClient(buf)
     .then(c => c.session.active())
     .then(active => Subagent.reconcile(buf, active, stopped))
-    .catch(err => d('CO lane reconcile failed: ' + err.message))
+    .catch(err => Mess.warn('CO lane reconcile failed: ' + err.message))
 }
 
 // The wave is painted as soon as the work starts, not when the server gets
@@ -595,9 +576,6 @@ function updateStatus
     updateIdle(buf, tokenInfo)
   else if (req.status?.type == 'retry')
     Ui.updateStatus(buf, '🔁 retry' + (req.status.message ? ': ' + req.status.message : ''), Util.modelName(buf.vars('code').model, buf.vars('code').variant), tokenInfo, VopenCode.version)
-  else if (req.status?.type)
-    // unknown status type
-    d('🌱 TODO status: ' + req.status?.type)
 }
 
 function netMessage
@@ -649,7 +627,6 @@ async function stopForNet
     state.recovering = 0
     state.netStopped = 0
     Mess.yell('Stop failed: ' + err.message)
-    d('CO net stop failed: ' + err.message)
   }
 }
 
@@ -729,14 +706,10 @@ function updateModelContextLimit
                                                                                               }
                                                                                             })
                                                                           if (model?.limit?.context) {
-                                                                            d('CO modelContextLimit ' + model.limit.context)
                                                                             buf.vars('code').modelContextLimit = model.limit.context
                                                                             Ui.updateTokens(buf, Util.calculateTokenPercentage(buf))
                                                                           }
-                                                                          else
-                                                                            d('CO modelContextLimit missing')
-                                                                        }).catch(err => {
-                                                                                   d('CO failed to get providers: ' + err.message)
+                                                                        }).catch(() => {
                                                                                  })
 }
 
@@ -747,7 +720,6 @@ function checkForPatch
 
     path = (req.metadata?.filepath || req.metadata?.filePath || req.metadata?.path)
     if (path) {
-      d('CO permission file: ' + path)
       buf.vars('code').patch = req.metadata?.diff
       Ui.appendToolMsg(buf, (req.callID || req.tool.callID), fileLabel(buf, 'Edit', path), req.metadata?.diff, { format: 'patch' })
     }
@@ -769,7 +741,6 @@ function handleQuestionAsked
   let req
 
   req = event.properties
-  d('CO question asked: ' + (req.questions?.length || '?') + ' questions')
   buf.vars('code').questions = buf.vars('code').questions || []
   buf.vars('code').questions.push({ id: req.id, sessionID: req.sessionID, questions: req.questions, tool: req.tool })
   if (req.tool?.callID) {
@@ -859,7 +830,6 @@ function dropQuestion
 
 function questionCancelled
 (buf, requestID) {
-  d('CO question cancelled: ' + requestID)
   markQuestion(buf, requestID, '▣ Questions (cancelled)', 'code-question-cancelled')
   dropQuestion(buf, requestID)
 }
@@ -871,7 +841,6 @@ function questionCancelled
 export
 function questionReplied
 (buf, requestID) {
-  d('CO question replied: ' + requestID)
   markQuestion(buf, requestID, '▣ Questions (answered)', 'code-question-answered')
   dropQuestion(buf, requestID)
 }
@@ -887,7 +856,6 @@ function formGone
 
 function questionRespond
 (buf, requestID, answers) {
-  d('CO question ' + (answers ? 'reply' : 'reject'))
   // Answering resumes the turn, so show that before the reply even leaves.
   buf.vars('code').turnActive = 1
   showBusy(buf)
@@ -908,7 +876,6 @@ function questionRespond
                                   dropQuestion(buf, requestID)
                                 }
                                 catch (err) {
-                                  d('CO question respond error: ' + err.message)
                                   Mess.yell('Question reply failed: ' + err.message)
                                   if (formGone(err))
                                     // Settle it locally too, otherwise the stale
@@ -956,8 +923,7 @@ function reconcileSessionQuestions
                                                 questionCancelled(buf, id)
                                               })
                                 }
-                                catch (err) {
-                                  d('CO form list failed: ' + err.message)
+                                catch {
                                 }
                               })
 }
@@ -1059,7 +1025,6 @@ function handlePermissionAsked
   let req
 
   req = event.properties
-  d('CO permission asked: ' + req.permission)
   handlePermission(buf, req)
 }
 
@@ -1397,7 +1362,7 @@ function ensureTitle
   buf.vars('code').titleUpdated = 1
   c.session.update({ sessionID,
                      title: text })
-    .catch(err => d('CO title err: ' + err.message))
+    .catch(err => Mess.warn('CO title err: ' + err.message))
 }
 
 // v2 rejects an unknown model variant at execution time, so only send one the
@@ -1414,18 +1379,14 @@ async function resolveVariant
     models = await c.model.list({ location: { directory: Util.apiDir(buf) } },
                                 { signal: AbortSignal.timeout(30000) })
   }
-  catch (err) {
-    d('CO variant list failed: ' + err.message)
+  catch {
     return variant
   }
   model = (models.data || []).find(m => m.providerID == providerID && m.modelID == modelID)
-  if (model == undefined) {
-    d('CO variant ' + variant + ' unverified, model not listed')
+  if (model == undefined)
     return variant
-  }
   if ((model.variants || []).some(v => v.id == variant))
     return variant
-  d('CO variant ' + variant + ' unavailable, omitting')
   Ui.appendMsg(buf, 'assistant', 'Warning: variant "' + variant + '" unavailable for ' + providerID + '/' + modelID + ' (omitting)')
   return 0
 }
@@ -1492,13 +1453,11 @@ async function startupStep
 
       res = await untilAborted(run(signal), signal)
       clearTimeout(slow)
-      d('CO startup ' + name + ' ' + (Date.now() - t0) + 'ms')
       return res
     }
     catch (e) {
       clearTimeout(slow)
       err = e
-      d('CO startup ' + name + ' failed after ' + (Date.now() - t0) + 'ms: ' + (e?.message || e))
       if (signal.reason?.name == 'TimeoutError' && i < 2)
         Ui.appendMsg(buf, 0, '\u{1F331} ' + name + ' timed out, trying once more...', undefined, undefined, { log: 1 })
       else
@@ -1520,7 +1479,6 @@ async function startupReport
 
   function say
   (line) {
-    d(line)
     Ui.appendMsg(buf, 0, line, undefined, undefined, { log: 1 })
     // The renderer log is not in the logfile, so mirror the line there too.
     Tron.acmd('log', [ line ]).catch(() => {})
@@ -1591,17 +1549,14 @@ async function startupDiag
   try {
     res = await Tron.acmd('code.diag', [ state.containerName ])
   }
-  catch (err) {
-    d('CO diag failed: ' + (err?.message || err))
+  catch {
     return 'unknown'
   }
 
   verdict = res?.verdict || 'unknown'
-  d('CO diag verdict: ' + verdict)
   (res?.lines || []).forEach(line => {
                                if (line.length == 0)
                                  return
-                               d(line)
                                Ui.appendMsg(buf, 0, line, undefined, undefined, { log: 1 })
                                Tron.acmd('log', [ line ]).catch(() => {})
                              })
@@ -1775,8 +1730,6 @@ function send
 
                                 updateBufAgent(buf, agent)
 
-                                d('CO SEND (' + agent + ')' + (variant ? ' v:' + variant : ''))
-
                                 variant = await resolveVariant(c, buf, provider, model, variant)
                                 checkSend(buf, gen)
 
@@ -1798,15 +1751,11 @@ function send
                                 if (res?.id)
                                   Ui.setMessageID(buf, tmpID, res.id)
 
-                                d('CO SEND done')
-                                d({ res })
-
                                 ensureTitle(c, buf, sessionID, text)
 
                                 if (provider == 'openrouter' || provider == 'deepinfra')
                                   updateCredits(buf, provider)
                               }).catch(async err => {
-                                         d(err)
                                          // A cancelled send is already reported by cancelSend; this
                                          // chain only has to stop, not reset what a newer state owns.
                                          if (sendStale(buf, gen, err))
@@ -1864,7 +1813,6 @@ function viewMessageJSON
                                         })
                               }).catch(err => {
                                          Mess.yell('View failed: ' + err.message)
-                                         d('CO view message error: ' + err.message)
                                        })
 }
 
@@ -1892,7 +1840,6 @@ async function removeFromMessage
   }
   catch (err) {
     Mess.yell('Remove failed: ' + err.message)
-    d('CO remove message error: ' + err.message)
   }
   finally {
     buf.vars('code').busy = 0
@@ -2424,7 +2371,6 @@ function listModels
                                               })
                               }).catch(err => {
                                          Mess.yell('Failed: ' + err.message)
-                                         d('CO listModels error: ' + err.message)
                                        })
 }
 
@@ -2857,7 +2803,6 @@ function viewCopy
 
 function viewReopen
 (view, lineNum, whenReady) {
-  d('================== code viewReopen')
 
   if (view.ele)
     // timeout so behaves like viewInit
@@ -3129,45 +3074,37 @@ function init
                       let path
 
                       path = part.state.input.path
-                      if (path) {
-                        d('CO read file: ' + path)
-                        Ui.appendToolMsg(buf, part.callID, fileLabel(buf, 'Read', path, 0,
-                                                                     { input: part.state.input }))
-                      }
+                      if (path)
+                      Ui.appendToolMsg(buf, part.callID, fileLabel(buf, 'Read', path, 0,
+                                                                   { input: part.state.input }))
                     },
                     onComplete
                     (buf, part) {
                       let path
 
                       path = part.state.input.path
-                      if (path) {
-                        d('CO read file completed: ' + path)
-                        Ui.appendToolMsg(buf, part.callID, fileLabel(buf, 'Read', path, 'completed',
-                                                                     { input: part.state.input }))
-                      }
+                      if (path)
+                      Ui.appendToolMsg(buf, part.callID, fileLabel(buf, 'Read', path, 'completed',
+                                                                   { input: part.state.input }))
                     } },
             glob: { onPendOrRun
                     (buf, part) {
                       let pattern
 
                       pattern = part.state.input.pattern
-                      if (pattern) {
-                        d('CO glob: ' + pattern)
-                        Ui.appendToolMsg(buf, part.callID, 'Glob "' + pattern)
-                      }
+                      if (pattern)
+                      Ui.appendToolMsg(buf, part.callID, 'Glob "' + pattern)
                     },
                     onComplete
                     (buf, part) {
                       let count
 
                       count = part.state.metadata?.count
-                      if (1) {
-                        d('CO glob completed with ' + count + ' matches')
-                        Ui.appendToolMsg(buf,
-                                         part.callID,
-                                         'Glob "' + part.state.input.pattern + ' (' + count + ' matches)',
-                                         part.state.output)
-                      }
+                      if (1)
+                      Ui.appendToolMsg(buf,
+                                       part.callID,
+                                       'Glob "' + part.state.input.pattern + ' (' + count + ' matches)',
+                                       part.state.output)
                     } },
             grep: { onPendOrRun
                     (buf, part) {
@@ -3175,10 +3112,8 @@ function init
 
                       pattern = part.state.input.pattern
                       path = part.state.input.path
-                      if (pattern) {
-                        d('CO grep: ' + pattern + ' in ' + path)
-                        Ui.appendToolMsg(buf, part.callID, 'Grep "' + pattern + '" in ' + (path || '.'))
-                      }
+                      if (pattern)
+                      Ui.appendToolMsg(buf, part.callID, 'Grep "' + pattern + '" in ' + (path || '.'))
                     },
                     onComplete
                     (buf, part) {
@@ -3186,23 +3121,19 @@ function init
 
                       matches = part.state.metadata?.matches
                       path = part.state.input.path
-                      if (matches) {
-                        d('CO grep completed with ' + matches + ' matches')
-                        Ui.appendToolMsg(buf,
-                                         part.callID,
-                                         'Grep "' + part.state.input.pattern + '" in ' + (path || '.') + ' (' + matches + ' matches)',
-                                         part.state.output)
-                      }
+                      if (matches)
+                      Ui.appendToolMsg(buf,
+                                       part.callID,
+                                       'Grep "' + part.state.input.pattern + '" in ' + (path || '.') + ' (' + matches + ' matches)',
+                                       part.state.output)
                     } },
             shell: { onPendOrRun
                      (buf, part) {
                        let command
 
                        command = part.state.input.command
-                       if (command) {
-                         d('CO shell: ' + command)
-                         Ui.appendToolMsg(buf, part.callID, 'shell: ' + command + (part.state?.status == 'pending' ? ' (pending)' : ''))
-                       }
+                       if (command)
+                       Ui.appendToolMsg(buf, part.callID, 'shell: ' + command + (part.state?.status == 'pending' ? ' (pending)' : ''))
                      },
                      onComplete
                      (buf, part) {
@@ -3210,47 +3141,39 @@ function init
 
                        command = part.state.input.command
                        exitCode = part.state.metadata?.exit
-                       if (command) {
-                         d('CO shell completed: ' + command + ' (exit ' + exitCode + ')')
-                         Ui.appendToolMsg(buf, part.callID, 'shell: $ ' + command + ' (exit ' + exitCode + ')', part.state.output)
-                       }
+                       if (command)
+                       Ui.appendToolMsg(buf, part.callID, 'shell: $ ' + command + ' (exit ' + exitCode + ')', part.state.output)
                      } },
             write: { onPendOrRun
                      (buf, part) {
                        let path
 
                        path = part.state.input.path
-                       if (path) {
-                         d('CO write file: ' + path)
-                         Ui.appendToolMsg(buf, part.callID, fileLabel(buf, 'Write', path, 0,
-                                                                      { input: part.state.input }),
-                                          part.state?.input?.content,
-                                          { format: 'code', path })
-                       }
+                       if (path)
+                       Ui.appendToolMsg(buf, part.callID, fileLabel(buf, 'Write', path, 0,
+                                                                    { input: part.state.input }),
+                                        part.state?.input?.content,
+                                        { format: 'code', path })
                      },
                      onComplete
                      (buf, part) {
                        let path
 
                        path = part.state.input.path
-                       if (path) {
-                         d('CO write file: ' + path)
-                         Ui.appendToolMsg(buf, part.callID, fileLabel(buf, 'Write', path, 'completed',
-                                                                      { input: part.state.input }),
-                                          part.state?.input?.content,
-                                          { format: 'code', path })
-                       }
+                       if (path)
+                       Ui.appendToolMsg(buf, part.callID, fileLabel(buf, 'Write', path, 'completed',
+                                                                    { input: part.state.input }),
+                                        part.state?.input?.content,
+                                        { format: 'code', path })
                      } },
             edit: { onPendOrRun
                     (buf, part) {
                       let path
 
                       path = part.state.input.path
-                      if (path) {
-                        d('CO edit file: ' + path)
-                        Ui.appendToolMsg(buf, part.callID, fileLabel(buf, 'Edit', path, 0,
-                                                                     { input: part.state.input }))
-                      }
+                      if (path)
+                      Ui.appendToolMsg(buf, part.callID, fileLabel(buf, 'Edit', path, 0,
+                                                                   { input: part.state.input }))
                     },
                     onComplete
                     (buf, part) {
@@ -3260,7 +3183,6 @@ function init
                       if (path) {
                         let under
 
-                        d('CO edit completed: ' + path)
                         under = '- ' + part.state?.input?.oldString + '\n+ ' + part.state?.input?.newString
                         under = part.state?.metadata?.diff || buf.vars('code').patch || under
                         Ui.appendToolMsg(buf, part.callID, fileLabel(buf, 'Edit', path, 'completed',
@@ -3276,7 +3198,6 @@ function init
                       if (path) {
                         let under
 
-                        d('CO edit error: ' + path)
                         under = '- ' + part.state?.input?.oldString + '\n+ ' + part.state?.input?.newString
                         under = buf.vars('code').patch || under
                         Ui.appendToolMsg(buf, part.callID, fileLabel(buf, 'Edit', path, 'error',
@@ -3287,7 +3208,6 @@ function init
                     } },
             patch: { onPendOrRun
                      (buf, part) {
-                       d('CO patch')
                        Ui.appendToolMsg(buf, part.callID, 'Patch')
                      },
                      onComplete
@@ -3295,7 +3215,6 @@ function init
                        let files
 
                        files = part.state.metadata?.files
-                       d('CO patch completed')
                        Ui.appendToolMsg(buf, part.callID, 'Patch' + (files ? ' (' + files.length + ' files)' : ''),
                                         part.state.output, { format: 'patch' })
                      } },
@@ -3304,10 +3223,8 @@ function init
                            let query
 
                            query = part.state.input.query
-                           if (query) {
-                             d('CO websearch: ' + query)
-                             Ui.appendToolMsg(buf, part.callID, 'Web search: ' + query)
-                           }
+                           if (query)
+                           Ui.appendToolMsg(buf, part.callID, 'Web search: ' + query)
                           },
                          onComplete
                          (buf, part) {
@@ -3318,7 +3235,6 @@ function init
                            if (query) {
                              let label
 
-                             d('CO websearch completed with ' + results + ' results')
                              label = 'Web search: ' + query
                              if (results)
                                label += ' (' + results + ' results)'
@@ -3333,23 +3249,19 @@ function init
                            let query
 
                            query = part.state.input.query
-                           if (query) {
-                             d('CO websearch error')
-                             Ui.appendToolMsg(buf,
-                                              part.callID,
-                                              'Web search: ' + query,
-                                              part.state.error)
-                           }
+                           if (query)
+                           Ui.appendToolMsg(buf,
+                                            part.callID,
+                                            'Web search: ' + query,
+                                            part.state.error)
                          } },
             webfetch: { onPendOrRun
                         (buf, part) {
                           let url
 
                           url = part.state.input.url
-                          if (url) {
-                            d('CO webfetch: ' + url)
-                            Ui.appendToolMsg(buf, part.callID, [ 'Fetch ', span(url, 'code-file', { 'data-run': 'open link', 'data-runaux': 'open link in other pane', 'data-path': url }) ])
-                          }
+                          if (url)
+                          Ui.appendToolMsg(buf, part.callID, [ 'Fetch ', span(url, 'code-file', { 'data-run': 'open link', 'data-runaux': 'open link in other pane', 'data-path': url }) ])
                         },
                         onComplete
                         (buf, part) {
@@ -3357,25 +3269,21 @@ function init
 
                           url = part.state.input.url
                           size = part.state.output?.length
-                          if (url) {
-                            d('CO webfetch completed, size: ' + size)
-                            Ui.appendToolMsg(buf,
-                                             part.callID,
-                                             [ 'Fetch ', span(url, 'code-file', { 'data-run': 'open link', 'data-runaux': 'open link in other pane', 'data-path': url }), size ? ' (' + size + ' bytes)' : '' ])
-                          }
+                          if (url)
+                          Ui.appendToolMsg(buf,
+                                           part.callID,
+                                           [ 'Fetch ', span(url, 'code-file', { 'data-run': 'open link', 'data-runaux': 'open link in other pane', 'data-path': url }), size ? ' (' + size + ' bytes)' : '' ])
                         },
                         onErr
                         (buf, part) {
                           let url
 
                           url = part.state.input.url
-                          if (url) {
-                            d('CO webfetch error')
-                            Ui.appendToolMsg(buf,
-                                             part.callID,
-                                             [ 'Fetch ', span(url, 'code-file', { 'data-run': 'open link', 'data-runaux': 'open link in other pane', 'data-path': url }) ],
-                                             part.state.error)
-                          }
+                          if (url)
+                          Ui.appendToolMsg(buf,
+                                           part.callID,
+                                           [ 'Fetch ', span(url, 'code-file', { 'data-run': 'open link', 'data-runaux': 'open link in other pane', 'data-path': url }) ],
+                                           part.state.error)
                         } },
             subagent: { onPendOrRun
                         (buf, part) {
@@ -3511,7 +3419,6 @@ function init
 
                                   sessionID = event.properties?.sessionID
                                   error = event.properties?.error
-                                  d({ error })
                                   text = 'Error: ' + (error?.message || error?.data?.message || error?.type || error?.name || 'session error - details missing')
                                   if (Util.isChildSession(buf, sessionID)) {
                                     Subagent.ensure(buf, sessionID)
@@ -3597,13 +3504,9 @@ function init
                                       if (client)
                                         Comm.ensureClient(buf).then(async c => {
                                           try {
-                                            let h
-
-                                            h = await c.server.info()
-                                            d('CO server version: ' + (h?.version || '??'))
+                                            await c.server.info()
                                           }
-                                          catch (err) {
-                                            d('CO health failed: ' + err.message)
+                                          catch {
                                           }
                                         })
                                     } },
@@ -3726,7 +3629,7 @@ function init
                                      // Detached: the report probes take up to a few seconds
                                      // on a wedged server, and the prompt must stay responsive.
                                      startupReport(buf, c, 'manual')
-                                       .catch(err => d('CO startup report failed: ' + (err?.message || err)))
+                                       .catch(err => Mess.warn('CO startup report failed: ' + (err?.message || err)))
                                      return
                                    }
                                    Mess.yell('Not a code buffer')

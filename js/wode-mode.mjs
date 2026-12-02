@@ -9,11 +9,6 @@ import * as U from './common-util.mjs'
 import * as Wode from './wode.mjs'
 import * as WodeDecor from './wode-decor.mjs'
 
-let d
-
-d = () => {}
-//d = Mess.d
-
 export let wexts
 
 // Registered from init(), not here. js/mode.mjs sits at the bottom of the import
@@ -53,15 +48,12 @@ function modeFor
   if (path) {
     let lang, filename
 
-    d('modeFor path: ' + path)
     path = U.stripCompressedExt(path)
-    d('modeFor real: ' + path)
     filename = Loc.make(path).filename
     lang = Wode.langs.find(l => l.path && l.path.test(path))
       || Wode.langs.find(l => l.filename && l.filename.test(filename))
       || Wode.langs.find(l => l.filenames?.some(fn => filename == fn))
       || Wode.langs.find(l => l.extensions?.some(e => path.toLowerCase().endsWith(e.toLowerCase())))
-    d('modeFor lang: ' + lang?.id)
     return modeFromLang(lang?.id)
   }
   return 'Ed'
@@ -89,8 +81,7 @@ function makeExtsMinors
 
 export
 function seize
-(b, mode) {
-  d('ed seizing ' + b.name + ' for ' + mode.key)
+(b) {
   b.views.forEach(v => {
                     let effects, exts
 
@@ -119,7 +110,6 @@ function addMode
 
   function seizeLang
   (b) {
-    d('WODE ' + lang.id + ' seizing ' + b.name)
     seize(b, mode)
     b.opts.set('core.lang', lang.id)
   }
@@ -136,7 +126,6 @@ function addMode
   exts = lang.extensions?.map(e => e.slice(1))
   mime = minfo()
   key = modeFromLang(lang.id)
-  d('adding mode for ' + lang.id + ' with exts: ' + exts)
   mode = Mode.add(key,
                   { assist: spec.assist,
                     name: key,

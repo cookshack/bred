@@ -28,7 +28,6 @@ function init
 
   function addLang
   (lang, ed, opt) {
-    //Mess.d('WODE LANG addLang ' + lang.name + ' (' + lang.id + ')')
     opt = opt || {}
     opt.assist = opt.assist ?? {}
     opt.assist.pages = opt.assist.pages ?? 1

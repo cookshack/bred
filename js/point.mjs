@@ -1,10 +1,5 @@
 import * as Mess from './mess.mjs'
 
-let d
-
-d = () => {}
-//d = Mess.d
-
 export
 function make
 (elePane, elePoint) {
@@ -12,10 +7,8 @@ function make
 
   function checkText
   (t) {
-    if (/\S/.test(t.wholeText)) {
-      d('Accept: ' + t.wholeText)
+    if (/\S/.test(t.wholeText))
       return globalThis.NodeFilter.FILTER_ACCEPT
-    }
     return globalThis.NodeFilter.FILTER_SKIP
   }
 
@@ -104,7 +97,7 @@ function make
 
     function topmostInView
     () {
-      let tops, highests, all, rpaneW
+      let highests, all, rpaneW
 
       highests = []
       rpaneW = elePane.parentNode.getBoundingClientRect()
@@ -132,31 +125,29 @@ function make
       else
         all = []
 
-      tops = all.filter(ch => {
-                          let r, offset
+      all.filter(ch => {
+                   let r, offset
 
-                          if (ch.innerText.length == 0)
-                            return 0
-                          r = ch.getBoundingClientRect()
-                          offset = r.top - rpaneW.top
-                          //Mess.D("try:")
-                          //Mess.D(ch)
-                          //Mess.D("offset " + offset)
-                          if (offset < 0)
-                            return 0
-                          if ((highests.length == 0)
+                   if (ch.innerText.length == 0)
+                     return 0
+                   r = ch.getBoundingClientRect()
+                   offset = r.top - rpaneW.top
+                   //Mess.D("try:")
+                   //Mess.D(ch)
+                   //Mess.D("offset " + offset)
+                   if (offset < 0)
+                     return 0
+                   if ((highests.length == 0)
             || (highests[0].offset == offset)) {
-                            highests.push({ offset, r, ch })
-                            return 1
-                          }
-                          if (highests[0].offset > offset) {
-                            highests = [ { offset, r, ch } ]
-                            return 1
-                          }
-                          return 0
-                        })
-      if (0)
-        d(tops)
+                     highests.push({ offset, r, ch })
+                     return 1
+                   }
+                   if (highests[0].offset > offset) {
+                     highests = [ { offset, r, ch } ]
+                     return 1
+                   }
+                   return 0
+                 })
       if (highests.length)
         return highests[0].ch // should sort for leftmost
       return 0
@@ -204,7 +195,6 @@ function make
 
   function forward
   () {
-    d('pf')
     if (walker.currentNode) {
       let len
 
@@ -221,7 +211,6 @@ function make
 
   function backward
   () {
-    d('pb')
     if (walker.currentNode) {
       let len
 
@@ -519,7 +508,6 @@ function make
    spec) {
     let startNode, startPos, needle, block, re
 
-    d('psr')
     spec = spec || {}
     if (stale()) {
       // the DOM changed (eg agent streaming), re-walk from the top
@@ -574,10 +562,6 @@ function make
       hay = spec.caseSensitive ? run.text : run.lower
       len = needle.length
 
-      d('ST ' + needle)
-      d('VS ' + hay)
-      d('pos ' + pos)
-
       if (re) {
         // A regexp needle (C-w's word search) is matched by the engine, and
         // the `i` flag folds case, so match the run's real text.
@@ -618,8 +602,6 @@ function make
     if (walker.currentNode?.wholeText) {
       let ra, re
 
-      d('sync at ' + pos + ': ' + walker.currentNode.wholeText)
-      d(walker.currentNode)
       ra = globalThis.document.createRange()
       ra.setStart(walker.currentNode, pos)
       ra.setEnd(walker.currentNode,
@@ -661,7 +643,6 @@ function make
         Mess.warn('sync missing re')
       return
     }
-    d('sync empty')
   }
 
   function init

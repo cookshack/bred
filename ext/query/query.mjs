@@ -19,7 +19,6 @@ import * as Prompt from '../../js/prompt.mjs'
 import * as Shell from '../../js/shell.mjs'
 import * as Tron from '../../js/tron.mjs'
 import * as View from '../../js/view.mjs'
-import { d } from '../../js/mess.mjs'
 
 import Ollama from './lib/ollama.js'
 import * as CMState from '../../lib/@codemirror/state.js'
@@ -91,7 +90,6 @@ function srch
             return response.json()
           })
     .then(data => {
-            d(data)
 
             if (query.endsWith('?')) {
               let que, model
@@ -105,8 +103,6 @@ function srch
               for (let i = 0; (i < 3) && (i < data.items.length); i++)
                 que += String(i + 1) + '. ' + data.items[i].title + ' (' + data.items[i].snippet + ')\n'
               que += '\nQuestion:\n' + query + '\n'
-
-              d(que)
 
               Shell.run(dir, 'llm', [ model, que ],
                         { onStdout: str => add(buf, str),
@@ -233,8 +229,6 @@ function readFileOrDir
 
   Tron.cmd('file.stat', abs, (err, stat) => {
                                if (err) {
-                                 d('ERR file.stat')
-                                 d(err.message)
                                  cb({ error: err.message,
                                       success: false,
                                       subtool: 'readFileOrDir',
@@ -245,8 +239,6 @@ function readFileOrDir
                                if (stat.data.mode & (1 << 15)) {
                                  Tron.cmd('file.get', [ abs ], (err2, data) => {
                                                                  if (err2) {
-                                                                   d('ERR file.get')
-                                                                   d(err2.message)
                                                                    cb({ error: err2.message,
                                                                         success: false,
                                                                         subtool: 'readFileOrDir',
@@ -254,8 +246,6 @@ function readFileOrDir
                                                                    return
                                                                  }
 
-                                                                 d('READ data')
-                                                                 d(data.data)
                                                                  cb({ success: true,
                                                                       subtool: 'readFileOrDir',
                                                                       message: 'Successfully read file.',
@@ -267,8 +257,6 @@ function readFileOrDir
 
                                Tron.cmd('dir.get', abs, (err2, data) => {
                                                           if (err2) {
-                                                            d('ERR dir.get')
-                                                            d(err2.message)
                                                             cb({ error: err2.message,
                                                                  success: false,
                                                                  subtool: 'readFileOrDir',
@@ -276,8 +264,6 @@ function readFileOrDir
                                                             return
                                                           }
 
-                                                          d('READ data')
-                                                          d(data.data)
                                                           cb({ success: true,
                                                                subtool: 'readFileOrDir',
                                                                message: 'Successfully read directory.',
@@ -311,8 +297,6 @@ function readDir
 
   Tron.cmd('file.stat', abs, (err, stat) => {
                                if (err) {
-                                 d('ERR file.stat')
-                                 d(err.message)
                                  cb({ error: err.message,
                                       success: false,
                                       subtool: 'readDir',
@@ -330,8 +314,6 @@ function readDir
 
                                Tron.cmd('dir.get', abs, (err2, data) => {
                                                           if (err2) {
-                                                            d('ERR dir.get')
-                                                            d(err.message)
                                                             cb({ error: err2.message,
                                                                  success: false,
                                                                  subtool: 'readDir',
@@ -339,8 +321,6 @@ function readDir
                                                             return
                                                           }
 
-                                                          d('READDIR data')
-                                                          d(data.data)
                                                           cb({ success: true,
                                                                subtool: 'readDir',
                                                                message: 'Successfully read directory.',
@@ -372,11 +352,8 @@ function createDir
   }
 
   abs = Loc.make(buf.dir).join(path)
-  d('CREATEDIR abs ' + abs)
   Tron.cmd('dir.make', abs, err => {
                               if (err) {
-                                d('ERR createDir')
-                                d(err.message)
                                 cb({ error: err.message,
                                      success: false,
                                      subtool: 'createDir',
@@ -413,11 +390,8 @@ function createFile
   }
 
   abs = Loc.make(buf.dir).join(path)
-  d('CREATEFILE abs ' + abs)
   Tron.cmd('file.save', [ abs, '' ], err => {
                                        if (err) {
-                                         d('ERR createFile')
-                                         d(err.message)
                                          cb({ error: err.message,
                                               success: false,
                                               subtool: 'createFile',
@@ -454,11 +428,8 @@ function createFileWithContent
   }
 
   abs = Loc.make(buf.dir).join(path)
-  d('CREATEFILE abs ' + abs)
   Tron.cmd('file.save', [ abs, args.text || '' ], err => {
                                                     if (err) {
-                                                      d('ERR createFile')
-                                                      d(err.message)
                                                       cb({ error: err.message,
                                                            success: false,
                                                            subtool: 'createFile',
@@ -495,7 +466,6 @@ function insertText
   }
 
   abs = Loc.make(buf.dir).join(path)
-  d('INSERTTEXT abs ' + abs)
 
   if (typeof args.position == 'undefined') {
     cb({ error: 'Error: missing argument: position',
@@ -506,11 +476,8 @@ function insertText
   }
   pos = args.position
 
-  d({ pos })
-  Tron.cmd('file.modify', [ abs, [ { type: 'insert', position: pos, text: args.text || '' } ] ], (err, data) => {
+  Tron.cmd('file.modify', [ abs, [ { type: 'insert', position: pos, text: args.text || '' } ] ], err => {
                                                                                                    if (err) {
-                                                                                                     d('ERR file.modify')
-                                                                                                     d(err.message)
                                                                                                      cb({ error: err.message,
                                                                                                           success: false,
                                                                                                           subtool: 'insertText',
@@ -518,8 +485,6 @@ function insertText
                                                                                                      return
                                                                                                    }
 
-                                                                                                   d('INSERTTEXT data')
-                                                                                                   d(data.data)
                                                                                                    cb({ success: true,
                                                                                                         subtool: 'insertText',
                                                                                                         message: 'Successfully inserted text.' })
@@ -549,7 +514,6 @@ function modifyFile
   }
 
   abs = Loc.make(buf.dir).join(path)
-  d('MODIFYFILE abs ' + abs)
 
   if (args.edit)
     edit = args.edit
@@ -561,11 +525,8 @@ function modifyFile
     return
   }
 
-  d({ edit })
-  Tron.cmd('file.modify', [ abs, [ edit ] ], (err, data) => {
+  Tron.cmd('file.modify', [ abs, [ edit ] ], err => {
                                                if (err) {
-                                                 d('ERR file.modify')
-                                                 d(err.message)
                                                  cb({ error: err.message,
                                                       success: false,
                                                       subtool: 'modifiedFile',
@@ -573,8 +534,6 @@ function modifyFile
                                                  return
                                                }
 
-                                               d('MODIFYFILE data')
-                                               d(data.data)
                                                cb({ success: true,
                                                     subtool: 'modifyFile',
                                                     message: 'Successfully modified file.' })
@@ -623,12 +582,9 @@ function moveFile
 
   abs_from = Loc.make(buf.dir).join(from)
   abs_to = Loc.make(buf.dir).join(to)
-  d('MOVEFILE abs ' + abs_from + ' to ' + abs_to)
 
   Tron.cmd('file.mv', [ abs_from, abs_to ], err => {
                                               if (err) {
-                                                d('ERR file.mv')
-                                                d(err.message)
                                                 cb({ error: err.message,
                                                      success: false,
                                                      subtool: 'moveFile',
@@ -665,14 +621,10 @@ function patchFile
   }
 
   abs = Loc.make(buf.dir).join(path)
-  d('PATCHFILE abs ' + abs)
   patch = args.patch || ''
-  d({ patch })
 
-  Tron.cmd('file.patch', [ abs, patch ], (err, data) => {
+  Tron.cmd('file.patch', [ abs, patch ], err => {
                                            if (err) {
-                                             d('ERR file.save')
-                                             d(err.message)
                                              cb({ error: err.message,
                                                   success: false,
                                                   subtool: 'patchFile',
@@ -680,8 +632,6 @@ function patchFile
                                              return
                                            }
 
-                                           d('PATCHFILE data')
-                                           d(data.data)
                                            cb({ success: true,
                                                 subtool: 'patchFile',
                                                 message: 'Successfully patched file.' })
@@ -711,12 +661,9 @@ function readFile
   }
 
   abs = Loc.make(buf.dir).join(path)
-  d('READFILE abs ' + abs)
 
   Tron.cmd('file.get', [ abs ], (err, data) => {
                                   if (err) {
-                                    d('ERR file.get')
-                                    d(err.message)
                                     cb({ error: err.message,
                                          success: false,
                                          subtool: 'readFile',
@@ -724,8 +671,6 @@ function readFile
                                     return
                                   }
 
-                                  d('READFILE data')
-                                  d(data.data)
                                   cb({ success: true,
                                        subtool: 'readFile',
                                        message: 'Successfully read file.',
@@ -756,12 +701,9 @@ function removeFile
   }
 
   abs = Loc.make(buf.dir).join(path)
-  d('REMOVEFILE abs ' + abs)
 
-  Tron.cmd('file.rm', [ abs ], (err, data) => {
+  Tron.cmd('file.rm', [ abs ], err => {
                                  if (err) {
-                                   d('ERR file.rm')
-                                   d(err.message)
                                    cb({ error: err.message,
                                         success: false,
                                         subtool: 'removeFile',
@@ -769,8 +711,6 @@ function removeFile
                                    return
                                  }
 
-                                 d('REMOVEFILE data')
-                                 d(data.data)
                                  cb({ success: true,
                                       subtool: 'removeFile',
                                       message: 'Successfully removed file.' })
@@ -791,11 +731,8 @@ function execute
     return
   }
 
-  d('EXECUTE ' + name)
   buf.dir || Mess.toss('Missing dir')
   Shell.runToString(buf.dir, name, args.args, 0, (str, code) => {
-                                                   d('EXECUTE code')
-                                                   d(code)
                                                    cb({ success: true,
                                                         subtool: 'execute',
                                                         message: 'Successfully ran executable.',
@@ -827,7 +764,6 @@ function removeText
   }
 
   abs = Loc.make(buf.dir).join(path)
-  d('REMOVETEXT abs ' + abs)
 
   if (typeof args.position == 'undefined') {
     cb({ error: 'Error: missing argument: position',
@@ -847,12 +783,8 @@ function removeText
   }
   length = parseInt(args.length)
 
-  d({ position })
-  d({ length })
-  Tron.cmd('file.modify', [ abs, [ { type: 'remove', position, length } ] ], (err, data) => {
+  Tron.cmd('file.modify', [ abs, [ { type: 'remove', position, length } ] ], err => {
                                                                                if (err) {
-                                                                                 d('ERR file.modify')
-                                                                                 d(err.message)
                                                                                  cb({ error: err.message,
                                                                                       success: false,
                                                                                       subtool: 'removeText',
@@ -860,8 +792,6 @@ function removeText
                                                                                  return
                                                                                }
 
-                                                                               d('REMOVETEXT data')
-                                                                               d(data.data)
                                                                                cb({ success: true,
                                                                                     subtool: 'removeText',
                                                                                     message: 'Successfully inserted text.' })
@@ -891,12 +821,9 @@ function writeFile
   }
 
   abs = Loc.make(buf.dir).join(path)
-  d('WRITEFILE abs ' + abs)
 
-  Tron.cmd('file.save', [ abs, args.text || '' ], (err, data) => {
+  Tron.cmd('file.save', [ abs, args.text || '' ], err => {
                                                     if (err) {
-                                                      d('ERR file.save')
-                                                      d(err.message)
                                                       cb({ error: err.message,
                                                            success: false,
                                                            subtool: 'writeFile',
@@ -904,8 +831,6 @@ function writeFile
                                                       return
                                                     }
 
-                                                    d('WRITEFILE data')
-                                                    d(data.data)
                                                     cb({ success: true,
                                                          subtool: 'writeFile',
                                                          message: 'Successfully wrote file.' })
@@ -931,8 +856,6 @@ function init
       .then(response => {
               if (response.ok) {
                 response.json().then(data => {
-                                       d({ data })
-                                       d(data.data.limit_remaining)
                                        buf.views.forEach(view => {
                                                            if (view.ele) {
                                                              let el
@@ -950,16 +873,12 @@ function init
                                                            }
                                                          })
                                      })
-                  .catch(err => {
-                           d('ERR .json: ' + err.message)
+                  .catch(() => {
                          })
                 return
               }
-              d('Error fetching credit info')
             })
-      .catch(err => {
-               d('ERR fetch:')
-               d(err.message)
+      .catch(() => {
              })
   }
 
@@ -1021,7 +940,6 @@ function init
                           delete copy.subtool
                           toolArgs.innerText = JSON.stringify(copy, 0, 2)
                           Css.expand(toolW)
-                          d(call)
                         }
                       })
     buf.addMode('chat tool')
@@ -1082,14 +1000,12 @@ function init
                                return
 
                              if (done) {
-                               d('CHAT done')
                                reader.cancel()
                                cbEnd && cbEnd()
                                return
                              }
 
                              buffer += decoder.decode(value, { stream: true })
-                             //d('CHAT buffer: ' + buffer)
 
                              // Process complete lines from buffer
 
@@ -1115,7 +1031,6 @@ function init
 
                                  json = JSON.parse(data)
                                  delta = json.choices[0].delta
-                                 d(delta)
                                  if (delta.content?.length) {
                                    // sometimes the response is formatted entirely into a very narrow column, hoping this helps
                                    // if msg starts w/ nl then strip nl
@@ -1124,16 +1039,12 @@ function init
                                    cb && cb(delta)
                                    buf.vars('query').msgs.push(delta)
                                  }
-                                 if (delta.tool_calls?.length)
-                                   d('ERR tool call')
                                }
                              }
 
                              read()
                            })
       }
-
-      d('CHAT stream')
 
       reader = response.body?.getReader() || Mess.toss('Error reading response body')
 
@@ -1148,9 +1059,6 @@ function init
 
     function go
     () {
-      d({ msgs })
-      d('---- ' + emo + ' FETCH for chat from ' + model + ' ----')
-      msgs.forEach(msg => d(msg))
       fetch('https://openrouter.ai/api/v1/chat/completions',
             { method: 'POST',
               headers: { Authorization: 'Bearer ' + key,
@@ -1169,14 +1077,10 @@ function init
                 cbEnd && cbEnd()
               })
         .catch(err => {
-                 d('ERR fetch:')
-                 d(err.message)
                  cb && cb({ content: 'fetch failed: ' + err.message })
                  cbEnd && cbEnd()
                })
     }
-
-    d('==== ' + emo + ' chat ====')
 
     message.length || Mess.toss('empty prompt message')
 
@@ -1231,7 +1135,6 @@ function init
 
       function no
       () {
-        d('n')
         cancel()
         cbEnd && cbEnd()
       }
@@ -1245,14 +1148,10 @@ function init
           appendWithEnd(buf, ' done.\n\n')
         }
 
-        d('YES')
-        d(calls)
         call = calls?.at(0)
         calls = 0
         if (call)
           call.cb(res => {
-                    d('CALL result for ' + call.name)
-                    d(res)
                     end()
                     push({ role: 'user',
                            content: JSON.stringify(res) })
@@ -1271,13 +1170,10 @@ function init
                        autoAccept: subtool.autoAccept,
                        cb
                        (then) { // (response)
-                         d('CALL 0 running ' + args.subtool)
                          if (subtool) {
                            subtool.cb(buf, args, then)
                            return
                          }
-                         d({ args })
-                         d('Error: missing subtool')
                        },
                        id: call?.id,
                        index: call?.index,
@@ -1287,8 +1183,6 @@ function init
                        yes }
         }
 
-        d('AGENT handle')
-
         reader.read().then(({ done, value }) => {
                              if (cancelled)
                                return
@@ -1296,30 +1190,15 @@ function init
                              if (done) {
                                let json, message
 
-                               d('AGENT done')
-
                                calls = []
                                reader.cancel()
 
                                // parse the buffer
 
                                json = JSON.parse(buffer)
-                               d({ json })
-                               if (json.error) {
-                                 d('ERR from llm: ' + json.error.message)
-                                 if (json.error.metadata)
-                                   try {
-                                     let raw
-
-                                     raw = JSON.parse(json.error.metadata.raw)
-                                     d({ raw })
-                                   }
-                                   catch {
-                                   }
+                               if (json.error)
                                  return
-                               }
                                message = json.choices[0].message
-                               d(message)
                                if (message.content?.length) {
                                  let args
 
@@ -1330,8 +1209,7 @@ function init
                                  try {
                                    args = JSON.parse(message.content.trim())
                                  }
-                                 catch (err) {
-                                   d('ERR failed to parse it as json: ' + err.message)
+                                 catch {
                                  }
 
                                  if (args?.answer?.length) {
@@ -1348,8 +1226,6 @@ function init
                                  if (args?.subtool) {
                                    let subtool
 
-                                   d('  SUBTOOL ' + args.subtool)
-
                                    subtool = sys.subs.find(s => s.schema.properties.subtool.const == args.subtool)
                                    if (subtool) {
                                      addCall(args, subtool)
@@ -1357,26 +1233,18 @@ function init
                                      calls[0] && cbCall(calls[0]) // will call go with response, to fetch again
                                      return
                                    }
-                                   d('ERR map missing subtool: ' + args.subtool)
                                  }
-                                 else if (args?.answer.length == 0)
-                                   d('ERR empty answer')
-                                 else
-                                   d('ERR answer and subtool missing')
-                                 d(message.content)
                                  remind()
                                  go()
                                  return
                                }
 
-                               d('ERR model sent empty content (happens eg when spinning up)')
                                wait()
                                go()
                                return
                              }
 
                              buffer += decoder.decode(value, { stream: true })
-                             //d('AGENT buffer: ' + buffer)
 
                              read()
                            })
@@ -1398,13 +1266,9 @@ function init
     () {
       let messages
 
-      d('---- ' + emoAgent + ' FETCH for agent for ' + model + ' ----')
-
       messages = [ { role: 'system',
                      content: sys.prompt },
                    ...msgs ]
-
-      messages.forEach(m => d(m))
 
       fetch('https://openrouter.ai/api/v1/chat/completions',
             { method: 'POST',
@@ -1433,14 +1297,10 @@ function init
                 cbEnd && cbEnd()
               })
         .catch(err => {
-                 d('ERR fetch:')
-                 d(err.message)
                  cb && cb({ content: 'fetch failed: ' + err.message })
                  cbEnd && cbEnd()
                })
     }
-
-    d('==== ' + emoAgent + ' chatAgent ====')
 
     sys = getSys()
 
@@ -1513,7 +1373,6 @@ function init
 
     function add
     (str) {
-      d(str)
       buf.insert(str, bep)
       bep += str.length // for won,wace need something like vbepIncr(str.length) OR insert could return new bep?
     }
@@ -1525,7 +1384,6 @@ function init
     que += '1. DESCRIPTION:\n' + message + '\n\n'
     que += '2. FILE:\n' + text.slice(0, off) + '[SPECIFIED POSITION]' + text.slice(off) + '\n'
 
-    d(que)
     buf = view.buf // in case view changes, still issues if eg buf removed
     bep = view.bep
     Shell.run(dir, 'llm', [ view.buf?.opt('query.model.agent'), que ],
@@ -1534,12 +1392,11 @@ function init
   }
 
   function fim
-  (dir, view, message) {
+  (dir, view) {
     let text, off, bep, buf, gen, suffix
 
     function add
     (str) {
-      d(str)
       buf.insert(str, bep)
       bep += str.length // for won,wace need something like vbepIncr(str.length) OR insert could return new bep?
     }
@@ -1558,10 +1415,7 @@ function init
     buf = view.buf // in case view changes, still issues if eg buf removed
     bep = view.bep
 
-    message = text.slice(0, off) + '\n// please insert the following: ' + message + '\n'
     suffix = text.slice(off)
-    d({ message })
-    d({ suffix })
     gen({ model: view.buf?.opt('query.model.agent') || view.buf?.opt('query.model.chat'),
           prompt,
           suffix,
@@ -1604,9 +1458,7 @@ function init
         let r
 
         r = promptRange(p)
-        d(r)
         r.remove()
-        d(prev)
         p.buf.append(prev)
       }
     }
@@ -1705,13 +1557,10 @@ function init
       Mess.yell('Empty prompt')
       return
     }
-    d({ message })
 
     buf = p.buf
-    if (buf.vars('query').busy) {
-      d('busy')
+    if (buf.vars('query').busy)
       return
-    }
 
     // run chat
 
@@ -1724,16 +1573,13 @@ function init
       cb = chatAgent
     cb(buf, Opt.get('query.key'), buf.vars('query').msgs, message,
        msg => {
-         d('CHAT enter append: ' + msg.content)
          appendWithEnd(buf, msg.content)
        },
        () => {
-         d('cbEnd')
          appendWithEnd(buf, '\n─────────────────────────────\n\n' + buf.vars('query').premo + ' ')
          complete(buf)
        },
        call => {
-         d('cbCall')
          appendCall(buf, call)
          //complete(buf)
        })
@@ -1748,7 +1594,6 @@ function init
       .then(data => {
               let frag
 
-              d(data)
               frag = new globalThis.DocumentFragment()
               append(frag,
                      divCl('bred-prompt-sug0',
@@ -1909,20 +1754,16 @@ function init
                         buf.opts.set('core.line.wrap.enabled', 1)
                         buf.opts.set('core.lint.enabled', 0)
                         expandFiles(buf, message, expandedPrompt => {
-                                                    d({ expandedPrompt })
                                                     cb(buf, Opt.get('query.key'), buf.vars('query').msgs, expandedPrompt,
                                                        msg => {
-                                                         //d('CHAT append: ' + msg.content)
                                                          appendWithEnd(buf, msg.content)
                                                        },
                                                        () => {
-                                                         d('cbEnd')
                                                          appendWithEnd(buf, '\n─────────────────────────────\n\n' + buf.vars('query').premo + ' ')
                                                          complete(buf)
                                                        },
                                                       // only used by chatAgent
                                                        call => {
-                                                         d('cbCall ' + call.name)
                                                          appendCall(buf, call)
                                                          //complete(buf)
                                                        })
@@ -2192,8 +2033,7 @@ User →
                                 p = Pane.current()
 
                                 hist.add(message)
-                                message = message.trim()
-                                fim(p.dir, p.view, message)
+                                fim(p.dir, p.view)
                               })
                  })
 

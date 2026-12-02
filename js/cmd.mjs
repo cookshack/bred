@@ -93,19 +93,14 @@ function get
 
   name = canon(name)
   mo = buf?.mode
-  //d('GET ' + name)
-  //d(mo)
   if (mo) {
-    //d(buf.minors)
     // Last added minor first, like Em.mainGetActive's stack and Cmd.getAll
     if (buf.minors)
       for (let mi = buf.minors.length - 1; mi >= 0; mi--)
         if (buf.minors[mi].cmds && buf.minors[mi].cmds[name])
           return buf.minors[mi].cmds[name]
-    //d(mo.cmds)
     if (mo.cmds && mo.cmds[name])
       return mo.cmds[name]
-    //d(mo.parentsForEm)
     // Last listed parent first, the order Mode.getParentEms and Cmd.getAll use:
     // getParentEms unshifts each parent's em and getAll prepends each one's cmds,
     // so both put the last listed parent at the front of the search.
@@ -249,7 +244,6 @@ function add
   commands[name].owner = cmdOwner
 
   fname = fName(name)
-  //d("cmd.add: " + (mo ? (mo.key + ": ") : "") + fname + (cb ? "" : " (to be defined)"))
   if (cb)
     //Object.defineProperty(cb, 'name', {value: fname, writable: false})
     fCmds[fname] = cb

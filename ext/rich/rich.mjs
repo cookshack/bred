@@ -10,7 +10,6 @@ import * as Mode from '../../js/mode.mjs'
 import * as Pane from '../../js/Pane.mjs'
 import * as Tron from '../../js/tron.mjs'
 import * as WodeWatch from '../../js/wode-watch.mjs'
-import { d } from '../../js/mess.mjs'
 
 import * as Marked from './lib/marked.js'
 import Purify from './lib/purify.js'
@@ -127,7 +126,6 @@ function render
       return token.text
     }
 
-    d('RICH missing token type: ' + token.type)
     return div(rest(token))
   }
   return []

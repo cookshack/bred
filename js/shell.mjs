@@ -16,7 +16,6 @@ import * as Scib from './scib.mjs'
 import * as Tron from './tron.mjs'
 import * as U from './common-util.mjs'
 import * as Win from './win.mjs'
-import { d } from './mess.mjs'
 
 let reErr, reFile
 
@@ -215,8 +214,6 @@ function run
   handler = (err, data) => {
               let out, errOut
 
-              //d('SHELL ' + ch + ' received: ' + JSON.stringify(Object.keys(data)))
-
               // One decoder per run: a UTF-8 character split across two flushes
               // arrives whole instead of becoming U+FFFD twice.
               function decode
@@ -247,8 +244,6 @@ function run
                 return
               }
 
-              //d({ data })
-
               // Decode once: a stream decoder consumes its bytes, so a second
               // call for the same chunk would return ''.
               if (data.stdout)
@@ -256,18 +251,12 @@ function run
               if (data.stderr)
                 errOut = decode(data.stderr)
 
-              if (0 && out)
-                d('SHELL OUT: ' + out)
-              if (0 && errOut)
-                d('SHELL ERR: ' + errOut)
-
               if (b && out) {
                 if (spec.end)
                   b.append(out, spec.afterEndPoint)
                 else
                   b.insert(out, bep, spec.afterEndPoint)
                 b.vars('Shell').lastLineText = b.line(-1)
-                //d('SHELL lastLineText: ' + b.vars('Shell').lastLineText)
                 spec.afterEndPoint = 0
               }
 
@@ -739,9 +728,7 @@ function initShell
 
     p = Pane.current()
     last = p.buf.vars('Shell').lastLineText
-    //d('last: [' + last + ']')
     l = p.view.line
-    //d('l: [' + l + ']')
 
     prompt = l.slice(0, last.length)
     p.view.lineStart()
@@ -755,9 +742,7 @@ function initShell
     p = Pane.current()
     ch = p.buf.vars('Shell').ch
     last = p.buf.vars('Shell').lastLineText
-    //d('last: [' + last + ']')
     l = p.view.line
-    //d('l: [' + l + ']')
 
     if (last) {
       let input
@@ -780,7 +765,6 @@ function initShell
       return
     }
 
-    d('SH probably enter before received any input')
   }
 
   function prep
@@ -788,14 +772,10 @@ function initShell
     let prompt, l, last, input
 
     last = p.buf.vars('Shell').lastLineText
-    //d('last: [' + last + ']')
     l = p.view.line
-    //d('l: [' + l + ']')
 
     input = l.slice(last.length).trim()
-    //d('input: [' + input + ']')
     prompt = l.slice(0, last.length)
-    //d('prompt: [' + prompt + ']')
 
     p.buf.clearLine()
     p.view.insert(prompt)

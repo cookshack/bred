@@ -11,7 +11,6 @@ import * as Mode from '../../js/mode.mjs'
 import * as Pane from '../../js/Pane.mjs'
 import * as Scroll from '../../js/scroll.mjs'
 import * as Tron from '../../js/tron.mjs'
-import { d } from '../../js/mess.mjs'
 
 let encoder
 
@@ -59,8 +58,6 @@ function u8Hex
 function appendLine
 (frag, u8s, index, current) {
   let ascii, hexs, addr, end, curLine, i
-
-  0 && d('appendLine ' + index)
 
   addr = 16 * index
 

@@ -1,4 +1,4 @@
-import { d, log } from './main-log.mjs'
+import { log } from './main-log.mjs'
 import { fork, spawn } from 'node:child_process'
 import Path from 'node:path'
 import * as Peer from './main-peer.mjs'
@@ -26,8 +26,6 @@ function onEdit
       win.webContents.send('lsp', { log: 'MAIN LSP edit: ' + msg })
   }
 
-  d('LSP onEdit ' + lang + ', ' + path)
-
   if (path && lang) {
     let p
 
@@ -44,8 +42,6 @@ function onReq
 (e, ch, onArgs) {
   let [ lang, path, bufId, method, id, params ] = onArgs
   let lsp, p
-
-  d('LSP onReq ' + lang + ', ' + path)
 
   p = Project.get(lang, path, bufId)
   lsp = p?.lsps[lang]
@@ -110,10 +106,8 @@ function make
     // truncated message and every frame after it is offset by the leftover.
     full = 'Content-Length: ' + Buffer.byteLength(str) + '\r\n\r\n' + str
 
-    if (1) {
-      d('REQUEST: [' + full + ']')
+    if (1)
       tsproc.stdin.write(full)
-    }
   }
 
   function initialize
@@ -170,7 +164,6 @@ function make
     if (initialized) {
       let buf
 
-      d('LSP OPEN')
       if (files.includes(file))
         return
       files.push(file)
@@ -179,18 +172,10 @@ function make
         win.webContents.send('lsp',
                              { log: 'MAIN LSP ' + language + ': open file ' + file /*+ ': [' + text + ']'*/ })
 
-      d('LSP peer get ' + bufId)
       buf = Peer.get(bufId)
-      if (buf)
-        if (buf.text)
-          doOpen(language, file, buf.text.toString())
-        else
-          d('LSP buf missing text')
-      else
-        d('LSP buf missing')
+      if (buf && buf.text)
+        doOpen(language, file, buf.text.toString())
     }
-    else
-      d('LSP OPEN before init')
   }
 
   function parse
@@ -213,7 +198,6 @@ function make
 
             dbg('LSP FOUND: nl')
             bnum = buffer.slice(bcl.length, crI)
-            //d(sl)
             if (bnum.length) {
               clen = parseInt(decoder.decode(bnum))
               dbg('LSP CLEN: ' + clen + ' bytes')
@@ -235,10 +219,7 @@ function make
       if (clen && buffer.length && (buffer.length >= clen)) {
         let str, json
 
-        //d(clen)
-        //d('[' + decoder.decode(buffer) + ']')
         str = decoder.decode(buffer.slice(0, clen))
-        //d('JSON.parse: ' + str)
         try {
           json = JSON.parse(str)
         }
@@ -256,17 +237,13 @@ function make
         }
         else {
           dbg('LSP RESPONSE:')
-          //d('  id: ' + json.id)
           // if id call any handler
           dbg(JSON.stringify(json, null, 2))
-          d(JSON.stringify(json, null, 2).substring(0, 1000))
           if (json.id == 1) {
             if (json.error) {
               console.error('LSP: initialize FAILED: ' + json.error.message)
               return
             }
-            d('LSP INITIALIZED')
-            d(JSON.stringify(json))
             initialized = 1
           }
           else if (win)
@@ -307,7 +284,6 @@ function make
                      stdio: [ 'pipe', 'pipe', 'pipe', 'ipc' ] })
   else
     throw new Error('Missing LSP support for lang: ' + lang)
-  d('LSP started ' + lang)
 
   lsp = { open,
           req,
@@ -329,15 +305,12 @@ function make
   tsproc.stderr.on('data',
                    data => {
                      log('LSP STDERR: ')
-                     d(String(data)?.substring(1, 1000))
                      process.stderr.write(data)
-                     if (data && String(data).trim().endsWith('Warning: Missing Content-Length header, or zero-length message.')) {
-                       d('MISS')
+                     if (data && String(data).trim().endsWith('Warning: Missing Content-Length header, or zero-length message.'))
                        if (win)
                          win.webContents.send('lsp', { response: { err: String(data) } })
                        else
                          console.error('LSP MISSING: win')
-                     }
                    })
 
   encoder = new TextEncoder()

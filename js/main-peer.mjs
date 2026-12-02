@@ -1,5 +1,3 @@
-import { d } from './main-log.mjs'
-
 import * as CMState from '@codemirror/state'
 
 let bufs, onBufUpdate
@@ -46,7 +44,6 @@ function onGet
   let buf
 
   buf = get(id)
-  d('PEER ' + id + ' GET v' + buf.version)
   return { version: buf.version,
            fresh: buf.fresh,
            text: buf.text.toString() }
@@ -72,10 +69,8 @@ function applyUpdates
     change = updates[i].changes
     if (change.length == text.length)
       text = change.apply(text)
-    else {
-      d('PEER ' + buf.id + ' ERR change length ' + change.length + ', doc length ' + text.length)
+    else
       return 0
-    }
   }
   updates.forEach(update => buf.updates.push(update))
   buf.text = text
@@ -87,7 +82,6 @@ function onPull
 (e, ch, onArgs) {
   let [ id, version, pullCh ] = onArgs
 
-  d('PEER ' + id + ' PULL from v' + version)
   setTimeout(() => {
                let buf
 
@@ -124,8 +118,7 @@ function onPush
     received = updates.map(u => ({ clientID: u.clientID,
                                    changes: CMState.ChangeSet.fromJSON(u.changes) }))
   }
-  catch (err) {
-    d('PEER ' + id + ' ERR bad changes: ' + err.message)
+  catch {
     return { version: buf.version,
              resync: 1 }
   }
@@ -133,16 +126,9 @@ function onPush
   // so it is the version just before the first update in the batch.  The
   // batch is only usable when that is exactly where we are.
   base = version - 1
-  d('PEER ' + id + ' PUSH v' + version + ' n' + received.length + ' have ' + buf.version)
-  if (0) {
-    d('    updates: ')
-    updates.forEach(u => {
-                      d('clientID: ' + u.clientID)
-                      d('changes:')
-                      d(JSON.stringify(u.changes))
+  if (0)
+    updates.forEach(() => {
                     })
-    d('==')
-  }
   if (received.length == 0)
     return { version: buf.version }
   if (base == buf.version) {
@@ -166,7 +152,6 @@ function onPush
   }
   // The peer is not at our version.  Never guess by rebasing: ask it to
   // pull what it is missing and push again.
-  d('PEER ' + id + ' RESYNC v' + version + ' n' + received.length + ' have ' + buf.version)
   return { version: buf.version,
            resync: 1 }
 }
@@ -178,7 +163,6 @@ function onPsnLine
   let buf, text
 
   buf = get(id)
-  d('PEER ' + id + ' PSN.LINE')
 
   text = buf.text.lineAt(bep)?.text
   return { version: buf.version,
@@ -193,7 +177,6 @@ function onPsnLineNext
   let buf, line
 
   buf = get(id)
-  d('PEER ' + id + ' PSN.LINENEXT ' + bep)
 
   line = buf.text.lineAt(bep)
   if (line)

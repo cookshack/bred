@@ -21,8 +21,6 @@ function getLineHeightPx
   mult = parseFloat(globalThis.getComputedStyle(surf).getPropertyValue('--line-height') || 1) || 1
   px = base * mult
 
-  //d({ base, mult, px, surfClass: surf.className })
-
   lineHeights.set(surf, px)
 
   // One eviction listener per surface: a lost cache entry must not

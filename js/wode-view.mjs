@@ -32,17 +32,11 @@ import * as CMState from '../lib/@codemirror/state.js'
 import * as CMView from '../lib/@codemirror/view.js'
 import { colorPicker } from '../lib/@replit/codemirror-css-color-picker.js'
 
-let d
-
-d = () => {}
-//d = Mess.d
-
 export
 function vonChange
 (view, cb) { // (update)
   if (view.ed) {
     view.onChanges = view.onChanges || Mk.array
-    //d('vonChange ' + cb)
     if (view.onChanges.find(o => o.cb == cb))
       Mess.toss('already have an onChange for this cb')
     view.onChanges.push({ cb })
@@ -64,7 +58,6 @@ function vonFocus
 (view, cb) {
   if (view.ed) {
     view.onFocuss = view.onFocuss || Mk.array
-    //d('vonFocus ' + cb)
     if (view.onFocuss.find(o => o.cb == cb))
       Mess.toss('already have an onFocus for this cb')
     view.onFocuss.push({ cb })
@@ -85,14 +78,9 @@ function ensureCursorVisible
 (ed, scrollTop) {
   let pos, first, last
 
-  //d('ensureCursorVisible')
-  //d(scrollTop)
   pos = ed.getCursorPosition()
-  d(pos)
   first = Math.floor(scrollTop / ed.renderer.lineHeight) - 1
-  //d('first: ' + first)
   last = Math.floor((scrollTop + ed.renderer.$size.scrollerHeight) / ed.renderer.lineHeight) - 3
-  //d('last: ' + last)
   if (pos.row < first) {
     pos.row = Math.max(0, first)
     ed.setPosition(pos)
@@ -145,8 +133,7 @@ function updateMarks
 (view, update) {
 
   function dbg
-  (msg) {
-    0 && d(msg)
+  () {
   }
 
   // A mark is a bep: it points at a character, so it follows the text through
@@ -396,7 +383,6 @@ function loadContent
     let path
 
     path = buf.path
-    d('WODE get file')
     Tron.cmd('file.get', [ path ], (err, data) => {
                                      let mode, lang
 
@@ -414,11 +400,8 @@ function loadContent
                                        return
                                      }
 
-                                     d('WODE got file')
-
                                      buf.modifiedOnDisk = 0
                                      buf.stat = data.stat
-                                     d('WODE new mtime ' + buf.stat.mtimeMs)
 
                                      WodeWatch.watch(buf, path)
 
@@ -434,7 +417,6 @@ function loadContent
                                      mode = WodeMode.modeFor(path)
                                      if (mode == 'Ed')
                                        mode = 'text'
-                                     d('mode offered: ' + mode)
                                      if (mode ? (mode == 'text') : 1)
                                        mode = modeFromFirstLine(data.data) || mode
 
@@ -444,7 +426,6 @@ function loadContent
                                        vsetLang(view, lang)
                                      else
                                        vsetLang(view, 'text')
-                                     d('chose mode 2: ' + mode)
                                      buf.mode = mode
                                      Ed.setIcon(buf, '.edMl-type', Icon.mode(mode)?.name, 'describe buffer')
                                      WodeDecor.decorate(view, buf.mode)
@@ -509,16 +490,12 @@ function _viewInit
   function onChange
   (update) {
     if (view?.ele) {
-      //d('onChange ' + vlen(view))
-      //d(update)
       if (view.ready && buf.reverting == null) {
-        //d("modified")
         buf.modified = 1
         Ed.setIcon(buf, '.edMl-mod', 'save', 'save')
         updateMarks(view, update)
         return
       }
-      d('ready in onchange')
       Css.enable(view.ele)
       view.ready = 1
     }
@@ -526,7 +503,6 @@ function _viewInit
 
   function onFocus
   () {
-    //d('WODE focus')
     if (view?.ele)
       Pane.focusView(view, 1)
   }
@@ -534,7 +510,6 @@ function _viewInit
   function tronSelect
   (str) {
     selectTimeout = 0
-    //d('SELECT ' + str)
     Tron.cmd1('clip.select', [ str ])
   }
 
@@ -592,7 +567,6 @@ function _viewInit
         return a.f - b.f
       }
 
-      //d('decorate')
       visibles = this.view.visibleRanges
       ranges = []
       for (let i = 0; i < visibles.length; i++) {
@@ -602,7 +576,6 @@ function _viewInit
         to = range.to
         while ((i < (visibles.length - 1)) && (range.to > visibles[i + 1].from))
           to = visibles[++i].to
-        //d('h.hi ' + range.from + ' ' + to)
         WodeHi.highlighters.forEach(h => h.highlight(this.view.state,
                                                      range.from,
                                                      to,
@@ -615,7 +588,6 @@ function _viewInit
       }
       builder = new CMState.RangeSetBuilder()
       ranges.sort(compare)
-      //d(ranges)
       ranges.forEach(r => builder.add(r.f, r.t, r.decorMark))
       return builder.finish()
     }
@@ -644,8 +616,6 @@ function _viewInit
                                                          if (update.selectionSet) {
                                                            let sel, range, str
 
-                                                           //d('WODE selectionSet hack')
-
                                                            sel = view.ed.state.selection.main
                                                            if (sel.head > sel.anchor)
                                                              range = WodeRange.make(view, sel.anchor, sel.head)
@@ -660,11 +630,8 @@ function _viewInit
                                                            }
                                                          }
 
-                                                         //d('WODE update')
                                                          if (posChanged(update)) {
                                                            let col, p
-
-                                                           //d('WODE pos changed')
 
                                                            p = Pane.holdingView(view)
                                                            col = p?.head?.querySelector('.bred-head-col')
@@ -685,26 +652,17 @@ function _viewInit
                                                          }
 
                                                          if (update.docChanged) {
-                                                           //d('WODE docChanged')
                                                            if (view.onChanges)
                                                              view.onChanges.forEach(on => {
-                                                                                      //d('onChange: ' + on)
                                                                                       on.cb && on.cb(update)
                                                                                     })
-
-                                                           if (0)
-                                                             d('tell lsp')
 
                                                            curse = 1
                                                          }
 
                                                          if (update.focusChanged) {
-                                                           0 && d('WODE focusChanged')
-                                                           //d(view)
-                                                           //d(globalThis.document.activeElement)
                                                            if (view.onFocuss)
                                                              view.onFocuss.forEach(on => {
-                                                                                     d('onFocus: ' + on)
                                                                                      on.cb && on.cb(update)
                                                                                    })
 
@@ -718,13 +676,11 @@ function _viewInit
 
   domEventHandlers = { contextmenu
                        () {
-                         //d('WODE VIEW dom context')
                          // prevent right click from moving point
                          return true
                        },
                        mousedown
                        (event) {
-                         //d('WODE VIEW dom mousedown')
                          // prevent right click from moving point
                          if (event.button == 2)
                            return true
@@ -732,7 +688,6 @@ function _viewInit
                        },
                        mouseup
                        (event) {
-                         //d('WODE VIEW dom mouseup')
 
                          if (event.button == 1) {
                            // middle click, let cm paste, then run any handlers
@@ -878,7 +833,6 @@ function _viewInit
 export
 function reopen
 (view, lineNum, whenReady) {
-  d('WODE ================== viewReopen')
   if (view.ele && view.ed)
     // timeout so behaves like viewInit
     setTimeout(() => {
@@ -904,7 +858,6 @@ function reopen
 export
 function copy
 (to, from, lineNum, whenReady) { // (view)
-  d('WODE ================== viewCopy')
   Wode.viewInit(to,
                 { text: from.ed?.state.doc.toString() || '',
                   modeWhenText: from.buf.opt('core.lang'),
@@ -944,8 +897,6 @@ function whenViewReady
       }
       setTimeout(check, slow ? 250 : 10)
     }
-    else
-      d('WODE whenViewReady: view closed while waiting')
   }
 
   began = Date.now()
@@ -958,7 +909,6 @@ function revertV
 (view,
  spec, // { lineNum }
  whenReady) { // (view)
-  d('WODE =====>>>>>>>>>> revertV')
 
   spec = spec || {}
 
@@ -976,13 +926,10 @@ function revertV
                                            whenReady(v)
                                        })
   }
-  else {
-    // View is still being initialized. Its loader reads the file anyway, so
-    // wait until it is ready and then revert for real, rather than claiming
-    // readiness (and running whenReady) while there is no editor.
-    d('WODE revertV waiting for ready')
+  else
+  // View is still being initialized. Its loader reads the file anyway, so
+  // wait until it is ready and then revert for real, rather than claiming
+  // readiness (and running whenReady) while there is no editor.
     whenViewReady(view, v => revertV(v, spec, whenReady))
-  }
 
-  d('WODE =====>>>>>>>>>> revertV done')
 }

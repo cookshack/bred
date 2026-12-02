@@ -4,7 +4,6 @@ import * as Mounts from './main-code-mounts.mjs'
 import * as Search from './main-code-search.mjs'
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
-import { d } from './main-log.mjs'
 
 let servers
 
@@ -13,7 +12,6 @@ servers = new Map()
 export
 function init
 () {
-  d('CODE init')
   servers = new Map()
 }
 
@@ -34,8 +32,6 @@ async function onSpawn
   // metadata), so the agent's worktrees survive a restart instead of moving to
   // a new root keyed by the app pid and buffer id.
   workspaceID = workspaceID || randomUUID()
-
-  d('CODE spawn ' + bufferID + ' in ' + workingDir + ' workspace ' + workspaceID)
 
   e.sender.send(statusCh, { containerName: name,
                             workspaceID,
@@ -62,7 +58,6 @@ async function onSpawn
                         auth: server.password ? basicAuth(server.password) : process.env.BRED_OC_SERVER_AUTH })
   }
   catch (err) {
-    d('CODE spawn failed: ' + err.message)
     e.sender.send(ch, { err: { message: 'Failed to start server: ' + err.message } })
   }
 }
@@ -74,8 +69,6 @@ function onClose
   let server
 
   server = servers.get(bufferID)
-
-  d('CODE close ' + bufferID)
 
   if (server) {
     server.close()
@@ -92,10 +85,7 @@ function onDiag
 (e, args) {
   let [ name ] = args
 
-  d('CODE diag ' + name)
   return Server.diag(name).then(res => {
-                                  if (res.text)
-                                    d('CODE diag says:\n' + res.text)
                                   return { verdict: res.verdict, lines: res.text.split('\n') }
                                 })
 }
@@ -228,12 +218,9 @@ function onMounts
 export
 function closeAll
 () {
-  d('CODE closing ' + servers.size + ' servers')
 
-  for (let [ bufferID, server ] of servers) {
-    d('CODE closing server for buffer ' + bufferID)
+  for (let [ , server ] of servers)
     server.close()
-  }
 
   servers = new Map()
 }

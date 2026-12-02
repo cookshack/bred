@@ -13,7 +13,6 @@ import * as Pane from '../../js/Pane.mjs'
 import * as Tab from '../../js/tab.mjs'
 import * as Tron from '../../js/tron.mjs'
 import * as Win from '../../js/win.mjs'
-import { d } from '../../js/mess.mjs'
 
 let Comp
 
@@ -50,7 +49,6 @@ function xyEl
 
 function initCssComp
 () {
-  let mo
 
   function divW
   () {
@@ -61,17 +59,11 @@ function initCssComp
   (el) {
     let ret, decl
 
-    d('render')
-    d(el.children.length + ' children')
-    d(el.childNodes.length + ' childNodes')
-    d(el.tagName)
-
     ret = new globalThis.DocumentFragment()
     decl = globalThis.getComputedStyle(el)
     for (let i = 0; i < decl.length; i++) {
       let name
 
-      d(i)
       name = decl.item(i)
       if (name)
         append(ret,
@@ -82,7 +74,6 @@ function initCssComp
                div(decl.getPropertyValue(name)))
     }
 
-    d('render done')
     return ret
   }
 
@@ -91,8 +82,6 @@ function initCssComp
     let w, el
 
     el = view.buf.vars('css comp').el
-    d('ref')
-    d({ el })
     w = view.ele.firstElementChild.firstElementChild
     w.innerHTML = ''
 
@@ -129,8 +118,7 @@ function initCssComp
                             comp(xyEl(we))
                           })
 
-  mo = Mode.add('Css Comp', { viewInit })
-  d(mo)
+  Mode.add('Css Comp', { viewInit })
 
   return { comp }
 }
@@ -288,27 +276,19 @@ function initCssRules
 
   function render
   (w, el) {
-    d('render')
-    d(el.children.length + ' children')
-    d(el.childNodes.length + ' childNodes')
-    d(el.tagName)
 
     send('DOM.enable', {}, () => {
                              send('CSS.enable', {}, () => {
                                                       let sel
 
                                                       sel = selector(el)
-                                                      d({ sel })
                                                       send('DOM.getDocument', {}, data => {
-                                                                                    d({ data })
                                                                                     data || Mess.toss('DOM.getDocument empty')
                                                                                     send('DOM.querySelector', { nodeId: data.root.nodeId, selector: sel }, data2 => {
-                                                                                                                                                             d({ data2 })
                                                                                                                                                              data2.nodeId || Mess.toss('DOM.querySelector empty')
                                                                                                                                                              send('CSS.getMatchedStylesForNode', { nodeId: data2.nodeId }, data3 => {
                                                                                                                                                                                                                              let ret, rs, seen
 
-                                                                                                                                                                                                                             d({ data3 })
                                                                                                                                                                                                                              seen = new Set()
                                                                                                                                                                                                                              ret = new globalThis.DocumentFragment()
                                                                                                                                                                                                                              sort(data3.matchedCSSRules).forEach(r =>
@@ -328,7 +308,6 @@ function initCssRules
                                                                                                                                                                                                                                                          rs.push(r)
                                                                                                                                                                                                                                                        }
                                                                                                                                                                                                                                                      })
-                                                                                                                                                                                                                             d({ rs })
                                                                                                                                                                                                                              sort(rs).forEach(r => {
                                                                                                                                                                                                                                                 append(ret,
                                                                                                                                                                                                                                                        divCl('css-rules-rule',
@@ -519,13 +498,6 @@ function initDom
   (el, id, open) {
     let ret
 
-    d('render')
-    d('id ' + id)
-    d(el.children.length + ' children')
-    d(el.childNodes.length + ' childNodes')
-    d(el.tagName)
-    d(JSON.stringify(open))
-
     if (id)
       id = id + '.'
     else {
@@ -538,10 +510,8 @@ function initDom
     for (let i = 0; i < el.childNodes.length; i++) {
       let ch, chel, hi
 
-      d(i)
       ch = el.childNodes[i]
       if (open && (open[0] == i)) {
-        d('vs ' + open[0])
         if (open.length == 1)
           hi = 1
         chel = divCl('dom-el-ch',
@@ -570,7 +540,6 @@ function initDom
                        chel ]))
     }
 
-    d('render done')
     return ret
   }
 
@@ -579,8 +548,6 @@ function initDom
     let w, id
 
     id = view.buf.vars('dom').id
-    d('ref')
-    d({ id })
     w = view.ele.firstElementChild.firstElementChild
     w.innerHTML = ''
 
@@ -655,7 +622,6 @@ function initDom
                                })
 
   mo = Mode.add('Dom', { viewInit })
-  d(mo)
 
   Cmd.add('Expand', expand, mo)
   Cmd.add('Select', select, mo)
@@ -681,7 +647,6 @@ function init
     w = view.ele.firstElementChild.firstElementChild
     w.innerHTML = ''
     preload = 'file://' + Loc.appDir().join('preload.js')
-    d({ preload })
     wv = Dom.create('webview', [], '',
                     { src: 'file://' + Loc.appDir().join('ext/step/step.html'),
                       preload })
@@ -694,7 +659,6 @@ function init
            wv)
     webview = wv
     wv.addEventListener('context-menu', e => {
-                                          d('context menu')
                                           e.clientX = e.params.x
                                           e.clientY = e.params.y
                                           e.x = e.params.x
@@ -702,7 +666,6 @@ function init
                                           Cmd.run('context menu', 0, 1, { mouse: 1, name: 'context', e })
                                         })
     wv.addEventListener('dom-ready', () => {
-                                       d('dom-ready')
                                        //wv.openDevTools() // or inspect webview in console, store as global, temp1.openDevTools()
                                        //wv.executeJavascript('console.log("OK")')
 

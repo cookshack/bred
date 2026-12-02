@@ -5414,6 +5414,20 @@
         "test/code-events.mjs"
       ],
       "repro": "a buffer with an adopted lane, then Subagent.finish(buf, { id: 'p9', state: { input: {} } }, 'done') returns that lane and marks it done; a lane registered by ensure from a stored part (id only) is never found by finish and stays running"
+    },
+    {
+      "id": "ch125",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "Open prompt Tab completion drops a relative directory: `../pro` completes to `project`",
+      "files": [
+        "js/prompt-file.mjs",
+        "test/prompt-file.mjs"
+      ],
+      "repro": "In the open prompt, type `../pro` where the parent directory holds `project/`; Tab replaces the text with `project`, dropping `../`, so the prompt lists the child directory and Enter opens or creates the wrong path. `completionText` treats only `/` and `~/` as carrying a directory; any other path with a dirname is inserted as if it were a bare name."
     }
   ],
   "measures": {

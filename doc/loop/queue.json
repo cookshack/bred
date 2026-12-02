@@ -6675,6 +6675,21 @@
         "test/pane-log.mjs"
       ],
       "repro": "open a directory, the welcome page or a man page and press C-l: the Messages buffer gains a 'debug' line reading 'r' from js/Pane.mjs. js/bred.mjs binds Em.on('C-l', 'recenter') to Cmd.add('recenter', () => Pane.recenter()), and js/Pane.mjs's recenter is only d('r'); an editor view hides it because the Ed mode binds its own C-l. Probe at base: Pane.recenter() adds exactly one debug message, text 'r', file js/Pane.mjs."
+    },
+    {
+      "id": "ch196",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "searching a text buffer writes a 'vsetSel' debug line to the message log: every WodeCommon.vsetSel pushes the literal 'vsetSel'",
+      "files": [
+        "js/wode-common.mjs",
+        "test/wode-common-log.mjs"
+      ],
+      "repro": "in a text buffer, search with a match selected so the next search lands on a selection (js/wode-find.mjs:119), or run topLevelStart/topLevelEnd with markActive; the Messages log gains 'vsetSel'. Probe: WCommon.vsetSel({ ed }, 2, 5, 0) pushes one 'debug' message whose file is js/wode-common.mjs",
+      "notes": "js/wode-common.mjs imports d straight from mess.mjs, so the call is live; d() always pushes to the message log. Same shape as ch150-ch192."
     }
   ],
   "measures": {

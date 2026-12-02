@@ -1947,7 +1947,7 @@ function areaSummary
     let item
 
     item = q.items[ i ]
-    if ((item.status == 'done') == 0 && (areas.includes(item.area) == 0))
+    if (openWork(item) && (areas.includes(item.area) == 0))
       areas.push(item.area)
     i += 1
   }
@@ -1958,7 +1958,7 @@ function areaSummary
   while (i < areas.length) {
     let open, last
 
-    open = q.items.filter(item => (item.area == areas[ i ]) && (item.status == 'done') == 0).length
+    open = q.items.filter(item => (item.area == areas[ i ]) && openWork(item)).length
     last = lastMeasure(areas[ i ])
     out.push(areas[ i ] + ': ' + open + ' open, ' + (last ? 'measured ' + timeOf(last.ts) +
                                                        ' at ' + String(last.tip).slice(0, 8) : 'no measure yet'))
@@ -2417,7 +2417,7 @@ function itemForLane
   catch {
     return 0
   }
-  return (q.items.filter(i => (i.lane == 'a' + n) && ((i.status == 'done') == 0))
+  return (q.items.filter(i => (i.lane == 'a' + n) && openWork(i))
     .map(i => i.id)[ 0 ] || 0)
 }
 
@@ -3155,7 +3155,7 @@ function suggestLane
   let candidate, lanes, load, owners
 
   lanes = laneNames()
-  load = laneLoads(lanes, q.items.filter(i => (i.status == 'done') == 0))
+  load = laneLoads(lanes, q.items.filter(openWork))
   owners = ownerLanes(files, lanes, q)
   // Step 1: a file an open row already names has an owner.
   candidate = (owners.length > 0) ? owners : lanes
@@ -3221,6 +3221,20 @@ function laneLoads
   return load
 }
 
+// Whether a row is open work. `retract` leaves a row in the queue as the record
+// of a decision -- `next`, so no pick offers it -- and that retirement is what
+// makes its files and its lane free. Asking only "is it done?" made a retired
+// row the owner of its files, so a refile of the same symptom was sent back to
+// the lane it died on: ch183's verified fix was refiled as ch185 onto a3, which
+// another worker held, and the two commits shared a branch until that lane reset
+// and stranded it; ch189 did the same to a2 as ch190. It also counted retired
+// rows as load, so a lane with nothing but them looked busy, and as `open` in
+// `status`'s area line, which is how "core: 20 open" came to mean four.
+function openWork
+(item) {
+  return ((item.status == 'done') == 0) && (item.retracted == undefined)
+}
+
 // The lanes that already hold an open row naming one of `files`.
 function ownerLanes
 (files, lanes, q) {
@@ -3232,7 +3246,7 @@ function ownerLanes
     let item
 
     item = q.items[ i ]
-    if (((item.status == 'done') == 0) && (item.files || []).some(f => files.includes(f)))
+    if (openWork(item) && (item.files || []).some(f => files.includes(f)))
       addOwner(owners, lanes, item.lane || 'a1')
     i += 1
   }

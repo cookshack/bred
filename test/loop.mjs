@@ -2687,6 +2687,54 @@ function filesLane
 
 test('file', 'derives the lane from the files, so a filing does not always take a1',
      withRepo(filesLane))
+// A retired row is a record, not work. `retract` leaves it `next` so no pick
+// opens it, and its files and lane are free again -- but `suggestLane` asked
+// only "is this row done?", so a retired row still owned its files and still
+// counted as load. A refile of the same symptom then went back to the lane the
+// retired row was on: ch183's verified fix was refiled as ch185 onto a3, which
+// another worker held, and the two commits shared one branch until that lane
+// reset and stranded it; ch189 did the same to a2 as ch190.
+//
+// The rule: a row with a `retracted` reason is neither an owner nor load.
+function filesLaneRetracted
+(dir) {
+  let at, out, rows
+
+  writeRowsCommitted(dir, [ queueRow('p1', { lane: 'a3',
+                                             retracted: 'wrong file set; refiled',
+                                             files: [ 'js/thing.mjs' ] }) ])
+  loop(dir, [ 'file', '--title', 'the same symptom', '--files', 'js/thing.mjs' ])
+  rows = queueOf(dir).items
+  at = id => rows.filter(i => i.title == id)[ 0 ]
+  equal(at('the same symptom').lane, 'a1',
+        'a retired row does not own its files: ' + at('the same symptom').lane)
+
+  // Nor is it load: a1 and a3 each hold one real row, so two retired rows on a2
+  // must not make the only free lane look busy.
+  writeRowsCommitted(dir, [ queueRow('p1', { lane: 'a1' }),
+                            queueRow('p2', { lane: 'a3' }),
+                            queueRow('p3', { lane: 'a2',
+                                             retracted: 'r',
+                                             files: [ 'x.js' ] }),
+                            queueRow('p4', { lane: 'a2',
+                                             retracted: 'r',
+                                             files: [ 'y.js' ] }) ])
+  loop(dir, [ 'file', '--title', 'a cold symptom', '--files', 'nobody/owns-this.js' ])
+  rows = queueOf(dir).items
+  equal(at('a cold symptom').lane, 'a2',
+        'a retired row is not load: ' + at('a cold symptom').lane)
+
+  // And it is not `open` in the area line: one live row beside a retired one
+  // reads as one open, not two.
+  writeRowsCommitted(dir, [ queueRow('p1', { area: 'core' }),
+                            queueRow('p2', { area: 'core',
+                                             retracted: 'r',
+                                             files: [ 'x.js' ] }) ])
+  out = loop(dir, [ 'status' ])
+  equal(out.includes('core: 1 open'), true, 'a retired row is not open work: ' + out)
+}
+
+test('file', 'a retracted row owns no lane and is no load', withRepo(filesLaneRetracted))
 // th35: `file` derived the lane from open rows alone and never asked whether a
 // worker could be handed the lane it chose. `pick --claim` refuses a lane with a
 // live lease, so a report filed while that lane was being worked on could not be

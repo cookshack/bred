@@ -52,7 +52,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch126 | code | a1 | triage | the code UI drops form.replied, so a form answered by another client keeps its question on screen and blocks the prompt | ext/code/event.mjs, ext/code/code.mjs, test/code-events.mjs |
 | ch127 | core | a2 | triage | a Clock view's one-second interval is never stopped: closing the buffer leaves it writing to a detached node, and each viewInit adds another | ext/clock/clock.mjs, test/clock-timer.mjs |
 
 ## Done
@@ -388,5 +387,6 @@ before.
 | ch123 | core | a3 | done:d185dc43 | clicking the x on a background tab closes the current tab instead: 'close tab' reads we.e.dataset.tabid, a property the DOM event never has | js/bred.mjs, test/tab-close.mjs |
 | ch124 | code | a1 | done:848ff15e | Subagent.finish matches the call by part.callID, which a stored part lacks: it misses its own lane and can end an adopted one | ext/code/subagent.mjs, test/code-events.mjs |
 | ch125 | core | a2 | done:5ab967d2 | Open prompt Tab completion drops a relative directory: `../pro` completes to `project` | js/prompt-file.mjs, test/prompt-file.mjs |
+| ch126 | code | a1 | done:3013800f | the code UI drops form.replied, so a form answered by another client keeps its question on screen and blocks the prompt | ext/code/event.mjs, ext/code/code.mjs, test/code-events.mjs |
 
 <!-- /loop:queue -->

@@ -13,6 +13,17 @@ function add
 (win, name, cssId) {
   let area, id, tabs, tabbar
 
+  // The panes belong to the tabs, and a pane owns its view, so the area going
+  // away has to close those views too. `tab.close` does this for one tab; this
+  // is the area path, which `Prompt.demand` uses to replace the float area. The
+  // markup alone left the view `ready` in `buf.views`, still carrying the
+  // element the area took with it, so `buf.anyView()` handed back a view
+  // nothing shows and `Ed.append` wrote into it.
+  function closeViews
+  () {
+    tabs.forEach(t => t.frames.forEach(f => f.panes.forEach(p => p.view?.close())))
+  }
+
   function close
   () {
     let i, next
@@ -27,6 +38,7 @@ function add
     else
       next = win.areas.at(i + 1)
     next.show()
+    closeViews()
     area.el.remove()
     win.areas.splice(i, 1)
     return 0

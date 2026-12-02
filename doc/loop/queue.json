@@ -7272,7 +7272,8 @@
         "js/shell.mjs",
         "test/prompt-nest.mjs"
       ],
-      "repro": "run the js command from a pane holding a file: a Prompt2 buffer in the bred-float area replaces the pane's buffer (measured in the pane harness: the pane's buf is Prompt2, not the one it held, and vars('prompt').nest is undefined), though JS Expr asks for one string and shows nothing under the line -- every such prompt nests; the proof is npx mocha --exit test/prompt-nest.mjs"
+      "repro": "run the js command from a pane holding a file: a Prompt2 buffer in the bred-float area replaces the pane's buffer (measured in the pane harness: the pane's buf is Prompt2, not the one it held, and vars('prompt').nest is undefined), though JS Expr asks for one string and shows nothing under the line -- every such prompt nests; the proof is npx mocha --exit test/prompt-nest.mjs",
+      "note": "JS Expr now nests its prompt in the pane instead of opening a Prompt2 buffer in bred-float and replacing the buffer you were reading, which it did because shell.mjs's Prompt.ask had no nest and the prompt shows nothing under the line. Added a test/prompt-nest.mjs case that runs the js command from a pane and asserts the pane keeps its buffer, the float area stays empty, and the prompt lands as a nested editor; it failed at base with 'the pane kept its buffer: the prompt was Prompt2' and passes after adding nest: 1. Measured: npx mocha --exit test/prompt-nest.mjs 6 passing; npm run check clean. The first merge gate's full suite failed two unrelated wode-view-e2e stale-push tests ('v1' !== 'v1X'); the same file passes alone (69 passing) and the retried gate was green at 0a1fdcc4."
     },
     {
       "id": "ch225",

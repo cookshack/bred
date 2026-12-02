@@ -62,6 +62,7 @@ before.
 |----|------|------|--------|-------|-------|
 | th42 | tooling | a3 | triage | merge releases round.lock before land, and land refuses any advance of main, so another worker's loop: file commit during the suite parks a green gate | bin/loop.mjs, bin/loop-merge.mjs, test/loop.mjs |
 | ch210 | core | a1 | triage | every start writes one BROWSE debug line to the message log: initWeb logs the Web mode object it just added | js/browse.mjs, test/bred-log.mjs |
+| ch211 | core | a2 | triage | Replace All writes a 'got one' debug line per replaced match to the message log, and "that's all 2" when the scan ends | js/wode.mjs, test/wode-replace-log.mjs |
 
 ## Done
 

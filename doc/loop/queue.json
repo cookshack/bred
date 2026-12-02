@@ -6981,6 +6981,21 @@
       ],
       "repro": "boot bred with test/bred-log.mjs's harness (the real initialiser): the Messages log holds one debug message attributed to js/browse.mjs, reading '{ assist: <object>, opts: <object>, key: 'web', name: 'Web', minor: 0, ... }'. Grouping the boot's debug messages by file shows js/browse.mjs is the only file that writes one.",
       "notes": "found looking for supply when pick --triage found no free lane; the whole-boot harness filters js/bred.mjs only, so this line is outside every existing pin"
+    },
+    {
+      "id": "ch211",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "Replace All writes a 'got one' debug line per replaced match to the message log, and \"that's all 2\" when the scan ends",
+      "files": [
+        "js/wode.mjs",
+        "test/wode-replace-log.mjs"
+      ],
+      "repro": "open a text buffer (doc 'the file content'), then run one replace of 'file' with 'document': js/wode.mjs's replace() calls d('got one') after vreplaceAt, so the Messages log gets a 'got one' line for every match Replace All replaces; its no-match return calls d(\"that's all 2\"). Reproduced headless with test/pane-helpers' setupPanes + fileBuf + Wode.replace({ view, from: 'file', to: 'document' }, 1): one 'got one' entry from js/wode.mjs, and 'that's all 2' from the no-match call.",
+      "notes": "d() is not silent: it pushes a 'debug' message that js/about.mjs draws like any other, and js/wode.mjs imports it live from mess.mjs. Same shape as the wode recenter/indent/region debris (ch197, ch203, ch190). The two lines are tracing for the replace loop in js/ed.mjs's query-replace UI (replaceAll loops Backend.replace, so a 20-match Replace All fills the log with 20 lines)."
     }
   ],
   "measures": {

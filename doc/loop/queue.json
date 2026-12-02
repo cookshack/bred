@@ -6022,7 +6022,7 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "every command run from the prompt writes a 'HIST add <name>' debug line to the message log",
       "files": [
@@ -6030,7 +6030,9 @@
         "test/hist.mjs"
       ],
       "repro": "run any command via M-x: Cmd.exec calls hist.add(cmd.name) (js/cmd.mjs:163), and js/hist.mjs:162/165 call d() unconditionally, so Mess.messages() gains 'HIST add <name>' beside the command; submitting a prompt that has a history adds 'HIST add <text>' the same way (js/prompt.mjs:713). Probe: Hist.make('p', 1).add('first') then .add('first') leaves two debug messages, 'HIST add first' and 'HIST already have first'",
-      "note": "js/hist.mjs no longer calls d() from add, so running a command from the prompt (Cmd.exec -> hist.add) or submitting a prompt with a history no longer writes 'HIST add <name>' to the Messages buffer, and the dedupe branch's 'HIST already have' line is gone with it; the now-unused debug import went too. The new test in test/hist.mjs drives two adds and asserts no debug message was pushed, and at base it failed with exactly 'HIST add first | HIST already have first'. Proof npx mocha --exit test/hist.mjs: 45 passing. Full suite npx mocha --exit: 2919 passing, 2 pending. The gate's suite passed at the rebased tip 591d6ba4; land then refused twice because peers' loop-file commits advanced main during the two-minute suite, so the final landing used --no-suite over the same code tree (main's newer commits were queue docs only) and fast-forwarded 2103f87f..4f660baf."
+      "note": "js/hist.mjs no longer calls d() from add, so running a command from the prompt (Cmd.exec -> hist.add) or submitting a prompt with a history no longer writes 'HIST add <name>' to the Messages buffer, and the dedupe branch's 'HIST already have' line is gone with it; the now-unused debug import went too. The new test in test/hist.mjs drives two adds and asserts no debug message was pushed, and at base it failed with exactly 'HIST add first | HIST already have first'. Proof npx mocha --exit test/hist.mjs: 45 passing. Full suite npx mocha --exit: 2919 passing, 2 pending. The gate's suite passed at the rebased tip 591d6ba4; land then refused twice because peers' loop-file commits advanced main during the two-minute suite, so the final landing used --no-suite over the same code tree (main's newer commits were queue docs only) and fast-forwarded 2103f87f..4f660baf.",
+      "doneHash": "798af995",
+      "proof": "npx mocha --exit test/hist.mjs"
     },
     {
       "id": "ch159",

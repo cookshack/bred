@@ -197,6 +197,15 @@ function translate
     // this the question stays in the UI and blocks the prompt.
     out.push(legacy('question.cancelled', { id: data.id, sessionID: data.sessionID }))
     break
+  case 'form.replied':
+    // A form answered by somebody else -- another client, or the server
+    // settling it -- is gone, and the reference removes it on this event
+    // exactly as on form.cancelled. Without it the question stays queued and
+    // blocks the prompt until the turn ends, which then labels an answered
+    // question as cancelled. `data.id` is the form's id, the field form.cancelled
+    // and form.created use (permission.replied's request id is its own field).
+    out.push(legacy('question.replied', { id: data.id, sessionID: data.sessionID }))
+    break
   case 'session.step.started':
     out.push(legacy('message.part.updated', { part: { type: 'step-start', sessionID: data.sessionID } }))
     break

@@ -864,6 +864,18 @@ function questionCancelled
   dropQuestion(buf, requestID)
 }
 
+// A form the server settled without bred's reply -- another client answered it,
+// or the server did -- is answered, not cancelled, and is gone for the same
+// reason: while the entry is queued `promptBlocked` reports a pending question
+// and the prompt cannot be used. Exported so a test can assert the state.
+export
+function questionReplied
+(buf, requestID) {
+  d('CO question replied: ' + requestID)
+  markQuestion(buf, requestID, '▣ Questions (answered)', 'code-question-answered')
+  dropQuestion(buf, requestID)
+}
+
 // The server reports FormNotFound / FormAlreadySettled once a form is gone.
 function formGone
 (err) {
@@ -3427,6 +3439,11 @@ function init
                                        if (Util.isSessionMatch(buf, event.properties.sessionID))
                                          questionCancelled(buf, event.properties.id)
                                      } },
+             'question.replied': { onArrive
+                                   (buf, event) {
+                                     if (Util.isSessionMatch(buf, event.properties.sessionID))
+                                       questionReplied(buf, event.properties.id)
+                                   } },
              'session.error': { onArrive
                                 (buf, event) {
                                   let error, sessionID, text

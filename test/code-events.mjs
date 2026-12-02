@@ -781,6 +781,43 @@ test('translate', 'form.cancelled clears the question',
        equal(leg[0].properties.id, 'f1')
      })
 
+// The reference removes a form on form.replied exactly as on form.cancelled
+// (ext/code/lib/opencode/chunks/shared-events-m77rqa4a.js). A reply bred did not
+// send still settles the question, and a dropped event leaves it queued.
+test('translate', 'form.replied settles the question, by the form id',
+     () => {
+       let buf, leg
+
+       buf = makeBuf()
+       leg = Ev.translate(buf, Fake.event('form.replied', { id: 'f1', sessionID: 's1', answer: {} }))
+       equal(leg.length, 1)
+       equal(leg[0].type, 'question.replied')
+       equal(leg[0].properties.id, 'f1')
+       equal(leg[0].properties.sessionID, 's1')
+     })
+
+test('questions', 'a question answered elsewhere is dropped and the prompt unblocks',
+     () => {
+       let buf, state
+
+       buf = makeBuf()
+       state = buf.vars('code')
+       state.sessionID = 's1'
+       state.provider = 'prov'
+       state.model = 'mod'
+       state.questions = [ { id: 'f1', sessionID: 's1', questions: [] },
+                           { id: 'f2', sessionID: 's1', questions: [] } ]
+       equal(Util.promptBlocked(buf), 'Question pending')
+
+       Code.questionReplied(buf, 'f1')
+       equal(state.questions.length, 1, 'the answered question is gone')
+       equal(state.questions[0].id, 'f2')
+
+       Code.questionReplied(buf, 'f2')
+       equal(state.questions.length, 0)
+       equal(Util.promptBlocked(buf), undefined, 'no question left to block the prompt')
+     })
+
 test('translate', 'text started then delta',
      () => {
        let buf, leg, started

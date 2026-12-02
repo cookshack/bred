@@ -5789,7 +5789,7 @@
       "area": "code",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "closing the float area leaves its tabs' views open",
       "files": [
@@ -5797,7 +5797,9 @@
         "test/area-close.mjs"
       ],
       "repro": "start query-replace (which puts a tab in the bred-float area), then run any prompt (Prompt.demand/ask), which closes that area: the buffer behind the tab still carries a ready view drawn into the element the area took away",
-      "note": "js/area.mjs: closing an area now closes the views its tabs' panes held, before removing the markup, mirroring tab.close. The paths that matter are Prompt.demand/demandBuf/ask, which close the bred-float area before building their own; demandBuf leaves a real tab with a real buffer in it, so the old view stayed ready in buf.views carrying the element the area had taken away, and buf.anyView() kept handing that dead view back to Ed.append. test/area-close.mjs pins both halves: the close handlers run and the view loses its element, and a buffer shown again in bred-main's pane has its anyView drawn inside the tab that is on screen. Both tests fail at base (0 close handlers, anyView outside the shown tab) and pass after the fix; npm run check is clean."
+      "note": "js/area.mjs: closing an area now closes the views its tabs' panes held, before removing the markup, mirroring tab.close. The paths that matter are Prompt.demand/demandBuf/ask, which close the bred-float area before building their own; demandBuf leaves a real tab with a real buffer in it, so the old view stayed ready in buf.views carrying the element the area had taken away, and buf.anyView() kept handing that dead view back to Ed.append. test/area-close.mjs pins both halves: the close handlers run and the view loses its element, and a buffer shown again in bred-main's pane has its anyView drawn inside the tab that is on screen. Both tests fail at base (0 close handlers, anyView outside the shown tab) and pass after the fix; npm run check is clean.",
+      "doneHash": "b3240c89",
+      "proof": "npx mocha test/area-close.mjs"
     },
     {
       "id": "ch146",

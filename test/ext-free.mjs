@@ -12,20 +12,30 @@ import { fileURLToPath } from 'node:url'
 // and every mode, so removing a mode command called 'line start' would take
 // core's with it.
 //
-// The rule is therefore: every literal name handed to a two-argument Cmd.add
-// must be handed to Cmd.remove in the same file's free(), and every Cmd.remove
-// in free() must name a command that file registers, since a stray remove is a
-// typo that eats a core command. Both directions are scans over the source,
-// because these extensions cannot be initialised without a real browser: their
-// init() wants Buf, Ed, Prompt and a DOM, not a registry.
+// The rule is therefore: every literal name handed to a two-argument Cmd.add in
+// an extension's modules must be handed to Cmd.remove in one of its free()
+// bodies, and every Cmd.remove in a free() must name a command the extension
+// registers, since a stray remove is a typo that eats a core command. Both
+// directions are scans over the source, because these extensions cannot be
+// initialised without a real browser: their init() wants Buf, Ed, Prompt and a
+// DOM, not a registry.
 //
 // The same rule covers a mode, one layer in. `Mode.add` registers the mode and
 // the global '<key> mode' command, and nothing else takes either back:
 // `Cmd.removeOwned` walks commands and never a mode, and a mode's own `cmds`
 // live on the object, so a free() that forgets `Mode.remove` leaves an unloaded
-// extension's mode reachable and its '<key> mode' command in the list. A file
-// with no free() at all is outside this rule -- there is no teardown to be
-// incomplete -- so the scan only asks a file that defines one.
+// extension's mode reachable and its '<key> mode' command in the list.
+//
+// An extension is scanned as a directory rather than one module, because the two
+// halves can sit in different files: ext/code adds 'Code Sessions' in
+// sessions.mjs and its free() lives in code.mjs. And a file with no free() is no
+// exception -- `unload()` runs `Cmd.removeOwned` and nothing else, so a mode an
+// extension adds with no free() to remove it is still registered after the
+// extension is gone. That exemption had hidden ext/code, which has no free() and
+// leaves all three of its modes; the list was also seven hardcoded names out of
+// twenty-five directories, so eighteen extensions could leak a command or a mode
+// and the check still passed. It is every directory with a main module now,
+// which is the set `ext/loadAll` loads.
 
 let tests, root, exts
 
@@ -37,7 +47,7 @@ function test
 
 tests = {}
 root = Path.join(Path.dirname(fileURLToPath(import.meta.url)), '..')
-exts = [ 'assist', 'hex', 'rich', 'search-files', 'spell', 'step', 'query' ]
+exts = extNames()
 
 function skipString
 (text, i) {
@@ -254,29 +264,67 @@ function extPath
   return Path.join(root, 'ext', name, name + '.mjs')
 }
 
-function extSource
+// Every extension directory with a main module, which is what `ext/loadAll`
+// loads. Sorted so a failure names the extensions in a stable order.
+function extNames
+() {
+  let dir
+
+  dir = Path.join(root, 'ext')
+  return Fs.readdirSync(dir)
+    .filter(name => Fs.statSync(Path.join(dir, name)).isDirectory())
+    .filter(name => Fs.existsSync(extPath(name)))
+    .sort()
+}
+
+// The extension's own modules: a teardown in one and a registration in another
+// are one account, so the scan reads them together.
+function extTexts
 (name) {
-  return Fs.readFileSync(extPath(name), 'utf8')
+  let dir
+
+  dir = Path.join(root, 'ext', name)
+  return Fs.readdirSync(dir)
+    .filter(f => f.endsWith('.mjs'))
+    .sort()
+    .map(f => Fs.readFileSync(Path.join(dir, f), 'utf8'))
+}
+
+// Everything an extension adds, and everything its free() takes back. A name is
+// added by any of its modules and removed by any free() body in them. `all` is
+// every Cmd.add name, mode-owned ones included: a free() may take a mode command
+// back, and the stray rule asks whether the extension registers it at all.
+function account
+(name) {
+  let out
+
+  out = { cmds: [], all: [], modes: [], goneCmds: [], goneModes: [] }
+  extTexts(name).forEach(text => {
+                           out.cmds = out.cmds.concat(globals(text))
+                           out.all = out.all.concat(added(text))
+                           out.modes = out.modes.concat(modesAdded(text))
+                           out.goneCmds = out.goneCmds.concat(removed(freeBody(text)))
+                           out.goneModes = out.goneModes.concat(modesRemoved(freeBody(text)))
+                         })
+  return out
 }
 
 function leftovers
 (name) {
-  let text, out, gone
+  let acc
 
-  text = extSource(name)
-  gone = removed(freeBody(text))
-  out = globals(text).filter(c => gone.includes(c) == 0)
-  return out.map(c => 'ext/' + name + '/' + name + '.mjs: ' + c)
+  acc = account(name)
+  return acc.cmds.filter(c => acc.goneCmds.includes(c) == 0)
+    .map(c => 'ext/' + name + '/' + name + '.mjs: ' + c)
 }
 
 function strays
 (name) {
-  let text, out, have
+  let acc
 
-  text = extSource(name)
-  have = added(text)
-  out = removed(freeBody(text)).filter(c => have.includes(c) == 0)
-  return out.map(c => 'ext/' + name + '/' + name + '.mjs: ' + c)
+  acc = account(name)
+  return acc.goneCmds.filter(c => acc.all.includes(c) == 0)
+    .map(c => 'ext/' + name + '/' + name + '.mjs: ' + c)
 }
 
 function hasFree
@@ -320,33 +368,34 @@ function modesNotRemoved
 (text) {
   let gone
 
-  if (hasFree(text) == 0)
-    return []
   gone = modesRemoved(freeBody(text))
   return modesAdded(text).filter(m => gone.includes(m) == 0)
 }
 
 function modeLeftovers
 (name) {
-  return modesNotRemoved(extSource(name))
+  let acc
+
+  acc = account(name)
+  return acc.modes.filter(m => acc.goneModes.includes(m) == 0)
     .map(m => 'ext/' + name + '/' + name + '.mjs: ' + m)
 }
 
 function modeStrays
 (name) {
-  return modesExtra(extSource(name))
+  let acc
+
+  acc = account(name)
+  return acc.goneModes.filter(m => acc.modes.includes(m) == 0)
     .map(m => 'ext/' + name + '/' + name + '.mjs: ' + m)
 }
 
 function modesExtra
 (text) {
-  let out, have
+  let have
 
-  if (hasFree(text) == 0)
-    return []
   have = modesAdded(text)
-  out = modesRemoved(freeBody(text)).filter(m => have.includes(m) == 0)
-  return out
+  return modesRemoved(freeBody(text)).filter(m => have.includes(m) == 0)
 }
 
 test('free', 'a global command left registered after free',
@@ -450,22 +499,28 @@ test('scan', 'a mode remove in free names a mode the file adds',
        deepEqual(modesExtra(text), [ 'Gone' ])
      })
 
-test('scan', 'a file with no free is not asked to remove its modes',
+test('scan', 'a file with no free still owes its modes',
      () => {
        let text
 
        text = "function init() {\n  Mode.add('code', { viewInit })\n}\n"
-       deepEqual(modesNotRemoved(text), [])
-       deepEqual(hasFree(text), false)
+       deepEqual(modesNotRemoved(text), [ 'code' ], 'unload() removes commands, never modes')
+       equal(hasFree(text), false)
      })
 
 test('scan', 'every extension is found where the test looks for it',
      () => {
-       let missing
+       let dirs, missing
 
+       dirs = Fs.readdirSync(Path.join(root, 'ext'))
+         .filter(name => Fs.statSync(Path.join(root, 'ext', name)).isDirectory())
+         .filter(name => Fs.existsSync(Path.join(root, 'ext', name, name + '.mjs')))
+         .sort()
        missing = exts.filter(name => Fs.existsSync(extPath(name)) == 0)
        deepEqual(missing, [], 'missing extension sources: ' + missing.join(', '))
-       equal(exts.length, 7)
+       // Not a literal: a hardcoded list of seven names left eighteen of the
+       // twenty-five directories unscanned and asserted that the gap was right.
+       deepEqual(exts, dirs)
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[ 0 ], () => group[ 1 ].forEach(t => globalThis.it(t.name, t.cb))))

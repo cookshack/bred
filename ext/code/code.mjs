@@ -33,7 +33,7 @@ import { blockPaste } from './md.mjs'
 
 import VopenCode from './lib/opencode/version.json' with { type: 'json' }
 
-let agentCycle, hist, chatHist, stopTimeout, tools, events, mostRecentAgents, usageCache, usageAt, usagePending, netWatchStarted
+let agentCycle, hist, chatHist, stopTimeout, tools, events, mostRecentAgents, usageCache, usageAt, usagePending, netWatchStarted, netWatchOff
 
 function getSubagentIds
 (buf) {
@@ -696,7 +696,7 @@ function startNetWatch
   if (netWatchStarted)
     return
   netWatchStarted = 1
-  Tron.on('net.change', netChanged)
+  netWatchOff = Tron.on('net.change', netChanged)
 }
 
 function updateModelContextLimit
@@ -3722,4 +3722,38 @@ function init
   Sessions.init(events, { contextLimit: updateModelContextLimit })
 
   startNetWatch()
+}
+
+// Take the extension out. `Cmd.removeOwned` takes back every command `init`
+// registered, but nothing takes back a mode: `Mode.remove` is the only thing
+// that deletes the mode and the global '<key> mode' command it registers, so
+// the three modes go here. 'Code Sessions' is added by sessions.mjs during this
+// module's `init`, and it is this extension's to remove. The net watch is a Tron
+// listener with no owner and the stop timeout is a timer, so both are ended here
+// too: a removed extension that still answers a network change is a listener
+// nobody can turn off.
+export
+function free
+() {
+  Cmd.remove('code')
+  Cmd.remove('code init')
+  Cmd.remove('code question')
+  Cmd.remove('code subagent')
+  Cmd.remove('code subagents filter')
+  Cmd.remove('code lane tab')
+  Cmd.remove('code buffer')
+  Cmd.remove('most recent agent')
+  Cmd.remove('code sessions')
+  Mode.remove('code')
+  Mode.remove('Code Prompt')
+  Mode.remove('Code Sessions')
+  if (netWatchOff) {
+    netWatchOff()
+    netWatchOff = 0
+  }
+  netWatchStarted = 0
+  if (stopTimeout) {
+    clearTimeout(stopTimeout)
+    stopTimeout = 0
+  }
 }

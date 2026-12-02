@@ -3110,6 +3110,28 @@ function supervisorDrainsDuringBackoff
 test('loop-run', 'drains: a request during the backoff stops at once',
      withRepo(supervisorDrainsDuringBackoff))
 
+// `run.out` is the rig's stdout and nothing else is disciplined about it: a
+// worker's suite prints through the same descriptor, so on the first unattended
+// night the rig's own 102 lines were 71796. `run.log` is the rig's lines only,
+// and it has to exist from the first line of a run -- a mirror that starts late is
+// missing the start, which is the line a reader looks for.
+function supervisorMirrorsItsLines
+(dir) {
+  let res, text
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\nout/\n')
+  Fs.writeFileSync(Path.join(dir, 'out', 'loop', 'run.log'), 'a previous run\n')
+  res = supervisor(dir, [ '--once', '--cmd', 'exit 0' ])
+  equal(res.code, 0, res.out)
+  text = Fs.readFileSync(Path.join(dir, 'out', 'loop', 'run.log'), 'utf8')
+  equal(text.includes('a previous run'), false, 'the mirror is this run, not every run')
+  equal(text.includes('start'), true, 'the first line is there: ' + text)
+  equal(text.includes('exit 0'), true, 'and the worker\'s: ' + text)
+}
+
+test('loop-run', 'the rig lines are mirrored to out/loop/run.log',
+     withRepo(supervisorMirrorsItsLines))
+
 // A worker that exits 0 means "did work", so the supervisor settles. The queue
 // write is the proof it ran the command rather than just logging the exit.
 function supervisorSettles
@@ -3899,6 +3921,149 @@ function spawnsUnderHook
 
 test('hook environment', 'a spawned pick ignores the outer GIT_DIR',
      withRepo(spawnsUnderHook))
+
+// Two lanes that finish together both call `merge`, and the loser used to end its
+// round with the commit unlanded -- a carry for the next worker, or a bash retry
+// loop of its own for up to six minutes. `--wait` waits for the lock instead, and
+// these pin both halves: a live holder is waited on and then refused, a dead one
+// is taken over without waiting at all.
+
+// A claimed, ready row whose proof is red at base and green after, with the fake
+// `npx`/`npm` the gate calls, so a merge reaches the lock without a suite. Returns
+// the PATH to pass.
+function claimableRow
+(dir) {
+  let fake, path
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\n')
+  Fs.mkdirSync(Path.join(dir, 'node_modules'))
+  fake = Path.join(dir, 'fakebin')
+  Fs.mkdirSync(fake)
+  scriptFile(fake, 'npx', 'exit 0')
+  scriptFile(fake, 'npm', 'exit 0')
+  path = fake + ':' + process.env.PATH
+
+  writeRowsCommitted(dir, [ queueRow('p1', { status: 'ready',
+                                             files: [ 'allowed.js' ],
+                                             proof: 'test -f allowed.js' }) ])
+  loop(dir, [ 'lanes-up' ])
+  Fs.writeFileSync(Path.join(lane(dir, 1), 'allowed.js'), 'x\n')
+  git(lane(dir, 1), [ 'add', '-A' ])
+  git(lane(dir, 1), [ 'commit', '-qm', 'lane work\n\nLoop-item: p1' ])
+  loop(dir, [ 'pick', '--claim', '--n', '1' ])
+  return path
+}
+
+function mergeLock
+(dir, pid) {
+  let lock
+
+  lock = Path.join(dir, 'wt', 'bred-loop', 'round.lock')
+  Fs.mkdirSync(Path.dirname(lock), { recursive: true })
+  Fs.writeFileSync(lock, JSON.stringify({ pid,
+                                          host: Os.hostname(),
+                                          round: 0,
+                                          started: '2026-12-02T00:00:00.000Z' }))
+  return lock
+}
+
+function mergeWaitsForLiveLock
+(dir) {
+  let path, sleeper, lock, out
+
+  path = claimableRow(dir)
+  sleeper = spawn('sleep', [ '30' ])
+  lock = mergeLock(dir, sleeper.pid)
+  try {
+    out = loopRaw(dir, [ 'merge', 'p1', '--wait', '--wait-timeout', '1' ], { PATH: path })
+  }
+  finally {
+    sleeper.kill('SIGKILL')
+  }
+  equal(out.status, 1, 'a lock held by a live pid still refuses: ' + out.out)
+  equal(out.out.includes('waiting for the lock held by pid ' + sleeper.pid), true,
+        'it says what it is waiting for: ' + out.out)
+  equal(out.out.includes('landed'), false, 'nothing lands while the lock is held')
+  equal(Fs.existsSync(lock), true, 'and a live holder\'s lock is left alone')
+}
+
+function mergeWaitsPastDeadLock
+(dir) {
+  let path, out
+
+  path = claimableRow(dir)
+  mergeLock(dir, 999999)
+  out = loopRaw(dir, [ 'merge', 'p1', '--wait' ], { PATH: path })
+  equal(out.status, 0, 'a dead holder is taken over rather than waited out: ' + out.out)
+  equal(out.out.includes('took over a stale lock'), true, out.out)
+  equal(out.out.includes('waiting for the lock'), false,
+        'no waiting when there is nobody to wait for')
+}
+
+test('merge', '--wait waits for a live lock holder and then refuses',
+     withRepo(mergeWaitsForLiveLock))
+test('merge', '--wait takes over a dead holder\'s lock without waiting',
+     withRepo(mergeWaitsPastDeadLock))
+
+// A stale registration is stale because its directory is gone from *this*
+// namespace, and only the operator can say whether that root is gone or is another
+// container's -- so `status` names the path and `lanes-up --prune` is the action,
+// never the default.
+function staleRegistration
+(dir) {
+  let wt
+
+  loop(dir, [ 'lanes-up' ])
+  wt = Path.join(dir, 'wt', 'bred-gone')
+  git(dir, [ 'worktree', 'add', '-q', '-b', 'gone', wt, 'main' ])
+  Fs.rmSync(wt, { recursive: true, force: true })
+  return wt
+}
+
+function statusNamesStalePath
+(dir) {
+  let out, wt
+
+  wt = staleRegistration(dir)
+  out = loop(dir, [ 'status' ])
+  equal(out.includes(wt), true, 'the stale path is named: ' + out)
+  equal(out.includes('lanes-up --prune'), true, 'and so is the way to clear it: ' + out)
+}
+
+function lanesUpPrunes
+(dir) {
+  let out, wt
+
+  wt = staleRegistration(dir)
+  out = loop(dir, [ 'lanes-up', '--prune' ])
+  equal(out.includes('prune    ' + wt), true, 'it says what it dropped: ' + out)
+  equal(git(dir, [ 'worktree', 'list', '--porcelain' ]).includes(wt), false,
+        'the registration is gone')
+}
+
+test('lanes-up', 'status names a stale registration\'s path, and --prune drops it',
+     withRepo(statusNamesStalePath))
+test('lanes-up', '--prune drops the registration whose directory is gone',
+     withRepo(lanesUpPrunes))
+
+// A supervisor run sits at `ready 0` because triage has not written the next
+// proof, and that is indistinguishable from triage having stopped. One unattended
+// night spent nine hours in that shape, so `status` says it rather than leaving the
+// reader to reconcile two counts.
+function statusSaysNoReadyRow
+(dir) {
+  let out
+
+  writeRowsCommitted(dir, [ queueRow('p1', { status: 'next' }) ])
+  out = loop(dir, [ 'status' ])
+  equal(out.includes('no ready row'), true, 'a dry ready list is said: ' + out)
+
+  writeRowsCommitted(dir, [ queueRow('p1', { status: 'ready' }) ])
+  out = loop(dir, [ 'status' ])
+  equal(out.includes('no ready row'), false, 'and a ready row is not: ' + out)
+}
+
+test('status', 'says when no row is ready and rows are waiting', withRepo(statusSaysNoReadyRow))
 
 // These tests build real repositories and spawn the tool, which takes seconds
 // and is slower still while the pre-commit hook runs `check` beside the suite.

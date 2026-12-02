@@ -106,12 +106,19 @@ on it.
 
     Then:
 
-        bin/loop.mjs merge <id>
+        bin/loop.mjs merge <id> --wait
 
     It rebases onto main, gates (files, red at base, green after, suite, check),
     records the landing and fast-forwards. It must be run FROM THE MAIN
     CHECKOUT, not from your lane worktree -- from a lane it refuses, because it
     would land the wrong branch.
+
+    `--wait` is not decoration. Two lanes that finish together both merge, and
+    without it the loser exits 1 with "a merge is already running" and its round
+    ends with the commit unlanded -- a carry for the next worker. Do not write
+    your own retry loop around it: `--wait` polls the lock (15 minutes by
+    default, `--wait-timeout <s>` for longer) and takes over a dead holder's lock
+    itself, which a `sleep` loop cannot do.
 
     Then say what you did, in one paragraph:
 

@@ -75,9 +75,26 @@ function num
   return (v == undefined) ? fallback : Number(v)
 }
 
+// A rig line, also appended to `out/loop/run.log`.
+//
+// `run.out` is where the rig's stdout is usually sent, and it is not readable: a
+// worker's suite prints its debug through the same descriptor, so the rig's own
+// 102 lines came out of 71796 on the first unattended night (checked). The mirror
+// holds the rig lines only, which is what a reader wants to tail; `run.out` stays
+// as the raw firehose for a crash nobody predicted.
 function say
 (text) {
+  let file
+
   console.log(text)
+  file = Path.join(RunState.dir(root), 'run.log')
+  try {
+    Fs.appendFileSync(file, text + '\n')
+  }
+  catch {
+    // The log is a convenience, not the run: a rig that cannot write it still
+    // runs, and the same line is on stdout.
+  }
 }
 
 // A write of the rig's own state failing is a failure to run: `RunState.log` and
@@ -817,6 +834,14 @@ async function main
   }
 
   installSignal()
+  // One run's lines, not every run's: `log.jsonl` is the history, and this is the
+  // file to tail while one run is going.
+  try {
+    Fs.writeFileSync(Path.join(RunState.dir(root), 'run.log'), '')
+  }
+  catch {
+    // Same rule as the append: a missing mirror does not stop a run.
+  }
   try {
     RunState.log(root, { event: 'start',
                          workers: state.workers,

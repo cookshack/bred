@@ -134,6 +134,11 @@ failures. Each worker's output goes to `out/loop/worker-<n>.log`, and the tail o
 a failed one is copied into `out/loop/log.jsonl` with the exit, so "it kept
 stopping" has an answer.
 
+The rig's own lines -- `start`, `worker 2  exit 0  15m48s`, `settle`, `stop` -- are
+appended to `out/loop/run.log`, truncated at the start of each run. Tail that, not
+`run.out`: workers' suites print through the same descriptor, so on the first
+unattended night the rig's 102 lines were 71796 of them.
+
 ### Stopping a rig that is already running
 
     bin/hours 0                    # stopNew is now: no new work, the running ones finish
@@ -216,10 +221,13 @@ unchanged:
 - `land` does the one fast-forward
 
 Two workers merging at the same moment serialise on the existing integration
-lock (`acquireRound`), which is already written to refuse rather than queue. A
-worker that finds the lock taken waits a few seconds and retries, with a bound
-and a message saying which pid holds it. That is the only place order matters,
-and it already exists.
+lock (`acquireRound`), which refuses rather than queues. `merge <id> --wait` is
+the queueing half: it polls the lock, names the pid that holds it, and takes over
+a dead holder's lock itself — which a worker's own `sleep` loop cannot do. The
+bound is 15 minutes (`--wait-timeout <s>`), and the prompt asks workers to pass
+`--wait` rather than write a retry loop: the first unattended night spent up to
+six minutes per round polling in bash, and the losing lane ended its round with
+the commit unlanded when it gave up.
 
 `round` stays for batched items and for a change that has to be gated as a set
 (two parser patches that merge cleanly and still disagree — `doc/Loop.md`'s

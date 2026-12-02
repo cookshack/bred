@@ -206,6 +206,8 @@ function help
   console.log('              the ones running finish their items (--cancel withdraws)')
   console.log('  lanes-up    bring bred-a1..a3 to main; never resets a branch with')
   console.log('              unmerged commits; provisions node_modules and ext/*/lib')
+  console.log('              (--prune drops worktree registrations whose directory is')
+  console.log('              gone from this namespace; only when you know it is gone)')
   console.log('  pick        three disjoint items from doc/loop/queue.json, skipping')
   console.log('              dirty paths, hot files and overlaps; --n 2, --hot 0')
   console.log('              --claim takes ONE item and leases its lane, printing the')
@@ -219,7 +221,9 @@ function help
   console.log('  round <n>   merge picked lanes onto loop/r<n>, gate each, run the suite')
   console.log('              (--items p1,p2, --no-suite, --allow-no-proof, --force)')
   console.log('  merge <id>  gate one claimed item onto loop/i<id>, land it, mark it done')
-  console.log('              (--no-suite, --allow-no-proof, --no-land)')
+  console.log('              (--no-suite, --allow-no-proof, --no-land, --wait, --wait-timeout s)')
+  console.log('              --wait waits for another merge\'s lock instead of refusing:')
+  console.log('              the losing lane of a race otherwise ends its round unmerged')
   console.log('  note <id> <text>  one paragraph about what the item did and what it measured')
   console.log('  retract <id> --why "..."  retire a row this session holds the claim on')
   console.log('              (or --force): status next plus the reason, so pick stops')
@@ -444,8 +448,12 @@ function status
 
   console.log('root       ' + root)
   console.log('main       ' + commit)
+  // "none" is not a fault on this rig. Only `round` writes a record, and the
+  // supervisor rig lands by `merge`, so a run with no rounds has no trailer and
+  // nothing is unverified -- saying only "none" read as a broken step (which it
+  // did, for a whole night).
   if (ahead == -1)
-    console.log('verified   none  (no Loop-verify trailer in the last 80 commits)')
+    console.log('verified   none  (no round record: this rig lands by `merge`, which writes none)')
   else if (ahead == 0)
     console.log('verified   ' + t.verified + '  (no lane commits since the last record)')
   else
@@ -472,8 +480,15 @@ function status
   if (unmerged > 0)
     console.log('           ' + unmerged + ' unmerged commit(s) across the lanes: ' +
                 'bin/loop.mjs carry records them for the next worker')
-  console.log('stale      ' + stale.length + ' registration(s) not visible here')
+  console.log('stale      ' + stale.length + ' registration(s) not visible here' +
+              (stale.length > 0 ? '  (`lanes-up --prune` clears them)' : ''))
+  // The paths, not only the count: a registration is stale because its directory
+  // is gone from *this* namespace, and the reader is the only one who can say
+  // whether that root is gone or merely another container's.
+  stale.slice(0, 3).forEach(p => console.log('           ' + p))
   console.log('queue      ' + queueSummary())
+  if (queueDry())
+    console.log('           no ready row: the next pick hands out a row whose failing test is not written yet')
   if (areaSummary())
     console.log('areas      ' + areaSummary())
   console.log('claims     ' + claimsSummary())
@@ -507,9 +522,29 @@ function laneCount
 // Never reset a branch with unmerged commits: a `reset --hard main` on a
 // parked or in-flight lane silently discards its commit, which is the exact
 // mistake the park-not-reset rule exists for.
+// `--prune` drops the worktree registrations whose directory is gone. It is not
+// the default, and must not be: a registration whose directory this container
+// cannot see may be a live worktree in another namespace, which is the same rule
+// `laneUp` follows. Only the operator knows which roots are gone, so this says
+// what it dropped and leaves the decision to them.
+function pruneStale
+() {
+  let stale
+
+  stale = staleWorktrees()
+  if (stale.length == 0)
+    return 0
+  stale.forEach(p => console.log('prune    ' + p))
+  git(root, 'worktree', 'prune')
+  return 0
+}
+
 function lanesUp
 () {
   let tip, n
+
+  if (flag('--prune'))
+    pruneStale()
 
   tip = git(root, 'rev-parse', 'main')
   n = 0
@@ -851,24 +886,50 @@ function landedIds
   return readMerges().map(r => r.id)
 }
 
-function queueSummary
+function queueCounts
 () {
   let q, counts, i
+
+  counts = {}
 
   try {
     q = loadQueue()
   }
   catch {
-    return 'missing ' + queueFile()
+    return counts
   }
 
-  counts = {}
   i = 0
 
   while (i < q.items.length) {
     counts[ q.items[ i ].status ] = (counts[ q.items[ i ].status ] || 0) + 1
     i += 1
   }
+
+  return counts
+}
+
+// Whether the queue has rows to dispatch but none carrying a proof. That is the
+// normal shape of a supervisor run -- triage writes the failing test, and the
+// lanes borrow from `next` until it does -- but it is also the shape of a rig
+// whose triage has stopped, and the two look identical from the counts alone.
+// A first unattended night sat at `ready 0, next 8..15` for nine hours, so say it
+// once rather than leave the reader to work out which one it is.
+function queueDry
+() {
+  let counts
+
+  counts = queueCounts()
+  return ((counts.ready || 0) == 0) && ((counts.next || 0) > 0) ? 1 : 0
+}
+
+function queueSummary
+() {
+  let counts
+
+  counts = queueCounts()
+  if (Object.keys(counts).length == 0)
+    return 'missing ' + queueFile()
 
   return 'ready ' + (counts.ready || 0) + ', next ' + (counts.next || 0) +
          ', triage ' + (counts.triage || 0) + ', in-round ' + (counts[ 'in-round' ] || 0) +
@@ -2028,6 +2089,67 @@ function lockHolder
   }
 }
 
+// `--wait`: a merge that loses the lock race waits for it instead of refusing.
+//
+// Two lanes that finish together both call `merge`, and the loser ends its round
+// with an unmerged commit: the next worker inherits it as a carry, or the worker
+// writes its own `for i in $(seq 1 20)` retry loop in bash, which the first
+// unattended night did for up to six minutes at a time -- a round that cost a
+// whole item rather than the seconds a wait needs. Waiting belongs here, where
+// the lock's holder is readable.
+//
+// The wait is bounded, and it reads the holder each time rather than trusting the
+// file: `acquireRound` takes over a dead holder's lock itself, so a stale lock
+// costs one poll instead of the whole timeout.
+let lockPollMs
+
+lockPollMs = 2000
+
+let lockWaitMs
+
+lockWaitMs = 15 * 60 * 1000
+
+function sleep
+(ms) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+}
+
+function waitForRound
+(ms) {
+  let deadline, said
+
+  deadline = Date.now() + ms
+
+  while (Date.now() < deadline) {
+    if (acquireRound(0) == 1)
+      return 1
+    if (said == undefined) {
+      console.log('merge     waiting for the lock held by pid ' + lockHolder().pid +
+                  ' since ' + lockHolder().started)
+      said = 1
+    }
+    sleep(lockPollMs)
+  }
+
+  return 0
+}
+
+// The merge lock, with the wait `--wait` asks for. `--wait-timeout <s>` bounds it
+// when a suite run is slower than the default.
+function acquireMergeLock
+() {
+  let ms
+
+  if (flag('--wait') == 0)
+    return acquireRound(0)
+
+  ms = Number(option('--wait-timeout') || 0) * 1000
+  if (ms == 0)
+    ms = lockWaitMs
+
+  return waitForRound(ms)
+}
+
 // The dirty-lane question, in one place: both `lanes-up` and `pick --claim` ask
 // "is this worktree safe to hand to a worker", so they must answer it the same
 // way. Provisioned paths are excluded because a dangling link is not work.
@@ -2444,9 +2566,12 @@ function mergeCmd
     return 1
   }
 
-  if (acquireRound(0) == 0) {
+  if (acquireMergeLock() == 0) {
     console.error('loop: a merge is already running: pid ' + lockHolder().pid + ' since ' +
                   lockHolder().started)
+    if (flag('--wait'))
+      console.error('      waited ' + (Number(option('--wait-timeout') || 0) || (lockWaitMs / 1000)) +
+                    's; a longer `--wait-timeout` waits longer')
     return 1
   }
 

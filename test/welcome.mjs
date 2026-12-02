@@ -81,6 +81,67 @@ test('recentCommands', 'an empty history gives nothing',
        deepEqual(Welcome.recentCommands([], command()), [])
      })
 
+// The page has two Recent sections with a limit of ten each, and they are filled
+// from ONE list: `profile.hist.get` returns dirs and links interleaved, newest
+// first, and the loop that split it returned its own counter from
+// `Array.prototype.every`. `every` stops at the first falsy answer, so ten local
+// paths ended the whole scan and every link behind them was never looked at --
+// ten opened files is an ordinary day, so "Recent links" was empty for anyone
+// who worked locally. Each section is bounded on its own.
+test('recentSections', 'a full dirs list does not hide the links behind it',
+     () => {
+       let recents
+
+       recents = []
+       for (let i = 0; i < 12; i++)
+         recents.push({ href: '/home/matt/file' + i })
+       recents.push({ href: 'https://example.com/a' }, { href: 'https://example.com/b' })
+       deepEqual(Welcome.recentSections(recents),
+                 { dirs: [ '/home/matt/file0', '/home/matt/file1', '/home/matt/file2',
+                           '/home/matt/file3', '/home/matt/file4', '/home/matt/file5',
+                           '/home/matt/file6', '/home/matt/file7', '/home/matt/file8',
+                           '/home/matt/file9' ],
+                   links: [ 'https://example.com/a', 'https://example.com/b' ] })
+     })
+
+test('recentSections', 'a full links list does not hide the dirs behind it',
+     () => {
+       let recents
+
+       recents = []
+       for (let i = 0; i < 12; i++)
+         recents.push({ href: 'https://example.com/' + i })
+       recents.push({ href: '/home/matt/after' })
+       deepEqual(Welcome.recentSections(recents),
+                 { dirs: [ '/home/matt/after' ],
+                   links: [ 'https://example.com/0', 'https://example.com/1',
+                            'https://example.com/2', 'https://example.com/3',
+                            'https://example.com/4', 'https://example.com/5',
+                            'https://example.com/6', 'https://example.com/7',
+                            'https://example.com/8', 'https://example.com/9' ] })
+     })
+
+test('recentSections', 'a file:// visit is a dir, and keeps its order',
+     () => {
+       deepEqual(Welcome.recentSections([ { href: 'file:///home/matt/a' },
+                                          { href: 'https://example.com/x' },
+                                          { href: '/tmp/b' } ]),
+                 { dirs: [ 'file:///home/matt/a', '/tmp/b' ],
+                   links: [ 'https://example.com/x' ] })
+     })
+
+test('recentSections', 'a scheme that is neither is left out',
+     () => {
+       deepEqual(Welcome.recentSections([ { href: 'ftp://example.com/x' },
+                                          { href: 'https://example.com/y' } ]),
+                 { dirs: [], links: [ 'https://example.com/y' ] })
+     })
+
+test('recentSections', 'an empty list gives two empty sections',
+     () => {
+       deepEqual(Welcome.recentSections([]), { dirs: [], links: [] })
+     })
+
 // Each Recent section is built with a `Loading...` child and filled by an async
 // read. A failing read has to replace that child, in the buffer's own content
 // and in any view that already cloned it: the error branch logged and returned,

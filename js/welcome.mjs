@@ -11,7 +11,6 @@ import * as Opt from './opt.mjs'
 import * as Pane from './Pane.mjs'
 import * as Recent from './recent.mjs'
 import * as Win from './win.mjs'
-import { d } from './mess.mjs'
 
 // The commands the welcome page lists, newest first. `hist` is
 // `Cmd.hist.items`, which `Hist.add` unshifts into, so index 0 is the command
@@ -44,6 +43,41 @@ function recentCommands
     }
   }
   return out
+}
+
+// One mixed list into the page's two sections, each bounded on its own. A row
+// is a dir when it is `file://` or an absolute path, and a link when it is
+// `http[s]`; anything else (a scheme the page does not open) is left out.
+//
+// The two sections are filled from one array -- `profile.hist.get` returns dirs
+// and links interleaved, newest first -- and the loop this replaces read both
+// counters from the same `Array.prototype.every`: it returned `count < 10` after
+// a dir, and `every` stops at the first falsy answer, so ten local paths ended
+// the scan and every link behind them was never looked at. Ten opened files is
+// an ordinary day, so "Recent links" was empty for anyone who worked locally.
+// One counter per section is the fix; the limits are independent, as the two
+// headings say.
+export
+function recentSections
+(recents, limit) {
+  let dirs, links
+
+  limit = limit || 10
+  dirs = []
+  links = []
+  recents.forEach(r => {
+                    let href
+
+                    href = r.href
+                    if (href.startsWith('file://') || href.startsWith('/')) {
+                      if (dirs.length < limit)
+                        dirs.push(href)
+                      return
+                    }
+                    if ((href.startsWith('http') || href.startsWith('https')) && (links.length < limit))
+                      links.push(href)
+                  })
+  return { dirs, links }
 }
 
 // The sections are built with a `Loading...` child, so a failed read has to
@@ -193,7 +227,7 @@ function init
                   })
 
     Recent.get(1, (err, recents) => {
-                    let count, lcount
+                    let sections
 
                     if (err) {
                       Mess.log('Recent: ' + err.message)
@@ -202,9 +236,7 @@ function init
                       return
                     }
 
-                    // add files to the recent list in the buf content
-                    count = 0
-                    lcount = 0
+                    sections = recentSections(recents)
                     rds.innerHTML = ''
                     rls.innerHTML = ''
                     // The header is a plain child of the section: spacing comes
@@ -212,31 +244,19 @@ function init
                     // (only its `-link` child is styled).
                     append(rds, div('Recent dirs'))
                     append(rls, div('Recent links'))
-                    recents.every(r => {
-                                    0 && d(r)
-                                    if (r.href.startsWith('file://')
-            || r.href.startsWith('/')) {
-                                      let loc
+                    sections.dirs.forEach(href => {
+                                            let loc
 
-                                      count++
-                                      loc = Loc.make(r.href)
-                                      rds.append(div(Loc.cleanHref(loc.dirname),
-                                                     { 'data-run': 'open link',
-                                                       'data-runaux': 'open link in new tab',
-                                                       'data-path': r.href }))
-                                      return count < 10
-                                    }
-                                    if (r.href.startsWith('http')
-                 || r.href.startsWith('https')) {
-                                      lcount++
-                                      rls.append(div(short(r.href),
-                                                     { 'data-run': 'open link',
-                                                       'data-runaux': 'open link in new tab',
-                                                       'data-path': r.href }))
-                                      return lcount < 10
-                                    }
-                                    return 1
-                                  })
+                                            loc = Loc.make(href)
+                                            rds.append(div(Loc.cleanHref(loc.dirname),
+                                                           { 'data-run': 'open link',
+                                                             'data-runaux': 'open link in new tab',
+                                                             'data-path': href }))
+                                          })
+                    sections.links.forEach(href => rls.append(div(short(href),
+                                                                  { 'data-run': 'open link',
+                                                                    'data-runaux': 'open link in new tab',
+                                                                    'data-path': href })))
 
                     // creating a view copies the buf content, so also add the dirs to contents of any open views
                     repaint('.bred-welcome-recent-dirs', rds)

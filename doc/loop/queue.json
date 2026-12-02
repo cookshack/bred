@@ -6517,7 +6517,8 @@
       "repro": "start bred and open Messages: initCss1 pushes 'initCss1: <app>/css/bred.css' and 'initCss1: <app>/css/bred.css: done' for each of the 20 stylesheets js/bred.mjs loads, 40 debug lines before anything is wrong; an extension's css adds two more. A failed load is already reported through yell, so the d() pair is pure debris.",
       "notes": "Same item as ch183/ch185 (both retracted for the lane, not the work), refiled on the free lane a1. Fix and pin are verified on agent/ch183-work (075bf24e): js/style.mjs drops the two d() calls in initCss1 and their import; test/style-log.mjs has two red-at-base pins (one line for initCss1, 20 for initCss) and one that a failed load is still reported (3 passing after).",
       "doneHash": "4ab25cda",
-      "proof": "npx mocha --exit test/style-log.mjs"
+      "proof": "npx mocha --exit test/style-log.mjs",
+      "note": "js/style.mjs's initCss1 wrote 'initCss1: <file>' before the css import and '...: done' after it, through d(), which is not silent: it pushes a 'debug' message the Messages buffer draws like any other. js/bred.mjs loads the 20 stylesheets at every start, so the log opened with 40 instrument lines before anything was wrong, and each extension's css added two more. Removed both d() calls and the import they were the only users of; the failure path is the yell callback, which stays. test/style-log.mjs pins it: two tests red at base (one line for a single initCss1, 20 for initCss) and one that a stylesheet that cannot be loaded is still reported, 3 passing after; npm run check clean and the gate's suite ok at 4ab25cda. The same work was stranded twice on lane a3 while the ch184 worker held it (ch183, ch185, both retracted for the lane and not the fix), so it was committed on a1 as ch186 and landed main at a4a07969."
     }
   ],
   "measures": {

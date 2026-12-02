@@ -5378,7 +5378,8 @@
         "js/prompt-file.mjs",
         "test/prompt-file.mjs"
       ],
-      "repro": "the Open prompt's Tab completes against dir.get, which is readdir order, not sorted. prefix() (js/prompt-file.mjs) finds the common prefix by comparing files[0] with files[files.length-1], which is only the common prefix when the list is sorted. Type s in a directory whose readdir order is src/, setup.js, srv/: first and last share 'sr', so Tab inserts 'sr' where all three names share only 's'."
+      "repro": "the Open prompt's Tab completes against dir.get, which is readdir order, not sorted. prefix() (js/prompt-file.mjs) finds the common prefix by comparing files[0] with files[files.length-1], which is only the common prefix when the list is sorted. Type s in a directory whose readdir order is src/, setup.js, srv/: first and last share 'sr', so Tab inserts 'sr' where all three names share only 's'.",
+      "note": "The Open prompt's Tab completion read the listing's common prefix off its first and last names, which is the common prefix only when the list is sorted; dir.get answers in readdir order. In the order Mail/, Music/, Maps/ the first and last share 'Ma' while the middle name shares only 'M', so Tab replaced the typed 'M' with 'Ma' -- no name in the directory -- and the prompt showed 'Create file'. prefix() now takes the longest prefix every name agrees on (js/prompt-file.mjs). Fixed the module and made the failing test and fix in one commit e6221148 (rebased to 78156b31). The two new cases in test/prompt-file.mjs fail at base with '\\''Ma'\\'' !== '\\''M'\\'' and '\\''Ma'\\'' !== 0, for the stated reason, and pass after; npx mocha --exit test/prompt-file.mjs is 12 passing, npm run check is clean, and the merge gate'\\''s suite is ok at 78156b31. The ten existing completion cases stay green."
     },
     {
       "id": "ch123",

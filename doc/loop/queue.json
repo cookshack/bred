@@ -5715,6 +5715,20 @@
         "test/fixtures/lsp/fake-clangd"
       ],
       "repro": "a frame whose body is not JSON (or is the literal null) makes parse() log the JSON.parse error, then do JSON.stringify(undefined).substring -> TypeError thrown out of tsproc.stdout's data handler (uncaught in the Electron main process). It throws before buffer = buffer.slice(clen), so the bad body stays at the head of the buffer and every later chunk is prefixed by it: the valid initialize response behind the malformed frame is never parsed, and initialized stays false forever. Probe: fake clangd writes Content-Length: 8 / not json then a valid id 1 response; main-lsp logs UNCAUGHT Cannot read properties of undefined (reading 'substring') and the second frame is never consumed."
+    },
+    {
+      "id": "ch141",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "onGet never answers dir.get when getent cannot be spawned: the `proc.error` guard cannot fire and no 'error' listener is attached, so the reply is dropped and the throw is uncaught",
+      "files": [
+        "js/main-dir.mjs",
+        "test/main-dir.mjs"
+      ],
+      "repro": "with getent absent from PATH (or spawn failing with EMFILE/ENOMEM), onGet throws an uncaught ENOENT and sends nothing on the channel, so Tron.cmd('dir.get') never settles; probed in a child node with PATH=/nonexistent: UNCAUGHT ENOENT, no send"
     }
   ],
   "measures": {

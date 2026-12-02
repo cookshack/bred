@@ -53,6 +53,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch140 | core | a3 | triage | a malformed LSP frame throws out of the stdout handler and wedges the language server: parse() leaves the bad body in the buffer and dereferences undefined after JSON.parse fails | js/main-lsp.mjs, test/main-lsp.mjs, test/fixtures/lsp/fake-clangd |
+| ch141 | core | a1 | triage | onGet never answers dir.get when getent cannot be spawned: the `proc.error` guard cannot fire and no 'error' listener is attached, so the reply is dropped and the throw is uncaught | js/main-dir.mjs, test/main-dir.mjs |
 
 ## Done
 

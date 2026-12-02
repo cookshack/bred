@@ -208,6 +208,36 @@ test('watch', 'a failed watch is reported with its reason',
        equal(last?.text.includes('ENOSPC'), true, 'with its reason: ' + last?.text)
      })
 
+// The message log is what the user reads when something goes wrong, so opening
+// a watch must add nothing to it. `d()` is not silent: it pushes a 'debug'
+// message that js/about.mjs draws like any other, and js/wode-watch.mjs's
+// asked() called it with 'WODE 👀 watch <path>' for every acknowledged watch --
+// so every file opened added a line to the log before anything was wrong. The
+// failure path is `Mess.log` and stays; the import went with the stub, as
+// js/lsp.mjs and js/view.mjs do.
+test('watch', 'opening a watch writes no WODE debug line',
+     async () => {
+       let before, debris, f, path
+
+       f = fakeTron()
+       globalThis.tron = f.tron
+       Watch.init()
+       path = '/tmp/bred-watch-log.mjs'
+       before = Mess.messages().length
+       Watch.watch(bufWith([]), path)
+       await tick()
+
+       // The watch really opened, so the empty log below is not a path that
+       // never ran.
+       equal(f.handlers.length, 1, 'the channel is subscribed: ' + JSON.stringify(f.calls))
+
+       debris = Mess.messages()
+         .slice(before)
+         .filter(m => m.type == 'debug' && String(m.file).endsWith('js/wode-watch.mjs'))
+         .map(m => m.text)
+       equal(debris.length, 0, 'opening a watch wrote: ' + debris.join(' | '))
+     })
+
 // `onCmdCh` hands the watch its own request channel, so `onWatch` keys the
 // live watch by that name and the renderer sends it back to unwatch.
 test('file.watch', 'an unwatch closes the watch so the file goes quiet',

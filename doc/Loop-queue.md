@@ -60,7 +60,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch223 | core | a1 | triage | a decorator ref that declines a line writes a 'decorate: ref missing mark' debug line to the message log: the shell decorator returns 0 for every $ output line after the first | js/wode-decor.mjs, test/wode-decor-log.mjs |
 | ch224 | core | a3 | triage | the JS Expr prompt asks in the float area and replaces the buffer you were reading: shell.mjs calls Prompt.ask with no nest, so a one-string prompt with nothing under it takes the pane | js/shell.mjs, test/prompt-nest.mjs |
 
 ## Done
@@ -490,5 +489,6 @@ before.
 | ch220 | code | a3 | done:919b0cec | when i'm scrolled up in a Code buf and a new "subsession:" msg appears it jumps me to the bottom of the pane | ext/code/ui.mjs, test/code-events.mjs |
 | ch221 | code | a3 | done:9ed3986c | opening the Code Sessions list dumps every session into the message log: fetchSessionList calls d({ sessions: answer }) on its success path | ext/code/sessions.mjs, test/code-sessions.mjs |
 | ch222 | core | a3 | done:478e1db4 | running complete in a text buffer writes 'bep: <bep> line: <n>' debug lines to the message log | js/wode.mjs, test/wode-complete-log.mjs |
+| ch223 | core | a1 | done:83b89935 | a decorator ref that declines a line writes a 'decorate: ref missing mark' debug line to the message log: the shell decorator returns 0 for every $ output line after the first | js/wode-decor.mjs, test/wode-decor-log.mjs |
 
 <!-- /loop:queue -->

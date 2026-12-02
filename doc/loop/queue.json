@@ -6225,14 +6225,16 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "next",
       "source": "human",
       "title": "every keystroke writes five EM debug lines to the message log: Em.handle logs the event, view and buffer, and originalHandle logs again plus the binding it matched",
       "files": [
         "js/Em.mjs",
         "test/em-log.mjs"
       ],
-      "repro": "start bred, press one key, then open the Messages buffer (C-h s): each keydown adds 'EM handle', the whole event object, the whole view, 'EM originalHandle', the buffer, and 'handle to: <cmd>' as six 'debug' entries; a click adds 'cmd on data-run: <cmd>' in the same way."
+      "repro": "start bred, press one key, then open the Messages buffer (C-h s): each keydown adds 'EM handle', the whole event object, the whole view, 'EM originalHandle', the buffer, and 'handle to: <cmd>' as six 'debug' entries; a click adds 'cmd on data-run: <cmd>' in the same way.",
+      "retracted": "the premise is false: js/Em.mjs and js/em.mjs both shadow the imported Mess.d with a local `d = () => {}` (the `//d = Mess.d` line above it is the manual switch), so none of their 20 d() calls push a message; opening the Messages buffer after a keystroke shows no EM entries. Verified by reading the module heads and by grep: d is assigned the no-op at Em.mjs:13 and em.mjs:5.",
+      "notes": "RETRACTED: the premise is false: js/Em.mjs and js/em.mjs both shadow the imported Mess.d with a local `d = () => {}` (the `//d = Mess.d` line above it is the manual switch), so none of their 20 d() calls push a message; opening the Messages buffer after a keystroke shows no EM entries. Verified by reading the module heads and by grep: d is assigned the no-op at Em.mjs:13 and em.mjs:5."
     }
   ],
   "measures": {

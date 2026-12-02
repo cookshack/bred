@@ -14,7 +14,6 @@ import * as Shell from './shell.mjs'
 import * as Tab from './tab.mjs'
 import * as Tron from './tron.mjs'
 import * as U from './common-util.mjs'
-import { d } from './mess.mjs'
 
 export
 function link
@@ -34,13 +33,9 @@ function link
 
   function shell
   () {
-    d('open externally: ' + path)
     Tron.cmd('shell.open', [ path ], err => {
-                                       if (err) {
+                                       if (err)
                                          Mess.yell('shell.open: ' + err.message)
-                                         return
-                                       }
-                                       d('opened OK')
                                      })
   }
 
@@ -68,13 +63,11 @@ function link
     }
 
     real = U.stripCompressedExt(path)
-    d({ real })
     if (real.includes('.')) {
       let ext, mtype
 
       // file with ext
       ext = real.slice(real.lastIndexOf('.') + 1)
-      d({ ext })
       mtype = Ed.mtypeFromExt(ext)
       // check ext first because mime-db missing eg.py
       if (ext && Ed.supportsExt(ext))
@@ -90,7 +83,6 @@ function link
                           0,
                           mimeType => {
                             mimeType = mimeType && mimeType.trim()
-                            d('MIME type: ' + mimeType)
                             if (mimeType == 'inode/x-empty')
                               // empty file
                               Pane.open(path)

@@ -6927,7 +6927,8 @@
       "repro": "while a pane is initializing a new view, Em.handle sends every event to pane.enqueueInput, which logs 'PANE enqueue', the whole event object and 'PANE we.name <name>', and pane.flushInput logs 'PANE flush <n>' plus the whole array: five debug lines naming js/pane.mjs on an ordinary path, before anything is wrong. Measured: setupPanes(), pA.clearInput(), pA.initializing = 1, pA.enqueueInput({ name: 'noop' }) leaves 3 entries; pA.flushInput() leaves 2 more. d() is not silent: it pushes a 'debug' message js/about.mjs draws like any other.",
       "notes": "Found reading js/pane.mjs after ch206 (bootBuf); the module still imports d live and these five input-buffer calls were the remaining ones.",
       "doneHash": "5fad420f",
-      "proof": "npx mocha --exit test/pane-input-log.mjs"
+      "proof": "npx mocha --exit test/pane-input-log.mjs",
+      "note": "Removed the five live d() calls in js/pane.mjs's input buffer: enqueueInput logged 'PANE enqueue', the whole event object and 'PANE we.name', and flushInput logged 'PANE flush <n>' plus the whole array, so one keystroke buffered during a slow view load left five debug lines in the user's Messages log. The queue, the flush and the event handed to Em are unchanged; test/pane-input-log.mjs is red at base with exactly those five lines and asserts the buffered event still reaches Em via the buf flushInput stamps on it. Merged 5fad420f, settled at 22d8b78d; suite and check clean, proof green."
     }
   ],
   "measures": {

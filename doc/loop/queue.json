@@ -6784,7 +6784,8 @@
         "js/menu.mjs",
         "test/menu-log.mjs"
       ],
-      "repro": "start bred and the Messages log holds a line reading '<div>': Menu.make calls places.update, whose d(places.el) pushes the element"
+      "repro": "start bred and the Messages log holds a line reading '<div>': Menu.make calls places.update, whose d(places.el) pushes the element",
+      "note": "js/menu.mjs imported d straight from mess.mjs, and d is not silent: it pushes a 'debug' message js/about.mjs draws. Menu.make ends with places.update(), which logged the Places menu element before filling it, so every start -- Win.add calls Menu.make for each window -- left a '<div>' line in the user's Messages log, and adding a menu logged its spec. Stubbed d locally (as js/view.mjs and js/buf.mjs do) so the debug calls stay for manual use and push nothing. test/menu-log.mjs asserts Menu.make builds the bar and adds no 'debug' message from js/menu.mjs: red at base with one debris line ('<div>'), green after, npm run check clean, suite ok at d4f3a72b."
     }
   ],
   "measures": {

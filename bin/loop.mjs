@@ -2961,6 +2961,18 @@ function tryStatusRow
   return { n: i + 1, id: row == undefined ? undefined : row.id, status: tryStatus(row), text }
 }
 
+// A verdict's reason is a paragraph, not a column: printing it after the entry
+// would run the two together and the padding cannot help past 24 characters.
+function sayTry
+(e) {
+  if (e.status.startsWith('verdict ')) {
+    console.log(String(e.n).padStart(3) + '  ' + e.status)
+    console.log('     ' + e.text)
+    return
+  }
+  console.log(String(e.n).padStart(3) + '  ' + e.status.padEnd(24) + '  ' + e.text)
+}
+
 function tryCmd
 () {
   let entries, q, out
@@ -2977,7 +2989,7 @@ function tryCmd
     return 0
   }
   console.log('try        ' + tryPath())
-  out.forEach(e => console.log(String(e.n).padStart(3) + '  ' + e.status.padEnd(24) + e.text))
+  out.forEach(sayTry)
   if (out.some(e => e.status == 'new')) {
     console.log('')
     console.log('file one: bin/loop.mjs file --try <n> --files a,b   (the entry is the repro)')

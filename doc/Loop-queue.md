@@ -61,6 +61,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch202 | core | a1 | triage | every start writes sixteen BRED debug lines to the message log | js/bred.mjs, test/bred-log.mjs |
+| ch203 | core | a3 | triage | indenting a line writes a '{ inserted: <object> }' debug line to the message log on every reindent | js/wode.mjs, test/wode-indent-log.mjs |
 
 ## Done
 

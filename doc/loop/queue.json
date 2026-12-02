@@ -6821,6 +6821,21 @@
       ],
       "repro": "boot the real initialiser headlessly (a child process with happy-dom and a fake tron, the way test/icon.mjs does): after the welcome page is built, Mess.messages() holds 16 'debug' entries whose file is js/bred.mjs -- 'get paths', 'start1', 'init packages', the whole paths object, 'initCss', 'start2 (backend is loaded)', 'init bindings', 'building', 'init handlers', 'filling panes', 'running welcome', 'loading init' -- pushed before anything is wrong; the socket-open-file and socket file closed handlers add two more on an ordinary open",
       "notes": "found reading js/bred.mjs against the rule the ch151-ch200 sweep has been applying: a d() on an ordinary path pushes to the user's message log, which is what the user reads when something goes wrong. initPackages/initDoc/start1/start2/start3 and initCmds run on every boot; a headless boot measured 16 debug messages attributed to js/bred.mjs"
+    },
+    {
+      "id": "ch203",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "indenting a line writes a '{ inserted: <object> }' debug line to the message log on every reindent",
+      "files": [
+        "js/wode.mjs",
+        "test/wode-indent-log.mjs"
+      ],
+      "repro": "with point on a line that needs indenting, Wode.indentLine() reindents it and also pushes a debug message from js/wode.mjs reading '{ inserted: <object> }': Mess.messages() gains one entry per Tab (Em.on('Tab', 'indent region') reaches indentLine with no selection). Measured: a console probe with a javascript parse and point at line 1 of 'if (x) {\\nconsole.log(1)\\n}' reindents to '  console.log(1)' and leaves exactly one debug entry, file js/wode.mjs, text '{ inserted: <object> }'. getWhiteLen only needs inserted.text, so the d({ inserted }) is instrument debris.",
+      "notes": "Found reading js/wode.mjs after the ch151-ch200 log sweep: that sweep's rows are all string d() calls, and this is a d({ ... }) object log on the ordinary indent path."
     }
   ],
   "measures": {

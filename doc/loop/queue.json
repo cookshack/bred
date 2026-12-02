@@ -5291,7 +5291,8 @@
         "css/vc.css",
         "test/vc-css.mjs"
       ],
-      "repro": "`git grep -n vc_log` finds the three classes only in css/vc.css; the log view now uses the editor, and js/vc.mjs writes only the vc_log-hash decorator, so .vc_log-ww/.vc_log-w/.vc_log-line style nothing. A new test/vc-css.mjs asserts every class a css/vc.css selector names is written by a source; red at base for those three, green after deleting them."
+      "repro": "`git grep -n vc_log` finds the three classes only in css/vc.css; the log view now uses the editor, and js/vc.mjs writes only the vc_log-hash decorator, so .vc_log-ww/.vc_log-w/.vc_log-line style nothing. A new test/vc-css.mjs asserts every class a css/vc.css selector names is written by a source; red at base for those three, green after deleting them.",
+      "note": "Deleted the three rules in css/vc.css that dressed the hand-built markdown log wrapper: .vc_log-ww, .vc_log-w and .vc_log-line have no writer in js/ or ext/ since the log view became an editor with a vc_log-hash decorator, so they were read as live rules for a view that no longer exists. Added test/vc-css.mjs, which holds the sheet to \"every class a selector names is written by a source\" (the rule test/code-css.mjs applies to ext/code/code.css) and pins the live dress the deletion could have taken with it, the hash colour and the vc-bg hash column. Measured: the new proof reports 3 dead selectors at base (vc_log-ww, vc_log-w, vc_log-line) and 3 passing after the deletion; the css test group is 64 passing, the full suite 2817 passing / 2 pending, and npm run check is clean. Merge gate: red at base, green after rebase, suite ok at 506cc7fe, landed 441e6682."
     }
   ],
   "measures": {

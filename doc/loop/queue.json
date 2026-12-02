@@ -6303,7 +6303,8 @@
         "js/wode-mode.mjs",
         "test/wode-mode-log.mjs"
       ],
-      "repro": "opening any file runs WodeMode.modeFor, which adds 'modeFor path: ...', 'modeFor real: ...' and 'modeFor lang: ...' to the Messages log"
+      "repro": "opening any file runs WodeMode.modeFor, which adds 'modeFor path: ...', 'modeFor real: ...' and 'modeFor lang: ...' to the Messages log",
+      "note": "WodeMode.modeFor logged the path, the stripped path and the chosen language, and the seize path added two more lines, so one file open left five 'debug' messages in the user's Messages log. js/wode-mode.mjs now uses the same local d stub as js/wode-view.mjs (with //d = Mess.d to turn it back on). Measured with test/wode-mode-log.mjs: opening a file fails at base naming five lines (modeFor path, modeFor real, modeFor lang, WODE text seizing, ed seizing) and passes after the change; the full suite passed at the gated tip and npm run check was clean."
     },
     {
       "id": "ch175",

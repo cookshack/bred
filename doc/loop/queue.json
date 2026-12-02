@@ -5911,6 +5911,20 @@
         "test/switch.mjs"
       ],
       "repro": "press C-x b and type: refresh() logs SW getRing, SW recents, SW got recents, and one SW busy line per buffer, to the message log on every keystroke"
+    },
+    {
+      "id": "ch152",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a successful Make Link writes two file.ln debug lines to the message log",
+      "files": [
+        "js/dir-ops.mjs",
+        "test/pane-dir-ops.mjs"
+      ],
+      "repro": "select a directory and run Make Link: the Messages log gains 'file.ln:  from ⎘ target in cwd' and 'file.ln: (absFrom ⎘ absTarget)' on every successful link, while Mess.say already reports the outcome"
     }
   ],
   "measures": {

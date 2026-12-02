@@ -54,6 +54,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch151 | core | a1 | triage | the switch prompt writes SW debug lines to the message log on every keystroke | js/switch.mjs, test/switch.mjs |
+| ch152 | core | a3 | triage | a successful Make Link writes two file.ln debug lines to the message log | js/dir-ops.mjs, test/pane-dir-ops.mjs |
 
 ## Done
 

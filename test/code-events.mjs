@@ -1,4 +1,7 @@
 import { equal } from 'node:assert/strict'
+import Fs from 'node:fs'
+import Path from 'node:path'
+import Url from 'node:url'
 import * as Code from '../ext/code/code.mjs'
 import * as Ev from '../ext/code/event.mjs'
 import * as Sessions from '../ext/code/sessions.mjs'
@@ -641,6 +644,56 @@ test('translate', 'session-less provider/model updates are named drops',
        equal(leg.length, 0, 'a session-less provider update translates to nothing')
        leg = Ev.translate(makeBuf(), Fake.event('model.updated', {}, '/tmp'))
        equal(leg.length, 0, 'a session-less model update translates to nothing')
+     })
+
+// A legacy event exists only because `translate` pushes one, so a handler in
+// code.mjs's events table whose type no `legacy('...')` call produces can never
+// fire. That is what `permission.updated` and `command.executed` were: v1 event
+// types left behind when the UI moved to the v2 stream, so their handlers read
+// as live code that nothing could reach. The rule is one sentence: **every type
+// with an `onArrive` handler must be produced by a `legacy(...)` call in
+// event.mjs.** It is also the guard for the other slip, a rename of a legacy
+// type on the producing side, which would silence a handler without breaking a
+// single existing test. An entry with an empty body is an explicit no-op
+// (`server.heartbeat`, `sync`), has no handler, and is not this rule's.
+function handlerTypes
+(text) {
+  let out, re, m
+
+  out = []
+  re = /'([a-z0-9_.]+)': \{ onArrive/g
+  while ((m = re.exec(text)))
+    out.push(m[1])
+  return out
+}
+
+function producedTypes
+(text) {
+  let out, re, m
+
+  out = new Set()
+  re = /legacy\('([a-z0-9_.]+)'/g
+  while ((m = re.exec(text)))
+    out.add(m[1])
+  return out
+}
+
+test('handlers', 'every handler has a producer in event.mjs',
+     () => {
+       let code, ev, handlers, orphans, produced, root
+
+       root = Path.resolve(Path.dirname(Url.fileURLToPath(import.meta.url)), '..')
+       code = Fs.readFileSync(Path.join(root, 'ext/code/code.mjs'), 'utf8')
+       ev = Fs.readFileSync(Path.join(root, 'ext/code/event.mjs'), 'utf8')
+       handlers = handlerTypes(code)
+       produced = producedTypes(ev)
+       // A floor, not a count: a scan that stopped matching would otherwise
+       // report no orphans and pass whatever the code did.
+       equal(handlers.length > 10, true, 'the handler table is read, got ' + handlers.length)
+       equal(produced.size > 10, true, 'the producers are read, got ' + produced.size)
+       equal(handlers.includes('permission.asked'), true, 'a known handler is found')
+       orphans = handlers.filter(type => produced.has(type) == 0)
+       equal(orphans.length, 0, 'these handlers can never fire: ' + orphans.join(', '))
      })
 
 test('translate', 'session.model.selected maps ModelRef to modelID',

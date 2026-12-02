@@ -1063,15 +1063,6 @@ function handlePermissionAsked
   handlePermission(buf, req)
 }
 
-function handlePermissionUpdated
-(buf, event) {
-  let req
-
-  req = event.properties
-  d('CO permission updated: ' + req.type)
-  handlePermission(buf, req)
-}
-
 function handleSessionUpdated
 (buf, event) {
   let title
@@ -3419,11 +3410,6 @@ function init
                                      if (Util.isSessionMatch(buf, event.properties.sessionID))
                                        handlePermissionAsked(buf, event)
                                    } },
-             'permission.updated': { onArrive
-                                     (buf, event) {
-                                       if (Util.isSessionMatch(buf, event.properties.sessionID))
-                                         handlePermissionUpdated(buf, event)
-                                     } },
              'permission.replied': { onArrive
                                      (buf, event) {
                                        if (Util.isSessionMatch(buf, event.properties.sessionID))
@@ -3547,14 +3533,7 @@ function init
                                         })
                                     } },
              'server.heartbeat': {},
-             'sync': {}, // workspace sync messages
-             'command.executed': { onArrive
-                                   (buf, event) {
-                                     if (event.properties.sessionID == buf.vars('code').sessionID) {
-                                       Ui.appendMsg(buf, 0, '/' + event.properties.name + ' finished')
-                                       Ui.appendModel(buf, Util.modelName(buf.vars('code').model, buf.vars('code').variant), Util.fmtCost(buf.vars('code').lastCost))
-                                     }
-                                   } } }
+             'sync': {} } // workspace sync messages
 
   hist = Hist.ensure('code')
   chatHist = Hist.ensure('code.chat')

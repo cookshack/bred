@@ -5962,6 +5962,20 @@
         "test/dir-sort.mjs"
       ],
       "repro": "open a directory in a pane, or let a watch event refresh it: the Messages log gains 'DIR viewInit', 'DIR refresh', 'DIR refresh go' and 'DIR fill' lines, because js/dir.mjs calls Mess.d() unconditionally on the routine listing path (fill, refresh, refreshKeep, viewInit)"
+    },
+    {
+      "id": "ch155",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "lane",
+      "title": "the prompt loses the line being typed when you browse history: Up/Down call hist with no buffer, so Down empties the prompt",
+      "files": [
+        "js/prompt.mjs",
+        "test/prompt-history.mjs"
+      ],
+      "repro": "open any prompt (C-x C-f), type abc, press Up then Down: the prompt is empty instead of showing abc again; press Down with no prior Up and the typed line is cleared too. js/prompt.mjs's prevHist calls hist.prev()/hist.next() with no buffer and writes the item through the view, so hist never saves the typed line as 'current'; the nested prompt passes its buffer and does restore it."
     }
   ],
   "measures": {

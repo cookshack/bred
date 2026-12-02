@@ -54,6 +54,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch154 | core | a3 | triage | opening or refreshing a directory writes DIR debug lines to the message log | js/dir.mjs, test/dir-sort.mjs |
+| ch155 | core | a3 | triage | the prompt loses the line being typed when you browse history: Up/Down call hist with no buffer, so Down empties the prompt | js/prompt.mjs, test/prompt-history.mjs |
 
 ## Done
 

@@ -5644,6 +5644,22 @@
         "test/bred-css.mjs"
       ],
       "repro": "git grep for menu-panel, bred-devtools, showLink, lightLink, bred-filler, bred-zebra and bred-ed-link finds them only in css/bred.css (the only other hit is an old sample patch under ext/samples/samples/), and the qr float is written as bred-qr-ww by js/ed.mjs's qrLayoutW, not bred-qr; a test that requires every class a css/bred.css selector names to be written by js/ or ext/ is red at base for those eight classes"
+    },
+    {
+      "id": "ch137",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the hex view reads every file as UTF-8 text: file.get's raw read only skips decompression, so a non-UTF-8 file shows replacement characters and saving it writes them back",
+      "files": [
+        "js/main-file.mjs",
+        "ext/hex/hex.mjs",
+        "test/main-file.mjs",
+        "test/hex.mjs"
+      ],
+      "repro": "write a file with bytes 1f 8b 08 00 ff fe 80 00 41 and run Tron.cmd('file.get',[path,1]) as the hex view does: onGet decodes with utf8, so 8b ff fe 80 arrives as four U+FFFD characters (ef bf bd each), the hex byte column shows twelve bytes where the file has five, and C-x C-s writes those replacement bytes over the file"
     }
   ],
   "measures": {

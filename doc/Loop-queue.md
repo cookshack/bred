@@ -53,6 +53,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch136 | core | a3 | triage | seven rules in css/bred.css dress classes nothing writes: menu-panel, bred-devtools, showLink/lightLink, bred-filler, bred-zebra, bred-ed-link, and .float-ww.bred-qr | css/bred.css, test/bred-css.mjs |
+| ch137 | core | a2 | triage | the hex view reads every file as UTF-8 text: file.get's raw read only skips decompression, so a non-UTF-8 file shows replacement characters and saving it writes them back | js/main-file.mjs, ext/hex/hex.mjs, test/main-file.mjs, test/hex.mjs |
 
 ## Done
 

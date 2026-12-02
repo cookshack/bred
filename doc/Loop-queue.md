@@ -52,7 +52,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch138 | core | a2 | triage | welcome: recently opened directories fill Recent files with nameless rows, so ten browsed dirs empty the list | js/welcome.mjs, test/welcome.mjs |
 | ch139 | core | a3 | triage | the open prompt treats a home-scheme path (':' or 'home:') as a name to filter: typing ':' lists home and filters every row out, and Tab or descending drops the ':' so the path turns relative | js/prompt-file.mjs, test/prompt-file.mjs |
 
 ## Done
@@ -401,5 +400,6 @@ before.
 | ch135 | core | a1 | done:173712d6 | the Search Lines rerun command is a placeholder: g on a results buffer reaches Mess.toss('FIX') and throws, so results cannot be refreshed | ext/search-lines/search-lines.mjs, test/search-lines.mjs |
 | ch136 | core | a3 | done:895cbd04 | seven rules in css/bred.css dress classes nothing writes: menu-panel, bred-devtools, showLink/lightLink, bred-filler, bred-zebra, bred-ed-link, and .float-ww.bred-qr | css/bred.css, test/bred-css.mjs |
 | ch137 | core | a2 | done:575f6069 | the hex view reads every file as UTF-8 text: file.get's raw read only skips decompression, so a non-UTF-8 file shows replacement characters and saving it writes them back | js/main-file.mjs, ext/hex/hex.mjs, test/main-file.mjs, test/hex.mjs |
+| ch138 | core | a2 | done:fafe83ac | welcome: recently opened directories fill Recent files with nameless rows, so ten browsed dirs empty the list | js/welcome.mjs, test/welcome.mjs |
 
 <!-- /loop:queue -->

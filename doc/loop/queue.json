@@ -5437,6 +5437,21 @@
       "note": "The open prompt's Tab completion lost the directory in front of the name for every relative path: completionText treated only '/tmp/pro' and '~/pro' as carrying one, so '../pro' completed to 'project', './pro' lost its './', and 'src/pro' inserted nothing because the bare prefix read as shorter than the path. It now takes the last segment of any text holding a '/' as the name and keeps everything before it as typed, which is the rule the two earlier rows in this function (ch97 for '/' and '~/', ch122 for the listing prefix) had already established. Measured in the lane: the three new cases fail at base for the stated reasons ('project' !== '../project', 'project' !== './project', 0 !== 'src/project'), all 15 cases in test/prompt-file.mjs pass after the fix, the merge gate reported red at base and green after the rebase, the suite at the integrated tip passed, and 'npm run check' was clean; main is f81fa6a9.",
       "doneHash": "5ab967d2",
       "proof": "npx mocha --exit test/prompt-file.mjs"
+    },
+    {
+      "id": "ch126",
+      "area": "code",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the code UI drops form.replied, so a form answered by another client keeps its question on screen and blocks the prompt",
+      "files": [
+        "ext/code/event.mjs",
+        "ext/code/code.mjs",
+        "test/code-events.mjs"
+      ],
+      "repro": "feed form.created then form.replied (data.id = the form's id) for the same form: Ev.translate has no form.replied case, so the event is dropped and buf.vars('code').questions still holds the answered form; Util.promptBlocked reports 'Question pending' until the turn ends, and reconcileQuestions then labels it 'cancelled' although it was answered. The vendored reference removes the form on form.replied exactly as on form.cancelled (ext/code/lib/opencode/chunks/shared-events-m77rqa4a.js, 'case form.replied: case form.cancelled: removeForm'), and bred handles the sibling permission.replied for the same reason "
     }
   ],
   "measures": {

@@ -48,6 +48,12 @@ before.
 | ch117 | core | a2 | next | the welcome page's two Recent sections share one budget: the every() that fills Recent dirs stops the scan, so ten recent local paths hide every recent link | js/welcome.mjs, test/welcome.mjs |
 | th38 | tooling | a3 | next | a worker's lease can name no pid, so a dead worker keeps its lane for the whole ttl: th31's finished commit sat on a3 while pick said nothing available | bin/loop.mjs, bin/loop-run.mjs, bin/loop-claims.mjs, test/loop.mjs |
 
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch126 | code | a1 | triage | the code UI drops form.replied, so a form answered by another client keeps its question on screen and blocks the prompt | ext/code/event.mjs, ext/code/code.mjs, test/code-events.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

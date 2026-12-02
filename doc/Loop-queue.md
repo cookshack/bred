@@ -61,6 +61,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | th44 | tooling | a1 | triage | a merge that folds a doc-only advance of main records a lane hash that is no longer on main, so check reports done hashes not on main | bin/loop.mjs, bin/loop-merge.mjs, test/loop.mjs |
+| ch221 | code | a3 | triage | opening the Code Sessions list dumps every session into the message log: fetchSessionList calls d({ sessions: answer }) on its success path | ext/code/sessions.mjs, test/code-sessions.mjs |
 
 ## Done
 

@@ -7204,6 +7204,21 @@
       "note": "A subsession's prompt is a user message in the child session, so message.user -> Subagent.notePrompt -> Ui.appendMsg took appendMsg's user branch, which scrolled the shared scroller to the end regardless of where the reader was. The message itself is drawn in the child's own tab, hidden while Main shows, so the only visible effect was the reported jump when a Subsession: line appeared. appendMsg now follows the end only for the buffer's own prompt (no sessionID); a child's prompt leaves the reader where they were. Two tests in test/code-events.mjs pin both halves against a happy-dom scroller whose scrollIntoView moves scrollTop: the child's prompt leaves scrollTop at 100 (it was 800/100 red at base, for that reason), and the reader's own prompt still goes to 800. Measured: npx mocha test/code-events.mjs 77 passing, npm run check clean, merge gate suite ok at 919b0cec; landed b580a0ce.",
       "doneHash": "919b0cec",
       "proof": "npx mocha test/code-events.mjs"
+    },
+    {
+      "id": "ch221",
+      "area": "code",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "opening the Code Sessions list dumps every session into the message log: fetchSessionList calls d({ sessions: answer }) on its success path",
+      "files": [
+        "ext/code/sessions.mjs",
+        "test/code-sessions.mjs"
+      ],
+      "repro": "open a Code Sessions buffer with a store that answers (or call Sessions.fetchSessionList on a view whose buf.vars gives a client): the success path calls d({ sessions: answer }), and d() pushes a 'debug' message that js/about.mjs draws like any other, so the Messages log gains one entry naming ext/code/sessions.mjs and carrying the whole session payload; the test probe built from test/code-sessions.mjs's listView and a fake session store measures 1 such message, and 0 once the call goes",
+      "notes": "Found reading ext/code/sessions.mjs after the ch151-ch215 d() campaign: every remaining live 'import { d } from mess.mjs' in js/ is either a guarded call or an error path, but ext/code was not swept. sessions.mjs has three d() calls: two on error paths (subagent fetch, adopted children) and line 723, d({ sessions: answer }), which runs on every list fetch -- opening the buffer, toggling subagents, searching, deleting. Same shape as ch215 (wode onBufRemove) and ch190 (vregion): the fix is to delete the ordinary-path call, not the import."
     }
   ],
   "measures": {

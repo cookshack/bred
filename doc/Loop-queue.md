@@ -57,6 +57,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch112 | code | a2 | triage | a prompt sent while the event stream is reconnecting can hang forever on the stream startup step: the step ignores its timeout signal and every retry replaces streamReady | ext/code/event.mjs, ext/code/code.mjs, test/code-stream.mjs |
+| ch114 | code | a1 | triage | the Code Sessions list opens a session by its directory's buffer name, so a second session in the same directory opens the first one instead | ext/code/sessions.mjs, test/code-sessions.mjs |
 
 ## Done
 

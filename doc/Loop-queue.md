@@ -62,7 +62,6 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | th44 | tooling | a1 | triage | a merge that folds a doc-only advance of main records a lane hash that is no longer on main, so check reports done hashes not on main | bin/loop.mjs, bin/loop-merge.mjs, test/loop.mjs |
-| ch219 | core | a3 | triage | jumping to the first diagnostic writes the whole diagnostic object to the message log | js/wode.mjs, test/wode-diag-log.mjs |
 
 ## Done
 
@@ -485,5 +484,6 @@ before.
 | ch217 | core | a3 | done:206b83fb | File > Save As... does nothing: vsaveAs writes three debug lines and never asks where to save, so C-x C-w loses the new name | js/wode.mjs, js/buf.mjs, test/wode-save-as.mjs |
 | th43 | tooling | a1 | done:1d8cb89f | the rig reports nothing available while 17 open backlog rows exist: pick --triage cannot hand out a `next` row, and no command promotes one | bin/loop-queue.mjs, bin/loop.mjs, test/loop-state.mjs, test/loop.mjs |
 | ch218 | core | a2 | done:833d6e42 | jumping between hunks in a diff writes one debug line per skipped line, and applying a hunk dumps the whole parsed patch, into the user's message log | js/vc.mjs, test/vc-log.mjs |
+| ch219 | core | a3 | done:f9f08fa5 | jumping to the first diagnostic writes the whole diagnostic object to the message log | js/wode.mjs, test/wode-diag-log.mjs |
 
 <!-- /loop:queue -->

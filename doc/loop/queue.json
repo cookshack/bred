@@ -6794,7 +6794,7 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "every start writes a stray WODE HI debug line to the message log: WodeHi.init logs the state-highlighters field",
       "files": [
@@ -6802,7 +6802,9 @@
         "test/wode-hi-log.mjs"
       ],
       "repro": "Wode.init runs WodeHi.init() on every start, and js/wode-hi.mjs's init ends with a bare d({ stateHighlighters }), so the message log gains one debug entry reading '{ stateHighlighters: <object> }' from js/wode-hi.mjs before anything is wrong. Probe at base: Mess.messages() gains exactly one debug message whose file ends in js/wode-hi.mjs when init() is called.",
-      "notes": "Found by reading js/wode-hi.mjs while looking for supply; same shape as ch199's wode-lang debris and ch200's menu debris."
+      "notes": "Found by reading js/wode-hi.mjs while looking for supply; same shape as ch199's wode-lang debris and ch200's menu debris.",
+      "doneHash": "e551674f",
+      "proof": "npx mocha --exit test/wode-hi-log.mjs"
     },
     {
       "id": "ch202",

@@ -5937,14 +5937,16 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "one shell command writes seven SHELL/SC debug lines to the message log",
       "files": [
         "js/shell.mjs",
         "test/pane-shell.mjs"
       ],
-      "repro": "run a command in a shell buffer (Shell.shell1 to close) and watch Messages: 'SHELL run ...', 'SHELL <ch> on - setting up listener', '... listener set up', 'SHELL <ch> calling Tron.cmd1', 'SHELL <ch> Tron.cmd1 callback: ...', 'SC exit: <sc>: <code>' and 'SHELL <ch> off' -- seven lines for one command that already reports its output and exit code in the buffer"
+      "repro": "run a command in a shell buffer (Shell.shell1 to close) and watch Messages: 'SHELL run ...', 'SHELL <ch> on - setting up listener', '... listener set up', 'SHELL <ch> calling Tron.cmd1', 'SHELL <ch> Tron.cmd1 callback: ...', 'SC exit: <sc>: <code>' and 'SHELL <ch> off' -- seven lines for one command that already reports its output and exit code in the buffer",
+      "doneHash": "9a639254",
+      "proof": "npx mocha --exit test/pane-shell.mjs"
     },
     {
       "id": "ch154",

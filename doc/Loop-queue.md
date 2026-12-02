@@ -53,7 +53,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch153 | core | a2 | triage | one shell command writes seven SHELL/SC debug lines to the message log | js/shell.mjs, test/pane-shell.mjs |
 | ch154 | core | a3 | triage | opening or refreshing a directory writes DIR debug lines to the message log | js/dir.mjs, test/dir-sort.mjs |
 
 ## Done
@@ -416,5 +415,6 @@ before.
 | ch150 | core | a2 | done:d7ef0fd0 | every pane switch and nested buffer writes nest-View.make/nest-PANE/nest debug lines to the user's message log | js/buf.mjs, js/pane.mjs, js/view.mjs, js/bred.mjs, test/buf-nest.mjs |
 | ch151 | core | a1 | done:45763462 | the switch prompt writes SW debug lines to the message log on every keystroke | js/switch.mjs, test/switch.mjs |
 | ch152 | core | a3 | done:abafd1a4 | a successful Make Link writes two file.ln debug lines to the message log | js/dir-ops.mjs, test/pane-dir-ops.mjs |
+| ch153 | core | a2 | done:9a639254 | one shell command writes seven SHELL/SC debug lines to the message log | js/shell.mjs, test/pane-shell.mjs |
 
 <!-- /loop:queue -->

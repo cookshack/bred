@@ -53,6 +53,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch144 | core | a3 | triage | the syntax tree command looks for its buffer by display name, so it adds a new .leztree buffer every time | ext/syntax-tree/syntax-tree.mjs |
+| ch147 | core | a2 | triage | a file: URL's percent escapes are not decoded, so a recent file whose name holds a space is shown and opened as My%20File.txt | js/loc.mjs, test/loc.mjs |
 
 ## Done
 

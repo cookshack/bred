@@ -5817,6 +5817,20 @@
       "note": "js/mode.mjs's contract check asked for both viewCopy and viewInit, so a mode with only viewInit logged 'ERR: <key>: specify both of viewCopy and viewInit' into Mess.messages() at every start: 27 of the 66 literal Mode.add specs in js/ and ext/ are viewInit-only (Options, Cuts, Dir, Exts, Clock, Manpage, ...) and none of them is a mistake, while the shape the guard exists for has never occurred. The reverse order does break: genericViewReopen falls back to mode.viewInit for a view with no element, so a viewCopy-only mode threw 'mode.viewInit is not a function' on its first reopen. The guard now names that case and stays quiet for init-only modes; the test reads Mess.messages() across Mode.add for an init-only spec (log must be empty), a viewCopy-only spec (one line, matching 'viewCopy without viewInit') and a fully-specified one (empty). Measured by running npx mocha --exit test/mode.mjs at the lane base (2 failures: the false error for the init-only mode and the old wording for the copy-only one) and after the fix (30 passing), plus npm run check clean; the 27/0 counts are from a scan of the literal spec objects, not a regex over the names.",
       "doneHash": "5575fd14",
       "proof": "npx mocha --exit test/mode.mjs"
+    },
+    {
+      "id": "ch147",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a file: URL's percent escapes are not decoded, so a recent file whose name holds a space is shown and opened as My%20File.txt",
+      "files": [
+        "js/loc.mjs",
+        "test/loc.mjs"
+      ],
+      "repro": "Loc.make('file:///tmp/a%20b').expand() answers '/tmp/a%20b': expand cites RFC 8089 for the file: form and then uses the encoded path as one. The xbel Recent list stores hrefs as URIs, so the welcome page's Recent files row shows 'My%20File.txt' and Open.link stats a path with the escape in it."
     }
   ],
   "measures": {

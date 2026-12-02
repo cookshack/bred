@@ -5532,7 +5532,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "a Search Buffers result line names its source buffer 'buffer', but select and the gutter read 'line.buf', so Enter on a result stays on the results buffer and the gutter marker throws",
       "files": [
@@ -5540,7 +5540,9 @@
         "test/search-buffers.mjs"
       ],
       "repro": "searchBufs pushes { text, from, row, buffer }, and both readers copied from search-lines ask for line.buf: 'select' passes undefined to setBuf (a no-op, so the pane never leaves the results buffer) and lineMarker reads line.buf.name (TypeError). Construct a Search Buffers buf whose lines are that stored shape, put point on the row, run the mode's select command, and assert the pane shows the source buffer; at base it stays put.",
-      "note": "ext/search-buffers' result lines carry their source buffer as 'buffer' (searchBufs pushes { text, from, row, buffer }), but the select command and the gutter's lineMarker were copied from search-lines and read 'line.buf': select passed undefined to setBuf, which is a no-op, so Enter on a Search Buffers result never left the results buffer, and the gutter marker threw on .name of undefined. Both readers now use line.buffer. A new test/search-buffers.mjs builds the stored line shape in a real pane and runs the mode's select command: it fails at base with 'the pane must show the buffer the result line came from' (false !== true), and passes after the change; npm run check is clean and the full suite is 2675 passing, 2 pending."
+      "note": "ext/search-buffers' result lines carry their source buffer as 'buffer' (searchBufs pushes { text, from, row, buffer }), but the select command and the gutter's lineMarker were copied from search-lines and read 'line.buf': select passed undefined to setBuf, which is a no-op, so Enter on a Search Buffers result never left the results buffer, and the gutter marker threw on .name of undefined. Both readers now use line.buffer. A new test/search-buffers.mjs builds the stored line shape in a real pane and runs the mode's select command: it fails at base with 'the pane must show the buffer the result line came from' (false !== true), and passes after the change; npm run check is clean and the full suite is 2675 passing, 2 pending.",
+      "doneHash": "cccfa3da",
+      "proof": "npx mocha --exit test/search-buffers.mjs"
     },
     {
       "id": "ch131",

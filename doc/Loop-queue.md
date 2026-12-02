@@ -52,7 +52,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch130 | core | a2 | triage | a Search Buffers result line names its source buffer 'buffer', but select and the gutter read 'line.buf', so Enter on a result stays on the results buffer and the gutter marker throws | ext/search-buffers/search-buffers.mjs, test/search-buffers.mjs |
 | ch131 | core | a1 | triage | Opt.set discards the profile.set reply, so a changed option that cannot be persisted is lost with no message | js/opt.mjs, test/opt.mjs |
 
 ## Done
@@ -393,5 +392,6 @@ before.
 | ch127 | core | a2 | done:7b929c73 | a Clock view's one-second interval is never stopped: closing the buffer leaves it writing to a detached node, and each viewInit adds another | ext/clock/clock.mjs, test/clock-timer.mjs |
 | ch128 | core | a1 | done:cf3c72c9 | closing a tab leaves every pane's view open: no view.onClose runs, so a browse view's BrowserView is never closed, and the buffer keeps a ready view with a detached element that anyView still returns | js/tab.mjs, test/tab-close.mjs |
 | th40 | tooling | a3 | done:02553e40 | a suite failure at the integrated tip is only a printed problem: merge still records and fast-forwards, so a red tip lands | bin/loop-merge.mjs, bin/loop.mjs, test/loop.mjs |
+| ch130 | core | a2 | done:cccfa3da | a Search Buffers result line names its source buffer 'buffer', but select and the gutter read 'line.buf', so Enter on a result stays on the results buffer and the gutter marker throws | ext/search-buffers/search-buffers.mjs, test/search-buffers.mjs |
 
 <!-- /loop:queue -->

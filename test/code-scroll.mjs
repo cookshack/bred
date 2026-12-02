@@ -152,6 +152,34 @@ test('msg nav', 'next after a sub-pixel landing steps past that message',
        equal(nextMsgIndex([ 100.5, 500.5, 900.5 ], 900.5 - 7 - 0.5, 7, 2000), -1)
      })
 
+// A code buffer holds one `.code-out` per session -- the main transcript, plus
+// one per subagent lane -- and only the shown one is `display: flex`; the rest
+// are `display: none`, so every message in them measures at top 0 from a rect
+// that is all zeros. In the scroll coordinates that is a large NEGATIVE top,
+// and `prevMsgIndex` picks the last top strictly above the viewport, so it
+// answered with a hidden lane's message every time: `scrollIntoView` on a
+// display:none element does nothing, and the click then ran `scrollTop -=
+// pad`, which moved the transcript up by the pad and no further. That is the
+// reported "up arrow takes me a small amount, maybe one line, instead of to
+// the previous message", and it only shows with a lane tab present.
+//
+// The rule the fix has to keep: only a message the reader can see may be a
+// jump target. Both nav directions, and both ends of the scroll, must agree on
+// the same visible set or one click undoes the other.
+test('msg nav', 'a message in a hidden lane tab is never a jump target',
+     () => {
+       // The same transcript with 3 visible turns (tops 100, 400, 700), then a
+       // hidden lane whose two user messages both measure far above the top.
+       equal(prevMsgIndex([ 100, 400, 700, -5668, -5668 ], 700), 1,
+             'prev from the last message steps to the one before it, not back into the hidden lane')
+       equal(prevMsgIndex([ 100, 400, 700, -5668, -5668 ], 100), -1,
+             'prev from the first message goes to the top, not to a hidden one')
+       equal(nextMsgIndex([ 100, 400, 700, -5668, -5668 ], 100, 7, 2000), 1,
+             'next from the first message steps to the second')
+       equal(nextMsgIndex([ 100, 400, 700, -5668, -5668 ], 700 - 7, 7, 2000), -1,
+             'next from the last message scrolls to the end, not into the hidden lane')
+     })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,
                                                                                                      t.cb))))

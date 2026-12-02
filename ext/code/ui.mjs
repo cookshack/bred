@@ -17,7 +17,7 @@ import { themeExtension } from '../../js/wode-theme.mjs'
 
 import { hideMarks } from './md.mjs'
 
-import { atEnd, makeStick, nextMsgIndex, prevMsgIndex } from './scroll.mjs'
+import { atEnd, makeStick, nextMsgIndex, prevMsgIndex, visibleOnly } from './scroll.mjs'
 
 export { atEnd }
 
@@ -1432,7 +1432,11 @@ function halfRem
 
 function msgEls
 (w) {
-  return [ ...w.querySelectorAll('.code-msg-user') ]
+  // Only the shown transcript's messages are jump targets: a lane tab is
+  // `display: none` while Main is up, and its messages measure at a top far
+  // above the viewport (see `visibleOnly`), so counting them made every click
+  // re-select the same hidden message and step by only the pad.
+  return visibleOnly([ ...w.querySelectorAll('.code-msg-user') ])
 }
 
 // Top of each message in the scroller's scroll coordinates (offsetTop is not

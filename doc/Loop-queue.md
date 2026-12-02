@@ -58,6 +58,7 @@ before.
 |----|------|------|--------|-------|-------|
 | ch111 | code | a2 | triage | removing the code extension leaves its three modes registered: ext/code defines no free(), and the free() scan reads seven hardcoded extension names so it cannot report it | ext/code/code.mjs, test/ext-free.mjs |
 | ch112 | code | a2 | triage | a prompt sent while the event stream is reconnecting can hang forever on the stream startup step: the step ignores its timeout signal and every retry replaces streamReady | ext/code/event.mjs, ext/code/code.mjs, test/code-stream.mjs |
+| th36 | tooling | a1 | triage | the status items line names every landed item twice: the lane's own commit and the `loop: record <id>` commit both carry `Loop-item` | bin/loop.mjs, test/loop.mjs |
 
 ## Done
 

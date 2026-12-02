@@ -5151,6 +5151,20 @@
       "note": "bin/oc-conformance.mjs now reads Ev.ignoredReason: an empty translate() is classified as ignored when a reason is recorded and dropped when not, and the record carries an ignored count in --json, the totals line and every per-type line, so a dropped line means nobody handled the event. The four zero-output types that were unnamed (session.reasoning.started, session.compaction.delta, session.inbox.enqueued, session.inbox.cancelled) are named with their reasons; the live fixture now reads total 9 translated 8 ignored 1 dropped 0 malformed 0 instead of calling session.step.streamed a drop. Measured red-first with npx mocha --exit test/code-conformance.mjs test/code-events.mjs: 4 failing at base (record.ignored undefined twice, the totals string without 'ignored', and ignoredReason('session.reasoning.started') undefined), 75 passing after; npm run check and the fast suite (2621 passing) are green in the lane, and the merge gate ran the suite at 408f2789.",
       "doneHash": "408f2789",
       "proof": "npx mocha --exit test/code-conformance.mjs test/code-events.mjs"
+    },
+    {
+      "id": "th36",
+      "area": "tooling",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the status items line names every landed item twice: the lane's own commit and the `loop: record <id>` commit both carry `Loop-item`",
+      "files": [
+        "bin/loop.mjs",
+        "test/loop.mjs"
+      ],
+      "repro": "bin/loop.mjs status on main prints 'items ch110 ch110 ch109 ch109 ...': trailers() concatenates every Loop-item trailer in the last 80 commits, and merge writes a 'loop: record <id>' commit carrying the same trailer as the lane commit, so each landed item is listed twice. check reads the same list with includes, so the duplicate reaches only the line a human reads."
     }
   ],
   "measures": {

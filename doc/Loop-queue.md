@@ -56,6 +56,7 @@ before.
 |----|------|------|--------|-------|-------|
 | ch162 | core | a2 | triage | opening a choose prompt writes a stray 'function' debug line: Prompt.choose calls d(chooseCb) | js/prompt.mjs, test/prompt-log.mjs |
 | ch169 | core | a3 | triage | the find bar writes two 'vfind' debug lines to the message log on every keystroke | js/wode-find.mjs, test/wode-find.mjs |
+| ch170 | core | a1 | triage | every keystroke writes five EM debug lines to the message log: Em.handle logs the event, view and buffer, and originalHandle logs again plus the binding it matched | js/Em.mjs, test/em-log.mjs |
 
 ## Done
 

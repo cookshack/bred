@@ -6219,6 +6219,20 @@
         "test/wode-find.mjs"
       ],
       "repro": "start an incremental search and type: each change calls vfind, which pushes 'vfind forward <needle> decor off' and 'vfind init forward, needle: <needle>' into the Messages log, two debug entries per key. Measured with the test seam: two vfind calls on an EditorState added four 'debug' messages whose file is js/wode-find.mjs."
+    },
+    {
+      "id": "ch170",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "every keystroke writes five EM debug lines to the message log: Em.handle logs the event, view and buffer, and originalHandle logs again plus the binding it matched",
+      "files": [
+        "js/Em.mjs",
+        "test/em-log.mjs"
+      ],
+      "repro": "start bred, press one key, then open the Messages buffer (C-h s): each keydown adds 'EM handle', the whole event object, the whole view, 'EM originalHandle', the buffer, and 'handle to: <cmd>' as six 'debug' entries; a click adds 'cmd on data-run: <cmd>' in the same way."
     }
   ],
   "measures": {

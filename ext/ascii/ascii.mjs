@@ -142,7 +142,10 @@ function init
     let found, p
 
     p = Pane.current()
-    found = Buf.find(b => b.mode.name == 'ascii')
+    // The mode's identity is its key, which is lowercase. `name` is the
+    // capitalised display name ('Ascii'), so a test for 'ascii' never matched
+    // the buffer this command made and every open added another one.
+    found = Buf.find(b => b.mode.key == 'ascii')
     if (found)
       p.setBuf(found)
     else

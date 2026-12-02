@@ -5383,7 +5383,7 @@
     {
       "id": "ch123",
       "area": "core",
-      "lane": "a2",
+      "lane": "a3",
       "type": "triage",
       "status": "triage",
       "source": "human",
@@ -5392,7 +5392,8 @@
         "js/bred.mjs",
         "test/tab-close.mjs"
       ],
-      "repro": "tabs a,b,c with c in the background: click c's x. 'close tab' is run with we={mouse:1,name:'Left',e}, so id=we.e?.dataset?.tabid is undefined (dataset is on we.e.target, as the sibling 'switch to tab' reads it), and the command falls back to Tab.current(area): a closes and c stays open"
+      "repro": "tabs a,b,c with c in the background: click c's x. 'close tab' is run with we={mouse:1,name:'Left',e}, so id=we.e?.dataset?.tabid is undefined (dataset is on we.e.target, as the sibling 'switch to tab' reads it), and the command falls back to Tab.current(area): a closes and c stays open",
+      "notes": "Filed on a2, which a peer claimed (ch122) seconds later; moved to the free lane a3 so this worker can take it. Same row, same files, same repro."
     }
   ],
   "measures": {

@@ -5748,7 +5748,8 @@
         "js/cut.mjs",
         "test/cut.mjs"
       ],
-      "repro": "cut two lines in a row (two Cut Lines merge into one ring entry), then click that entry in the Cuts view or press Enter on it: only the first cut is inserted, though the entry shows both"
+      "repro": "cut two lines in a row (two Cut Lines merge into one ring entry), then click that entry in the Cuts view or press Enter on it: only the first cut is inserted, though the entry shows both",
+      "note": "Cut Line merges consecutive cuts into one ring entry, and grow() grew the entry's text without growing its data-cut. The row therefore showed both cuts while insert cut -- which reads data-cut -- put back only the first, and the same stale attribute is what a click or Enter on the entry uses; the ring and the system clipboard already held the merged text. grow() now sets data-cut from the text it just wrote, so the row and what it inserts agree. Measured with the new test in test/cut.mjs (npx mocha --exit test/cut.mjs), which fails at base with 'got' !== 'got!' on the stale attribute and passes after; the merge gate saw red at base, green after the rebase, suite ok at c8455773, and the full check clean."
     },
     {
       "id": "ch143",

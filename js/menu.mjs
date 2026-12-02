@@ -8,9 +8,19 @@ import * as Frame from './frame.mjs'
 import * as Pane from './Pane.mjs'
 import * as Place from './place.mjs'
 import * as Tab from './tab.mjs'
-import { d } from './mess.mjs'
 
 import * as MenuCommon from './menu-common.mjs'
+
+// `d()` is not silent: it pushes a 'debug' message that js/about.mjs draws like
+// any other. Menu.make ends with `places.update()`, which logged the Places
+// menu element before filling it, and adding a menu logged its spec, so every
+// start -- Win.add calls Menu.make for each window -- left a '<div>' line in the
+// user's Messages log. Stub it locally, as js/view.mjs and js/buf.mjs do, so the
+// calls stay for manual debugging and push nothing.
+let d
+
+d = () => {}
+//d = Mess.d
 
 function itemsEl
 (items) {

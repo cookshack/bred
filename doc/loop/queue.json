@@ -6812,7 +6812,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "every start writes sixteen BRED debug lines to the message log",
       "files": [
@@ -6820,7 +6820,9 @@
         "test/bred-log.mjs"
       ],
       "repro": "boot the real initialiser headlessly (a child process with happy-dom and a fake tron, the way test/icon.mjs does): after the welcome page is built, Mess.messages() holds 16 'debug' entries whose file is js/bred.mjs -- 'get paths', 'start1', 'init packages', the whole paths object, 'initCss', 'start2 (backend is loaded)', 'init bindings', 'building', 'init handlers', 'filling panes', 'running welcome', 'loading init' -- pushed before anything is wrong; the socket-open-file and socket file closed handlers add two more on an ordinary open",
-      "notes": "found reading js/bred.mjs against the rule the ch151-ch200 sweep has been applying: a d() on an ordinary path pushes to the user's message log, which is what the user reads when something goes wrong. initPackages/initDoc/start1/start2/start3 and initCmds run on every boot; a headless boot measured 16 debug messages attributed to js/bred.mjs"
+      "notes": "found reading js/bred.mjs against the rule the ch151-ch200 sweep has been applying: a d() on an ordinary path pushes to the user's message log, which is what the user reads when something goes wrong. initPackages/initDoc/start1/start2/start3 and initCmds run on every boot; a headless boot measured 16 debug messages attributed to js/bred.mjs",
+      "doneHash": "67c9ecda",
+      "proof": "npx mocha --exit test/bred-log.mjs"
     },
     {
       "id": "ch203",

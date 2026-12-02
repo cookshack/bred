@@ -60,7 +60,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch202 | core | a1 | triage | every start writes sixteen BRED debug lines to the message log | js/bred.mjs, test/bred-log.mjs |
 | ch203 | core | a3 | triage | indenting a line writes a '{ inserted: <object> }' debug line to the message log on every reindent | js/wode.mjs, test/wode-indent-log.mjs |
 | ch204 | core | a2 | triage | every start writes seven WIN debug lines to the message log: Win.make logs each area as it builds the window | js/win.mjs, test/win-log.mjs |
 
@@ -467,5 +466,6 @@ before.
 | th41 | tooling | a2 | done:9aeff7a9 | a retracted row keeps owning its lane and counting as load, so a refiled symptom is routed back to the lane the retired row was on | bin/loop.mjs, test/loop.mjs |
 | ch200 | core | a1 | done:d4f3a72b | every start writes a stray '<div>' debug line to the message log: Menu.make builds the Places menu and menu.mjs logs the element | js/menu.mjs, test/menu-log.mjs |
 | ch201 | core | a3 | done:e551674f | every start writes a stray WODE HI debug line to the message log: WodeHi.init logs the state-highlighters field | js/wode-hi.mjs, test/wode-hi-log.mjs |
+| ch202 | core | a1 | done:67c9ecda | every start writes sixteen BRED debug lines to the message log | js/bred.mjs, test/bred-log.mjs |
 
 <!-- /loop:queue -->

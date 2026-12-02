@@ -6437,6 +6437,21 @@
       "proof": "npx mocha --exit test/icon.mjs",
       "doneHash": "dbc5c162",
       "note": "js/icon.mjs's last fallback took name[0] and answered img/letter/letter-<c>.svg for any name it did not know, but img/letter/ ships a-z only (plus letter-question.svg, which nothing ever returned), so any name whose first character is not an ascii letter answered a file that is not there and rendered as the browser's missing-image indicator. Reachable: Icon.mode('2048') was letter-2 and ext/2048/2048.mjs makes a buffer in mode 2048, so the game's tab icon was broken. path() and mode() now answer letter-question for such a name; the empty name still answers img/blank.svg. Measured: two added tests red at base with 'letter-2' vs 'letter-question', green after; test/icon.mjs 22 passing, suite 2792 passing and 2 pending, npm run check clean."
+    },
+    {
+      "id": "ch182",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "try",
+      "title": "the Chmod prompt in Dir should also be nested",
+      "files": [
+        "js/dir-ops.mjs",
+        "test/prompt-nest.mjs"
+      ],
+      "repro": "try: the Chmod prompt in Dir should also be nested",
+      "notes": "Reproduced headless in the pane harness: with the cursor over /here/mydir, DirOps.chmod() opens a float 'Prompt2' in the bred-float area and the pane's buffer becomes the prompt (same buffer 0, nest 0, float 1), so the directory you were looking at is replaced by the mode question. The marked-file path (chmodMarked) shows its file list via an 'under' element and should stay in the float; the single-entry path has nothing to show and is the one that nests."
     }
   ],
   "measures": {

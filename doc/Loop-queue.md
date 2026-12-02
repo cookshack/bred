@@ -53,7 +53,6 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch140 | core | a3 | triage | a malformed LSP frame throws out of the stdout handler and wedges the language server: parse() leaves the bad body in the buffer and dereferences undefined after JSON.parse fails | js/main-lsp.mjs, test/main-lsp.mjs, test/fixtures/lsp/fake-clangd |
-| ch141 | core | a1 | triage | onGet never answers dir.get when getent cannot be spawned: the `proc.error` guard cannot fire and no 'error' listener is attached, so the reply is dropped and the throw is uncaught | js/main-dir.mjs, test/main-dir.mjs |
 
 ## Done
 
@@ -403,5 +402,6 @@ before.
 | ch137 | core | a2 | done:575f6069 | the hex view reads every file as UTF-8 text: file.get's raw read only skips decompression, so a non-UTF-8 file shows replacement characters and saving it writes them back | js/main-file.mjs, ext/hex/hex.mjs, test/main-file.mjs, test/hex.mjs |
 | ch138 | core | a2 | done:fafe83ac | welcome: recently opened directories fill Recent files with nameless rows, so ten browsed dirs empty the list | js/welcome.mjs, test/welcome.mjs |
 | ch139 | core | a3 | done:af53d602 | the open prompt treats a home-scheme path (':' or 'home:') as a name to filter: typing ':' lists home and filters every row out, and Tab or descending drops the ':' so the path turns relative | js/prompt-file.mjs, test/prompt-file.mjs |
+| ch141 | core | a1 | done:aeb3c223 | onGet never answers dir.get when getent cannot be spawned: the `proc.error` guard cannot fire and no 'error' listener is attached, so the reply is dropped and the throw is uncaught | js/main-dir.mjs, test/main-dir.mjs |
 
 <!-- /loop:queue -->

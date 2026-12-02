@@ -7,9 +7,13 @@ import * as Point from './point.mjs'
 import * as Scrollbar from './scrollbar.mjs'
 import * as U from './common-util.mjs'
 import * as Win from './win.mjs'
-import { d } from './mess.mjs'
 
 export let onFocuss, onMouseDowns
+
+let d
+
+d = () => {}
+//d = Mess.d
 
 export
 function onFocus

@@ -6670,14 +6670,16 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "pressing C-l in a non-editor view writes a stray 'r' to the message log: the global recenter binding runs Pane.recenter, whose whole body is d('r')",
       "files": [
         "js/Pane.mjs",
         "test/pane-log.mjs"
       ],
-      "repro": "open a directory, the welcome page or a man page and press C-l: the Messages buffer gains a 'debug' line reading 'r' from js/Pane.mjs. js/bred.mjs binds Em.on('C-l', 'recenter') to Cmd.add('recenter', () => Pane.recenter()), and js/Pane.mjs's recenter is only d('r'); an editor view hides it because the Ed mode binds its own C-l. Probe at base: Pane.recenter() adds exactly one debug message, text 'r', file js/Pane.mjs."
+      "repro": "open a directory, the welcome page or a man page and press C-l: the Messages buffer gains a 'debug' line reading 'r' from js/Pane.mjs. js/bred.mjs binds Em.on('C-l', 'recenter') to Cmd.add('recenter', () => Pane.recenter()), and js/Pane.mjs's recenter is only d('r'); an editor view hides it because the Ed mode binds its own C-l. Probe at base: Pane.recenter() adds exactly one debug message, text 'r', file js/Pane.mjs.",
+      "doneHash": "92eec2d3",
+      "proof": "npx mocha --exit test/pane-log.mjs"
     },
     {
       "id": "ch196",

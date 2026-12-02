@@ -6,7 +6,6 @@ import * as Frame from './frame.mjs'
 import * as Mess from './mess.mjs'
 import * as Tab from './tab.mjs'
 import * as Win from './win.mjs'
-import { d } from './mess.mjs'
 
 import * as PaneUtil from './pane-util.mjs'
 
@@ -147,10 +146,13 @@ function cancel
   Css.remove(Win.current().mini, 'active')
 }
 
+// Deliberately a no-op: the global C-l binding falls back to this in a view
+// that has nothing to recenter (a directory, the welcome page, a man page); an
+// editor view binds its own C-l to the backend. It must stay callable, and it
+// must not report anything -- it is reached by an ordinary keypress.
 export
 function recenter
 () {
-  d('r')
 }
 
 export

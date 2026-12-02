@@ -48,12 +48,6 @@ before.
 | th38 | tooling | a3 | next | a worker's lease can name no pid, so a dead worker keeps its lane for the whole ttl: th31's finished commit sat on a3 while pick said nothing available | bin/loop.mjs, bin/loop-run.mjs, bin/loop-claims.mjs, test/loop.mjs |
 | ch129 | core | a1 | next | test/clock-timer.mjs re-inits Cmd and Em in beforeEach, wiping state later test files installed at load, so one mocha process fails test/vc.mjs and test/pane-dir-ops.mjs | test/clock-timer.mjs |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch135 | core | a1 | triage | the Search Lines rerun command is a placeholder: g on a results buffer reaches Mess.toss('FIX') and throws, so results cannot be refreshed | ext/search-lines/search-lines.mjs, test/search-lines.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -397,5 +391,6 @@ before.
 | ch132 | code | a3 | done:3373e3c1 | two handlers in code.mjs's events table have no producer in event.mjs, so they can never fire: permission.updated and command.executed are v1 leftovers, and a rename on the producing side silences a handler the same way | ext/code/code.mjs, test/code-events.mjs |
 | ch133 | core | a2 | done:0a833aef | the Search Buffers rerun command is a placeholder: g on a results buffer reaches Mess.toss('FIX') and throws, so results cannot be refreshed | ext/search-buffers/search-buffers.mjs, test/search-buffers.mjs |
 | ch134 | core | a1 | done:086f256c | descending into a directory from a bare ~ in the open prompt produces ~name/, not ~/name/: the keep branch treats ~ as already ending in the separator, so the listing goes empty and Enter yells 'Please use full path instead of ~user' | js/prompt-file.mjs, test/prompt-file.mjs |
+| ch135 | core | a1 | done:173712d6 | the Search Lines rerun command is a placeholder: g on a results buffer reaches Mess.toss('FIX') and throws, so results cannot be refreshed | ext/search-lines/search-lines.mjs, test/search-lines.mjs |
 
 <!-- /loop:queue -->

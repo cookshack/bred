@@ -629,16 +629,17 @@ function initPrompt2
     if (hist) {
       let prev
 
-      prev = nth < 0 ? hist.next() : hist.prev()
-      if (prev) {
-        p.buf.clear()
-        p.view.insert(prev)
+      // `hist` moves the buffer itself, the way the nested prompt's keys do
+      // (`vars.nest.hist.prev(vars.nest.promptBuf)`). Handing it the buffer is
+      // what saves the line being typed before the first Up and puts it back on
+      // the way down: called with no buffer, `hist` never read that line into
+      // `current`, so Down at the newest entry emptied the prompt and Down
+      // before any Up cleared it outright. It reports the ends itself too
+      // ('Start of history', 'End of history'), so there is nothing left to
+      // clear or say here.
+      prev = nth < 0 ? hist.next(p.buf) : hist.prev(p.buf)
+      if (prev)
         p.view.bufEnd()
-      }
-      else if (nth && (nth < 0))
-        p.buf.clear()
-      else
-        Mess.say('End of history')
     }
   }
 

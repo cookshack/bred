@@ -6389,7 +6389,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "next",
       "source": "try",
       "title": "the .darkButton icon is showing up as the missing image indicator (on the Welcome page)",
       "files": [
@@ -6399,7 +6399,8 @@
         "test/icon.mjs"
       ],
       "repro": "try: the .darkButton icon is showing up as the missing image indicator (on the Welcome page)",
-      "notes": "Reproduced in the real renderer (Chromium, js/init.mjs with a fake tron): with lib/svg absent, js/bred.mjs start1 sets have=1 and then asks main for file.stat, and js/welcome.mjs builds the two theme buttons from Icon.path() before that answer lands. The built page holds lib/svg/material-icons/light_mode/... and .../dark_mode/... , both 404, naturalWidth 0. The light theme retracts the light button, so the dark one is the visible one: the browser's missing-image indicator."
+      "notes": "Reproduced in the real renderer (Chromium, js/init.mjs with a fake tron): with lib/svg absent, js/bred.mjs start1 sets have=1 and then asks main for file.stat, and js/welcome.mjs builds the two theme buttons from Icon.path() before that answer lands. The built page holds lib/svg/material-icons/light_mode/... and .../dark_mode/... , both 404, naturalWidth 0. The light theme retracts the light button, so the dark one is the visible one: the browser's missing-image indicator. RETRACTED: the symptom is real (reproduced in the real renderer) but this row's file set is wrong: the optimistic Icon.setHave(1) that opens the window is in js/bred.mjs, which calls it and only falls back in the file.stat callback, while js/welcome.mjs and every other page built during start2/start3 embed Icon.path() then. Filed again as the same symptom with js/bred.mjs and test/icon.mjs, which is where the fix and its pin belong.",
+      "retracted": "the symptom is real (reproduced in the real renderer) but this row's file set is wrong: the optimistic Icon.setHave(1) that opens the window is in js/bred.mjs, which calls it and only falls back in the file.stat callback, while js/welcome.mjs and every other page built during start2/start3 embed Icon.path() then. Filed again as the same symptom with js/bred.mjs and test/icon.mjs, which is where the fix and its pin belong."
     }
   ],
   "measures": {

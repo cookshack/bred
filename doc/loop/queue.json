@@ -7036,6 +7036,21 @@
       ],
       "repro": "open a Code buffer: ext/code/comm.mjs imports d live from mess.mjs, so ensureClient's code.spawn callback pushes 'CODE COMM code.spawn message' and the whole spawn reply ({ data: <object> }, which carries the server url and auth header) into the user's Messages log on every reply, and its status handler pushes a second copy of each server log line that Ui.appendServerLog already puts in the buffer's own server log. Reproduced headless with a fake tron: one status log line plus the final spawn reply gave 3 debug entries naming ext/code/comm.mjs.",
       "notes": "d() is not silent: it pushes a 'debug' message js/about.mjs draws like any other. Same shape as the pane (ch208), about (ch207) and ext (ch212) log debris. The server log already has a home in the Code buffer (Ui.appendServerLog), so the d(data.log) copy is pure duplication; the two code.spawn lines are instrument debris on the ordinary path of opening a Code buffer."
+    },
+    {
+      "id": "ch214",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "closing a text buffer writes a 'WODE handling remove of buf <name>' debug line to the message log",
+      "files": [
+        "js/wode.mjs",
+        "test/wode-log.mjs"
+      ],
+      "repro": "open a text file in a wode buffer and remove it (close buffer reaches p.buf.remove(), or call it directly): js/wode.mjs's onBufRemove calls d('WODE handling remove of buf ' + buf.name), and d() is not silent -- it pushes a 'debug' message js/about.mjs draws like any other -- so Mess.messages() gains one entry naming js/wode.mjs for one close; a probe over test/pane-helpers' fileBuf/setBuf/remove prints 'WODE handling remove of buf a.txt'",
+      "notes": "Found by reading js/wode.mjs after ch163/ch166/ch191/ch196/ch203/ch209 removed the debug lines on the open, move, search, indent and lint paths: onBufRemove, the mode's close hook, still imports the live d from mess.mjs and logs on every buffer removal. Same family as ch206 (pane bootBuf on close) but a different module and symbol."
     }
   ],
   "measures": {

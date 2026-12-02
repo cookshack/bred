@@ -1,5 +1,5 @@
 import { equal } from 'node:assert/strict'
-import { completionText } from '../js/prompt-file.mjs'
+import { completionText, descendText } from '../js/prompt-file.mjs'
 
 let tests
 
@@ -104,6 +104,36 @@ test('completionText', 'a dot-relative path keeps its dot',
 test('completionText', 'a relative subdirectory keeps its directory',
      () => {
        equal(completionText('src/pro', [ 'project/', 'projects/' ]), 'src/project')
+     })
+
+// Entering a directory row replaces the partial name with the row's own, which
+// ends in `/`, so the text it is joined onto has to carry a separator too.
+// `~` names the directory being listed and is kept as typed -- but it has no
+// slash of its own, so `~` + `src/` was `~src/`, a user tilde: `listDir`
+// answered 0 (the listing went empty) and expanding it threw "Please use full
+// path instead of ~user". `~/src/` is the path the row names.
+test('descendText', 'a bare tilde gains the separator the row is joined to',
+     () => {
+       equal(descendText('~', 'src/'), '~/src/')
+     })
+
+test('descendText', 'a typed directory keeps its trailing slash',
+     () => {
+       equal(descendText('/tmp/foo/', 'src/'), '/tmp/foo/src/')
+       equal(descendText('~/', 'src/'), '~/src/')
+       equal(descendText('src/', 'nested/'), 'src/nested/')
+     })
+
+test('descendText', 'a partial name comes off first',
+     () => {
+       equal(descendText('/tmp/fo', 'foo/'), '/tmp/foo/')
+       equal(descendText('fo', 'foo/'), 'foo/')
+     })
+
+test('descendText', 'empty text is a row in the current directory',
+     () => {
+       equal(descendText('', 'foo/'), 'foo/')
+       equal(descendText(undefined, 'foo/'), 'foo/')
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

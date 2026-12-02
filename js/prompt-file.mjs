@@ -84,6 +84,26 @@ function completionText
   return lead + pre
 }
 
+// The prompt's text after the user enters a directory row.
+//
+// A row's name is bare and ends in `/` (`src/`), so the text it is joined onto
+// has to end in one too. `~` and a trailing `/` name the directory being
+// listed, so what was typed is kept -- but `~` is a directory without its
+// separator, and joining `src/` onto it gave `~src/`, which `Loc` reads as a
+// user tilde: `listDir` answered 0 (the listing went empty) and `expand` threw
+// "Please use full path instead of ~user". `~/src/` is the path the row names.
+// Any other text may end in a partial name, which has to come off first.
+export
+function descendText
+(text, name) {
+  text = text || ''
+  if (text == '~')
+    return text + '/' + name
+  if (text.endsWith('/'))
+    return text + name
+  return Loc.make(text).dirname + name
+}
+
 export
 function init
 () {
@@ -192,17 +212,11 @@ function init
       path = el?.dataset.path
       if (path && path.length) {
         if (el.dataset.name.endsWith('/')) {
-          let keep, text
+          let text
 
           text = p.buf.text()
           p.buf.clear()
-          // `~` and `~/` name the directory being listed, so descending into a
-          // row keeps what was typed. Anything else may end in a partial name,
-          // which has to come off first.
-          keep = (text == '~') || text.endsWith('/')
-          if (text.length && keep == 0)
-            text = Loc.make(text).dirname
-          p.view.insert(text + el.dataset.name)
+          p.view.insert(descendText(text, el.dataset.name))
           p.view.bufEnd()
           return
         }

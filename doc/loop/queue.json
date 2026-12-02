@@ -6132,7 +6132,8 @@
         "test/lsp-req.mjs"
       ],
       "repro": "two LSP requests are in flight; the first fails at the transport, and js/lsp.mjs's error path runs 'delete cbs[id]' against the module-level id -- now the second request's id -- so the second request's response finds no callback and is dropped: its caller waits forever",
-      "notes": "found reading js/lsp.mjs end to end; the error path closes over the shared id, not the request's own"
+      "notes": "found reading js/lsp.mjs end to end; the error path closes over the shared id, not the request's own",
+      "note": "The pick found no ready row and turned up no dead CSS class (bin/css-hunt.mjs: 0 of 557 written), so I read js/lsp.mjs end to end and found the request bridge's error path closing over the module-level `id`: it ran `delete cbs[id]`, which is the newest request's id by the time a transport failure arrives, so the newest request's callback was deleted and its response was dropped -- its caller (a callers view, a completion list) waited forever. `call` now captures the id it sent with, uses it for the log line, the sent frame and the delete, and answers only a callback that exists. test/lsp-req.mjs drives two requests in flight through a hand-resolved fake bridge: the first fails at the transport, then the second's prepare result and signature response must still reach their callbacks; red at base on the second caller ('its callback was deleted by the first one's failure'), green after, and a second test pins that the failed request still answers its own caller. Fast suite 2744 passing / 2 pending, npm run check clean; merge gated red at base, green after the rebase, suite ok at 2df56e14, one fast-forward of main to 0cb792eb."
     },
     {
       "id": "ch165",

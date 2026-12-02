@@ -53,6 +53,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch147 | core | a2 | triage | a file: URL's percent escapes are not decoded, so a recent file whose name holds a space is shown and opened as My%20File.txt | js/loc.mjs, test/loc.mjs |
+| ch148 | core | a3 | triage | seven rules in the sheets no css test covers dress classes nothing writes: buffers-h, options-setting, switch-hw, switch-h, test_buffer-des-two, assist-h and query-sug | css/buffers.css, css/options.css, css/switch.css, css/test-buffer.css, ext/assist/assist.css, ext/query/query.css, test/bred-css.mjs |
 
 ## Done
 

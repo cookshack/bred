@@ -5835,6 +5835,25 @@
       ],
       "repro": "Loc.make('file:///tmp/a%20b').expand() answers '/tmp/a%20b': expand cites RFC 8089 for the file: form and then uses the encoded path as one. The xbel Recent list stores hrefs as URIs, so the welcome page's Recent files row shows 'My%20File.txt' and Open.link stats a path with the escape in it.",
       "note": "A file: URL's path is URI-encoded (RFC 8089) and expand used it as a path, so an xbel Recent entry like file:///home/matt/My%20File.txt named a file that does not exist: the welcome page showed 'My%20File.txt', the Recent mode showed the same through cleanHref, and Open.link stat'ed the escaped path. expand's file: branch now decodes the path, and cleanHref decodes only when it was handed a URL, leaving a path (and a file literally named a%20b) alone; a malformed escape such as 100%.txt is kept as-is instead of throwing URIError from a path expand. Measured with npx mocha test/loc.mjs: Loc.make('file:///tmp/a%20b').expand() answers '/tmp/a b' where it answered '/tmp/a%20b' at base, the three new tests are red at base with the fix reverted, the two edge cases pass either way, and the full suite is 2905 passing at the integrated tip."
+    },
+    {
+      "id": "ch148",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "seven rules in the sheets no css test covers dress classes nothing writes: buffers-h, options-setting, switch-hw, switch-h, test_buffer-des-two, assist-h and query-sug",
+      "files": [
+        "css/buffers.css",
+        "css/options.css",
+        "css/switch.css",
+        "css/test-buffer.css",
+        "ext/assist/assist.css",
+        "ext/query/query.css",
+        "test/bred-css.mjs"
+      ],
+      "repro": "git grep finds each of buffers-h, options-setting, switch-hw, switch-h, test_buffer-des-two, assist-h and query-sug only in its own stylesheet rule, and no js/ or ext/ source writes it: js/bred.mjs builds test_buffer-des-three and ext/query/query.mjs builds bred-prompt-sug. Extending test/bred-css.mjs's 'every class a selector names is written by a source' rule from css/bred.css to every css/*.css and ext/*/*.css sheet is red at base for exactly those seven and green once they are deleted, excluding only cm-/filter-clr-, the four diagnostics, rich-h1..4, the 'x-' namespace literals a source concatenates, and laneMark's base + '-stopped'."
     }
   ],
   "measures": {

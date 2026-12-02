@@ -23,9 +23,10 @@ function test
 }
 
 // a minimal dir-only buf, enough for dir-ops. `dir` and `nest` are here because
-// the single-entry prompts (chmod) nest in the pane, which asks the parent buf
-// for its dir and calls nest on it; the fake has no view to put the prompt in,
-// so nest is a no-op and `submit` reaches the callback through the prompt buf.
+// the single-entry prompts (chmod, copy, rename, link) nest in the pane, which
+// asks the parent buf for its dir and calls nest on it; the fake has no view to
+// put the prompt in, so nest is a no-op and `submit` reaches the callback
+// through the prompt buf.
 function fakeDirBuf
 (path) {
   let vars
@@ -48,8 +49,9 @@ function pinBuf
   Object.defineProperty(p, 'dir', { value: dir, configurable: 1 })
 }
 
-// A prompt that asks for one string (chmod) nests in the pane; one with a file
-// list to show under the line (copy/rename/link, marked chmod) stays a float.
+// A prompt that asks for one string (chmod, copy, rename, link) nests in the
+// pane; one with a file list to show under the line (marked copy/rename/chmod)
+// stays a float.
 function promptBuf
 () {
   let p, vars

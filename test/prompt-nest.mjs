@@ -11,9 +11,10 @@ import { setupPanes, waitFor, wait } from './pane-helpers.mjs'
 // Make Dir asked for a name the way every other prompt used to: a float in the
 // `bred-float` area that took the pane's buffer, so the directory you were
 // looking at disappeared behind the question. The prompts with something to
-// show under the line (dir-ops' copy/move/rename list their files) stay in the
-// float for that `under` element; the ones that ask for one string nest in the
-// pane and leave the buffer alone. Make Dir has nothing to show, so it nests.
+// show under the line (dir-ops' marked copy/rename/chmod list their files) stay
+// in the float for that `under` element; the ones that ask for one string nest
+// in the pane and leave the buffer alone. Make Dir has nothing to show, so it
+// nests, and so do the single-entry Copy, Rename and Link.
 
 let tests
 
@@ -43,6 +44,43 @@ function prompted
   p = Pane.current()
   vars = p.buf.vars('prompt')
   return (vars.nest && vars.nest.promptBuf) ? 1 : (vars.run ? 1 : 0)
+}
+
+// Either shape counts as "the prompt opened": the fixed one nests the prompt in
+// the pane, the base one replaces the buffer with the float.
+async function expectNested
+(before) {
+  let after, float, p, w
+
+  await waitFor(prompted, 3000)
+  await wait(100)
+
+  p = Pane.current()
+  after = nestOf(p)
+  float = Area.getByName(Win.current(), 'bred-float')
+  w = after.container
+
+  equal(p.buf == before, true,
+        'the pane kept its buffer: the prompt was ' + p.buf.name)
+  equal(float ? 1 : 0, 0, 'the prompt went to a float area')
+  equal(w ? 1 : 0, 1, 'the prompt has no nested container')
+  equal(w && w.classList.contains('retracted') ? 1 : 0, 0,
+        'the nested container is still retracted')
+  equal(after.promptView?.ed ? 1 : 0, 1,
+        'the prompt buffer is not a view nested in the pane')
+  return after
+}
+
+// The Dir pane the single-entry prompts act on: a real pane with a dir, and
+// the elementFromPoint mock DirCommon.current reads.
+function dirPane
+() {
+  let panes
+
+  panes = setupPanes()
+  Object.defineProperty(panes.pB, 'dir', { value: '/here', configurable: 1 })
+  globalThis.document.elementFromPoint = () => ({ dataset: { path: '/here/a.txt', name: 'a.txt', type: 'f' } })
+  return panes
 }
 
 test('nest', 'make dir asks in the pane instead of replacing its buffer',
@@ -110,6 +148,45 @@ test('nest', 'chmod asks in the pane instead of replacing its buffer',
              'the nested container is still retracted')
        equal(after.promptView?.ed ? 1 : 0, 1,
              'the prompt buffer is not a view nested in the pane')
+
+       Cmd.run('cancel', after.nest.promptBuf)
+     })
+
+// The same shape as Chmod: one string, nothing to show under the line. Copy,
+// Rename and Link each try to show a file list only through their marked-file
+// variant, so their single-entry prompts must not hide the listing either.
+test('nest', 'copy file asks in the pane instead of replacing its buffer',
+     async () => {
+       let after, before
+
+       dirPane()
+       before = Pane.current().buf
+       DirOps.copy()
+       after = await expectNested(before)
+
+       Cmd.run('cancel', after.nest.promptBuf)
+     })
+
+test('nest', 'rename asks in the pane instead of replacing its buffer',
+     async () => {
+       let after, before
+
+       dirPane()
+       before = Pane.current().buf
+       DirOps.rename()
+       after = await expectNested(before)
+
+       Cmd.run('cancel', after.nest.promptBuf)
+     })
+
+test('nest', 'link asks in the pane instead of replacing its buffer',
+     async () => {
+       let after, before
+
+       dirPane()
+       before = Pane.current().buf
+       DirOps.link()
+       after = await expectNested(before)
 
        Cmd.run('cancel', after.nest.promptBuf)
      })

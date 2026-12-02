@@ -151,7 +151,8 @@ function link
   }
 
   Prompt.ask({ text: 'Link from:',
-               hist },
+               hist,
+               nest: 1 },
              name => run(name, p.dir))
 }
 
@@ -413,7 +414,8 @@ function copy
 
     Prompt.ask({ text: 'Copy to:',
                  placeholder: placeholder(p, file),
-                 hist },
+                 hist,
+                 nest: 1 },
                name => run(file, name, p.dir))
   }
 }
@@ -514,7 +516,8 @@ function rename
 
     Prompt.ask({ text: 'Rename to:',
                  placeholder: placeholder(p, file),
-                 hist },
+                 hist,
+                 nest: 1 },
                name => run(file, name, p.dir))
   }
 }

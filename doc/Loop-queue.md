@@ -62,6 +62,7 @@ before.
 |----|------|------|--------|-------|-------|
 | ch198 | core | a1 | triage | every start writes seven ED debug lines to the message log, and every file open two more | js/ed.mjs, test/ed-log.mjs |
 | ch199 | core | a3 | triage | every start writes fifteen 'Loading lang' debug lines and the whole language list to the message log | js/wode-lang.mjs, test/wode-lang-log.mjs |
+| th41 | tooling | a2 | triage | a retracted row keeps owning its lane and counting as load, so a refiled symptom is routed back to the lane the retired row was on | bin/loop.mjs, test/loop.mjs |
 
 ## Done
 

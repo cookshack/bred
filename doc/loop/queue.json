@@ -6747,6 +6747,21 @@
       ],
       "repro": "start bred and open Messages (C-h s): js/wode-lang.mjs's init logs d('Loading lang: ' + file) once for every language it loads (javascript, csharp, csv, elixir, lezer, git-log, lezer-tree, makefile, nasl, nix, org, peg, zig, markdown, richdown) plus d({ langs }) with the entire language array, so sixteen 'debug' entries from js/wode-lang.mjs are in the log before anything is wrong, and each language that does load adds another 'WODE LANG initialised: <file>' (probe: WodeLang.init() in the pane harness adds exactly 16 debug entries whose file is js/wode-lang.mjs)",
       "notes": "Found reading js/wode-lang.mjs end to end for the loop's supply. d is imported straight from mess.mjs (no local no-op), so every call pushes a 'debug' message that js/about.mjs draws like any other: the message log is what the user reads when something goes wrong, and these fire on every ordinary start. Same shape as the style, ed and open startup logs (ch183, ch185, ch198), which removed a per-stylesheet and per-module trail from the same place."
+    },
+    {
+      "id": "th41",
+      "area": "tooling",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a retracted row keeps owning its lane and counting as load, so a refiled symptom is routed back to the lane the retired row was on",
+      "files": [
+        "bin/loop.mjs",
+        "test/loop.mjs"
+      ],
+      "repro": "ch183 was retracted with its verified fix stranded, and its refile ch185 was filed onto a3 again because suggestLane followed the retracted row; ch189 did the same to a2 as ch190. Probe: a fixture whose only row naming js/thing.mjs is retracted (status next, retracted set) still sends 'file --files js/thing.mjs' to that row's lane a3, and retired rows also count in laneLoads so a lane with nothing but retired rows looks busy",
+      "notes": "found reading suggestLane/ownerLanes/laneLoads against retract, which sets status next and leaves the row; ownerLanes filters only on status != done, so a retired row still names its lane as the owner of its files"
     }
   ],
   "measures": {

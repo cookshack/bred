@@ -57,7 +57,6 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch180 | core | a2 | triage | every icon built during startup embeds a lib/svg path that is not there, because js/bred.mjs turns the richer tree on before it asks whether it exists | js/bred.mjs, test/icon.mjs |
-| ch181 | core | a1 | triage | every icon name Icon.path cannot place answers a letter file that is not there, instead of the shipped letter-question.svg | js/icon.mjs, test/icon.mjs |
 
 ## Done
 
@@ -443,5 +442,6 @@ before.
 | ch176 | core | a3 | done:7edd1df6 | the prompt for Make Dir should be nested | js/open.mjs, test/prompt-nest.mjs |
 | ch177 | core | a2 | done:995cc27d | when i click the sha of a commit in log mode the first time it just sits, only the second time it goes | js/wode.mjs, test/wode-token.mjs |
 | ch178 | code | a1 | done:81f7e185 | clicking the .code-nav-up in Code buf is taking me a small amount up (maybe 1 line) instead of up to previous msg (maybe to do with thinking on/off?) | ext/code/ui.mjs, ext/code/scroll.mjs, test/code-scroll.mjs |
+| ch181 | core | a1 | done:0846e328 | every icon name Icon.path cannot place answers a letter file that is not there, instead of the shipped letter-question.svg | js/icon.mjs, test/icon.mjs |
 
 <!-- /loop:queue -->

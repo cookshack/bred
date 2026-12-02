@@ -53,6 +53,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch129 | core | a1 | triage | test/clock-timer.mjs re-inits Cmd and Em in beforeEach, wiping state later test files installed at load, so one mocha process fails test/vc.mjs and test/pane-dir-ops.mjs | test/clock-timer.mjs |
+| th40 | tooling | a3 | triage | a suite failure at the integrated tip is only a printed problem: merge still records and fast-forwards, so a red tip lands | bin/loop-merge.mjs, bin/loop.mjs, test/loop.mjs |
 
 ## Done
 

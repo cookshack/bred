@@ -5503,6 +5503,22 @@
         "test/clock-timer.mjs"
       ],
       "repro": "npx mocha --exit test/clock-timer.mjs test/vc.mjs test/pane-dir-ops.mjs is 9 failing (vc: 'stash commands registered', 'vc commands registered', 'vc prefix keys'; pane-dir-ops delete: 'Cannot read properties of undefined (reading areas)' from prompt.yn), while each file alone is green. Cause: Cmd.init() in clock-timer's beforeEach empties the command registry that vc.mjs's load-time Vc.init() populated, and Em.init() clears load-time bindings; clock-timer only needs a registry, as pane-helpers does with its Cmd.hist/emReady guards."
+    },
+    {
+      "id": "th40",
+      "area": "tooling",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a suite failure at the integrated tip is only a printed problem: merge still records and fast-forwards, so a red tip lands",
+      "files": [
+        "bin/loop-merge.mjs",
+        "bin/loop.mjs",
+        "test/loop.mjs"
+      ],
+      "repro": "merge a lane whose proof is green but whose tip fails the full suite: bin/loop.mjs merge prints 'problem  suite failed at <tip>' and then 'landed   main -> <hash>' in the same run. Seen on ch127 (2026-12-02): the tip 7b929c73 was 15 failing in $LOOP/round-0-suite.log and main was fast-forwarded to 86c8a00f anyway. In bin/loop-merge.mjs mergeRound line 599-602, res.suite.ok == 0 pushes a problem but never touches res.ok, and mergeCmd's land path tests res.ok only.",
+      "notes": "Found while landing ch127: the lane proof (2 passing) was honest, and the suite at the integrated tip was red because the new test file reset Em.root and Cmd for later files. The rig's own contract says a red tip is reverted and the item goes back to the queue (doc/Loop.md, 'Lane-green is not suite-green'), and doc/Loop-workers.md calls the suite part of the per-item gate, but res.suite.ok is advisory. The fix should park the lane like a failed proof (patch kept, claim released, row stays open) or refuse to land, with a --allow-red-suite override if an operator needs one; the pin belongs in test/loop.mjs's fake suite."
     }
   ],
   "measures": {

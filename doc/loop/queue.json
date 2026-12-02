@@ -5406,7 +5406,7 @@
       "area": "code",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "Subagent.finish matches the call by part.callID, which a stored part lacks: it misses its own lane and can end an adopted one",
       "files": [
@@ -5414,7 +5414,9 @@
         "test/code-events.mjs"
       ],
       "repro": "a buffer with an adopted lane, then Subagent.finish(buf, { id: 'p9', state: { input: {} } }, 'done') returns that lane and marks it done; a lane registered by ensure from a stored part (id only) is never found by finish and stays running",
-      "note": "Subagent.finish found a completed call's lane by comparing part.callID, but a stored part carries only id, which is what ensure stored as the lane's callID -- so the stored part the fallback was written for missed its own lane (it stayed running for ever), and on a part with neither a child id nor a call id the comparison was undefined == undefined, which matched every adopted lane and put a done mark over work that had not finished. The fallback now uses the same callID || id that registration used and scans only when that names something. Two tests in test/code-events.mjs: at base, finishing a part with neither id returned the adopted lane and marked it done, and finishing a lane registered from a stored part returned nothing; after the fix the first finishes no lane and leaves it running, and the second finishes c7. npx mocha --exit test/code-events.mjs: 69 passing (2 new); npx mocha --exit test/code-*.mjs: 321 passing; npm run check clean. The gate ran the proof red at base and green after the rebase, and the suite passed at 848ff15e."
+      "note": "Subagent.finish found a completed call's lane by comparing part.callID, but a stored part carries only id, which is what ensure stored as the lane's callID -- so the stored part the fallback was written for missed its own lane (it stayed running for ever), and on a part with neither a child id nor a call id the comparison was undefined == undefined, which matched every adopted lane and put a done mark over work that had not finished. The fallback now uses the same callID || id that registration used and scans only when that names something. Two tests in test/code-events.mjs: at base, finishing a part with neither id returned the adopted lane and marked it done, and finishing a lane registered from a stored part returned nothing; after the fix the first finishes no lane and leaves it running, and the second finishes c7. npx mocha --exit test/code-events.mjs: 69 passing (2 new); npx mocha --exit test/code-*.mjs: 321 passing; npm run check clean. The gate ran the proof red at base and green after the rebase, and the suite passed at 848ff15e.",
+      "doneHash": "848ff15e",
+      "proof": "npx mocha --exit test/code-events.mjs"
     },
     {
       "id": "ch125",

@@ -5749,6 +5749,21 @@
         "test/cut.mjs"
       ],
       "repro": "cut two lines in a row (two Cut Lines merge into one ring entry), then click that entry in the Cuts view or press Enter on it: only the first cut is inserted, though the entry shows both"
+    },
+    {
+      "id": "ch143",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the ascii and minesweeper commands look for their buffer by display name, so every open adds another one",
+      "files": [
+        "ext/ascii/ascii.mjs",
+        "ext/minesweeper/minesweeper.mjs",
+        "test/ext-reopen.mjs"
+      ],
+      "repro": "run the ascii command twice: two ASCII buffers exist, because Mode.add('ASCII') sets mode.name to 'Ascii' and the find tests 'ascii'; the same holds for minesweeper ('Minesweeper' vs 'minesweeper')"
     }
   ],
   "measures": {

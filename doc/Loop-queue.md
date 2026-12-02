@@ -53,6 +53,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch142 | core | a3 | triage | the Cuts view's newest entry inserts a truncated cut after consecutive Cut Lines: grow() updates the entry's text but not its data-cut, so clicking the entry inserts only the first fragment of the merged ring entry | js/cut.mjs, test/cut.mjs |
+| ch143 | core | a2 | triage | the ascii and minesweeper commands look for their buffer by display name, so every open adds another one | ext/ascii/ascii.mjs, ext/minesweeper/minesweeper.mjs, test/ext-reopen.mjs |
 
 ## Done
 

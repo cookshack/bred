@@ -7029,7 +7029,7 @@
       "area": "code",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "opening a Code buffer writes debug lines to the message log: the spawn reply, 'CODE COMM code.spawn message', and a copy of every server log line",
       "files": [
@@ -7037,7 +7037,9 @@
         "test/code-comm-log.mjs"
       ],
       "repro": "open a Code buffer: ext/code/comm.mjs imports d live from mess.mjs, so ensureClient's code.spawn callback pushes 'CODE COMM code.spawn message' and the whole spawn reply ({ data: <object> }, which carries the server url and auth header) into the user's Messages log on every reply, and its status handler pushes a second copy of each server log line that Ui.appendServerLog already puts in the buffer's own server log. Reproduced headless with a fake tron: one status log line plus the final spawn reply gave 3 debug entries naming ext/code/comm.mjs.",
-      "notes": "d() is not silent: it pushes a 'debug' message js/about.mjs draws like any other. Same shape as the pane (ch208), about (ch207) and ext (ch212) log debris. The server log already has a home in the Code buffer (Ui.appendServerLog), so the d(data.log) copy is pure duplication; the two code.spawn lines are instrument debris on the ordinary path of opening a Code buffer."
+      "notes": "d() is not silent: it pushes a 'debug' message js/about.mjs draws like any other. Same shape as the pane (ch208), about (ch207) and ext (ch212) log debris. The server log already has a home in the Code buffer (Ui.appendServerLog), so the d(data.log) copy is pure duplication; the two code.spawn lines are instrument debris on the ordinary path of opening a Code buffer.",
+      "doneHash": "0f95499b",
+      "proof": "npx mocha --exit test/code-comm-log.mjs"
     },
     {
       "id": "ch214",

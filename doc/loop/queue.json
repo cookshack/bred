@@ -6681,7 +6681,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "searching a text buffer writes a 'vsetSel' debug line to the message log: every WodeCommon.vsetSel pushes the literal 'vsetSel'",
       "files": [
@@ -6689,7 +6689,9 @@
         "test/wode-common-log.mjs"
       ],
       "repro": "in a text buffer, search with a match selected so the next search lands on a selection (js/wode-find.mjs:119), or run topLevelStart/topLevelEnd with markActive; the Messages log gains 'vsetSel'. Probe: WCommon.vsetSel({ ed }, 2, 5, 0) pushes one 'debug' message whose file is js/wode-common.mjs",
-      "notes": "js/wode-common.mjs imports d straight from mess.mjs, so the call is live; d() always pushes to the message log. Same shape as ch150-ch192."
+      "notes": "js/wode-common.mjs imports d straight from mess.mjs, so the call is live; d() always pushes to the message log. Same shape as ch150-ch192.",
+      "doneHash": "67d11433",
+      "proof": "npx mocha --exit test/wode-common-log.mjs"
     }
   ],
   "measures": {

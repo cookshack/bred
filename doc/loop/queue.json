@@ -6607,6 +6607,21 @@
       ],
       "repro": "open any file in bred, then open Messages (C-h s): js/wode-watch.mjs's asked() calls d('WODE 👀 watch ' + path) every time a buffer's watch is acknowledged, so each file opened adds 'WODE 👀 watch <path>' as a debug entry before anything is wrong. A second view of the same file adds none (the watch is shared), but every new path adds one. In isolation: a fake tron that answers file.watch, Watch.init(), Watch.watch({onRemove(){}}, '/tmp/f.mjs'), then Mess.messages() gains one debug entry whose file is js/wode-watch.mjs. The failure path below it is Mess.log and stays.",
       "notes": "found reading wode-watch.mjs end to end for the loop's supply; the d() import is the only pusher, the console.log in changed() is devtools only"
+    },
+    {
+      "id": "ch192",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "reopening a buffer writes a 'generic viewReopen' debug line to the message log",
+      "files": [
+        "js/mode.mjs",
+        "test/mode.mjs"
+      ],
+      "repro": "with a mode that has viewInit and viewCopy (the ordinary shape, so Mode.add builds genericViewReopen), reopening a view that has an ele calls d('================== generic viewReopen') before the whenReady callback: Mess.messages() gains one debug entry whose file is js/mode.mjs on every reopen. In test/mode.mjs, the existing 'with ele calls whenReady' test calls mo.viewReopen({ ele: {} }, 5, cb) and the log gains that line; the d({ spec }) calls in Mode.add are error paths and stay.",
+      "notes": "Found reading js/mode.mjs end to end for the loop's supply. The same debug-only-d shape as the ch151-ch190 sweep: the message log is what the user reads when something goes wrong, and this line fires on every view reopened -- switching back to a buffer -- when nothing is wrong."
     }
   ],
   "measures": {

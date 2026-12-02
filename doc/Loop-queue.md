@@ -61,6 +61,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch191 | core | a1 | triage | opening a file writes a WODE watch debug line to the message log | js/wode-watch.mjs, test/watch.mjs |
+| ch192 | core | a2 | triage | reopening a buffer writes a 'generic viewReopen' debug line to the message log | js/mode.mjs, test/mode.mjs |
 
 ## Done
 

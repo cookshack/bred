@@ -5452,6 +5452,21 @@
         "test/code-events.mjs"
       ],
       "repro": "feed form.created then form.replied (data.id = the form's id) for the same form: Ev.translate has no form.replied case, so the event is dropped and buf.vars('code').questions still holds the answered form; Util.promptBlocked reports 'Question pending' until the turn ends, and reconcileQuestions then labels it 'cancelled' although it was answered. The vendored reference removes the form on form.replied exactly as on form.cancelled (ext/code/lib/opencode/chunks/shared-events-m77rqa4a.js, 'case form.replied: case form.cancelled: removeForm'), and bred handles the sibling permission.replied for the same reason "
+    },
+    {
+      "id": "ch127",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a Clock view's one-second interval is never stopped: closing the buffer leaves it writing to a detached node, and each viewInit adds another",
+      "files": [
+        "ext/clock/clock.mjs",
+        "test/clock-timer.mjs"
+      ],
+      "repro": "node probe: Em.init(); Cmd.init(); Clock.init(); Mode.get('Clock').viewInit(view,0,0) installs an interval and registers no view.onClose hook; calling the view's close path leaves it live, and two more viewInits leave three intervals running (base: intervals 1 -> close -> still 1; three inits -> 3). Each interval writes time.innerText on a node the closed view detached, for the life of the window.",
+      "notes": "Found by reading ext/clock/clock.mjs end to end with no ready item on a free lane. viewInit starts setInterval(updateTime, 1000) and stores no handle, so nothing can clear it; js/browse.mjs is the pattern for per-view work (view.onClose(...) stops it). ext/clock free() clears only the mini-panel timer it owns. Verified with a happy-dom probe that the interval survives close and multiplies on re-init."
     }
   ],
   "measures": {

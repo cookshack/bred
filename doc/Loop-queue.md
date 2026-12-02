@@ -62,6 +62,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch217 | core | a3 | triage | File > Save As... does nothing: vsaveAs writes three debug lines and never asks where to save, so C-x C-w loses the new name | js/wode.mjs, js/buf.mjs, test/wode-save-as.mjs |
+| th43 | tooling | a1 | triage | the rig reports nothing available while 17 open backlog rows exist: pick --triage cannot hand out a `next` row, and no command promotes one | bin/loop-queue.mjs, bin/loop.mjs, test/loop-state.mjs, test/loop.mjs |
 
 ## Done
 

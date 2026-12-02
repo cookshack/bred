@@ -7109,6 +7109,23 @@
       ],
       "repro": "press C-x C-w in a text buffer: 'save as', '{ view: ... }' and '{ cb: undefined }' appear in the Messages log, no prompt opens, and nothing is written to the path you would choose; File > Save As... reaches the same stub",
       "notes": "Found by reading js/wode.mjs for supply on an empty queue: vsaveAs is the only exported backend function whose whole body is d() calls. Trace: js/ed.mjs:1778 binds C-x C-w to 'save as', js/ed.mjs:1678 registers it as Backend.vsaveAs(View.current()), Backend is js/wode.mjs, and its vsaveAs (js/wode.mjs:1282) is d('save as'); d({ view }); d({ cb }) -- three lines into the user's Messages log and nothing else. js/menu.mjs:153's File > Save As... reaches the same command and was made clickable by th9, which fixed the data-run spelling but not the stub. Intended fix: a nested Prompt.ask (placeholder = buf.path) resolves the typed path against the buffer's dir, confirms overwrite through file.stat + Prompt.yn, writes it with the same file.save path vsave uses, then repoints buf.dir/buf.file/buf.name and addToRecents; buf.name has no setter today, so js/buf.mjs gains one that also renames every tab showing the buffer. Red test: a file buffer, Cmd.run('save as'), type b.txt into the nested prompt, submit, assert file.save got dir/b.txt and the buffer text, buf.path/name changed, and Mess has no debug lines from js/wode.mjs."
+    },
+    {
+      "id": "th43",
+      "area": "tooling",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the rig reports nothing available while 17 open backlog rows exist: pick --triage cannot hand out a `next` row, and no command promotes one",
+      "files": [
+        "bin/loop-queue.mjs",
+        "bin/loop.mjs",
+        "test/loop-state.mjs",
+        "test/loop.mjs"
+      ],
+      "repro": "Rule: a row the queue calls open (not done, not retracted) that no pick can hand out is dead work. Measured at 3h25m into the run: 0 ready, 0 triage, 17 open `next` rows, and `bin/loop.mjs pick --claim --n 1 --ttl 720 --triage` printed 'loop: nothing available: no ready item' and exited 2. A `next` row is a known symptom with no red test, which is exactly what --triage is for, but Queue.pick opens only ready+triage, and nothing promotes next: settle/apply/mark are the supervisor's, and `file` writes triage.",
+      "notes": "Found as the worker's supply step after pick exited 2: the queue's only open rows were backlog, and the prompt says --triage exists so those rows are not invisible. The retract verb's own note says a next row 'may still promote', but no verb does it."
     }
   ],
   "measures": {

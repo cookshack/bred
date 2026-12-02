@@ -1,6 +1,11 @@
 import { equal } from 'node:assert/strict'
+import * as Buf from '../js/Buf.mjs'
+import * as Cmd from '../js/cmd.mjs'
+import * as Mode from '../js/mode.mjs'
 import * as Sessions from '../ext/code/sessions.mjs'
+import * as Ui from '../ext/code/ui.mjs'
 import { setupDom } from './dom-help.mjs'
+import { setBuf, setupPanes, waitFor } from './pane-helpers.mjs'
 
 let tests
 
@@ -477,6 +482,42 @@ test('showSessions', 'a cut list says how much was shown',
        l = listView()
        Sessions.showSessions(l.view, { data: [ session('ses_a') ], dropped: 1 })
        equal(l.w.querySelector('.code-sessions-more').textContent, '… newest 1 root sessions shown')
+     })
+
+// A session is identified by its id, not by the directory it lives in. The list
+// hands the click to `open code session` with the row's `data-session-id`, and a
+// buffer for a session already open has to be found by that id: a lookup by the
+// directory's display name ('CO /dir/') matches the first session opened for the
+// directory and re-focuses it, so every later session in it opens the wrong
+// transcript instead of its own.
+test('openCodeSession', 'a second session in a directory gets its own buffer, not the first one',
+     async () => {
+       let buf, clicked, found, panes, second, we
+
+       second = b => (b.mode.key == 'code') && (b.vars('code').sessionID == 'ses_second')
+       if (Mode.get('Code Sessions')?.cmds?.[ 'Open Code Session' ] == null)
+         Sessions.init([], {})
+       panes = setupPanes()
+       buf = Buf.add('CO /tmp/', 'code', Ui.divW('/tmp', 'build'), '/tmp')
+       buf.vars('code').sessionID = 'ses_first'
+       await setBuf(panes.pB, buf)
+
+       clicked = globalThis.document.createElement('div')
+       clicked.dataset.sessionId = 'ses_second'
+       clicked.dataset.sessionDir = '/tmp'
+       we = { mouse: 1,
+              e: { target: clicked,
+                   button: 0 } }
+
+       Cmd.runMo('open code session', 'Code Sessions', 1, we)
+       // chooseMounts asks main for candidates before it opens the buffer, so
+       // the buffer is not there on the next line. Poll, then assert what was
+       // found: a timeout is not a finding.
+       await waitFor(() => Buf.find(second), 1000).catch(() => 0)
+
+       found = Buf.find(second)
+       equal(found == null, false, 'the clicked session has a buffer of its own')
+       equal(found == buf, false, 'not the buffer holding the other session in the directory')
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

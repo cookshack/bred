@@ -958,7 +958,14 @@ function init
 
     pane = Pane.current()
     name = 'CO ' + (sessionDir || '').replace(/\/?$/, '/')
-    existing = Buf.find(b => b.name == name)
+    // Find the buffer by the session it holds, not by the directory's display
+    // name: two sessions in one directory share that name, and js/buf.mjs
+    // uniquifies a repeated name ('CO /d/' then 'CO /d/<1>'), so a name lookup
+    // answered the first session opened for the directory. Every later session
+    // in it then re-focused that first buffer, showing the wrong transcript and
+    // never opening its own.
+    if (sessionID)
+      existing = Buf.find(b => (b.mode.key == 'code') && (b.vars('code').sessionID == sessionID))
     if (existing)
       pane.setBuf(existing)
     else if (sessionDir)

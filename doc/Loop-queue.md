@@ -58,7 +58,6 @@ before.
 |----|------|------|--------|-------|-------|
 | ch111 | code | a2 | triage | removing the code extension leaves its three modes registered: ext/code defines no free(), and the free() scan reads seven hardcoded extension names so it cannot report it | ext/code/code.mjs, test/ext-free.mjs |
 | ch112 | code | a2 | triage | a prompt sent while the event stream is reconnecting can hang forever on the stream startup step: the step ignores its timeout signal and every retry replaces streamReady | ext/code/event.mjs, ext/code/code.mjs, test/code-stream.mjs |
-| ch113 | code | a1 | triage | a decided drop is reported as dropped: the conformance measure never reads Ev.ignoredReason, and the four types translate maps to nothing on purpose are not named | bin/oc-conformance.mjs, ext/code/event.mjs, test/code-conformance.mjs, test/code-events.mjs |
 
 ## Done
 
@@ -375,5 +374,6 @@ before.
 | ch108 | core | a2 | done:4097ff96 | a listing still hangs when an entry cannot be stat-ed: onGet's lstat runs unguarded inside the readdir callback, so EACCES or ENAMETOOLONG escapes and no reply is sent | js/main-dir.mjs, test/main-dir.mjs |
 | ch109 | core | a2 | done:224d00c5 | LSP Content-Length counts UTF-16 characters, not UTF-8 bytes, so any non-ASCII edit truncates a frame and desynchronises the language server | js/main-lsp.mjs, test/main-lsp.mjs, test/fixtures/lsp/fake-clangd |
 | ch110 | core | a1 | done:e8358376 | an extension's free() does not take back its modes: query leaves Chat/Chat Tool and step leaves Css Comp/Css Rules/Dom registered, so a disabled extension's modes and '<key> mode' commands survive the unload | test/ext-free.mjs, ext/query/query.mjs, ext/step/step.mjs |
+| ch113 | code | a1 | done:408f2789 | a decided drop is reported as dropped: the conformance measure never reads Ev.ignoredReason, and the four types translate maps to nothing on purpose are not named | bin/oc-conformance.mjs, ext/code/event.mjs, test/code-conformance.mjs, test/code-events.mjs |
 
 <!-- /loop:queue -->

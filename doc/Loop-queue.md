@@ -52,6 +52,12 @@ before.
 | ch103 | core | a1 | next | the switch prompt hides one of two buffers that share a name: it moves the current buffer to the end by comparing names, so both twins leave the ring list and only the last one comes back | js/switch.mjs, test/switch.mjs |
 | ch106 | core | a1 | next | a directory holding a symlink loop never lists: onGet's stat follows the link with statSync, so ELOOP escapes the readdir callback and no reply is sent | js/main-dir.mjs, test/main-dir.mjs |
 
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch111 | code | a2 | triage | removing the code extension leaves its three modes registered: ext/code defines no free(), and the free() scan reads seven hardcoded extension names so it cannot report it | ext/code/code.mjs, test/ext-free.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

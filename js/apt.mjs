@@ -49,7 +49,8 @@ function init
   function search
   () {
     Prompt.ask({ text: 'Search Apt',
-                 hist },
+                 hist,
+                 nest: 1 },
                runApt)
   }
 

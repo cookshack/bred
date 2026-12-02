@@ -6182,6 +6182,21 @@
         "test/ed-modified.mjs"
       ],
       "repro": "open a file, type, save, press undo (C-x u): buf.modified is 0 although the doc no longer matches the file on disk, so closing the buffer drops the undo without a warning; type an edit, undo back to the saved text, and buf.modified stays 1, so a save is demanded for text the file already holds. Both measured in a real wode view: base gives modified 0 after undo-of-saved and 1 after redo/undo back to the saved text."
+    },
+    {
+      "id": "ch168",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "undo and redo read the modified flag from the undo history instead of the text on disk: undo after a save leaves the buffer unmodified, and redo back to the saved text leaves it modified",
+      "files": [
+        "js/wode.mjs",
+        "js/wode-view.mjs",
+        "test/ed-modified.mjs"
+      ],
+      "repro": "open a file, type, save, press undo (C-x u): buf.modified is 0 although the doc no longer matches the file on disk, so closing the buffer drops the undo without a warning; type an edit, undo back to the saved text, and buf.modified stays 1, so a save is demanded for text the file already holds. Both measured in a real wode view: base gives modified 0 after undo-of-saved and 1 after redo/undo back to the saved text."
     }
   ],
   "measures": {

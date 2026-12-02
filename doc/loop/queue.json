@@ -6323,7 +6323,8 @@
       "repro": "at base, Buf.make({ modeKey: 'a' }) then b.mode = 'b' and b.modifiedOnDisk = 1 pushes exactly two 'debug' messages from js/buf.mjs into the user's Messages log, 'BUF setMode' then 'modifiedOnDisk: 1'; d() is not silent because about.mjs draws 'debug' like any other, and js/buf.mjs imports d from mess.mjs and never stubs it (probe output: [ 'BUF setMode', 'modifiedOnDisk: 1' ])",
       "notes": "filed on a1 explicitly: retracted ch149 (a2) names js/buf.mjs, and suggestLane would follow that owner onto a2 while a2 is leased, which is how ch103/ch106/ch117/ch149/ch167 were each filed onto a busy lane and stranded. The worktree name is not ownership; the gate diffs the row's files.",
       "doneHash": "2764a762",
-      "proof": "npx mocha --exit test/buf-log.mjs"
+      "proof": "npx mocha --exit test/buf-log.mjs",
+      "note": "js/buf.mjs imported d straight from mess.mjs, so the b.mode setter logged 'BUF setMode' on every file open and mode switch and the modifiedOnDisk setter logged 'modifiedOnDisk: <n>' on every disk change; both now go through the same local stub js/view.mjs uses, and the calls stay for manual debugging. Measured with test/buf-log.mjs on the light buf-make rig: at base it saw [ 'BUF setMode' ] and [ 'modifiedOnDisk: 1' ] from js/buf.mjs and after the stub [] and [], 2 passing; the neighbouring buf/mode tests are 110 passing and npm run check is clean. Filed on a1 with --lane, since retracted ch149 names js/buf.mjs on the leased a2 and the default suggestLane would have stranded the row there."
     }
   ],
   "measures": {

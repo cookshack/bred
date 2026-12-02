@@ -1,5 +1,6 @@
 import { equal, ok } from 'node:assert/strict'
 import * as Hist from '../js/hist.mjs'
+import * as Mess from '../js/mess.mjs'
 
 let tests
 
@@ -135,6 +136,24 @@ test('add', 'resets pos to -1',
        h.prev()
        h.add('newest')
        equal(h.prev(), 'newest')
+     })
+
+// `d()` writes a 'debug' message that the Messages buffer shows, so a history
+// add must not be one. `Cmd.exec` adds every command a user runs from the
+// prompt (js/cmd.mjs:163) and a submitted prompt adds its text
+// (js/prompt.mjs:713), so each of those put 'HIST add ...' in the log beside
+// the command that caused it. The dedupe branch logged a second one.
+test('add', 'adding an item writes no HIST debug lines',
+     () => {
+       let before, debug, h, texts
+
+       h = Hist.make('test-add-log', 1)
+       before = Mess.messages().length
+       h.add('first')
+       h.add('first')
+       texts = Mess.messages().slice(before).map(m => m.text)
+       debug = texts.filter(t => t.startsWith('HIST'))
+       equal(debug.length, 0, 'adding history items wrote debug lines: ' + debug.join(' | '))
      })
 
 test('nth', 'nth(0) returns first',

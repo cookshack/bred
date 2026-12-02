@@ -1,6 +1,5 @@
 import * as Mess from './mess.mjs'
 import * as Tron from './tron.mjs'
-import { d } from './mess.mjs'
 
 let hists
 
@@ -158,11 +157,8 @@ function make
            },
            //
            add: it => {
-             if (items.length && (it == items[0])) {
-               d('HIST already have ' + it)
+             if (items.length && (it == items[0]))
                return
-             }
-             d('HIST add ' + it)
              //d({ items })
              items.unshift(it)
              reset()

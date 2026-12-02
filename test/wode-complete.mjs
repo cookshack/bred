@@ -1,5 +1,6 @@
 import { equal } from 'node:assert/strict'
 import { EditorState } from '../lib/@codemirror/state.js'
+import * as Mess from '../js/mess.mjs'
 import * as WodeComplete from '../js/wode-complete.mjs'
 import * as WodeRange from '../js/wode-range.mjs'
 
@@ -105,6 +106,21 @@ test('getWord', 'whole single word',
 
        v = viewFor('abc', 3)
        equal(WodeComplete.getWord(v), 'abc')
+     })
+
+// `d()` writes a 'debug' message the Messages buffer draws beside the user's
+// work, and `a-/` (the 'complete' command) calls getWord on every press, so a
+// debug line per character walked put the scan itself in the log.
+test('getWord', 'walking the word writes no debug lines',
+     () => {
+       let before, debug, texts, v
+
+       v = viewFor('hello world', 11)
+       before = Mess.messages().length
+       equal(WodeComplete.getWord(v), 'world')
+       debug = Mess.messages().slice(before).filter(m => m.type == 'debug')
+       texts = debug.map(m => m.text)
+       equal(debug.length, 0, 'getWord wrote debug lines: ' + texts.join(' | '))
      })
 
 test('makeSearcher', 'finds next match',

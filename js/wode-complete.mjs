@@ -6,7 +6,6 @@ import * as Pos from './pos.mjs'
 import * as View from './view.mjs'
 import * as Wode from './wode.mjs'
 import * as WodeRange from './wode-range.mjs'
-import { d } from './mess.mjs'
 
 function charAt
 (view, bep) {
@@ -92,7 +91,6 @@ function getWord
     return 0
 
   bep1 = bep
-  d('[' + charAt(view, bep1) + ']')
   // mv backwards over any space
   while (isWhite(charAt(view, bep1)))
     bep1--
@@ -103,7 +101,6 @@ function getWord
   while (1) {
     if (bep1 == start)
       break
-    d('[' + charAt(view, bep1) + ']')
     if (isWhite(charAt(view, bep1))) {
       bep1++
       break
@@ -143,12 +140,8 @@ function init
                        return 0
                      return b2.anyView()?.ed
                    })
-      if (b) {
-        d('fresh buf')
+      if (b)
         bufs.push(b)
-      }
-      else
-        d('out of bufs')
       return b
     }
 
@@ -162,14 +155,6 @@ function init
         range = WodeRange.fromPoints(v, Pos.make(startRow, 0), pos1)
       else
         range = WodeRange.fromPoints(v, pos1, Pos.make(end, endLen))
-      d({ range })
-      d(range.end)
-      d(Wode.posRow(range.end))
-      d('search for ' + word + ' '
-        + (bw ? 'backward' : 'forward')
-        + ' from (' + Wode.posRow(pos1) + ', ' + Wode.posCol(pos1) + ')'
-        + ' in range (' + Wode.posRow(range.start) + ',' + Wode.posCol(range.start) + ')-'
-        + '(' + Wode.posRow(range.end) + ',' + Wode.posCol(range.end) + ')')
       s = makeSearcher(v)
       // looking for the word followed by some chars, will either be at beginning of line or after space.
       // '\t\f\cK ' for horizontal whitespace, see https://stackoverflow.com/questions/3469080/match-whitespace-but-not-newlines
@@ -194,9 +179,6 @@ function init
       let text
 
       text = r.text
-      d({ pos1 })
-      d('pack text: [' + text + ']')
-      d('found at: (' + Wode.posRow(pos1) + ',' + Wode.posCol(pos1) + ')')
       return { text: text.trim().slice(word.length), // trim to remove leading space introduced by regex
                pos: pos1,
                phase,
@@ -204,19 +186,16 @@ function init
     }
 
     phase = phase || 0
-    d('word: [' + word + ']')
 
     // search visible lines before
     if (phase <= 0) {
       let r
 
       phase = 0
-      d('== 0 search visible before')
       srch = makeSrch(view, pos, 1, topRow(view))
       while ((r = srch.find())) {
         let pos1
 
-        d(r)
         //pos1 = Pos.make(posRow(rangeStart(view, r)), posCol(rangeStart(view, r)) - 1)
         pos1 = r.start
         return pack(r, pos1)
@@ -228,11 +207,8 @@ function init
       let r, end, endLen
 
       phase = 1
-      d('== 1 search visible after')
       end = bottomPos(view).row
-      d({ end })
       endLen = Wode.lineAt(view, Pos.make(end, 0)).length
-      d({ endLen })
       srch = makeSrch(view, pos, 0, topRow(view), end, endLen)
       while ((r = srch.find())) {
         let pos1
@@ -247,7 +223,6 @@ function init
       let r
 
       phase = 2
-      d('== 2 search current buffer before')
       srch = makeSrch(view, pos, 1, 0)
       while ((r = srch.find())) {
         let pos1
@@ -262,7 +237,6 @@ function init
       let r, end, endLen
 
       phase = 3
-      d('== 3 search current buffer after')
       end = endPos(view).row
       endLen = Wode.lineAt(view, Pos.make(end, 0)).length
       srch = makeSrch(view, pos, 0, 0, end, endLen)
@@ -282,11 +256,9 @@ function init
     // search remaining buffers
     if (phase <= 6) {
       phase = 6
-      d('== 6 search remaining buffers')
       while ((buf = getBuf())) { // will skip buf if first in buf is in tries?
         let r, v, end, endLen
 
-        d('= search buffer ' + buf.name)
         v = buf.anyView()
         end = endPos(v).row
         endLen = Wode.lineAt(v, Pos.make(end, 0)).length
@@ -304,7 +276,6 @@ function init
     // search TAGS
     if (phase <= 7) {
       phase = 7
-      d('== 7 search TAGS')
       for (let count = 0, i = 0; i < Ed.ctags.length; i++) {
         let ctag
 
@@ -334,12 +305,10 @@ function init
     let view, rest, word, pos, phase, tries, bufs, buf, replace, orig
     let ctags // count of ctags to skip in phase 7
 
-    d('=== complete')
     view = View.current()
     replace = last && (Cmd.last() == 'Complete')
 
     if (replace) {
-      d('replace last candidate')
       word = last.word
       pos = last.pos
       phase = last.phase
@@ -350,7 +319,6 @@ function init
       ctags = last.ctags || 0
     }
     else {
-      d('fresh start')
       pos = Wode.vgetPos(view)
       word = getWord(view)
       phase = 0
@@ -368,7 +336,6 @@ function init
 
     while ((rest = getRest(word, view, pos, phase, bufs, buf, ctags))
            && tries.includes(rest.text)) {
-      d('already used')
       pos = rest.pos
       phase = rest.phase
       buf = rest.buf
@@ -379,13 +346,11 @@ function init
       let r
 
       r = WodeRange.make(view, last.orig, Wode.posToBep(view, last.end))
-      d('remove from ' + r.from + ' to ' + r.to)
       r.remove()
     }
     if (rest) {
       let point
 
-      d(rest)
       point = Wode.vgetPos(view)
       Wode.vsetBep(view, orig)
       Wode.vinsert1(view, 1, rest.text)

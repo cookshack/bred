@@ -12,7 +12,6 @@ import * as WodeLangIni from './wode-lang-ini.mjs'
 import * as WodeLangMd from './wode-lang-md.mjs'
 import * as WodeLangPatch from './wode-lang-patch.mjs'
 import * as WodeTheme from './wode-theme.mjs'
-import { d } from './mess.mjs'
 
 import * as CMData from '../lib/@codemirror/language-data.js'
 import * as CMLang from '../lib/@codemirror/language.js'
@@ -29,7 +28,7 @@ function init
 
   function addLang
   (lang, ed, opt) {
-    //d('WODE LANG addLang ' + lang.name + ' (' + lang.id + ')')
+    //Mess.d('WODE LANG addLang ' + lang.name + ' (' + lang.id + ')')
     opt = opt || {}
     opt.assist = opt.assist ?? {}
     opt.assist.pages = opt.assist.pages ?? 1
@@ -109,7 +108,6 @@ function init
 
   function loadLang
   (file, name, opt) {
-    d('Loading lang: ' + file)
     opt = opt || {}
     Tron.cmd('file.exists', file, (err, data) => {
                                     if (err) {
@@ -145,12 +143,13 @@ function init
                                                        opt.postload(m, ls)
 
                                                      WodeTheme.handleCustomTags(m)
-
-                                                     d('WODE LANG initialised: ' + file)
                                                    }
                                                    catch (err2) {
-                                                     d('loadLang load: ' + file + ': ' + err2.message)
-                                                     //debugger
+                                                     // A language module that throws leaves the
+                                                     // buffer without its grammar, which is a
+                                                     // fault and not something to bury in a debug
+                                                     // line nobody opens the log to read.
+                                                     Mess.warn('Wode lang ' + file + ': ' + err2.message)
                                                    }
 
                                                    return ls
@@ -183,7 +182,6 @@ function init
                   extensions: [ '.txt' ] })
   WodeMode.addMode(langs[0],
                    { assist: { pages: 1 } })
-  d({ langs })
 
   loadLang(Loc.appDir().join('lib/@codemirror/lang-javascript.js'),
            'JavaScript',
@@ -222,7 +220,6 @@ function init
                                                                                                                          extensions: [ 'diff', 'patch', 'PATCH', 'rej' ],
                                                                                                                          load
                                                                                                                          () {
-                                                 d('WODE LANG initialised: patch (internal)')
                                                  WodeTheme.handleCustomTags(WodeLangPatch)
                                                  return Promise.resolve(patchLang)
                                                } })
@@ -259,7 +256,6 @@ function init
                                                                                                                        path: /\.git\/config$/,
                                                                                                                        load
                                                                                                                        () {
-                                                 d('WODE LANG initialised: ini (internal)')
                                                  return Promise.resolve(iniLang)
                                                } })
                                                                             addLang(langDesc,

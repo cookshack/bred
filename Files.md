@@ -1104,8 +1104,9 @@ Contains executable scripts and utilities:
 - `loop.mjs` - The loop tool: `status`, `pick --claim`, `merge`, `note`,
   `settle`, `file`, `reap`. See doc/Loop-workers.md.
 - `code-diag` - Why a Code container stopped answering: state, the published
-  port from the host, the same port from inside the container, pid 1 and the
-  log tail, then a verdict (`ok`, `exited`, `port`, `server`, `unknown`).
+  port from the host, the same port from inside the container, pid 1, the log
+  tail, and the host's inotify instances, then a verdict (`ok`, `exited`,
+  `port`, `inotify`, `server`, `unknown`).
   Takes a container name or just the buffer id; no argument means the newest.
   A failed Code startup runs it before closing the container
   (`js/main-code-server.mjs`'s `diag`), so one implementation serves both.

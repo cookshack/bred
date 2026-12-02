@@ -1629,6 +1629,13 @@ function startupClosedText
   if (verdict == 'port')
     return 'The container was running, but its published port stopped answering' + how +
            ', so it was closed. If it repeats, restart docker: the forward is the fault, not bred.'
+  // The one fault here that is fixed by a number, not by a restart: every
+  // container runs as one uid, and `fs.inotify.max_user_instances` is per-user, so
+  // a machine with enough containers open starves every new server at boot.
+  if (verdict == 'inotify')
+    return 'The container started but could not watch its workspace: the host is out of inotify ' +
+           'instances' + how + ', so it was closed. Raise fs.inotify.max_user_instances, or stop ' +
+           'the containers holding them, then send again.'
   if (verdict == 'server')
     return 'The server inside the container stopped answering' + how +
            ', so it was closed. Send again to start a new one.'

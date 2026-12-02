@@ -1468,6 +1468,14 @@ test('startup', 'the closing line names the fault the container reported',
        equal(text.includes('server inside the container stopped answering'), true, text)
        equal(text.includes('published port'), false, 'a blocked server is not blamed on the port: ' + text)
 
+       // A silent server on a host out of inotify instances is not a blocked
+       // server, and the fix is a sysctl rather than a retry.
+       buf.state.diagVerdict = 'inotify'
+       text = Code.startupClosedText(buf)
+       equal(text.includes('out of inotify instances'), true, text)
+       equal(text.includes('max_user_instances'), true, 'the setting to raise is named: ' + text)
+       equal(text.includes('stopped answering'), false, 'and it is not called a silent server: ' + text)
+
        buf.state.diagVerdict = 'unknown'
        text = Code.startupClosedText(buf)
        equal(text.includes('The server stopped answering during startup'), true, text)

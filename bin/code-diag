@@ -14,9 +14,9 @@ set -u
 #   bin/code-diag 13              buffer 13 (bred-code-<app pid>-13, the newest)
 #   bin/code-diag bred-code-1-13  that container, by name
 #
-# The last line is a verdict: ok, exited, port, server, or unknown. Sections that
-# could not answer say so and the rest still run, because a wedged daemon is one
-# of the things being diagnosed.
+# The last line is a verdict: ok, exited, port, inotify, server, or unknown.
+# Sections that could not answer say so and the rest still run, because a wedged
+# daemon is one of the things being diagnosed.
 #
 # Bred runs this itself when a startup step fails (js/main-code-server.mjs's
 # `diag`), and keeps one implementation for both: the one you would type.
@@ -138,12 +138,30 @@ if [ -n "$LOGS" ]; then
   printf '%s\n' "$LOGS" | tail -n +2 | sed 's/^/           /'
 fi
 
-# The host side, because a wedged daemon and a full disk both look like a dead
-# container from inside it.
+# The host side, because a wedged daemon, a full disk and exhausted inotify
+# instances all look like a dead container from inside it.
+#
+# The inotify count is here because it is the one that reads as a wedged server
+# and is not: every container runs as the same uid, `max_user_instances` is
+# per-user, and a server that cannot create its watch on the workspace logs
+# "listening" and then answers nothing -- forever, sleeping, with no error.
 CT="$(cat /proc/sys/net/netfilter/nf_conntrack_count 2>/dev/null):$(cat /proc/sys/net/netfilter/nf_conntrack_max 2>/dev/null)"
 COUNT="$(docker ps -aq 2>/dev/null | wc -l | tr -d ' ')"
+RUNNING="$(docker ps -q 2>/dev/null | wc -l | tr -d ' ')"
 DISK="$(df -h /var/lib/docker 2>/dev/null | awk 'NR==2{print $4" free, "$5" used"}')"
-row 'host       ' "conntrack ${CT:-unknown}; ${COUNT} containers; ${DISK:-no /var/lib/docker}"
+
+# `CODE_DIAG_INOTIFY` is a test seam: saturation cannot be arranged on
+# demand, and the branch that reads the count is the one worth being sure of.
+INOTIFY="${CODE_DIAG_INOTIFY:-$(find /proc/*/fd -lname 'anon_inode:inotify' 2>/dev/null | wc -l | tr -d ' ')}"
+INOTIFY_MAX="$(cat /proc/sys/fs/inotify/max_user_instances 2>/dev/null)"
+
+SATURATED=0
+if [ -n "$INOTIFY_MAX" ] && [ "$INOTIFY_MAX" -gt 0 ] 2>/dev/null && [ "$INOTIFY" -ge "$INOTIFY_MAX" ] 2>/dev/null; then
+  SATURATED=1
+fi
+
+row 'host       ' "conntrack ${CT:-unknown}; ${COUNT} containers (${RUNNING} running); ${DISK:-no /var/lib/docker}"
+row 'inotify    ' "${INOTIFY}/${INOTIFY_MAX:-?} instances (fs.inotify.max_user_instances)$([ "$SATURATED" = 1 ] && echo ' SATURATED')"
 
 if [ "$OOM" = true ]; then
   VERDICT=exited
@@ -153,6 +171,10 @@ elif [ "$INSIDEOK" = 1 ] && [ "$HOSTOK" = 1 ]; then
   VERDICT=ok
 elif [ "$INSIDEOK" = 1 ]; then
   VERDICT=port
+elif [ "$SATURATED" = 1 ]; then
+  # Before `server`: a silent server on a host out of inotify instances is the
+  # exhausted limit, and calling it a blocked server sends you to the wrong place.
+  VERDICT=inotify
 elif [ "$STATUS" = running ]; then
   VERDICT=server
 else

@@ -53,7 +53,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch148 | core | a3 | triage | seven rules in the sheets no css test covers dress classes nothing writes: buffers-h, options-setting, switch-hw, switch-h, test_buffer-des-two, assist-h and query-sug | css/buffers.css, css/options.css, css/switch.css, css/test-buffer.css, ext/assist/assist.css, ext/query/query.css, test/bred-css.mjs |
 | ch150 | core | a2 | triage | every pane switch and nested buffer writes nest-View.make/nest-PANE/nest debug lines to the user's message log | js/buf.mjs, js/pane.mjs, js/view.mjs, js/bred.mjs, test/buf-nest.mjs |
 
 ## Done
@@ -412,5 +411,6 @@ before.
 | ch145 | code | a2 | done:b3240c89 | closing the float area leaves its tabs' views open | js/area.mjs, test/area-close.mjs |
 | ch146 | core | a1 | done:5575fd14 | a mode that gives only viewInit logs a 'specify both of viewCopy and viewInit' ERR at start, 27 times per run, while the shape that actually breaks (viewCopy without viewInit) is not the one the guard names | js/mode.mjs, test/mode.mjs |
 | ch147 | core | a2 | done:acff69a6 | a file: URL's percent escapes are not decoded, so a recent file whose name holds a space is shown and opened as My%20File.txt | js/loc.mjs, test/loc.mjs |
+| ch148 | core | a3 | done:1e80eca2 | seven rules in the sheets no css test covers dress classes nothing writes: buffers-h, options-setting, switch-hw, switch-h, test_buffer-des-two, assist-h and query-sug | css/buffers.css, css/options.css, css/switch.css, css/test-buffer.css, ext/assist/assist.css, ext/query/query.css, test/bred-css.mjs |
 
 <!-- /loop:queue -->

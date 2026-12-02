@@ -7142,6 +7142,21 @@
       ],
       "repro": "on main, bin/loop.mjs check reports 5 problems: th42 done:acbdfd0d, ch211 done:a2a057ab, ch213 done:0f95499b, ch215 done:69c95df1 and ch216 done:a2fa384a are not on main, and each is the lane commit before land's absorbDocOnly rebased it (main holds 9ed799d7, f20a476f, fade12b2, 693be547, 8c84214b, with byte-identical patches). Reproduce headlessly: in test/loop.mjs's fixture give the row a proof command that makes one doc-only commit on main while the gate runs, then merge --no-suite, settle, and check reports 'done:<lane hash> is not on main' because logMerge records the lane tip before land rewrites it.",
       "notes": "Found while looking for supply on an empty queue: check was red on main with exactly these 5, and all 5 are today's merges. logMerge reads the lane branch before Merge.land runs absorbDocOnly, which rebases the integration branch when main gained a doc-only commit during the gate; the recorded hash is the pre-rebase one, so it is not an ancestor of main after the fast-forward. The same rebase also rewrites the commit an already-done row's hash was derived from. Fix: fold the doc-only advance before logging and record the work tip, and let settle map a recorded hash that is not on main back to the landed commit by patch identity."
+    },
+    {
+      "id": "ch218",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "jumping between hunks in a diff writes one debug line per skipped line, and applying a hunk dumps the whole parsed patch, into the user's message log",
+      "files": [
+        "js/vc.mjs",
+        "test/vc-log.mjs"
+      ],
+      "repro": "open a diff in the Equal view and press n: js/vc.mjs's nextH calls d(line) for every line it steps over, so a jump past a 40-line hunk adds 40 lines to Messages; a (apply hunk) additionally writes d(entries) (the whole parsed patch), d({ iHunk }), d({ file }), d(text) and d({ absFile }). Rule: a module the user drives must push no 'debug' messages for its own work; js/vc.mjs imported d live from mess.mjs and never stubbed it, so all 34 of its d() calls reach the message log.",
+      "notes": "Found while looking for supply on an empty queue: every other module the message-log campaign touched stubs d locally (Em, browse, view, menu, ext, ...), but js/vc.mjs imports it live, so hunk navigation writes the diff text the user is reading back into Messages."
     }
   ],
   "measures": {

@@ -5689,7 +5689,7 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "the open prompt treats a home-scheme path (':' or 'home:') as a name to filter: typing ':' lists home and filters every row out, and Tab or descending drops the ':' so the path turns relative",
       "files": [
@@ -5697,7 +5697,9 @@
         "test/prompt-file.mjs"
       ],
       "repro": "type ':' in C-x C-f: Loc.isAbsoluteish(':') is 1 and Loc.listDir(':') lists home, but refresh's textFile is Loc.make(':').filename == ':', so the listing keeps no row and the prompt reads 'Create file in /home/user/' with nothing to pick. Tab goes through completionText, whose typed part is the whole text: completionText(':s', ['src/']) is 'src' (the ':' is dropped) and completionText('home:s', ['src/']) is 0, while '~/s' gives '~/src/'. Entering a directory row goes through descendText: descendText(':', 'src/') is 'src/', which Loc reads as relative; '~' gives '~/src/'. Probe: node --input-type=module importing completionText/descendText from js/prompt-file.mjs prints those three values, and Loc.make(':').expand() is home.",
-      "note": "The open prompt read Loc's home schemes as names: typing ':' made refresh list home (Loc.isAbsoluteish(':') is 1, Loc.listDir(':') is home) and then filter every row away, because textFile was Loc.make(':').filename == ':'; Tab took the whole text as the typed name, so completionText(':s', ['src/']) was 'src' and 'home:s' was 0 while '~/s' was '~/src/'; and descendText(':', 'src/') was 'src/', which Loc reads as relative. One exported partialName now states the rule the listing filters by (last segment with a home scheme removed, 0 for '~', a scheme alone, or a trailing slash), and completionText/descendText keep ':' and 'home:' in front of the name, so ':' + 'src/' is ':src/' (no doubled separator). Measured red at base: test/prompt-file.mjs could not import partialName, and the behaviour probe printed 'src/', 'src', 0 for the three cases; green after: 24 passing in test/prompt-file.mjs, 2886 passing + 2 pending in the full suite, npm run check clean. Merge gate: files 2 inside the set, red at base, green after the rebase, suite ok at af53d602, landed main at 2f98be32."
+      "note": "The open prompt read Loc's home schemes as names: typing ':' made refresh list home (Loc.isAbsoluteish(':') is 1, Loc.listDir(':') is home) and then filter every row away, because textFile was Loc.make(':').filename == ':'; Tab took the whole text as the typed name, so completionText(':s', ['src/']) was 'src' and 'home:s' was 0 while '~/s' was '~/src/'; and descendText(':', 'src/') was 'src/', which Loc reads as relative. One exported partialName now states the rule the listing filters by (last segment with a home scheme removed, 0 for '~', a scheme alone, or a trailing slash), and completionText/descendText keep ':' and 'home:' in front of the name, so ':' + 'src/' is ':src/' (no doubled separator). Measured red at base: test/prompt-file.mjs could not import partialName, and the behaviour probe printed 'src/', 'src', 0 for the three cases; green after: 24 passing in test/prompt-file.mjs, 2886 passing + 2 pending in the full suite, npm run check clean. Merge gate: files 2 inside the set, red at base, green after the rebase, suite ok at af53d602, landed main at 2f98be32.",
+      "doneHash": "af53d602",
+      "proof": "npx mocha --exit test/prompt-file.mjs"
     }
   ],
   "measures": {

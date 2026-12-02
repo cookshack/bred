@@ -48,12 +48,6 @@ before.
 | th38 | tooling | a3 | next | a worker's lease can name no pid, so a dead worker keeps its lane for the whole ttl: th31's finished commit sat on a3 while pick said nothing available | bin/loop.mjs, bin/loop-run.mjs, bin/loop-claims.mjs, test/loop.mjs |
 | ch129 | core | a1 | next | test/clock-timer.mjs re-inits Cmd and Em in beforeEach, wiping state later test files installed at load, so one mocha process fails test/vc.mjs and test/pane-dir-ops.mjs | test/clock-timer.mjs |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch139 | core | a3 | triage | the open prompt treats a home-scheme path (':' or 'home:') as a name to filter: typing ':' lists home and filters every row out, and Tab or descending drops the ':' so the path turns relative | js/prompt-file.mjs, test/prompt-file.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -401,5 +395,6 @@ before.
 | ch136 | core | a3 | done:895cbd04 | seven rules in css/bred.css dress classes nothing writes: menu-panel, bred-devtools, showLink/lightLink, bred-filler, bred-zebra, bred-ed-link, and .float-ww.bred-qr | css/bred.css, test/bred-css.mjs |
 | ch137 | core | a2 | done:575f6069 | the hex view reads every file as UTF-8 text: file.get's raw read only skips decompression, so a non-UTF-8 file shows replacement characters and saving it writes them back | js/main-file.mjs, ext/hex/hex.mjs, test/main-file.mjs, test/hex.mjs |
 | ch138 | core | a2 | done:fafe83ac | welcome: recently opened directories fill Recent files with nameless rows, so ten browsed dirs empty the list | js/welcome.mjs, test/welcome.mjs |
+| ch139 | core | a3 | done:af53d602 | the open prompt treats a home-scheme path (':' or 'home:') as a name to filter: typing ':' lists home and filters every row out, and Tab or descending drops the ':' so the path turns relative | js/prompt-file.mjs, test/prompt-file.mjs |
 
 <!-- /loop:queue -->

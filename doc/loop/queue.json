@@ -6537,6 +6537,21 @@
         "test/pane-dir-ops.mjs"
       ],
       "repro": "with the cursor on an entry in a Dir buffer, run copy file, rename or link: prompt.mjs's float takes the pane's buffer, so the listing you were reading disappears behind 'Copy to:'/'Rename to:'/'Link from:'. These three ask for one string and show nothing under the line, which is exactly the shape test/prompt-nest.mjs says must nest (Make Dir and Chmod already do); only dir-ops' marked-file variants pass 'under'."
+    },
+    {
+      "id": "ch188",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "dragging the main frame's separator resizes the left frame when the right column is retracted",
+      "files": [
+        "js/frame.mjs",
+        "test/frame.mjs"
+      ],
+      "repro": "build a tab the way Tab.add does (frameLeft 25, frame1 25, three 25% right frames), retract every frame in tab.framesRight, then drag frame1's separator 100px right: frame1's data-width goes 100 -> 110 while nothing to its right can give way, so with the frames' proportional shrink the delta comes out of frameLeft. The middle-frame branch guards this with count, the frame1 branch does not, and it also divides by activeFramesRight() == 0.",
+      "notes": "Leftover of ch101 (423548d8), which made the middle/last-frame drag skip retracted frames and keep its width when nothing can give way; frame1 was not given the same guard."
     }
   ],
   "measures": {

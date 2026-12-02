@@ -4832,7 +4832,7 @@
       "area": "tooling",
       "lane": "a3",
       "type": "triage",
-      "status": "ready",
+      "status": "done",
       "source": "human",
       "title": "step 4 of the workers rig is unbuilt: nothing checks that a data-run or Cmd.run name is a command Cmd.add registers, so a renamed command is a silent dead click",
       "files": [
@@ -4842,7 +4842,8 @@
       ],
       "repro": "node bin/check-cmd-names.mjs: the module does not exist. Today 'Cmd.run' on an unknown name only Mess.warns at click time (js/cmd.mjs execOrRun), and a 'data-run' value that names no command renders as a clickable element that does nothing. Rule: a literal Cmd.run/exec/get/getMo/runMo first argument, and a literal data-run/data-after/data-runaux/data-afteraux value, must name a command Cmd.add registers (Mode.add also registers '<key> mode'); dynamic arguments, comments and the vendored lib/ trees are skipped. Population at 5d888509: 45 references and 218 attribute values, 0 dead. Proof: npx mocha --exit test/check-cmd-names.mjs (red at base: the check module it imports does not exist).",
       "proof": "npx mocha --exit test/check-cmd-names.mjs",
-      "note": "Adopted the carried commit c6a7835b that a worker had left unmerged on a3 when its turn died at 23:26Z: bin/check-cmd-names.mjs now checks the command names the lookup half of the surface uses (Cmd.get, Cmd.getMo, Cmd.runMo) plus data-run/data-after values written inside selector strings, reusing check-dispatch's Cmd.add/Mode.add registration as the one definition of a registered command, and package.json runs it in npm run check. Verified rather than rewritten: npx mocha --exit test/check-cmd-names.mjs is 9 passing (the planted-break cases are red without the checker and the real-tree case is clean), node bin/check-cmd-names.mjs exits 0, and npm run check passes. The gate agreed -- files 3 inside the set, red at base, green after the rebase, suite ok -- and main fast-forwarded to 25f43f1a. The commit was stranded because its lease (out/loop/claims/th31.json) named no pid and so stayed live until its 12h expiry; pick reported nothing available with this row ready and its fix already committed. I released that dead lease (the holder session had ended two hours earlier) to take the lane, and filed th39 for the lease bug itself so the next orphan is prevented rather than adopted by hand."
+      "note": "Adopted the carried commit c6a7835b that a worker had left unmerged on a3 when its turn died at 23:26Z: bin/check-cmd-names.mjs now checks the command names the lookup half of the surface uses (Cmd.get, Cmd.getMo, Cmd.runMo) plus data-run/data-after values written inside selector strings, reusing check-dispatch's Cmd.add/Mode.add registration as the one definition of a registered command, and package.json runs it in npm run check. Verified rather than rewritten: npx mocha --exit test/check-cmd-names.mjs is 9 passing (the planted-break cases are red without the checker and the real-tree case is clean), node bin/check-cmd-names.mjs exits 0, and npm run check passes. The gate agreed -- files 3 inside the set, red at base, green after the rebase, suite ok -- and main fast-forwarded to 25f43f1a. The commit was stranded because its lease (out/loop/claims/th31.json) named no pid and so stayed live until its 12h expiry; pick reported nothing available with this row ready and its fix already committed. I released that dead lease (the holder session had ended two hours earlier) to take the lane, and filed th39 for the lease bug itself so the next orphan is prevented rather than adopted by hand.",
+      "doneHash": "d2f38629"
     },
     {
       "id": "th32",

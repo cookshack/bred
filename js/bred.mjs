@@ -1865,8 +1865,12 @@ function start1
   initPackages(data.backend, err => {
                                err && Mess.toss('Init error: ' + err.message)
                                if (start2)
-                               // Timeout so that errors are thrown outside the Tron cb, else backtraces are for ipc.
-                                 setTimeout(() => start2(data.devtools, data.frames))
+                                 // Timeout so that errors are thrown outside the Tron cb, else backtraces are for ipc.
+                                 // Held until the icon probe answers: start2 builds the
+                                 // welcome page, the mini bar and the dir listing, and an
+                                 // icon built before that answer is a lib/svg path that
+                                 // does not load when the README's symlink is absent.
+                                 probeIcons(() => setTimeout(() => start2(data.devtools, data.frames)))
                              })
 
   d(data)
@@ -1887,24 +1891,48 @@ function start1
   Loc.profileSet(data.profile)
 
   Ed.initCTags()
-  // README.md's "Optional: Install Icons" symlinks lib/svg to all-the-icons.el,
-  // and Icon.path prefers those richer icons while `have` is set. Probe one and
-  // fall back to the img/* icons this repository ships when the symlink is absent.
-  Icon.setHave(1)
-  Mess.say('Checking for icons...')
-  Tron.cmd('file.stat', Icon.path('javascript'), err => {
-                                                   if (err) {
-                                                     Mess.log(err.message)
-                                                     Mess.say('Checking for icons... failed, will use img icons')
-                                                     Icon.setHave(0)
-                                                   }
-                                                   else
-                                                     Mess.say('Checking for icons... found')
-                                                 })
 
   d('initCss')
   Style.initCss(Mess.yell)
   Timing.stop('bred.start1')
+}
+
+// README.md's "Optional: Install Icons" symlinks lib/svg to all-the-icons.el,
+// and Icon.path prefers those richer icons while `have` is set. The probe asks
+// the main process whether the symlink is really there, and calls `cb` once it
+// has the answer -- never before, because every page built during `start2` and
+// `start3` embeds `Icon.path` results and a lib/svg path that is not there
+// loads as the browser's missing-image indicator.
+//
+// It used to `setHave(1)` first and fall back in the callback, so the whole of
+// the round trip answered "the richer tree is here". The welcome page's two
+// theme buttons, the mini bar and the dir listing were built in that window:
+// `.buttonDark` showed the broken image (TRY.md entry 3), and so did every
+// other icon built before the answer landed.
+//
+// A probe that fails for a reason other than a missing file -- a permission
+// error, a main process that never answers -- must still fall back to the
+// shipped icons rather than leave the editor claiming a tree that is not
+// there, so the conservative answer is `have = 0`.
+//
+// It stats the symlink itself rather than a file under it: `lib/svg` is what
+// README.md's "Optional: Install Icons" creates, and a path under it can only
+// be probed once `have` is set, which is the ordering this exists to avoid.
+function probeIcons
+(cb) {
+  Icon.setHave(0)
+  Mess.say('Checking for icons...')
+  Tron.cmd('file.stat', 'lib/svg', err => {
+                                     if (err) {
+                                       Mess.log(err.message)
+                                       Mess.say('Checking for icons... failed, will use img icons')
+                                     }
+                                     else {
+                                       Icon.setHave(1)
+                                       Mess.say('Checking for icons... found')
+                                     }
+                                     cb()
+                                   })
 }
 
 function start2

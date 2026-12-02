@@ -1,11 +1,12 @@
 import { equal } from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import Fs from 'node:fs'
 import Path from 'node:path'
 import Url from 'node:url'
 
 import * as Icon from '../js/icon.mjs'
 
-let tests
+let tests, repoRoot
 
 function test
 (group, name, cb) {
@@ -16,6 +17,170 @@ function test
 let imgNames
 
 tests = {}
+repoRoot = Path.resolve(Path.dirname(Url.fileURLToPath(import.meta.url)), '..')
+
+// Boot the real initialiser in a child process and report what the first page
+// built during startup embedded. It has to be a child: js/bred.mjs registers
+// modes, commands and options at import time, so loading it into the suite's
+// process would leave that state behind for every other file, and the startup
+// it runs is the thing under test.
+function runBoot
+(opts) {
+  let script, res, markers
+
+  script = `
+    import { Window } from 'happy-dom'
+
+    let w, payloads, rich, seen, answered, built
+
+    w = new Window()
+    globalThis.window = w
+    globalThis.document = w.document
+    for (let k of [ 'Element', 'HTMLElement', 'HTMLDocument', 'Node', 'NodeFilter', 'Text',
+                    'DocumentFragment', 'Comment', 'Event', 'CustomEvent', 'DOMRect',
+                    'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame',
+                    'ResizeObserver', 'MutationObserver', 'IntersectionObserver',
+                    'getSelection', 'FileReader', 'Blob', 'URL', 'DOMParser' ])
+      try {
+        globalThis[k] = w[k]
+      }
+      catch {
+      }
+    w.HTMLCanvasElement.prototype.getContext = () => ({ measureText: () => ({ width: 8 }) })
+
+    // The real page has this; initDoc removes it once the window is built.
+    globalThis.restartForError = w.document.createElement('button')
+    w.document.body.appendChild(globalThis.restartForError)
+
+    globalThis.bred = { _shared: () => ({}) }
+
+    payloads = {}
+    rich = ${ opts.richTree }
+    seen = []
+    answered = 0
+
+    function stream (name, data) {
+      let ch = 'ch-' + name + '-' + Math.random()
+
+      setTimeout(() => payloads[ch] = data, 0)
+      return ch
+    }
+    function paths () {
+      return { home: '/tmp',
+               app: ${ JSON.stringify(repoRoot) },
+               user: '/tmp',
+               initFile: 0,
+               cwd: ${ JSON.stringify(repoRoot) },
+               shell: '/bin/sh',
+               version: 't',
+               os: 'linux',
+               profile: 'Main',
+               backend: 'codemirror',
+               devtools: { open: 0 },
+               frames: { left: 1, right: 1, right2: 0, right3: 0 } }
+    }
+
+    globalThis.tron = {
+      // ipcRenderer.invoke resolves to what the main handler returned. A
+      // handler that streams answers a channel instead of a payload.
+      cmd: (name, args) => {
+             if (name == 'paths')
+               return Promise.resolve(paths())
+             if (name == 'profile.load')
+               return Promise.resolve(stream(name, { data: {} }))
+             if (name == 'file.stat') {
+               let ch = 'ch-stat-' + Math.random()
+
+               // The main process answers this on its own loop, so the answer
+               // cannot be in hand when start2/start3 run. That is the window.
+               seen.push(args)
+               // A real stat of a path that is not there is an error, whatever
+               // the path is; the probe stats the symlink itself.
+               setTimeout(() => {
+                            payloads[ch] = rich && (args == 'lib/svg')
+                                           ? { data: { size: 1 } }
+                                           : { err: { message: 'ENOENT', code: 'ENOENT' } }
+                            answered = 1
+                          },
+                          ${ opts.statDelay })
+               return Promise.resolve(ch)
+             }
+             if (name == 'ext.all')
+               return Promise.resolve(stream(name, { data: [] }))
+             if (name == 'init.load')
+               return Promise.resolve(stream(name, { exist: 0 }))
+             if (name == 'dir.get')
+               return Promise.resolve(stream(name, { data: [] }))
+             return Promise.resolve(stream(name, {}))
+           },
+      cmd1: (name, args, cb) => setTimeout(() => cb(0, name == 'paths' ? paths() : { data: {} })),
+      send: () => {},
+      receive: (ch, cb) => {
+                 let poll
+
+                 poll = setInterval(() => {
+                                      if (payloads[ch]) {
+                                        clearInterval(poll)
+                                        cb(payloads[ch])
+                                      }
+                                    }, 5)
+               },
+      on: () => () => {},
+      acmd: async () => ([]),
+    }
+
+    let Bred = await import(${ JSON.stringify(Path.join(repoRoot, 'js', 'bred.mjs')) })
+
+    try {
+      Bred.init()
+    }
+    catch (e) {
+      console.log('marker:' + JSON.stringify({ threw: e.message }))
+      process.exit(0)
+    }
+
+    // Report what the first page built during startup embedded, and whether the
+    // probe's answer was already in hand when it was built. The page is built
+    // as soon as the answer arrives, so the two are the same clock: a page that
+    // exists here was built after the probe answered, and one that does not
+    // exist is still waiting for it.
+    let deadline = Date.now() + ${ opts.pageWait }
+
+    ;(function look () {
+        let sh, buf, srcs, missing
+
+        sh = globalThis.bred._shared()
+        buf = sh.welcome?.buf
+        if (buf?.co?.querySelectorAll) {
+          srcs = [ ...buf.co.querySelectorAll('img') ].map(i => i.getAttribute('src'))
+          // A lib/svg path is only wrong when the richer tree is not there; an
+          // img/* path is never wrong, and that is the whole contract.
+          missing = srcs.filter(src => src && (rich ? 0 : (src.startsWith('lib/svg/') ? 1 : 0)))
+          console.log('marker:' + JSON.stringify({ built: true,
+                                                   probed: answered > 0,
+                                                   srcs,
+                                                   missing }))
+          process.exit(0)
+        }
+        if (Date.now() > deadline) {
+          console.log('marker:' + JSON.stringify({ built: false,
+                                                   probed: answered > 0,
+                                                   srcs: [],
+                                                   missing: [] }))
+          process.exit(0)
+        }
+        setTimeout(look, 20)
+      })()
+  `
+
+  res = spawnSync(process.execPath, [ '--input-type=module', '-e', script ],
+                  { cwd: repoRoot, encoding: 'utf8', timeout: 120000 })
+  markers = (res.stdout || '').split('\n').filter(l => l.startsWith('marker:'))
+  return { status: res.status,
+           marker: markers.length ? JSON.parse(markers[markers.length - 1].slice('marker:'.length)) : {},
+           out: (res.stdout || '').slice(-2000),
+           err: (res.stderr || '').slice(-2000) }
+}
 
 imgNames = [ 'arrow-down', 'arrow-left', 'arrow-right', 'arrow-up',
              'binary', 'browse', 'c_cpp', 'chat', 'clipboard', 'close',
@@ -174,6 +339,64 @@ test('modePath', 'letter mode gives letter',
 
 test('modePath', 'empty returns blank',
      () => equal(Icon.modePath(''), 'img/blank.svg'))
+
+// The icon probe in js/bred.mjs's `start1` is a round trip to the main
+// process, and `start2`/`start3` build the welcome page, the mini bar and the
+// dir listing from `Icon.path` results. The probe used to `setHave(1)` first
+// and `setHave(0)` only in the callback, which claims the richer tree IS there
+// for the whole of the stat -- so every icon those pages embedded was a
+// `lib/svg/...` path that never loads, and the welcome page's `.buttonDark`
+// showed the browser's missing-image indicator (TRY.md entry 3).
+//
+// The pin boots the real initialiser in a child process (js/bred.mjs registers
+// modes, commands and options at import time, so it cannot share the suite's
+// process) with a fake bridge that answers `file.stat` the way the main process
+// does, asynchronously on a channel. It asserts the observable: with the
+// richer tree absent, the first page built names no `lib/svg` path.
+test('probe', 'the first page names no lib/svg path when the tree is absent',
+     function tb
+     () {
+       let res
+
+       // Boots the real initialiser in a child, which is a whole startup.
+       this.timeout(120000)
+       res = runBoot({ statDelay: 0, richTree: 0, pageWait: 15000 })
+       equal(res.status, 0, res.err)
+       equal(res.marker.built, true, 'the welcome page was never built: ' + res.out)
+       equal(res.marker.missing.length, 0,
+             'a shipped icon path was embedded anyway: ' + res.marker.missing.join(', '))
+     })
+
+// And the other half of the same contract: a page whose icons cannot be checked
+// is the failure the fix removes, so a slow answer must not build the page
+// first and repair it later -- nothing may be built until the answer is in.
+test('probe', 'no page is built until the probe answers',
+     function tb
+     () {
+       let res
+
+       this.timeout(120000)
+       res = runBoot({ statDelay: 4000, richTree: 0, pageWait: 1500 })
+       equal(res.status, 0, res.err)
+       equal(res.marker.built, false,
+             'the page was built while the probe was still out: ' + res.out)
+       equal(res.marker.probed, false, 'the probe answered inside the window: ' + res.out)
+     })
+
+// When the richer tree IS there, the page uses it and every path exists.
+test('probe', 'the page uses the richer tree when it is there',
+     function tb
+     () {
+       let res
+
+       this.timeout(120000)
+       res = runBoot({ statDelay: 0, richTree: 1, pageWait: 15000 })
+       equal(res.status, 0, res.err)
+       equal(res.marker.built, true, 'the welcome page was never built: ' + res.out)
+       equal(res.marker.probed, true, 'the page was built after the answer: ' + res.out)
+       equal(res.marker.missing.length, 0,
+             'these lib/svg paths do not exist: ' + res.marker.missing.join(', '))
+     })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,

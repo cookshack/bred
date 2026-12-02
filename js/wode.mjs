@@ -185,7 +185,6 @@ function vsetBepSpec
 (view, bep, spec) { // { reveal /* 1 nearest 2 center 3 center-if-off-screen */, keepSelection, goalCol }
   let tr
 
-  d('goalCol: ' + spec.goalCol)
   if (spec.keepSelection && view.markActive)
     tr = { selection: CMState.EditorSelection.create([ CMState.EditorSelection.range(view.ed.state.selection.main.anchor,
                                                                                       bep,

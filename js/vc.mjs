@@ -2952,7 +2952,7 @@ function init
   Cmd.add('vc branch', () => branch())
   Cmd.add('vc main', () => mainOrMaster())
   Cmd.add('vc pull', () => git('git-pull-with-name'))
-  Cmd.add('vc push', () => git('git push origin HEAD'))
+  Cmd.add('vc push', () => git('push'))
   Cmd.add('vc reset', () => reset())
   Cmd.add('vc show', () => showHash())
   Cmd.add('vc stash', () => git('git stash --include-untracked'))

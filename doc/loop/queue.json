@@ -6475,7 +6475,7 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "try",
       "title": "the Chmod prompt in Dir replaces the directory listing instead of nesting in the pane",
       "files": [
@@ -6485,7 +6485,9 @@
       ],
       "repro": "try: the Chmod prompt in Dir should also be nested",
       "notes": "TRY.md entry 5: the Chmod prompt in Dir should also be nested. Reproduced headless in the pane harness before filing. Supersedes ch182, retracted because its file set left out test/pane-dir-ops.mjs, whose chmod tests submit through the float prompt helper and pin a minimal fake dir buf; both must learn the nested shape.",
-      "note": "Chmod asked for a mode in the bred-float area, so the directory listing you were looking at was replaced by the question. The single-entry path now passes nest: 1 like Make Dir, while the marked-file variant keeps its 'under' file list in the float. The new pin in test/prompt-nest.mjs failed at base on 'the pane kept its buffer: the prompt was Prompt2' and passes after; test/pane-dir-ops.mjs's chmod tests now reach the nested callback through the fake dir buf (its promptBuf/submit helpers learned both shapes, and the marked-file test still uses the float). Measured: prompt-nest 2 passing, prompt-nest + pane-dir-ops 29 passing, prompt-history/log/mode/file plus dir-sort/dir-scroll 54 passing, npm run check clean; the gate re-ran the proof red at base and green after the rebase, suite ok, and main fast-forwarded to 3e3d5abe. TRY.md entry 5 now reads 'filed ch184'."
+      "note": "Chmod asked for a mode in the bred-float area, so the directory listing you were looking at was replaced by the question. The single-entry path now passes nest: 1 like Make Dir, while the marked-file variant keeps its 'under' file list in the float. The new pin in test/prompt-nest.mjs failed at base on 'the pane kept its buffer: the prompt was Prompt2' and passes after; test/pane-dir-ops.mjs's chmod tests now reach the nested callback through the fake dir buf (its promptBuf/submit helpers learned both shapes, and the marked-file test still uses the float). Measured: prompt-nest 2 passing, prompt-nest + pane-dir-ops 29 passing, prompt-history/log/mode/file plus dir-sort/dir-scroll 54 passing, npm run check clean; the gate re-ran the proof red at base and green after the rebase, suite ok, and main fast-forwarded to 3e3d5abe. TRY.md entry 5 now reads 'filed ch184'.",
+      "doneHash": "ab5ff0b1",
+      "proof": "npx mocha --exit test/prompt-nest.mjs"
     },
     {
       "id": "ch185",

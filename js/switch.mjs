@@ -94,17 +94,13 @@ function init
       }
     }
 
-    d('SW getRing')
     all = ringOrder(Buf.getRing(), vars.oldBuf)
 
-    d('SW recents')
     Recent.get(0, (err, recents) => {
                     let rec, eNeedle
 
                     if (err)
                       Mess.toss(err)
-
-                    d('SW got recents')
 
                     rec = []
                     recents.forEach(r => {
@@ -167,7 +163,6 @@ function init
                     eNeedle = divCl('switch-needle' + ((all.length || rec.length) ? '' : ' switch-zero'),
                                     needles)
 
-                    all.forEach(b => d('SW busy ' + b.name + ' shell=' + b.vars('Shell')?.ch + ' mode=' + b.mode?.key + ' icon=' + (b.vars('Shell')?.ch ? '🌊' : b.mode?.key == 'code' ? '🤖' : '')))
                     append(under,
                            divCl('switch-list',
                                  [ all.map((b,i) => [ divCl('switch-icon',

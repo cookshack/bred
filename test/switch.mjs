@@ -1,6 +1,9 @@
 import { deepEqual, equal } from 'node:assert/strict'
 
-import { ringOrder } from '../js/switch.mjs'
+import * as Mess from '../js/mess.mjs'
+import * as Pane from '../js/Pane.mjs'
+import { init as switchInit, pick as switchPick, ringOrder } from '../js/switch.mjs'
+import { setupPanes, wait, waitFor } from './pane-helpers.mjs'
 
 let tests
 
@@ -94,6 +97,57 @@ test('ringOrder', 'returns a copy and does not reorder the caller\'s ring',
        out = ringOrder(all, a)
        deepEqual(all, [ a, b ])
        deepEqual(out, [ b, a ])
+     })
+
+// The message log is what the user reads when something goes wrong, so an
+// ordinary action must add nothing to it. `refresh` runs on every keystroke --
+// that is how the prompt filters -- and it used to write `SW getRing`,
+// `SW recents`, `SW got recents` and one `SW busy ...` per buffer on each pass.
+// The names were greppable debris, not something the app meant to say (ch150
+// removed the same shape from the view, pane and nest paths).
+test('log', 'opening and typing in the switch prompt writes no SW debug lines',
+     async () => {
+       let saved
+
+       // `Recent.get` parses the xbel with `DOMParser`, which happy-dom does
+       // not copy to the global. One with no bookmarks is enough: the filtered
+       // listing is what the prompt draws, not what this asserts.
+       saved = globalThis.DOMParser
+       globalThis.DOMParser = class {
+         parseFromString
+         () {
+           return { querySelectorAll: () => [] }
+         }
+       }
+
+       try {
+         let before, buf, panes, texts
+
+         panes = setupPanes()
+         switchInit()
+         await waitFor(() => panes.pB.view?.ready, 2000)
+         await wait(50)
+
+         before = Mess.messages().length
+         switchPick()
+         await waitFor(() => Pane.current()?.buf?.vars('switch'), 2000)
+         await wait(300)
+
+         // A keystroke: the buffer change is what calls refresh again.
+         buf = Pane.current().buf
+         buf.append('s')
+         await wait(200)
+
+         texts = Mess.messages()
+           .slice(before)
+           .map(m => m.text)
+           .filter(text => text.startsWith('SW '))
+         equal(texts.length, 0,
+               'the switch prompt added: ' + texts.join(' | '))
+       }
+       finally {
+         globalThis.DOMParser = saved
+       }
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

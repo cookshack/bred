@@ -47,13 +47,13 @@ before.
 | ch117 | core | a2 | next | the welcome page's two Recent sections share one budget: the every() that fills Recent dirs stops the scan, so ten recent local paths hide every recent link | js/welcome.mjs, test/welcome.mjs |
 | th38 | tooling | a3 | next | a worker's lease can name no pid, so a dead worker keeps its lane for the whole ttl: th31's finished commit sat on a3 while pick said nothing available | bin/loop.mjs, bin/loop-run.mjs, bin/loop-claims.mjs, test/loop.mjs |
 | ch129 | core | a1 | next | test/clock-timer.mjs re-inits Cmd and Em in beforeEach, wiping state later test files installed at load, so one mocha process fails test/vc.mjs and test/pane-dir-ops.mjs | test/clock-timer.mjs |
+| ch149 | core | a2 | next | every pane switch and nested buffer writes nest-PANE/nest debug lines to the user's message log | js/buf.mjs, js/pane.mjs, js/bred.mjs, test/buf-nest.mjs |
 
 ## Triage
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch148 | core | a3 | triage | seven rules in the sheets no css test covers dress classes nothing writes: buffers-h, options-setting, switch-hw, switch-h, test_buffer-des-two, assist-h and query-sug | css/buffers.css, css/options.css, css/switch.css, css/test-buffer.css, ext/assist/assist.css, ext/query/query.css, test/bred-css.mjs |
-| ch149 | core | a2 | triage | every pane switch and nested buffer writes nest-PANE/nest debug lines to the user's message log | js/buf.mjs, js/pane.mjs, js/bred.mjs, test/buf-nest.mjs |
 
 ## Done
 

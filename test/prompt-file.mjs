@@ -85,6 +85,27 @@ test('completionText', 'an unsorted listing adds nothing beyond the typed letter
        equal(completionText('M', [ 'Mail/', 'Music/', 'Maps/' ]), 0)
      })
 
+// A relative path names a directory too. The name being completed is the last
+// segment of whatever was typed, and everything in front of it has to survive
+// the insert -- but only `/` and `~/` were treated as carrying a directory, so
+// `../pro` was read as a bare name and Tab replaced it with `project`. The
+// prompt then listed the current directory instead of the parent, and Enter
+// opened (or offered to create) the wrong path.
+test('completionText', 'a parent-relative path keeps its directory',
+     () => {
+       equal(completionText('../pro', [ 'project/', 'projects/' ]), '../project')
+     })
+
+test('completionText', 'a dot-relative path keeps its dot',
+     () => {
+       equal(completionText('./pro', [ 'project/', 'projects/' ]), './project')
+     })
+
+test('completionText', 'a relative subdirectory keeps its directory',
+     () => {
+       equal(completionText('src/pro', [ 'project/', 'projects/' ]), 'src/project')
+     })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,
                                                                                                      t.cb))))

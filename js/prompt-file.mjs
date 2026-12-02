@@ -48,6 +48,11 @@ function prefix
 // with the whole path made `Tab` insert nothing for `/tmp/pro` and replace
 // `~/pro` with `project`, dropping the `~/`. The name being completed is the
 // last segment of the path, so everything in front of it is kept as typed.
+//
+// That applies to every path form, not only `/` and `~/`: a relative path may
+// name a directory too (`../pro`, `./pro`, `src/pro`), and reading it as a bare
+// name replaced it with `project`, so the prompt listed the current directory
+// instead of the one that was typed.
 export
 function completionText
 (text, files) {
@@ -65,7 +70,7 @@ function completionText
     typed = ''
     lead = '~/'
   }
-  else if (text.startsWith('/') || text.startsWith('~/')) {
+  else if (text.includes('/')) {
     typed = Loc.make(text).filename || ''
     lead = text.slice(0, text.length - typed.length)
   }

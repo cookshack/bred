@@ -6589,6 +6589,21 @@
       ],
       "repro": "right-click in a text buffer: js/win.mjs's context menu asks view.region for hasSel, and js/wode.mjs's vregion logs {from}, {to}, {end}, 'push <bep>' and the next line's bep through d(), so the Messages buffer gains five lines before you pick an item; a selection adds two more per selected line",
       "notes": "Same symptom as ch189, filed first on lane a1, whose lease was taken by ch188 (frame.mjs) immediately after it was filed. Refiled here on the free lane a2 so a worker can take it; ch189 is retracted for the lane, not the finding: js/wode.mjs's vregion is a pure query reached from js/win.mjs's hasSel on every context-menu open, and five d() calls there are message-log debris of the ch150-ch175 family."
+    },
+    {
+      "id": "ch191",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "opening a file writes a WODE watch debug line to the message log",
+      "files": [
+        "js/wode-watch.mjs",
+        "test/watch.mjs"
+      ],
+      "repro": "open any file in bred, then open Messages (C-h s): js/wode-watch.mjs's asked() calls d('WODE 👀 watch ' + path) every time a buffer's watch is acknowledged, so each file opened adds 'WODE 👀 watch <path>' as a debug entry before anything is wrong. A second view of the same file adds none (the watch is shared), but every new path adds one. In isolation: a fake tron that answers file.watch, Watch.init(), Watch.watch({onRemove(){}}, '/tmp/f.mjs'), then Mess.messages() gains one debug entry whose file is js/wode-watch.mjs. The failure path below it is Mess.log and stays.",
+      "notes": "found reading wode-watch.mjs end to end for the loop's supply; the d() import is the only pusher, the console.log in changed() is devtools only"
     }
   ],
   "measures": {

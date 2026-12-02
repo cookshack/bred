@@ -61,6 +61,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch190 | core | a2 | triage | opening the context menu on a text buffer writes five vregion debug lines to the message log | js/wode.mjs, test/wode-region-log.mjs |
+| ch191 | core | a1 | triage | opening a file writes a WODE watch debug line to the message log | js/wode-watch.mjs, test/watch.mjs |
 
 ## Done
 

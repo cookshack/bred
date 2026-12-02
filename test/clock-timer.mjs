@@ -1,12 +1,10 @@
 import { equal } from 'node:assert/strict'
-import { setupDom } from './dom-help.mjs'
 import { create } from '../js/dom.mjs'
 import * as Cmd from '../js/cmd.mjs'
-import * as Em from '../js/Em.mjs'
 import * as Mode from '../js/mode.mjs'
 import * as Clock from '../ext/clock/clock.mjs'
 
-let tests, intervals, realSI, realCI, next
+let tests, intervals, realSI, realCI, next, prevDoc, prevFrag
 
 function test
 (group, name, cb) {
@@ -38,11 +36,101 @@ function uninterval
   intervals.delete(id)
 }
 
+// The whole DOM surface `div`/`divCl` and `append` use. A local fake, like
+// test/dom-css.mjs's, keeps the test out of whichever document an earlier or
+// later file in the same mocha process left on globalThis.
+class FakeElement {
+  constructor
+  (tag) {
+    this.tagName = (tag || 'div').toUpperCase()
+    this.className = ''
+    this.classList = this
+    this.style = {}
+    this.dataset = {}
+    this.attributes = {}
+    this.children = []
+    this.innerText = ''
+    this.innerHTML = ''
+    this._classes = new Set()
+  }
+
+  get firstElementChild
+  () {
+    return this.children[0] || null
+  }
+
+  add
+  (...names) {
+    names.forEach(n => {
+                    this._classes.add(n)
+                    this.className = [ ...this._classes ].join(' ')
+                  })
+    return this
+  }
+
+  remove
+  (...names) {
+    names.forEach(n => {
+                    this._classes.delete(n)
+                    this.className = [ ...this._classes ].join(' ')
+                  })
+    return this
+  }
+
+  contains
+  (name) {
+    return this._classes.has(name)
+  }
+
+  appendChild
+  (child) {
+    if (child && (typeof child == 'object'))
+      child.parentNode = this
+    this.children.push(child)
+    return child
+  }
+
+  prepend
+  (child) {
+    this.children.unshift(child)
+    return this
+  }
+
+  setAttribute
+  (name, val) {
+    this.attributes[ name ] = val
+    return val
+  }
+
+  setAttributeNS
+  (ns, name, val) {
+    this.attributes[ name ] = val
+    return val
+  }
+}
+
+// Clock's mode registers a toggle command, so the registry has to exist before
+// the first `Clock.init`. It is initialized at load, not in setup: `Cmd.init()`
+// empties the registry, and a runtime call would take Prompt's yes/no commands
+// with it for every later file in the same mocha process.
+Cmd.init()
+
 function setup
 () {
-  setupDom()
-  Em.init()
-  Cmd.init()
+  prevDoc = globalThis.document
+  prevFrag = globalThis.DocumentFragment
+  globalThis.DocumentFragment = class {
+    appendChild
+    (child) {
+      return child
+    }
+  }
+  globalThis.document = { dispatchEvent: () => {},
+                          documentElement: { style: {} },
+                          querySelector: () => null,
+                          createElement: tag => new FakeElement(tag),
+                          createElementNS: (ns, tag) => new FakeElement(tag),
+                          createTextNode: text => text }
   intervals = new Map()
   next = 0
   realSI = globalThis.setInterval
@@ -58,6 +146,8 @@ function teardown
   Clock.free()
   globalThis.setInterval = realSI
   globalThis.clearInterval = realCI
+  globalThis.document = prevDoc
+  globalThis.DocumentFragment = prevFrag
 }
 
 // `viewInit` reads view.ele.firstElementChild.firstElementChild, so the element

@@ -5783,6 +5783,20 @@
         "ext/syntax-tree/syntax-tree.mjs"
       ],
       "repro": "js/wode-lang.mjs registers the lezer tree language with Mode.add('lezer tree'), so the buffer's mode.name is 'Lezer tree' while syntax-tree.mjs finds with b.mode.name == 'lezer tree'; the predicate is always false, so opening a syntax tree twice creates two buffers with the same name. Same shape as ch143 (ascii/minesweeper), which was fixed by comparing mode.key. A proof needs the mode to exist, which only happens after the language loader runs in a booted window, so a unit test has to seed that mode or the row needs a way to observe the predicate without Ed.make."
+    },
+    {
+      "id": "ch145",
+      "area": "code",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "closing the float area leaves its tabs' views open",
+      "files": [
+        "js/area.mjs",
+        "test/area-close.mjs"
+      ],
+      "repro": "start query-replace (which puts a tab in the bred-float area), then run any prompt (Prompt.demand/ask), which closes that area: the buffer behind the tab still carries a ready view drawn into the element the area took away"
     }
   ],
   "measures": {

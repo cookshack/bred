@@ -53,6 +53,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch144 | core | a3 | triage | the syntax tree command looks for its buffer by display name, so it adds a new .leztree buffer every time | ext/syntax-tree/syntax-tree.mjs |
+| ch145 | code | a2 | triage | closing the float area leaves its tabs' views open | js/area.mjs, test/area-close.mjs |
 
 ## Done
 

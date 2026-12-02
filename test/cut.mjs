@@ -160,13 +160,34 @@ test('add', 'Cut Line grows first view text',
        setRing([ 'base' ])
        Cmd.add('Cut Line', () => {})
        Cmd.exec('Cut Line', undefined, 1)
-       el = { innerText: 'got' }
+       el = { innerText: 'got', dataset: { cut: 'got' } }
        view = { ele: { firstElementChild: { firstElementChild: { firstElementChild: el } } } }
        prev = _shared.cut.buf
        _shared.cut.buf = { views: [ view ] }
        Cut.add('!')
        _shared.cut.buf = prev
        equal(el.innerText, 'got!')
+     })
+
+// The entry's `data-cut` is what `insert cut` puts back, and `prepend` writes it
+// from the cut it creates. Growing a merged entry's text without growing the
+// attribute left the two disagreeing, so the row showed both cuts and inserting
+// it inserted only the first.
+test('add', 'Cut Line keeps data-cut in step with the grown text',
+     () => {
+       let el, prev, view
+
+       setRing([ 'base' ])
+       Cmd.add('Cut Line', () => {})
+       Cmd.exec('Cut Line', undefined, 1)
+       el = { innerText: 'got', dataset: { cut: 'got' } }
+       view = { ele: { firstElementChild: { firstElementChild: { firstElementChild: el } } } }
+       prev = _shared.cut.buf
+       _shared.cut.buf = { views: [ view ] }
+       Cut.add('!')
+       _shared.cut.buf = prev
+       equal(el.innerText, 'got!')
+       equal(el.dataset.cut, 'got!')
      })
 
 test('add', 'Cut Line appends and rewrites the clipboard',

@@ -57,6 +57,11 @@ function grow
                                   w = view.ele.firstElementChild.firstElementChild
                                   el = w.firstElementChild
                                   el.innerText = el.innerText + cut
+                                  // `prepend` wrote `data-cut` from the cut it
+                                  // created, and `insert cut` puts back the
+                                  // attribute. Growing only the text left the row
+                                  // showing both cuts while inserting the first.
+                                  el.dataset.cut = el.innerText
                                 }
                               })
 }

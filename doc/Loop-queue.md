@@ -62,7 +62,6 @@ before.
 |----|------|------|--------|-------|-------|
 | ch203 | core | a3 | triage | indenting a line writes a '{ inserted: <object> }' debug line to the message log on every reindent | js/wode.mjs, test/wode-indent-log.mjs |
 | ch205 | core | a1 | triage | running a shell command in a buffer writes a '{ modes: ... }' debug line to the message log on every run | js/scib.mjs, test/scib-log.mjs |
-| ch206 | core | a2 | triage | closing the last buffer writes 'using boot buf' debug lines to the message log | js/pane.mjs, test/pane-boot-log.mjs |
 
 ## Done
 
@@ -469,5 +468,6 @@ before.
 | ch201 | core | a3 | done:e551674f | every start writes a stray WODE HI debug line to the message log: WodeHi.init logs the state-highlighters field | js/wode-hi.mjs, test/wode-hi-log.mjs |
 | ch202 | core | a1 | done:67c9ecda | every start writes sixteen BRED debug lines to the message log | js/bred.mjs, test/bred-log.mjs |
 | ch204 | core | a2 | done:15c3ac4d | every start writes seven WIN debug lines to the message log: Win.make logs each area as it builds the window | js/win.mjs, test/win-log.mjs |
+| ch206 | core | a2 | done:37ef6b57 | closing the last buffer writes 'using boot buf' debug lines to the message log | js/pane.mjs, test/pane-boot-log.mjs |
 
 <!-- /loop:queue -->

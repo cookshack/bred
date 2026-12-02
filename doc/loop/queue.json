@@ -6878,7 +6878,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "closing the last buffer writes 'using boot buf' debug lines to the message log",
       "files": [
@@ -6886,7 +6886,9 @@
         "test/pane-boot-log.mjs"
       ],
       "repro": "close the last buffer in a pane (the close-buffer command on the only buffer; Buf.remove falls back to Pane.bootBuf): js/pane.mjs's bootBuf() logs 'using boot buf' before its cache check and 'Making boot buf' when it builds the empty buffer, so Mess.messages() gains one or two 'debug' entries whose file is js/pane.mjs on an ordinary path; a probe of setupPanes()+Buf.remove measured exactly [ 'using boot buf', 'Making boot buf' ]",
-      "notes": "found reading js/pane.mjs for supply after try had no 'new' entry and css-hunt reported 0 dead classes"
+      "notes": "found reading js/pane.mjs for supply after try had no 'new' entry and css-hunt reported 0 dead classes",
+      "doneHash": "37ef6b57",
+      "proof": "npx mocha --exit test/pane-boot-log.mjs"
     }
   ],
   "measures": {

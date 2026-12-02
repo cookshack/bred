@@ -2077,13 +2077,11 @@ function replace
                                             regExp: 0 })
   if (r) {
     vreplaceAt(st.view, r, st.to)
-    d('got one')
     if (all)
       return 1
     search()
     return 1
   }
-  d("that's all 2")
   return 0
 }
 

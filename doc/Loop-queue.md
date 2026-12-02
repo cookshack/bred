@@ -53,7 +53,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch151 | core | a1 | triage | the switch prompt writes SW debug lines to the message log on every keystroke | js/switch.mjs, test/switch.mjs |
 | ch153 | core | a2 | triage | one shell command writes seven SHELL/SC debug lines to the message log | js/shell.mjs, test/pane-shell.mjs |
 | ch154 | core | a3 | triage | opening or refreshing a directory writes DIR debug lines to the message log | js/dir.mjs, test/dir-sort.mjs |
 
@@ -415,6 +414,7 @@ before.
 | ch147 | core | a2 | done:acff69a6 | a file: URL's percent escapes are not decoded, so a recent file whose name holds a space is shown and opened as My%20File.txt | js/loc.mjs, test/loc.mjs |
 | ch148 | core | a3 | done:1e80eca2 | seven rules in the sheets no css test covers dress classes nothing writes: buffers-h, options-setting, switch-hw, switch-h, test_buffer-des-two, assist-h and query-sug | css/buffers.css, css/options.css, css/switch.css, css/test-buffer.css, ext/assist/assist.css, ext/query/query.css, test/bred-css.mjs |
 | ch150 | core | a2 | done:d7ef0fd0 | every pane switch and nested buffer writes nest-View.make/nest-PANE/nest debug lines to the user's message log | js/buf.mjs, js/pane.mjs, js/view.mjs, js/bred.mjs, test/buf-nest.mjs |
+| ch151 | core | a1 | done:45763462 | the switch prompt writes SW debug lines to the message log on every keystroke | js/switch.mjs, test/switch.mjs |
 | ch152 | core | a3 | done:abafd1a4 | a successful Make Link writes two file.ln debug lines to the message log | js/dir-ops.mjs, test/pane-dir-ops.mjs |
 
 <!-- /loop:queue -->

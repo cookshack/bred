@@ -5680,6 +5680,20 @@
         "test/welcome.mjs"
       ],
       "repro": "js/dir.mjs's Dir.add records every directory visit as Recent.add(dir.path, 'inode/directory'), where dir.path has a trailing slash, so profile.hist.get answers href file:///home/matt/project/; the welcome page labels a row Loc.make(href).filename, which is 0 for a path ending in /, and div(0, ...) appends no text -- a nameless row that still counts against the ten-entry budget, so ten directories opened in a row leave 'Recent files' with its header and no entries. Check: node --input-type=module -e \"import * as Loc from './js/loc.mjs'; console.log(Loc.make('file:///home/matt/project/').filename)\" prints 0"
+    },
+    {
+      "id": "ch139",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the open prompt treats a home-scheme path (':' or 'home:') as a name to filter: typing ':' lists home and filters every row out, and Tab or descending drops the ':' so the path turns relative",
+      "files": [
+        "js/prompt-file.mjs",
+        "test/prompt-file.mjs"
+      ],
+      "repro": "type ':' in C-x C-f: Loc.isAbsoluteish(':') is 1 and Loc.listDir(':') lists home, but refresh's textFile is Loc.make(':').filename == ':', so the listing keeps no row and the prompt reads 'Create file in /home/user/' with nothing to pick. Tab goes through completionText, whose typed part is the whole text: completionText(':s', ['src/']) is 'src' (the ':' is dropped) and completionText('home:s', ['src/']) is 0, while '~/s' gives '~/src/'. Entering a directory row goes through descendText: descendText(':', 'src/') is 'src/', which Loc reads as relative; '~' gives '~/src/'. Probe: node --input-type=module importing completionText/descendText from js/prompt-file.mjs prints those three values, and Loc.make(':').expand() is home."
     }
   ],
   "measures": {

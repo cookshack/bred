@@ -53,6 +53,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch138 | core | a2 | triage | welcome: recently opened directories fill Recent files with nameless rows, so ten browsed dirs empty the list | js/welcome.mjs, test/welcome.mjs |
+| ch139 | core | a3 | triage | the open prompt treats a home-scheme path (':' or 'home:') as a name to filter: typing ':' lists home and filters every row out, and Tab or descending drops the ':' so the path turns relative | js/prompt-file.mjs, test/prompt-file.mjs |
 
 ## Done
 

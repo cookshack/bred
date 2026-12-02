@@ -5167,7 +5167,8 @@
         "bin/loop.mjs",
         "test/loop.mjs"
       ],
-      "repro": "bin/loop.mjs status on main prints 'items ch110 ch110 ch109 ch109 ...': trailers() concatenates every Loop-item trailer in the last 80 commits, and merge writes a 'loop: record <id>' commit carrying the same trailer as the lane commit, so each landed item is listed twice. check reads the same list with includes, so the duplicate reaches only the line a human reads."
+      "repro": "bin/loop.mjs status on main prints 'items ch110 ch110 ch109 ch109 ...': trailers() concatenates every Loop-item trailer in the last 80 commits, and merge writes a 'loop: record <id>' commit carrying the same trailer as the lane commit, so each landed item is listed twice. check reads the same list with includes, so the duplicate reaches only the line a human reads.",
+      "note": "trailers() concatenated every Loop-item trailer in the last 80 commits and one landed item is named by two of them -- the lane commit and the loop: record <id> commit merge writes so settle can derive the row from the log -- so the items line status prints listed every item twice (on this tree, ch110 ch110 ch109 ch109 ...). check, the only other reader, asks with includes, which a duplicate cannot change, so the duplicate reached exactly the place a person looks. The list is now a set: dedupe in trailers(), keeping the first, which is the newest since the log is newest first. Red first: a lane commit and a record commit for one id, then status prints 'items      p9 p9' (2 !== 1); green after, and the real tree's line now reads th36 ch111 ch113 ch110 ... once each. test/loop.mjs 138 passing, npm run check clean. Filed by a worker that found no ready item off a claimed lane, so this row is triage; the proof travelled as Loop-proof from the lane, as the triage path requires."
     }
   ],
   "measures": {

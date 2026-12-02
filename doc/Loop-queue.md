@@ -53,7 +53,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch160 | core | a1 | triage | typing in the Open prompt writes a 'refresh: <path>' debug line to the message log on every change | js/prompt-file.mjs, test/prompt-file-log.mjs |
 | ch161 | core | a3 | triage | pressing a-/ writes a debug line per character the completion scan walks to the message log | js/wode-complete.mjs, test/wode-complete.mjs |
 
 ## Done
@@ -423,5 +422,6 @@ before.
 | ch157 | core | a2 | done:746d365b | renaming a file writes two debug lines to the message log: the file object and 'run from: <path>' | js/dir-ops.mjs, test/pane-dir-ops.mjs |
 | ch158 | core | a3 | done:798af995 | every command run from the prompt writes a 'HIST add <name>' debug line to the message log | js/hist.mjs, test/hist.mjs |
 | ch159 | core | a2 | done:54c207bf | opening a prompt writes 24 debug lines to the message log | js/prompt.mjs, js/pane.mjs, js/view.mjs, js/wode-view.mjs, test/prompt-log.mjs |
+| ch160 | core | a1 | done:56855395 | typing in the Open prompt writes a 'refresh: <path>' debug line to the message log on every change | js/prompt-file.mjs, test/prompt-file-log.mjs |
 
 <!-- /loop:queue -->

@@ -6059,14 +6059,16 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "typing in the Open prompt writes a 'refresh: <path>' debug line to the message log on every change",
       "files": [
         "js/prompt-file.mjs",
         "test/prompt-file-log.mjs"
       ],
-      "repro": "press C-x C-f: the Messages log gains 'refresh: /tmp/'; type one character and it gains 'refresh: /tmp/a'. js/prompt-file.mjs's refresh() calls d('refresh: ' + path.path) unconditionally, and the Open mode's onChange calls refresh on every buffer change, so the prompt itself writes a debug line on open and per keystroke; d() pushes a 'debug' message js/about.mjs draws like any other."
+      "repro": "press C-x C-f: the Messages log gains 'refresh: /tmp/'; type one character and it gains 'refresh: /tmp/a'. js/prompt-file.mjs's refresh() calls d('refresh: ' + path.path) unconditionally, and the Open mode's onChange calls refresh on every buffer change, so the prompt itself writes a debug line on open and per keystroke; d() pushes a 'debug' message js/about.mjs draws like any other.",
+      "doneHash": "56855395",
+      "proof": "npx mocha --exit test/prompt-file-log.mjs"
     },
     {
       "id": "ch161",

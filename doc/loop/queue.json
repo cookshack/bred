@@ -5301,14 +5301,16 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "project.root answers the wrong repository root: get() matches a sibling whose path is a prefix and resolves a directory through its parent",
       "files": [
         "js/main-project.mjs",
         "test/main-project.mjs"
       ],
-      "repro": "Rule: a path belongs to a project only when it is that project's dir or sits below it at a separator, and a path that is itself a directory is resolved from itself, not its parent. Symptom: with /x/alpha registered by Project.get, Project.onRoot(0, ['/x/alpha2/src']) answers /x/alpha because find() tests path.startsWith(p1.dir) with no separator bound, so a hunk applied through vc's abs() is patched into the wrong repo; and Project.onRoot(0, ['/x/beta']) answers {} for a repo root directory because get() runs git rev-parse in Path.dirname(path), which for a directory is the parent, outside the repo. Probe at base: both answers are the wrong dir."
+      "repro": "Rule: a path belongs to a project only when it is that project's dir or sits below it at a separator, and a path that is itself a directory is resolved from itself, not its parent. Symptom: with /x/alpha registered by Project.get, Project.onRoot(0, ['/x/alpha2/src']) answers /x/alpha because find() tests path.startsWith(p1.dir) with no separator bound, so a hunk applied through vc's abs() is patched into the wrong repo; and Project.onRoot(0, ['/x/beta']) answers {} for a repo root directory because get() runs git rev-parse in Path.dirname(path), which for a directory is the parent, outside the repo. Probe at base: both answers are the wrong dir.",
+      "doneHash": "1823e869",
+      "proof": "npx mocha --exit test/main-project.mjs"
     },
     {
       "id": "ch121",

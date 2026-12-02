@@ -58,7 +58,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch120 | core | a1 | triage | project.root answers the wrong repository root: get() matches a sibling whose path is a prefix and resolves a directory through its parent | js/main-project.mjs, test/main-project.mjs |
 | th39 | tooling | a1 | triage | a worker's lease can name no pid, so a dead worker keeps its lane for the whole ttl: th31's finished commit sat on a3 while pick said nothing available | bin/loop.mjs, bin/loop-run.mjs, bin/loop-claims.mjs, test/loop.mjs |
 
 ## Done
@@ -386,6 +385,7 @@ before.
 | th37 | tooling | a2 | done:c737258b | css-hunt counts Css.add/remove as readers, so two classes nothing styles are never reported: 'search' on #mini (about.mjs) and 'bred-blur' on cursors (wode-view.mjs) | bin/css-hunt.mjs, test/css-hunt.mjs, js/about.mjs, js/wode-view.mjs |
 | ch118 | core | a1 | done:45f00012 | the welcome page's two Recent sections share one budget: the every() that fills Recent dirs stops the scan, so ten recent local paths hide every recent link | js/welcome.mjs, test/welcome.mjs |
 | ch119 | core | a2 | done:506cc7fe | three rules in css/vc.css dress classes nothing writes: the old log wrapper's vc_log-ww, vc_log-w and vc_log-line | css/vc.css, test/vc-css.mjs |
+| ch120 | core | a1 | done:1823e869 | project.root answers the wrong repository root: get() matches a sibling whose path is a prefix and resolves a directory through its parent | js/main-project.mjs, test/main-project.mjs |
 | ch121 | core | a2 | done:8776b175 | three rules in css/exts.css dress classes nothing writes: bred-exts-val, bred-exts-bred-exts and bred-exts-note | css/exts.css, test/exts-css.mjs |
 
 <!-- /loop:queue -->

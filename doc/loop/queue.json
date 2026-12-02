@@ -6622,6 +6622,21 @@
       ],
       "repro": "with a mode that has viewInit and viewCopy (the ordinary shape, so Mode.add builds genericViewReopen), reopening a view that has an ele calls d('================== generic viewReopen') before the whenReady callback: Mess.messages() gains one debug entry whose file is js/mode.mjs on every reopen. In test/mode.mjs, the existing 'with ele calls whenReady' test calls mo.viewReopen({ ele: {} }, 5, cb) and the log gains that line; the d({ spec }) calls in Mode.add are error paths and stay.",
       "notes": "Found reading js/mode.mjs end to end for the loop's supply. The same debug-only-d shape as the ch151-ch190 sweep: the message log is what the user reads when something goes wrong, and this line fires on every view reopened -- switching back to a buffer -- when nothing is wrong."
+    },
+    {
+      "id": "ch193",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "opening a link writes OPEN debug lines to the message log",
+      "files": [
+        "js/open.mjs",
+        "test/open-log.mjs"
+      ],
+      "repro": "open any link to a file (js/open.mjs's link() is what the dir pane, the browse page and the help page call): it writes d({ real }) and d({ ext }) via d(), which pushes a 'debug' message the Messages buffer draws like any other, so every link open adds 'file:///…' and the extension to the log before anything is wrong. The external-open path adds two more, 'open externally: <path>' and 'opened OK'. In isolation: setupPanes(), Open.init(), record Mess.messages().length, Open.link('file:///tmp/probe.js', 0), and the new messages are exactly the two OPEN debug lines; the shell.open failure path already reports through Mess.yell and stays.",
+      "notes": "Found reading js/open.mjs end to end for the loop's supply; the same debug-only-d shape as the ch151-ch192 sweep. This is the file-open path every link goes through, so it fires on normal use rather than on a fault."
     }
   ],
   "measures": {

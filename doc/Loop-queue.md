@@ -62,6 +62,7 @@ before.
 |----|------|------|--------|-------|-------|
 | ch191 | core | a1 | triage | opening a file writes a WODE watch debug line to the message log | js/wode-watch.mjs, test/watch.mjs |
 | ch192 | core | a2 | triage | reopening a buffer writes a 'generic viewReopen' debug line to the message log | js/mode.mjs, test/mode.mjs |
+| ch193 | core | a3 | triage | opening a link writes OPEN debug lines to the message log | js/open.mjs, test/open-log.mjs |
 
 ## Done
 

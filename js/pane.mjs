@@ -10,7 +10,6 @@ import * as Loc from './loc.mjs'
 import * as Mess from './mess.mjs'
 import * as Tron from './tron.mjs'
 import * as View from './view.mjs'
-import { d } from './mess.mjs'
 
 import * as PaneUtil from './pane-util.mjs'
 
@@ -382,9 +381,6 @@ function add
         initializing: false,
         enqueueInput
         (we) {
-          d('PANE enqueue')
-          d({ we })
-          d('PANE we.name ' + we.name)
           inputQueue.push(we)
         },
         flushInput
@@ -393,10 +389,6 @@ function add
 
           p.initializing = false
           wes = inputQueue.splice(0) // Clear and get all events
-          if (wes.length) {
-            d('PANE flush ' + wes.length)
-            d({ wes })
-          }
           wes.forEach(we => {
             // test comment for vc eq
             we.buf = view?.buf

@@ -6253,6 +6253,20 @@
         "test/pos.mjs"
       ],
       "repro": "node --input-type=module -e \"import * as P from './js/pos.mjs'; const p=P.make(2,5); console.log(p.lineNumber, p.column)\" prints 3 5: lineNumber is row+1 (Mon-style) but column equals col (0-based). js/wode.mjs:265 posCol does pos.column-1 before it ever looks at pos.col, and js/Buf.mjs:41 saves the answer as poss.col, so any cursor at column > 0 persists one to the left. Latent today: js/ed.mjs:186 restores only resp.data.row, so decide whether to fix posCol (and keep the 0-based accessor) or drop the unused poss.col save."
+    },
+    {
+      "id": "ch172",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "switching a pane's buffer writes a 'VIEW <id>.<vid> closing' debug line to the message log",
+      "files": [
+        "js/view.mjs",
+        "test/view-log.mjs"
+      ],
+      "repro": "open a file in a pane, then switch that pane to another file: pane.setBuf closes the old view, and js/view.mjs imports d straight from mess.mjs (no local stub), so close() pushes 'VIEW 2.2 closing' as a 'debug' message. Measured with the test seam: two setBuf calls on one pane added one debug message whose file is js/view.mjs, text 'VIEW 2.2 closing'."
     }
   ],
   "measures": {

@@ -57,6 +57,7 @@ before.
 |----|------|------|--------|-------|-------|
 | ch169 | core | a3 | triage | the find bar writes two 'vfind' debug lines to the message log on every keystroke | js/wode-find.mjs, test/wode-find.mjs |
 | ch171 | core | a3 | triage | Ed.posCol returns one less than the column for a Pos.make: the `column` accessor is 0-based (as is posToBep's use of it), but posCol subtracts 1, so savePoss stores poss.col one left of the cursor | js/wode.mjs, js/pos.mjs, test/pos.mjs |
+| ch172 | core | a2 | triage | switching a pane's buffer writes a 'VIEW <id>.<vid> closing' debug line to the message log | js/view.mjs, test/view-log.mjs |
 
 ## Done
 

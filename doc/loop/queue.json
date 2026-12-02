@@ -7308,6 +7308,21 @@
       "repro": "in a text buffer press C-s to search, type two characters, then Backspace: js/bred.mjs's removeOneFromSearch calls the Wode backend's setDecorMatch and setDecorAll, and js/wode.mjs logs 'redecorate match' then 'redecorate all' through d(), which is not silent -- it pushes a 'debug' message js/about.mjs draws like any other, so every step back through a search adds two lines to the user's Messages log. Measured in the pane harness: Cmd.run('find'), 'add char to search' twice and 'remove char from search' leave debris ['redecorate match','redecorate all'] from js/wode.mjs",
       "notes": "found by reading js/wode.mjs for the last live d() calls on an ordinary path, the same sweep as ch222/ch211/ch203; js/bred.mjs calls the Wode backend's setDecorMatch/setDecorAll on every step back through the mini-search and js/wode.mjs answers each with a debug line. Refiled from the copy filed on the leased lane a1 RETRACTED: duplicate of ch225: a sibling worker claimed ch225 six seconds before this copy was filed, so it already owns the wode.mjs redecorate fix; abandoned so the lane is not a second identical patch, and the real work is refiled as a prompt-nesting item on the same free lane",
       "retracted": "duplicate of ch225: a sibling worker claimed ch225 six seconds before this copy was filed, so it already owns the wode.mjs redecorate fix; abandoned so the lane is not a second identical patch, and the real work is refiled as a prompt-nesting item on the same free lane"
+    },
+    {
+      "id": "ch227",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "flush lines asks in the float area and replaces the text buffer it is about to filter: js/ed.mjs calls Prompt.ask with no nest for a one-string prompt with nothing under it",
+      "files": [
+        "js/ed.mjs",
+        "test/prompt-nest-flush.mjs"
+      ],
+      "repro": "in a text buffer run flush lines (or keep lines / their regex forms): js/ed.mjs builds 'Flush lines containing string' and calls Prompt.ask with no nest, so the prompt opens in the bred-float area and the pane's buffer becomes Prompt2 -- the text you were about to filter disappears behind the question, and cancelling does not put it back. Every other single-string prompt nests (goto line in the same module, Make Dir, single-entry Chmod/Copy/Rename/Link, JS Expr); the prompts with an under list stay in the float. Measured in the pane harness: Cmd.run('flush lines', buf) leaves the pane on Prompt2 with a bred-float area, and no nested prompt container.",
+      "notes": "found by auditing Prompt.ask call sites for a one-string spec with no under and no nest, the rule ch176/ch184/ch224 established; js/ed.mjs's goto line already nests and flush lines is the same shape in the same file"
     }
   ],
   "measures": {

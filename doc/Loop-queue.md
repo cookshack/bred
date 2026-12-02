@@ -51,6 +51,12 @@ before.
 | ch167 | core | a3 | next | undo and redo read the modified flag from the undo history instead of the text on disk: undo after a save leaves the buffer unmodified, and redo back to the saved text leaves it modified | js/wode.mjs, js/wode-view.mjs, test/ed-modified.mjs |
 | ch170 | core | a1 | next | every keystroke writes five EM debug lines to the message log: Em.handle logs the event, view and buffer, and originalHandle logs again plus the binding it matched | js/Em.mjs, test/em-log.mjs |
 
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch178 | code | a1 | triage | clicking the .code-nav-up in Code buf is taking me a small amount up (maybe 1 line) instead of up to previous msg (maybe to do with thinking on/off?) | ext/code/ui.mjs, ext/code/scroll.mjs, test/code-scroll.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

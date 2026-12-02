@@ -6966,6 +6966,21 @@
       ],
       "repro": "with other workers active, run 'bin/loop.mjs merge <id> --wait': the waiter acquires out/loop/round.lock, cuts loop/i<id> from main and runs a 2-3 minute suite; the holder that just released the lock in mergeCmd's finally then runs logMerge/land and fast-forwards main (or any worker's 'loop: file <id>' commits to main), so Merge.land's 'merge-base --is-ancestor main <work>' check refuses with 'main is not an ancestor of loop/ich203: rebase and verify again', although land's own docOnly rule already allows a doc-only commit after the verified tip. Measured on ch203: seven 'merge ch203 --wait' runs gated green and were refused at land between 19:01 and 19:39, each time because main had advanced by another worker's landing or a loop: file commit; the same commit landed on the eighth run with --no-suite, where main's only advance over the last green base (22d8b78d) was doc/Loop-queue.md and doc/loop/queue.json.",
       "notes": "Found by living through it: mergeCmd (bin/loop.mjs:2575-2612) releases round.lock in a finally BEFORE logMerge and Merge.land, so every worker that waits on the lock is guaranteed to start its gate just before the holder's land moves main; and bin/loop-merge.mjs:749 refuses a doc-only advance of main that bin/loop-merge.mjs:700 (docOnly) would allow. Candidate fix: hold the lock through logMerge/land, and let land fast-forward a doc-only advance of main into the integration branch before the ff-only merge. The pin is a test/loop.mjs case: cut an integration branch, add a doc-only commit to main, and assert land lands rather than refuses."
+    },
+    {
+      "id": "ch210",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "every start writes one BROWSE debug line to the message log: initWeb logs the Web mode object it just added",
+      "files": [
+        "js/browse.mjs",
+        "test/bred-log.mjs"
+      ],
+      "repro": "boot bred with test/bred-log.mjs's harness (the real initialiser): the Messages log holds one debug message attributed to js/browse.mjs, reading '{ assist: <object>, opts: <object>, key: 'web', name: 'Web', minor: 0, ... }'. Grouping the boot's debug messages by file shows js/browse.mjs is the only file that writes one.",
+      "notes": "found looking for supply when pick --triage found no free lane; the whole-boot harness filters js/bred.mjs only, so this line is outside every existing pin"
     }
   ],
   "measures": {

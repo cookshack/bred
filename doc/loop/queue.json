@@ -6443,7 +6443,7 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "next",
       "source": "try",
       "title": "the Chmod prompt in Dir should also be nested",
       "files": [
@@ -6451,7 +6451,8 @@
         "test/prompt-nest.mjs"
       ],
       "repro": "try: the Chmod prompt in Dir should also be nested",
-      "notes": "Reproduced headless in the pane harness: with the cursor over /here/mydir, DirOps.chmod() opens a float 'Prompt2' in the bred-float area and the pane's buffer becomes the prompt (same buffer 0, nest 0, float 1), so the directory you were looking at is replaced by the mode question. The marked-file path (chmodMarked) shows its file list via an 'under' element and should stay in the float; the single-entry path has nothing to show and is the one that nests."
+      "notes": "Reproduced headless in the pane harness: with the cursor over /here/mydir, DirOps.chmod() opens a float 'Prompt2' in the bred-float area and the pane's buffer becomes the prompt (same buffer 0, nest 0, float 1), so the directory you were looking at is replaced by the mode question. The marked-file path (chmodMarked) shows its file list via an 'under' element and should stay in the float; the single-entry path has nothing to show and is the one that nests. RETRACTED: the file set is wrong: nest: 1 on the single-entry Chmod prompt also changes what test/pane-dir-ops.mjs's chmod tests observe (they submit through the float prompt helper and build the pane buffer as a minimal fake), so the fix, its pin and that helper update belong in one row with test/pane-dir-ops.mjs included; re-filed with the correct set",
+      "retracted": "the file set is wrong: nest: 1 on the single-entry Chmod prompt also changes what test/pane-dir-ops.mjs's chmod tests observe (they submit through the float prompt helper and build the pane buffer as a minimal fake), so the fix, its pin and that helper update belong in one row with test/pane-dir-ops.mjs included; re-filed with the correct set"
     }
   ],
   "measures": {

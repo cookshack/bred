@@ -54,6 +54,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch148 | core | a3 | triage | seven rules in the sheets no css test covers dress classes nothing writes: buffers-h, options-setting, switch-hw, switch-h, test_buffer-des-two, assist-h and query-sug | css/buffers.css, css/options.css, css/switch.css, css/test-buffer.css, ext/assist/assist.css, ext/query/query.css, test/bred-css.mjs |
+| ch150 | core | a2 | triage | every pane switch and nested buffer writes nest-View.make/nest-PANE/nest debug lines to the user's message log | js/buf.mjs, js/pane.mjs, js/view.mjs, js/bred.mjs, test/buf-nest.mjs |
 
 ## Done
 

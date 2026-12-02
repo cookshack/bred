@@ -5874,6 +5874,23 @@
       "repro": "open a second buffer in a pane, then open a nested prompt; the Messages log gains 'nest-PANE view ready, buf.views.length=...', 'nest-PANE calling whenReady', 'nest-PANE after whenReady...' and 'nest: b.views.length=...', 'nest: processing parentView', 'nest: added paneW...'",
       "retracted": "filed with too narrow a file set: the same debug cluster also logs from js/view.mjs (ensurePushed), which the lane must own to fix it; refiling with js/view.mjs",
       "notes": "RETRACTED: filed with too narrow a file set: the same debug cluster also logs from js/view.mjs (ensurePushed), which the lane must own to fix it; refiling with js/view.mjs"
+    },
+    {
+      "id": "ch150",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "every pane switch and nested buffer writes nest-View.make/nest-PANE/nest debug lines to the user's message log",
+      "files": [
+        "js/buf.mjs",
+        "js/pane.mjs",
+        "js/view.mjs",
+        "js/bred.mjs",
+        "test/buf-nest.mjs"
+      ],
+      "repro": "open a second buffer in a pane, then open a nested prompt; the Messages log gains 'nest-View.make: buf.views.length after push=...', 'nest-PANE view ready...', 'nest: b.views.length=...', 'nest: processing parentView' and more, one cluster per view"
     }
   ],
   "measures": {

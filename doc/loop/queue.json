@@ -7126,6 +7126,22 @@
       ],
       "repro": "Rule: a row the queue calls open (not done, not retracted) that no pick can hand out is dead work. Measured at 3h25m into the run: 0 ready, 0 triage, 17 open `next` rows, and `bin/loop.mjs pick --claim --n 1 --ttl 720 --triage` printed 'loop: nothing available: no ready item' and exited 2. A `next` row is a known symptom with no red test, which is exactly what --triage is for, but Queue.pick opens only ready+triage, and nothing promotes next: settle/apply/mark are the supervisor's, and `file` writes triage.",
       "notes": "Found as the worker's supply step after pick exited 2: the queue's only open rows were backlog, and the prompt says --triage exists so those rows are not invisible. The retract verb's own note says a next row 'may still promote', but no verb does it."
+    },
+    {
+      "id": "th44",
+      "area": "tooling",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a merge that folds a doc-only advance of main records a lane hash that is no longer on main, so check reports done hashes not on main",
+      "files": [
+        "bin/loop.mjs",
+        "bin/loop-merge.mjs",
+        "test/loop.mjs"
+      ],
+      "repro": "on main, bin/loop.mjs check reports 5 problems: th42 done:acbdfd0d, ch211 done:a2a057ab, ch213 done:0f95499b, ch215 done:69c95df1 and ch216 done:a2fa384a are not on main, and each is the lane commit before land's absorbDocOnly rebased it (main holds 9ed799d7, f20a476f, fade12b2, 693be547, 8c84214b, with byte-identical patches). Reproduce headlessly: in test/loop.mjs's fixture give the row a proof command that makes one doc-only commit on main while the gate runs, then merge --no-suite, settle, and check reports 'done:<lane hash> is not on main' because logMerge records the lane tip before land rewrites it.",
+      "notes": "Found while looking for supply on an empty queue: check was red on main with exactly these 5, and all 5 are today's merges. logMerge reads the lane branch before Merge.land runs absorbDocOnly, which rebases the integration branch when main gained a doc-only commit during the gate; the recorded hash is the pre-rebase one, so it is not an ancestor of main after the fast-forward. The same rebase also rewrites the commit an already-done row's hash was derived from. Fix: fold the doc-only advance before logging and record the work tip, and let settle map a recorded hash that is not on main back to the landed commit by patch identity."
     }
   ],
   "measures": {

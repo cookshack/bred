@@ -11,10 +11,20 @@ import * as Pane from './Pane.mjs'
 import * as Style from './style.mjs'
 import * as Tron from './tron.mjs'
 import * as Win from './win.mjs'
-import { d } from './mess.mjs'
 
 export
 let _internals
+
+// `d()` is not silent: it pushes a 'debug' message that js/about.mjs draws like
+// any other. `viewInit` logged the whole `Tron.cmd('ext.all')` reply before
+// building the list, and the add-extension callback logged the same object, so
+// every open, refresh or add put '{ data: <object> }' in the user's Messages
+// log before anything was wrong. Stub it locally, as js/menu.mjs and js/lsp.mjs
+// do, so the calls stay for manual debugging and push nothing.
+let d
+
+d = () => {}
+//d = Mess.d
 
 let exts
 
@@ -37,7 +47,10 @@ function load
       unload(extName)
     }
     catch (freeErr) {
-      d('Extension ' + extName + ': free after a failed init: ' + freeErr.message)
+      // A secondary failure: the init failure below is what the user is told
+      // about, and console rather than Mess because this must not become a throw
+      // (`core.throwOnWarn.enabled`) out of a cleanup path that is already failing.
+      console.warn('Extension ' + extName + ': free after a failed init: ' + freeErr.message)
     }
     Mess.yell('Extension: ' + extName + ': init failed: ' + (err?.message || err))
   }

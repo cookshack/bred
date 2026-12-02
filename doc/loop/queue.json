@@ -6804,7 +6804,8 @@
       "repro": "Wode.init runs WodeHi.init() on every start, and js/wode-hi.mjs's init ends with a bare d({ stateHighlighters }), so the message log gains one debug entry reading '{ stateHighlighters: <object> }' from js/wode-hi.mjs before anything is wrong. Probe at base: Mess.messages() gains exactly one debug message whose file ends in js/wode-hi.mjs when init() is called.",
       "notes": "Found by reading js/wode-hi.mjs while looking for supply; same shape as ch199's wode-lang debris and ch200's menu debris.",
       "doneHash": "e551674f",
-      "proof": "npx mocha --exit test/wode-hi-log.mjs"
+      "proof": "npx mocha --exit test/wode-hi-log.mjs",
+      "note": "Removed the bare `d({ stateHighlighters })` at the end of js/wode-hi.mjs's init and the `d` import it was the only user of. Wode.init calls WodeHi.init() on every start, so the line put '{ stateHighlighters: <object> }' in the user's Messages log before anything was wrong. The state-highlighters field is unchanged. test/wode-hi-log.mjs is red at base with exactly one entry and green after; the same test also asserts the field is still defined. npm run check green; wode-hi/wode-lang/menu/wode-view tests 10 passing. Landed at 2ed2d0c8."
     },
     {
       "id": "ch202",

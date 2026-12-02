@@ -73,6 +73,31 @@ test('prompt log', 'typing in a prompt adds no debug lines to the message log',
        equal(lines.length, 0, 'typing in a prompt wrote debug lines: ' + lines.join(' | '))
      })
 
+// Only what js/prompt.mjs itself added. The suite runs this file beside
+// others, and a peer's delayed debug line (ext/code's CO heartbeat report, for
+// one) can arrive during any wait, so "no debug lines at all" is not a claim
+// this path can keep -- the defect is prompt.mjs writing one on `choose`.
+function ownDebris
+(before) {
+  return debris(before).filter(l => l.startsWith('js/prompt.mjs: '))
+}
+
+// `choose` is the other prompt a user opens from a command, and it had its own
+// stray `d(chooseCb)` on the open path -- `d()` is not silent, so every Agent,
+// model and variant chooser left a `function` line in the Messages buffer. The
+// agent/model/variant menus in ext/code are the ordinary path to it.
+test('prompt log', 'opening a choose prompt adds no debug line from prompt.mjs',
+     async () => {
+       let before, lines
+
+       setupPanes()
+       before = Mess.messages().length
+       Prompt.choose('Pick one', [ 'a', 'b' ], {}, () => {})
+       await wait(100)
+       lines = ownDebris(before)
+       equal(lines.length, 0, 'opening a choose prompt wrote debug lines: ' + lines.join(' | '))
+     })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,
                                                                                                      t.cb))))

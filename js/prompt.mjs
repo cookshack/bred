@@ -12,7 +12,6 @@ import * as Mode from './mode.mjs'
 import * as Pane from './Pane.mjs'
 import * as Tab from './tab.mjs'
 import * as Win from './win.mjs'
-import { d } from './mess.mjs'
 
 import * as PromptFile from './prompt-file.mjs'
 
@@ -84,7 +83,6 @@ function choose
 
   spec = spec || {}
   chooseCb = cb
-  d(chooseCb)
   list = divCl('float-choices',
                choices?.map(choice => choiceEl(choice)))
   demand(chooseEm,

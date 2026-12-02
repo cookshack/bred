@@ -48,12 +48,6 @@ before.
 | th38 | tooling | a3 | next | a worker's lease can name no pid, so a dead worker keeps its lane for the whole ttl: th31's finished commit sat on a3 while pick said nothing available | bin/loop.mjs, bin/loop-run.mjs, bin/loop-claims.mjs, test/loop.mjs |
 | ch129 | core | a1 | next | test/clock-timer.mjs re-inits Cmd and Em in beforeEach, wiping state later test files installed at load, so one mocha process fails test/vc.mjs and test/pane-dir-ops.mjs | test/clock-timer.mjs |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch131 | core | a1 | triage | Opt.set discards the profile.set reply, so a changed option that cannot be persisted is lost with no message | js/opt.mjs, test/opt.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -393,5 +387,6 @@ before.
 | ch128 | core | a1 | done:cf3c72c9 | closing a tab leaves every pane's view open: no view.onClose runs, so a browse view's BrowserView is never closed, and the buffer keeps a ready view with a detached element that anyView still returns | js/tab.mjs, test/tab-close.mjs |
 | th40 | tooling | a3 | done:02553e40 | a suite failure at the integrated tip is only a printed problem: merge still records and fast-forwards, so a red tip lands | bin/loop-merge.mjs, bin/loop.mjs, test/loop.mjs |
 | ch130 | core | a2 | done:cccfa3da | a Search Buffers result line names its source buffer 'buffer', but select and the gutter read 'line.buf', so Enter on a result stays on the results buffer and the gutter marker throws | ext/search-buffers/search-buffers.mjs, test/search-buffers.mjs |
+| ch131 | core | a1 | done:29f8be05 | Opt.set discards the profile.set reply, so a changed option that cannot be persisted is lost with no message | js/opt.mjs, test/opt.mjs |
 
 <!-- /loop:queue -->

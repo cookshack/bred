@@ -7293,7 +7293,8 @@
       "notes": "found by reading js/wode.mjs for the last live d() calls on an ordinary path, the same sweep as ch222/ch211/ch203; js/bred.mjs calls the Wode backend's setDecorMatch/setDecorAll on every step back through the mini-search and js/wode.mjs answers each with a debug line RETRACTED: filed onto a1 while a1 was leased by ch223 (its js/wode.mjs rows ch170/ch189 own a1); refiled on the free lane a2 so a worker can take it now",
       "retracted": "filed onto a1 while a1 was leased by ch223 (its js/wode.mjs rows ch170/ch189 own a1); refiled on the free lane a2 so a worker can take it now",
       "doneHash": "1484e926",
-      "proof": "npx mocha --exit test/wode-search-log.mjs"
+      "proof": "npx mocha --exit test/wode-search-log.mjs",
+      "note": "js/wode.mjs's setDecorMatch/setDecorAll logged 'redecorate match'/'redecorate all' after every remove char from search, so each Backspace in the mini-search added two lines to the user's Messages log; setDecorMatch's update was already disabled behind an if (0) so its body is now just that silent dead branch, and setDecorAll keeps update({ needle }) and loses only the d(). Pinned by test/wode-search-log.mjs, which drives find + two matching chars + remove char: red at base with exactly those two lines, and it also asserts the cursor steps back to the shorter match and that setDecorAll still hands the new needle to the decoration. npm run check clean, suite green at the integrated tip."
     },
     {
       "id": "ch226",

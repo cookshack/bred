@@ -5979,6 +5979,20 @@
         "test/prompt-history.mjs"
       ],
       "repro": "open any prompt (C-x C-f), type abc, press Up then Down: the prompt is empty instead of showing abc again; press Down with no prior Up and the typed line is cleared too. js/prompt.mjs's prevHist calls hist.prev()/hist.next() with no buffer and writes the item through the view, so hist never saves the typed line as 'current'; the nested prompt passes its buffer and does restore it."
+    },
+    {
+      "id": "ch156",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "indenting rigidly, transposing words and flushing lines write ED debug lines to the message log",
+      "files": [
+        "js/ed.mjs",
+        "test/ed-log.mjs"
+      ],
+      "repro": "in a text buffer press C-x Tab on a line, A-t between two words, or run 'flush lines': the Messages log gains 'line start: <bep>', 'bep: ...'/'text: ...' per buffer line and one 'remove line' per removed line, because js/ed.mjs calls d() unconditionally in indentLineRigidly, transposeWords and the flushLines while loop"
     }
   ],
   "measures": {

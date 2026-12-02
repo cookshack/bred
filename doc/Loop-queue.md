@@ -54,6 +54,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch155 | core | a3 | triage | the prompt loses the line being typed when you browse history: Up/Down call hist with no buffer, so Down empties the prompt | js/prompt.mjs, test/prompt-history.mjs |
+| ch156 | core | a1 | triage | indenting rigidly, transposing words and flushing lines write ED debug lines to the message log | js/ed.mjs, test/ed-log.mjs |
 
 ## Done
 

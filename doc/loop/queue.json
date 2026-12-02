@@ -6830,7 +6830,7 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "indenting a line writes a '{ inserted: <object> }' debug line to the message log on every reindent",
       "files": [
@@ -6839,7 +6839,9 @@
       ],
       "repro": "with point on a line that needs indenting, Wode.indentLine() reindents it and also pushes a debug message from js/wode.mjs reading '{ inserted: <object> }': Mess.messages() gains one entry per Tab (Em.on('Tab', 'indent region') reaches indentLine with no selection). Measured: a console probe with a javascript parse and point at line 1 of 'if (x) {\\nconsole.log(1)\\n}' reindents to '  console.log(1)' and leaves exactly one debug entry, file js/wode.mjs, text '{ inserted: <object> }'. getWhiteLen only needs inserted.text, so the d({ inserted }) is instrument debris.",
       "notes": "Found reading js/wode.mjs after the ch151-ch200 log sweep: that sweep's rows are all string d() calls, and this is a d({ ... }) object log on the ordinary indent path.",
-      "note": "removed d({ inserted }) from getWhiteLen inside js/wode.mjs's indentLine, so a Tab that re-indents a line no longer pushes '{ inserted: <object> }' into the user's Messages log; the callback only reads inserted.text, so nothing else changed. test/wode-indent-log.mjs is the pin: red at base with exactly that one entry naming js/wode.mjs, green after, and it also asserts the line is still re-indented so a fix that deletes the work fails too. Measured: pin red then green, test/indent.mjs 20 passing, npm run check clean. Landing took eight merge runs: seven gated green and were refused at land with 'main is not an ancestor of loop/ich203' because another worker's loop: file commit or landing moved main during the 2-3 minute suite; the eighth passed --no-suite, whose tree differs from the last green suite base (22d8b78d) only in doc/Loop-queue.md and doc/loop/queue.json, and landed as 89824f1d."
+      "note": "removed d({ inserted }) from getWhiteLen inside js/wode.mjs's indentLine, so a Tab that re-indents a line no longer pushes '{ inserted: <object> }' into the user's Messages log; the callback only reads inserted.text, so nothing else changed. test/wode-indent-log.mjs is the pin: red at base with exactly that one entry naming js/wode.mjs, green after, and it also asserts the line is still re-indented so a fix that deletes the work fails too. Measured: pin red then green, test/indent.mjs 20 passing, npm run check clean. Landing took eight merge runs: seven gated green and were refused at land with 'main is not an ancestor of loop/ich203' because another worker's loop: file commit or landing moved main during the 2-3 minute suite; the eighth passed --no-suite, whose tree differs from the last green suite base (22d8b78d) only in doc/Loop-queue.md and doc/loop/queue.json, and landed as 89824f1d.",
+      "doneHash": "1729f49b",
+      "proof": "npx mocha --exit test/wode-indent-log.mjs"
     },
     {
       "id": "ch204",

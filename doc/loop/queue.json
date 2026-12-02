@@ -5575,6 +5575,21 @@
         "test/code-events.mjs"
       ],
       "repro": "every `legacy('type'` in event.mjs defines the legacy events the UI can receive; code.mjs's events table has onArrive handlers for 'permission.updated' and 'command.executed', and no such legacy(...) is ever pushed (the v2 union has permission.asked/replied only), so handlePermissionUpdated and the '/name finished' line are unreachable"
+    },
+    {
+      "id": "ch133",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the Search Buffers rerun command is a placeholder: g on a results buffer reaches Mess.toss('FIX') and throws, so results cannot be refreshed",
+      "files": [
+        "ext/search-buffers/search-buffers.mjs",
+        "test/search-buffers.mjs"
+      ],
+      "repro": "open a Search Buffers result, press g (Em.on('g','rerun')), or run Cmd.run('rerun') on the results buffer i.e. test/search-buffers.mjs: the command's last statement is Mess.toss('FIX')",
+      "notes": "Found reading ext/search-buffers end to end: rerun() computes needle and regex from p.buf.vars('Search Buffers'), validates them, then throws FIX instead of re-running searchBufs. Both values rerun needs are stored by searchBufs, and p.dir is the results buffer's dir, so the call is available. ext/search-lines has the same placeholder and is a separate row."
     }
   ],
   "measures": {

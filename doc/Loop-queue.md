@@ -53,6 +53,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch132 | code | a3 | triage | two handlers in code.mjs's events table have no producer in event.mjs, so they can never fire: permission.updated and command.executed are v1 leftovers, and a rename on the producing side silences a handler the same way | ext/code/code.mjs, test/code-events.mjs |
+| ch133 | core | a2 | triage | the Search Buffers rerun command is a placeholder: g on a results buffer reaches Mess.toss('FIX') and throws, so results cannot be refreshed | ext/search-buffers/search-buffers.mjs, test/search-buffers.mjs |
 
 ## Done
 

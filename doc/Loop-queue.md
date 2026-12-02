@@ -62,6 +62,7 @@ before.
 |----|------|------|--------|-------|-------|
 | ch203 | core | a3 | triage | indenting a line writes a '{ inserted: <object> }' debug line to the message log on every reindent | js/wode.mjs, test/wode-indent-log.mjs |
 | ch207 | core | a1 | triage | every option change writes an 'ABOUT opt ...' debug line to the message log | js/about.mjs, test/about-log.mjs |
+| ch208 | core | a2 | triage | a keystroke during a view's load writes five PANE debug lines to the message log | js/pane.mjs, test/pane-input-log.mjs |
 
 ## Done
 

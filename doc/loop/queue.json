@@ -6908,6 +6908,21 @@
       ],
       "repro": "change one option, or in a booted app call Opt.set('core.welcome.enabled', 0): js/about.mjs registers Opt.onSet(0, ...) and Opt.onSetBuf(0, ...), and each handler opens with d('ABOUT opt <name> changed to \"<value>\"'), so Mess.messages() gains one 'debug' entry from js/about.mjs per option set. Measured: a single Opt.set in a real boot added 31 debug entries -- the welcome page re-applies ~27 editor options and three dir options change on the welcome buffer -- before anything was wrong; the DOM update below the d() is the only part the user needs.",
       "notes": "Found reading js/about.mjs against the ch151-ch199 log sweep's rule: a d() on an ordinary path pushes a debug message js/about.mjs draws like any other, and the user reads Messages when something goes wrong. The option-change handlers are the busiest ordinary path left: every Opt.set runs them, including the ones js/ed.mjs's options page makes on a click."
+    },
+    {
+      "id": "ch208",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a keystroke during a view's load writes five PANE debug lines to the message log",
+      "files": [
+        "js/pane.mjs",
+        "test/pane-input-log.mjs"
+      ],
+      "repro": "while a pane is initializing a new view, Em.handle sends every event to pane.enqueueInput, which logs 'PANE enqueue', the whole event object and 'PANE we.name <name>', and pane.flushInput logs 'PANE flush <n>' plus the whole array: five debug lines naming js/pane.mjs on an ordinary path, before anything is wrong. Measured: setupPanes(), pA.clearInput(), pA.initializing = 1, pA.enqueueInput({ name: 'noop' }) leaves 3 entries; pA.flushInput() leaves 2 more. d() is not silent: it pushes a 'debug' message js/about.mjs draws like any other.",
+      "notes": "Found reading js/pane.mjs after ch206 (bootBuf); the module still imports d live and these five input-buffer calls were the remaining ones."
     }
   ],
   "measures": {

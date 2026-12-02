@@ -35,7 +35,7 @@ function setLogFile
 export
 function onGet
 (e, ch, dir) {
-  let proc, ents, groups, readyU, readyG
+  let proc, ents, groups, readyU, readyG, failed
 
   function stat
   (path) {
@@ -127,8 +127,24 @@ function onGet
     e.sender.send(ch, { data: data.map(make) })
   }
 
+  // Spawning `getent` can fail (ENOENT, EACCES, EMFILE, ENOMEM), and `spawn`
+  // reports that by emitting 'error' -- `proc.error` is not a thing, so the
+  // guard this replaces could never fire while the missing listener left the
+  // emit uncaught. Answer once, and only once, whichever way it fails: the
+  // reply is built after both runs, so a failure that sends nothing leaves
+  // `Tron.cmd('dir.get')` waiting for ever.
+  function fail
+  (msg) {
+    if (failed)
+      return
+    failed = 1
+    e.sender.send(ch, errMsg(msg))
+  }
+
   function ready
   () {
+    if (failed)
+      return
     if (readyU && readyG) {
       ents = ents.split(/\r?\n/)
       ents = ents.map(ent => ent.split(':'))
@@ -164,14 +180,13 @@ function onGet
   groups = ''
 
   proc = spawn('getent', [ 'passwd' ], { encoding: 'utf-8' })
-  if (proc.error)
-    throw proc.error
+  proc.on('error', err => fail('getent failed: ' + (err.message || err)))
   proc.stdout.on('data', data => {
                            ents += data
                          })
   proc.on('close', code => {
                      if (code)
-                       e.sender.send(ch, errMsg('getent failed: ' + code))
+                       fail('getent failed: ' + code)
                      else {
                        readyU = 1
                        ready()
@@ -179,14 +194,13 @@ function onGet
                    })
 
   proc = spawn('getent', [ 'group' ], { encoding: 'utf-8' })
-  if (proc.error)
-    throw proc.error
+  proc.on('error', err => fail('getent group failed: ' + (err.message || err)))
   proc.stdout.on('data', data => {
                            groups += data
                          })
   proc.on('close', code => {
                      if (code)
-                       e.sender.send(ch, errMsg('getent group failed: ' + code))
+                       fail('getent group failed: ' + code)
                      else {
                        readyG = 1
                        ready()

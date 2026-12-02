@@ -1,4 +1,5 @@
 import { equal, ok } from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import Fs from 'node:fs'
 import Os from 'node:os'
 import Path from 'node:path'
@@ -200,6 +201,51 @@ test('onGet', 'a directory whose entries cannot be stat-ed is answered',
        equal(got.data.length, 1)
        equal(got.data[ 0 ].name, 'f')
        equal(got.data[ 0 ].stat, 0)
+     })
+
+// `spawn` reports a failure to start by emitting 'error'; it does not set
+// `proc.error` (that property does not exist), so the guard `if (proc.error)
+// throw` could never fire. With no 'error' listener the emit is an uncaught
+// exception, and the listing's reply is built only after both `getent` runs,
+// so no send happens: `Tron.cmd('dir.get')` waits for ever and main throws.
+// A spawn here can fail with ENOENT (getent absent), EACCES, or EMFILE/ENOMEM
+// under a spent fd or process budget.
+//
+// Probed in a child so the failure is uncaught at the process level, which is
+// the defect itself, without taking this run down with it.
+test('onGet', 'a getent that cannot be spawned is answered, not left unresolved',
+     async () => {
+       let probe, res, line, got
+
+       probe = Path.join(tmp, 'probe.mjs')
+       Fs.writeFileSync(probe,
+                        [ 'import * as MainDir from ' + JSON.stringify(new URL('../js/main-dir.mjs', import.meta.url).href),
+                          '',
+                          'let sends = []',
+                          '',
+                          'process.on(\'uncaughtException\', err => {',
+                          '  console.error(\'UNCAUGHT \' + (err.code || err.message))',
+                          '  process.exit(3)',
+                          '})',
+                          '',
+                          'MainDir.onGet({ sender: { send: (ch, d) => sends.push(d) } }, \'ch\', process.argv[2])',
+                          '',
+                          'setTimeout(() => {',
+                          '  console.log(\'SENDS \' + JSON.stringify(sends))',
+                          '  process.exitCode = 0',
+                          '}, 600)',
+                          '' ].join('\n'))
+       res = spawnSync(process.execPath, [ probe, tmp ],
+                       { env: { ...process.env, PATH: '/nonexistent' },
+                         encoding: 'utf8' })
+       equal(res.status, 0, 'onGet crashed instead of answering: ' + res.stdout + res.stderr)
+       line = (/^SENDS (.*)$/m.exec(res.stdout) || [])[1]
+       ok(line, 'onGet sent no reply: ' + res.stdout + res.stderr)
+       got = JSON.parse(line)
+       equal(got.length, 1, 'expected one reply, got ' + got.length)
+       ok(got[ 0 ].err, 'the reply is not an error: ' + JSON.stringify(got[ 0 ]))
+       ok(got[ 0 ].err.message.includes('getent'),
+          'the error does not name getent: ' + got[ 0 ].err.message)
      })
 
 test('onMake', 'creates dir recursively',

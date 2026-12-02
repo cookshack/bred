@@ -2539,7 +2539,7 @@ function runRound
 // for this lane, which is the fact that matters before touching its worktree.
 function mergeCmd
 () {
-  let id, item, lane, res, live
+  let id, item, lane, live
 
   // The guard `round` already has, and the reason is not symmetry: `root` is
   // resolved from the script, so a worker running this from its lane worktree
@@ -2581,16 +2581,23 @@ function mergeCmd
     return 1
   }
 
+  // The lock covers the record and the fast-forward, not just the gate. It used
+  // to be released in a `finally` around the gate, so a worker waiting on it was
+  // guaranteed to cut its integration branch from a main this one's `land` was
+  // about to move -- and then park its own green gate, because `land` refused a
+  // tip that did not contain main. Seven `merge ch203 --wait` runs died that way
+  // between 19:01 and 19:39, each after a clean green, and the failure named a
+  // rebase the worker had no reason to expect.
   try {
-    let settled
+    let settled, res
 
     // Whoever merges next pays for the merges already logged. A worker never
     // settles (`settle` writes the queue and a worker sits in a lane, which
     // `canonical()` refuses), and the subagent rig has no supervisor to do it,
     // so without this the queue falls behind `merges.jsonl` and `check` reports
     // every landed row as drift. Inside the lock, because the queue is one file
-    // and two settles must not interleave; before the rebase, because a settle
-    // commit moves main and `land` would refuse a tip that does not contain it.
+    // and two settles must not interleave; before the rebase, because the gate
+    // should cut from the tip that is about to land.
     settled = applyMerges()
     if (settled.applied > 0)
       console.log('settle   ' + settled.applied + ' of ' + settled.log + ' logged, before the merge')
@@ -2606,86 +2613,86 @@ function mergeCmd
                                    allowRedSuite: flag('--allow-red-suite'),
                                    suite: flag('--no-suite') ? 0 : 'npx mocha --exit',
                                    check: 'npm run check' })
+
+    // A row can be closed by a commit that touches none of its files. That is what
+    // `check` reports afterwards -- "done:<hash> does not touch the item files" --
+    // and the merge path asked nothing, so the defect surfaced only once `settle`
+    // wrote the bad hash and the next `check` saw it.
+    //
+    // It is reachable without a bug in the gate: `mergeOne`'s "already on <work>"
+    // branch returns before the files gate (which diffs `work..lane`, empty on
+    // that path), and `logMerge` records the LANE TIP as the row's done hash, so a
+    // lane whose branch holds a commit belonging to another row -- or to no row --
+    // closes this one with it.
+    //
+    // The rule is `check`'s own, asked where a merge can still refuse: the hash
+    // must touch a file the row owns, and a row with no file set is exempt. It is
+    // asked only on the already-integrated path, because that is the one the files
+    // gate never sees: a lane that really merged was gated on `work..lane`, which
+    // is the change that lands, and its tip may be a later test-only commit. A
+    // merge that cannot name its own work is a dispatch failure, so it parks like
+    // one -- the branch stays, the claim is released, and the row stays open
+    // rather than being closed by work it never did.
+    if ((res.ok == 1) && (res.already || []).includes(id)) {
+      let laneTip
+
+      laneTip = revParse(root, 'agent/bred-' + workspace() + '-' + item.lane)
+      if ((laneTip == 0) || (hashOwns(item, laneTip) == 0)) {
+        res.ok = 0
+        // Move it out of `merged` as well as into `parked`: the line "already p1"
+        // is the record of a merge, and this one did not happen.
+        res.merged = res.merged.filter(x => (x == id) == 0)
+        res.already = (res.already || []).filter(x => (x == id) == 0)
+        res.parked.push(id)
+        res.problems.push('the lane tip ' + String(laneTip).slice(0, 8) +
+                          ' does not touch the row\'s files; the work on that branch is not this row\'s')
+      }
+    }
+
+    console.log('merge ' + id + '  loop/i' + id + ' from ' + res.base.slice(0, 8))
+    res.merged.forEach(x => console.log(((res.already || []).includes(x) ? 'already  ' : 'merged   ') + x))
+    res.parked.forEach(x => console.log('parked   ' + x))
+    ;(res.notes || []).forEach(note => console.log('note     ' + note))
+    res.problems.forEach(p => console.log('problem  ' + p))
+    if (res.suite)
+      console.log('suite    ' + (res.suite.ok ? 'ok' : 'FAILED') + ' at ' + res.suite.tip.slice(0, 8))
+
+    if (res.ok == 0) {
+      // A park is a final answer for this worker, and this command already owns
+      // the release on the success path. Leaving the claim held would keep a lane
+      // that nobody is in out of `pick` for the whole ttl, and the failure is
+      // silent -- the worker has exited. The parked branch and patch stay, so
+      // nothing is lost by releasing.
+      Claims.release(loopDir, id)
+      console.error('loop: ' + id + ' did not reach main (' + res.tip.slice(0, 8) + '); claim released')
+      return 1
+    }
+
+    if (flag('--no-land') == 0) {
+      let much
+
+      // The row is marked on the integration branch, before the fast-forward, so
+      // main's commit carries it and nothing is left dirty for `land` to refuse.
+      // It is doc-only, which is what `land` allows after the verified tip.
+      logMerge(item, 'loop/i' + id, res, lane)
+      much = Merge.land(root, { work: 'loop/i' + id, verify: res.tip })
+      if (much.ok == 0) {
+        // A refused land must leave no record: a log line for a merge that never
+        // reached main is a record that lies, and settle would read it.
+        tryGit(root, 'branch', '-f', 'loop/i' + id, res.tip)
+        console.error('loop: land refused: ' + much.why)
+        return 1
+      }
+      console.log('landed   main -> ' + much.tip.slice(0, 8) + '  (' + much.why + ')')
+    }
+
+    Claims.release(loopDir, id)
+    console.log('released ' + id)
+    return 0
   }
   finally {
     Fs.rmSync(lockPath(), { force: true })
   }
-
-  // A row can be closed by a commit that touches none of its files. That is what
-  // `check` reports afterwards -- "done:<hash> does not touch the item files" --
-  // and the merge path asked nothing, so the defect surfaced only once `settle`
-  // wrote the bad hash and the next `check` saw it.
-  //
-  // It is reachable without a bug in the gate: `mergeOne`'s "already on <work>"
-  // branch returns before the files gate (which diffs `work..lane`, empty on
-  // that path), and `logMerge` records the LANE TIP as the row's done hash, so a
-  // lane whose branch holds a commit belonging to another row -- or to no row --
-  // closes this one with it.
-  //
-  // The rule is `check`'s own, asked where a merge can still refuse: the hash
-  // must touch a file the row owns, and a row with no file set is exempt. It is
-  // asked only on the already-integrated path, because that is the one the files
-  // gate never sees: a lane that really merged was gated on `work..lane`, which
-  // is the change that lands, and its tip may be a later test-only commit. A
-  // merge that cannot name its own work is a dispatch failure, so it parks like
-  // one -- the branch stays, the claim is released, and the row stays open
-  // rather than being closed by work it never did.
-  if ((res.ok == 1) && (res.already || []).includes(id)) {
-    let laneTip
-
-    laneTip = revParse(root, 'agent/bred-' + workspace() + '-' + item.lane)
-    if ((laneTip == 0) || (hashOwns(item, laneTip) == 0)) {
-      res.ok = 0
-      // Move it out of `merged` as well as into `parked`: the line "already p1"
-      // is the record of a merge, and this one did not happen.
-      res.merged = res.merged.filter(x => (x == id) == 0)
-      res.already = (res.already || []).filter(x => (x == id) == 0)
-      res.parked.push(id)
-      res.problems.push('the lane tip ' + String(laneTip).slice(0, 8) +
-                        ' does not touch the row\'s files; the work on that branch is not this row\'s')
-    }
-  }
-
-  console.log('merge ' + id + '  loop/i' + id + ' from ' + res.base.slice(0, 8))
-  res.merged.forEach(x => console.log(((res.already || []).includes(x) ? 'already  ' : 'merged   ') + x))
-  res.parked.forEach(x => console.log('parked   ' + x))
-  ;(res.notes || []).forEach(note => console.log('note     ' + note))
-  res.problems.forEach(p => console.log('problem  ' + p))
-  if (res.suite)
-    console.log('suite    ' + (res.suite.ok ? 'ok' : 'FAILED') + ' at ' + res.suite.tip.slice(0, 8))
-
-  if (res.ok == 0) {
-    // A park is a final answer for this worker, and this command already owns
-    // the release on the success path. Leaving the claim held would keep a lane
-    // that nobody is in out of `pick` for the whole ttl, and the failure is
-    // silent -- the worker has exited. The parked branch and patch stay, so
-    // nothing is lost by releasing.
-    Claims.release(loopDir, id)
-    console.error('loop: ' + id + ' did not reach main (' + res.tip.slice(0, 8) + '); claim released')
-    return 1
-  }
-
-  if (flag('--no-land') == 0) {
-    let much
-
-    // The row is marked on the integration branch, before the fast-forward, so
-    // main's commit carries it and nothing is left dirty for `land` to refuse.
-    // It is doc-only, which is what `land` allows after the verified tip.
-    logMerge(item, 'loop/i' + id, res, lane)
-    much = Merge.land(root, { work: 'loop/i' + id, verify: res.tip })
-    if (much.ok == 0) {
-      // A refused land must leave no record: a log line for a merge that never
-      // reached main is a record that lies, and settle would read it.
-      tryGit(root, 'branch', '-f', 'loop/i' + id, res.tip)
-      console.error('loop: land refused: ' + much.why)
-      return 1
-    }
-    console.log('landed   main -> ' + much.tip.slice(0, 8) + '  (' + much.why + ')')
-  }
-
-  Claims.release(loopDir, id)
-  console.log('released ' + id)
-  return 0
 }
 
 // The landed item is recorded in a log, not in the queue. Two reasons: appends

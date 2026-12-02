@@ -580,6 +580,76 @@ function landRefuses
 
 test('land', 'refuses when main has moved off the integration branch', withRepo(landRefuses))
 
+// `land` already allows a doc-only commit after the verified tip, because the
+// loop writes its own record there. The other side has to answer the same way: a
+// `loop: file` or `loop: note` commit moves main while a two-minute suite runs,
+// and nothing in that commit is code the suite should have tested. Refusing it
+// parks a green gate for a change no suite would ever see -- seven of ch203's
+// runs died here.
+function landFoldsDocOnlyMain
+(dir) {
+  let wt, verified, res
+
+  wt = Path.join(dir, 'wt', 'bred-a8')
+  git(dir, [ 'worktree', 'add', '-b', 'work', wt, 'main' ])
+  commit(wt, 'the lane work', 'code.js')
+  verified = git(wt, [ 'rev-parse', 'HEAD' ])
+  commit(wt, 'the merge record', 'doc/loop/merges.jsonl')
+  commit(dir, 'loop: file p9', 'doc/loop/note.md')
+  res = land(dir, { work: 'work', verify: verified })
+
+  equal(res.ok, 1, res.why)
+  equal(git(dir, [ 'rev-parse', 'main' ]), git(dir, [ 'rev-parse', 'work' ]))
+  equal(Fs.existsSync(Path.join(dir, 'code.js')), true, 'the lane work is on main')
+  equal(Fs.existsSync(Path.join(dir, 'doc', 'loop', 'note.md')), true,
+        'and so is the doc commit main made while the gate ran')
+}
+
+test('land', 'folds a doc-only advance of main into the branch instead of refusing',
+     withRepo(landFoldsDocOnlyMain))
+
+// The merge lock must cover the record and the fast-forward, not stop at the
+// gate. It used to be released in a `finally` around the gate, so every worker
+// waiting on it was guaranteed to cut its branch from a main that the holder's
+// land was about to move -- and then park its own green gate. The record commit
+// is the observable point: if the lock covers it, it covers `land` after it.
+function mergeHoldsLockThroughLand
+(dir) {
+  let hook, seen, out, wt
+
+  writeRowsCommitted(dir, [ queueRow('p1', { status: 'ready',
+                                             files: [ 'allowed.js' ],
+                                             proof: 'true' }) ])
+  loop(dir, [ 'lanes-up' ])
+  wt = lane(dir, 1)
+  Fs.writeFileSync(Path.join(wt, 'allowed.js'), 'x\n')
+  git(wt, [ 'add', 'allowed.js' ])
+  git(wt, [ 'commit', '-qm', 'lane work\n\nLoop-item: p1' ])
+
+  hook = Path.join(dir, '.git', 'hooks', 'pre-commit')
+  Fs.writeFileSync(hook, [ '#!/bin/sh',
+                           'if git diff --cached --name-only | grep -qx doc/loop/merges.jsonl; then',
+                           '  root=$(dirname "$(cd "$(git rev-parse --git-common-dir)" && pwd)")',
+                           '  if [ -f "$BRED_WORKTREE_ROOT/bred-loop/round.lock" ]; then',
+                           '    echo locked > "$root/lock-seen"',
+                           '  else',
+                           '    echo free > "$root/lock-seen"',
+                           '  fi',
+                           'fi',
+                           'exit 0' ].join('\n') + '\n')
+  Fs.chmodSync(hook, 0o755)
+
+  loop(dir, [ 'pick', '--claim', '--n', '1' ])
+  out = loop(dir, [ 'merge', 'p1', '--no-suite' ])
+  equal(out.includes('landed'), true, out)
+
+  seen = Fs.readFileSync(Path.join(dir, 'lock-seen'), 'utf8').trim()
+  equal(seen, 'locked', 'the record and the land ran under the merge lock')
+}
+
+test('merge', 'holds the merge lock through the record and the landing',
+     withRepo(mergeHoldsLockThroughLand))
+
 // The one test that runs the CLI the way the loop does, because the two bugs
 // the scratch run found were wiring, not logic: `round` never passed its lanes
 // to the merge, and a bare `--no-suite` was read as missing its argument.

@@ -717,6 +717,61 @@ function docOnly
   return 1
 }
 
+// `land` already allows a doc-only commit after the verified tip, because the
+// loop writes its own record there. The same is true of the other side of the
+// merge: `loop: file`, `loop: note` and another worker's settle commit move main
+// while a two- or three-minute suite runs, and none of them is code the suite
+// should have tested. Refusing that parks a green gate for a change no suite
+// would ever see -- seven of ch203's eight merge runs died exactly here.
+//
+// So main's doc-only advance is replayed into the integration branch, the same
+// way the record is replayed onto main: the branch then contains main and the
+// fast-forward is still the only move that changes it. A real commit on main is
+// still refused, because it is code no suite passed.
+//
+// Returns an empty string when the branch may fast-forward, or the reason it
+// cannot.
+function absorbDocOnly
+(repo, work, opts) {
+  let tip, mb, dir
+
+  tip = revParse(repo, work)
+  if (ok(repo, 'merge-base', '--is-ancestor', 'main', tip))
+    return ''
+
+  mb = tryGit(repo, 'merge-base', 'main', tip)
+  if (mb == '')
+    return 'main and ' + work + ' have no merge base: rebase and verify again'
+  if (docOnly(repo, mb + '..main') == 0)
+    return 'main is not an ancestor of ' + work + ': it moved past ' + mb.slice(0, 8) +
+           ' with more than doc/: rebase and verify again'
+
+  dir = Path.join(opts.logDir || repo, 'verify-land')
+  try {
+    let rebased
+
+    if (Fs.existsSync(dir) == 0)
+      git(repo, 'worktree', 'add', '--quiet', '--detach', dir, work)
+    else {
+      git(dir, 'checkout', '--quiet', '--detach', work)
+      git(dir, 'reset', '--hard', '--quiet', work)
+    }
+    rebased = exec(opts)('git rebase main', dir, opts)
+    if (rebased.status) {
+      exec(opts)('git rebase --abort', dir, opts)
+      return 'main\'s doc-only advance does not rebase into ' + work + ': ' + tail(rebased.out)
+    }
+    // Detached, so a branch checked out in some lane's worktree is not touched
+    // by the rebase itself; only the ref moves, which is what `land` ff's.
+    git(dir, 'update-ref', 'refs/heads/' + work, 'HEAD')
+  }
+  catch (e) {
+    return 'could not fold main into ' + work + ': ' + e.message
+  }
+
+  return ''
+}
+
 export
 function land
 (repo, opts) {
@@ -746,6 +801,10 @@ function land
     return { ok: 0, why: 'the verified tip ' + opts.verify + ' is not an ancestor of ' + work, tip }
   if (opts.verify && (docOnly(repo, opts.verify + '..' + tip) == 0))
     return { ok: 0, why: 'commits after the verified tip change more than doc/', tip }
+  why = absorbDocOnly(repo, work, opts)
+  if (why.length > 0)
+    return { ok: 0, why, tip }
+  tip = revParse(repo, work)
   if (ok(repo, 'merge-base', '--is-ancestor', 'main', tip) == 0)
     return { ok: 0, why: 'main is not an ancestor of ' + work + ': rebase and verify again', tip }
 

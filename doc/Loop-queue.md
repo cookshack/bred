@@ -48,6 +48,12 @@ before.
 | th38 | tooling | a3 | next | a worker's lease can name no pid, so a dead worker keeps its lane for the whole ttl: th31's finished commit sat on a3 while pick said nothing available | bin/loop.mjs, bin/loop-run.mjs, bin/loop-claims.mjs, test/loop.mjs |
 | ch129 | core | a1 | next | test/clock-timer.mjs re-inits Cmd and Em in beforeEach, wiping state later test files installed at load, so one mocha process fails test/vc.mjs and test/pane-dir-ops.mjs | test/clock-timer.mjs |
 
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch142 | core | a3 | triage | the Cuts view's newest entry inserts a truncated cut after consecutive Cut Lines: grow() updates the entry's text but not its data-cut, so clicking the entry inserts only the first fragment of the merged ring entry | js/cut.mjs, test/cut.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

@@ -5735,6 +5735,20 @@
       "note": "js/main-dir.mjs's onGet spawned 'getent passwd'/'getent group' and guarded the result with 'if (proc.error) throw', but spawn reports a failed start by emitting 'error' and never sets proc.error, so that guard could never fire and, with no 'error' listener, the emit was an uncaught exception; because the dir listing's reply is built only after both runs, nothing was sent and Tron.cmd('dir.get') waited for ever (probed at base in a child node with PATH=/nonexistent: UNCAUGHT ENOENT, exit 3, no send). Both spawns now answer through one fail() that sends once whichever way it fails (error event or non-zero exit), and ready() is skipped after it. Added test/main-dir.mjs 'a getent that cannot be spawned is answered, not left unresolved', which drives onGet in a child with getent unfindable and asserts exactly one error reply naming getent; it fails at base (3 !== 0, no reply) and passes after. Proof npx mocha --exit test/main-dir.mjs: 15 passing; npm run check clean; the gate's suite passed at aeb3c223.",
       "doneHash": "aeb3c223",
       "proof": "npx mocha --exit test/main-dir.mjs"
+    },
+    {
+      "id": "ch142",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the Cuts view's newest entry inserts a truncated cut after consecutive Cut Lines: grow() updates the entry's text but not its data-cut, so clicking the entry inserts only the first fragment of the merged ring entry",
+      "files": [
+        "js/cut.mjs",
+        "test/cut.mjs"
+      ],
+      "repro": "cut two lines in a row (two Cut Lines merge into one ring entry), then click that entry in the Cuts view or press Enter on it: only the first cut is inserted, though the entry shows both"
     }
   ],
   "measures": {

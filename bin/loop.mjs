@@ -831,10 +831,9 @@ function statusJson
            scratch: loopDir,
            clock: clockJson(),
            queue: Queue.rows(q),
-           counts: q.items.reduce((a, i) => {
-                                   a[ i.status ] = (a[ i.status ] || 0) + 1
-                                   return a
-                                 }, {}),
+           // One place decides what counts as work, so the machine-readable
+           // counts and the `queue` line cannot disagree about a retired row.
+           counts: queueCounts(),
            claims: Claims.list(loopDir),
            supervisor: jobs.filter(j => j.job == 'supervisor')
                            .map(j => Object.assign({}, j, { live: RunState.live(j, now, 300000),
@@ -908,7 +907,17 @@ function queueCounts
   i = 0
 
   while (i < q.items.length) {
-    counts[ q.items[ i ].status ] = (counts[ q.items[ i ].status ] || 0) + 1
+    let item, key
+
+    item = q.items[ i ]
+    // A retired row is a record, not work. `retract` leaves it `next` on
+    // purpose -- no pick opens it -- so counting that status made a queue of
+    // retired rows read as a stocked one, and the dry line below then said the
+    // pick would hand out a row whose test is unwritten while `pick --triage`
+    // refused every row. Both spellings count: the `retracted` field, and the
+    // `RETRACTED` notes prefix rows retired before the field existed.
+    key = Queue.isRetracted(item) ? 'retired' : item.status
+    counts[ key ] = (counts[ key ] || 0) + 1
     i += 1
   }
 
@@ -939,7 +948,7 @@ function queueSummary
 
   return 'ready ' + (counts.ready || 0) + ', next ' + (counts.next || 0) +
          ', triage ' + (counts.triage || 0) + ', in-round ' + (counts[ 'in-round' ] || 0) +
-         ', done ' + (counts.done || 0)
+         ', done ' + (counts.done || 0) + ', retired ' + (counts.retired || 0)
 }
 
 function dirtyPaths
@@ -3329,7 +3338,7 @@ function laneLoads
 // `status`'s area line, which is how "core: 20 open" came to mean four.
 function openWork
 (item) {
-  return ((item.status == 'done') == 0) && (item.retracted == undefined)
+  return ((item.status == 'done') == 0) && (Queue.isRetracted(item) == 0)
 }
 
 // The lanes that already hold an open row naming one of `files`.

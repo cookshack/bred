@@ -4409,6 +4409,43 @@ function statusSaysNoReadyRow
 
 test('status', 'says when no row is ready and rows are waiting', withRepo(statusSaysNoReadyRow))
 
+// A retired row is a record, not work -- `areaSummary` already counts it that
+// way (`filesLaneRetracted`). The queue line and the dry line beside it tallied
+// `item.status`, and `retract` leaves the row `next` so no pick opens it: an
+// all-retired queue read as `next 22` with the line that exists to warn triage
+// has stopped, while `pick --triage` refused every row. That was the state main
+// was in after the d() sweep, and it told a worker looking for supply that the
+// supply was there.
+//
+// Both spellings of a retirement count: the `retracted` field `retract` writes,
+// and the `RETRACTED` notes prefix rows retired before the field existed carry.
+function statusRetiredIsNotWork
+(dir) {
+  let json, out
+
+  writeRowsCommitted(dir, [ queueRow('p1', { status: 'next',
+                                             retracted: 'superseded; refiled' }) ])
+  out = loop(dir, [ 'status' ])
+  equal(/^queue .*next 0\b/m.test(out), true, 'a retired row is not dispatchable: ' + out)
+  equal(/^queue .*retired 1\b/m.test(out), true, 'and the line says it is retired: ' + out)
+  equal(out.includes('no ready row'), false,
+        'so the starved-queue line is not printed for a queue with no work: ' + out)
+
+  json = JSON.parse(loop(dir, [ 'status', '--json' ]))
+  equal((json.counts.next || 0), 0, 'the machine-readable count agrees: ' + json.counts.next)
+  equal(json.counts.retired, 1, 'the row is counted under retired: ' + json.counts.retired)
+
+  writeRowsCommitted(dir, [ queueRow('p1', { status: 'next',
+                                             area: 'core',
+                                             notes: 'RETRACTED: superseded by p2' }) ])
+  out = loop(dir, [ 'status' ])
+  equal(/^queue .*retired 1\b/m.test(out), true, 'a notes-marked retirement counts too: ' + out)
+  equal(out.includes('core: 1 open'), false, 'and it is no open work for its area: ' + out)
+}
+
+test('status', 'counts a retired row as retired, not as dispatchable work',
+     withRepo(statusRetiredIsNotWork))
+
 // These tests build real repositories and spawn the tool, which takes seconds
 // and is slower still while the pre-commit hook runs `check` beside the suite.
 // Mocha's 2s default turned that load into a flaky failure.

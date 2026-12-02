@@ -58,6 +58,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch118 | core | a1 | triage | the welcome page's two Recent sections share one budget: the every() that fills Recent dirs stops the scan, so ten recent local paths hide every recent link | js/welcome.mjs, test/welcome.mjs |
+| ch119 | core | a2 | triage | three rules in css/vc.css dress classes nothing writes: the old log wrapper's vc_log-ww, vc_log-w and vc_log-line | css/vc.css, test/vc-css.mjs |
 
 ## Done
 

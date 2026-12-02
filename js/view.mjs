@@ -56,7 +56,6 @@ function make
     if (spec.views.find(v2 => v2 == view))
       return
     spec.views.push(view)
-    Mess.log('nest-View.make: buf.views.length after push=' + spec.views.length)
   }
 
   // The element a view scrolls. Editors use their CodeMirror scroller; div
@@ -694,7 +693,6 @@ function make
                          view => {
                            ensurePushed(v)
                            attachScrollbar()
-                           Mess.log('nest-View.make: viewCopy push, buf.views.length=' + spec.views.length)
                            if (whenReady)
                              whenReady(view)
                          })
@@ -729,7 +727,6 @@ function make
                            view => {
                              ensurePushed(v)
                              attachScrollbar()
-                             Mess.log('nest-View.make: buf.views.length after push=' + spec.views.length)
                              if (whenReady)
                                whenReady(view)
                            })
@@ -744,7 +741,6 @@ function make
   }
 
   ensurePushed(v)
-  Mess.log('nest-View.make: buf.views.length after catch-all push=' + spec.views.length)
 
   return v
 }

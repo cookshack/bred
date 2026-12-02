@@ -215,13 +215,11 @@ function make
   (childBuf) {
     let nestedView
 
-    Mess.log('nest: b.views.length=' + b.views.length)
     if (b.views.length == 0)
       Mess.log('nest: parent buf has no views!')
     b.views.forEach(parentView => {
                       let container
 
-                      Mess.log('nest: processing parentView')
                       parentView.ele || Mess.toss('nest: parent view missing ele')
 
                       container = parentView.ele.querySelector('[data-bred-nested-buf-id="' + childBuf.id + '"]')
@@ -256,20 +254,13 @@ function make
                                          }
 
                         container.appendChild(paneW)
-                        Mess.log('nest: added paneW to container, container children: ' + container.children.length)
 
-                        if (pane)
-                          nestedView = BufCommon.view(childBuf,
-                                                      { ele: pane, elePoint: point },
-                                                      v => {
-                                                        if (v.ed)
-                                                          Css.add(paneW, 'ed')
-                                                        Mess.log('nest: view ready, pane children: ' + pane.children.length)
-                                                      })
-                        else
-                          Mess.log('nest: pane is null!')
-                        if (nestedView)
-                          Mess.log('nest: view created, pane children: ' + pane.children.length)
+                        nestedView = BufCommon.view(childBuf,
+                                                    { ele: pane, elePoint: point },
+                                                    v => {
+                                                      if (v.ed)
+                                                        Css.add(paneW, 'ed')
+                                                    })
 
                         parentView.nestedViews = parentView.nestedViews || []
                         parentView.nestedViews.push(nestedView)

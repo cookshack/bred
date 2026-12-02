@@ -60,7 +60,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch198 | core | a1 | triage | every start writes seven ED debug lines to the message log, and every file open two more | js/ed.mjs, test/ed-log.mjs |
 | ch199 | core | a3 | triage | every start writes fifteen 'Loading lang' debug lines and the whole language list to the message log | js/wode-lang.mjs, test/wode-lang-log.mjs |
 | th41 | tooling | a2 | triage | a retracted row keeps owning its lane and counting as load, so a refiled symptom is routed back to the lane the retired row was on | bin/loop.mjs, test/loop.mjs |
 
@@ -462,5 +461,6 @@ before.
 | ch195 | core | a3 | done:92eec2d3 | pressing C-l in a non-editor view writes a stray 'r' to the message log: the global recenter binding runs Pane.recenter, whose whole body is d('r') | js/Pane.mjs, test/pane-log.mjs |
 | ch196 | core | a2 | done:67d11433 | searching a text buffer writes a 'vsetSel' debug line to the message log: every WodeCommon.vsetSel pushes the literal 'vsetSel' | js/wode-common.mjs, test/wode-common-log.mjs |
 | ch197 | core | a2 | done:a8650730 | pressing C-l in a text buffer writes nine RECENTER debug lines to the message log | js/wode.mjs, test/wode-recenter-log.mjs |
+| ch198 | core | a1 | done:12e65bb6 | every start writes seven ED debug lines to the message log, and every file open two more | js/ed.mjs, test/ed-log.mjs |
 
 <!-- /loop:queue -->

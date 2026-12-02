@@ -5877,8 +5877,8 @@
         "test/buf-nest.mjs"
       ],
       "repro": "open a second buffer in a pane, then open a nested prompt; the Messages log gains 'nest-PANE view ready, buf.views.length=...', 'nest-PANE calling whenReady', 'nest-PANE after whenReady...' and 'nest: b.views.length=...', 'nest: processing parentView', 'nest: added paneW...'",
-      "retracted": "filed with too narrow a file set: the same debug cluster also logs from js/view.mjs (ensurePushed), which the lane must own to fix it; refiling with js/view.mjs",
-      "notes": "RETRACTED: filed with too narrow a file set: the same debug cluster also logs from js/view.mjs (ensurePushed), which the lane must own to fix it; refiling with js/view.mjs"
+      "retracted": "obsolete: d() is no longer an instrument with debris behind it -- d2f2cc60 removed every call, its stubs and its imports, and Mess.d still works for ad hoc use",
+      "notes": "RETRACTED: filed with too narrow a file set: the same debug cluster also logs from js/view.mjs (ensurePushed), which the lane must own to fix it; refiling with js/view.mjs RETRACTED: obsolete: d() is no longer an instrument with debris behind it -- d2f2cc60 removed every call, its stubs and its imports, and Mess.d still works for ad hoc use"
     },
     {
       "id": "ch150",

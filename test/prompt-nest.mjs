@@ -14,7 +14,9 @@ import { setupPanes, waitFor, wait } from './pane-helpers.mjs'
 // show under the line (dir-ops' marked copy/rename/chmod list their files) stay
 // in the float for that `under` element; the ones that ask for one string nest
 // in the pane and leave the buffer alone. Make Dir has nothing to show, so it
-// nests, and so do the single-entry Copy, Rename and Link.
+// nests, and so do the single-entry Copy, Rename and Link. The rule is not a Dir
+// one: any prompt that asks for one string and has nothing to show under it
+// nests, wherever it is opened from.
 
 let tests
 
@@ -186,6 +188,21 @@ test('nest', 'link asks in the pane instead of replacing its buffer',
        dirPane()
        before = Pane.current().buf
        DirOps.link()
+       after = await expectNested(before)
+
+       Cmd.run('cancel', after.nest.promptBuf)
+     })
+
+// The same rule outside Dir: JS Expr asks for one string and has nothing to show
+// under it, so it belongs in the pane and must leave the buffer you were reading
+// in place. Its prompt used to open as a float, replacing that buffer.
+test('nest', 'js expr asks in the pane instead of replacing its buffer',
+     async () => {
+       let after, before
+
+       setupPanes()
+       before = Pane.current().buf
+       Cmd.run('js')
        after = await expectNested(before)
 
        Cmd.run('cancel', after.nest.promptBuf)

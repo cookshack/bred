@@ -712,7 +712,8 @@ function initJs
                   let p
 
                   p = Pane.current()
-                  Prompt.ask({ text: 'JS Expr',
+                  Prompt.ask({ nest: 1,
+                               text: 'JS Expr',
                                hist },
                              expr => {
                                hist.add(expr)

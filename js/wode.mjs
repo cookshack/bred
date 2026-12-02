@@ -1253,26 +1253,17 @@ function recenter
     let bep, scroller, middle, ele, rect
 
     bep = WodeBep.vgetBep(view)
-    d('bep: ' + bep + ' line: ' + view.ed.state.doc.lineAt(bep).number)
     scroller = view.ed.scrollDOM
     middle = scroller.clientHeight / 2
-    d('middle: ' + middle)
     rect = makeRect(scroller.getBoundingClientRect(), scroller)
-    d(rect)
     ele = lineEle(view, bep)
-    d(ele)
     if (ele) {
       let lineRect, dest, delta, middleLine
 
       lineRect = makeRect(ele.getBoundingClientRect(), ele)
-      d(lineRect)
       middleLine = lineRect.height / 2
       delta = (lineRect.y - rect.y) // distance from top of line to top of pane
-      d('scrollTop: ' + scroller.scrollTop)
-      d('scrollHeight: ' + scroller.scrollHeight)
-      d('delta: ' + delta)
       dest = Math.max(scroller.scrollTop + delta - middle + middleLine, 0)
-      d('dest: ' + dest)
       if (lineRect)
         scroller.scrollTop = dest
     }

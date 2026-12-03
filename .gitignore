@@ -39,3 +39,6 @@ codemirror-src
 /t.svg
 /views/css/
 /views/svg/
+
+# the merge gate`s own scratch worktree (bin/loop-merge.mjs)
+/verify-land/

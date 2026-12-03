@@ -7830,6 +7830,23 @@
       "note": "readFileOrDir and readDir decided 'is a directory' with mode & (1 << 15), S_IFREG's own bit rather than S_IFMT's directory value. Measured against the raw modes: it read a fifo (0o010000), char device (0o020000) and block device (0o060000) as directories and a regular file (0o100000), symlink (0o120000) and socket (0o140000) as files, so readFileOrDir sent a fifo to dir.get and reported 'Successfully read directory' while a directory behind a symlink went to file.get, and readDir listed a fifo and refused a symlink-to-directory as 'path is a file'. Both now ask U.modeIsDir, the predicate js/common-util.mjs keeps for this and documents the mask error in, the way js/ext.mjs and js/dir-ops.mjs already do. The handlers are exported so the pin drives the decision itself: test/query-subtool.mjs answers file.stat with each raw mode through a fake tron and asserts the channel chosen next. Red at base for a fifo read as a directory, green after; test/query-subtool.mjs 8 passing, npm run check clean, suite ok at the integrated tip ddafe633.",
       "doneHash": "ddafe633",
       "proof": "npx mocha --exit test/query-subtool.mjs"
+    },
+    {
+      "id": "ch255",
+      "area": "code",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "try",
+      "title": "when i restart sessions with Open Code Session the model is \"undefined:high\"",
+      "files": [
+        "ext/code/sessions.mjs",
+        "ext/code/util.mjs",
+        "test/code-util.mjs",
+        "test/code-prompt-e2e.mjs"
+      ],
+      "repro": "try: when i restart sessions with Open Code Session the model is \"undefined:high\"",
+      "notes": "Reproduced from the code and the stored data: v2's SessionMessageAssistant carries model as a ModelRef { id, providerID, variant } (generated types.d.ts:646), but ext/code/sessions.mjs:504 reads msg.model.modelID only, so a reopened session draws Util.modelName(undefined, 'max') -> 'undefined:max' -- code.mjs:1100 already falls back to .id for the same reason."
     }
   ],
   "measures": {

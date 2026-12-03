@@ -60,6 +60,12 @@ before.
 | ch234 | core | a2 | next | the query extension's one-string prompts ask in the float area and replace the buffer you were reading | ext/query/query.mjs, test/prompt-nest.mjs |
 | ch245 | core | a2 | next | Code Sessions search sessions cmd should use a nested prompt | js/ed.mjs, test/prompt-revert.mjs |
 
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch255 | code | a1 | triage | when i restart sessions with Open Code Session the model is "undefined:high" | ext/code/sessions.mjs, ext/code/util.mjs, test/code-util.mjs, test/code-prompt-e2e.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

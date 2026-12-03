@@ -59,13 +59,13 @@ before.
 | ch227 | core | a3 | next | flush lines asks in the float area and replaces the text buffer it is about to filter: js/ed.mjs calls Prompt.ask with no nest for a one-string prompt with nothing under it | js/ed.mjs, test/prompt-nest-flush.mjs |
 | ch234 | core | a2 | next | the query extension's one-string prompts ask in the float area and replace the buffer you were reading | ext/query/query.mjs, test/prompt-nest.mjs |
 | ch245 | core | a2 | next | Code Sessions search sessions cmd should use a nested prompt | js/ed.mjs, test/prompt-revert.mjs |
+| ch256 | code | a1 | next | the "Open session in" dialog from Open Code Session should open in a nested prompt | ext/code/sessions.mjs, js/prompt.mjs, test/code-sessions.mjs |
 
 ## Triage
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch255 | code | a1 | triage | when i restart sessions with Open Code Session the model is "undefined:high" | ext/code/sessions.mjs, ext/code/util.mjs, test/code-util.mjs, test/code-prompt-e2e.mjs |
-| ch256 | code | a1 | triage | the "Open session in" dialog from Open Code Session should open in a nested prompt | ext/code/sessions.mjs, js/prompt.mjs, test/code-sessions.mjs |
 
 ## Done
 

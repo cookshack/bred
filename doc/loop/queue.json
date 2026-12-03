@@ -7853,7 +7853,7 @@
       "area": "code",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "next",
       "source": "try",
       "title": "the \"Open session in\" dialog from Open Code Session should open in a nested prompt",
       "files": [
@@ -7862,7 +7862,8 @@
         "test/code-sessions.mjs"
       ],
       "repro": "try: the \"Open session in\" dialog from Open Code Session should open in a nested prompt",
-      "notes": "Reproduced headless: setupPanes, Sessions.init, then Cmd.runMo('open code session') with a clicked row and tron.acmd answering code.mounts with two candidates leaves Pane.current().buf.name == 'Code Sessions', a bred-float area holding .code-prompt-mounts, 'Open session in /tmp?yesnocancel~/a~/b', and nest 0 -- the session list you clicked from is replaced by the question. The fix is Prompt.yn for this dialog, but a plain nest: 1 loses the file: nestYn() in js/prompt.mjs prepends only .bred-confirm-w and never appends spec.under (measured: confirming in the pane gives confirm 1, underInPane 0), while ask() does append 'under'. So the row is n nest for the confirm plus honoring 'under' in nestYn, pinned in test/code-sessions.mjs where openCodeSession is already driven against a fake tron."
+      "notes": "Reproduced headless: setupPanes, Sessions.init, then Cmd.runMo('open code session') with a clicked row and tron.acmd answering code.mounts with two candidates leaves Pane.current().buf.name == 'Code Sessions', a bred-float area holding .code-prompt-mounts, 'Open session in /tmp?yesnocancel~/a~/b', and nest 0 -- the session list you clicked from is replaced by the question. The fix is Prompt.yn for this dialog, but a plain nest: 1 loses the file: nestYn() in js/prompt.mjs prepends only .bred-confirm-w and never appends spec.under (measured: confirming in the pane gives confirm 1, underInPane 0), while ask() does append 'under'. So the row is n nest for the confirm plus honoring 'under' in nestYn, pinned in test/code-sessions.mjs where openCodeSession is already driven against a fake tron. RETRACTED: filed onto lane a1, which ch255 (pid 478452) leases for the same file ext/code/sessions.mjs, so no worker can pick it; refiled on a free lane as the same item",
+      "retracted": "filed onto lane a1, which ch255 (pid 478452) leases for the same file ext/code/sessions.mjs, so no worker can pick it; refiled on a free lane as the same item"
     }
   ],
   "measures": {

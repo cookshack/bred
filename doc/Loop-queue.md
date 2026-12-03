@@ -74,7 +74,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch297 | code | a1 | triage | Mounts.defaultSelection is dead code: the renderer has its own Util.mountPaths, so the only caller of the main-process copy is its own test | js/main-code-mounts.mjs, test/main-code-mounts.mjs |
 | ch298 | core | a2 | triage | every dir listing spawns two git subprocesses and stores their output in vars('dir').branch/.hash, which nothing reads: the assist sidebar draws the branch itself, and the dir-git extra that consumed them was deleted in 7506c251 | js/dir.mjs, test/dir-git.mjs |
 
 ## Done
@@ -567,5 +566,6 @@ before.
 | ch294 | core | a1 | done:14e4d7e8 | Enter in the Buffers list opens the buffer above when the point is on a marked row's icon cell | js/Buf.mjs, test/buffers-open.mjs |
 | ch295 | core | a1 | done:59847fe1 | an ordinary language-server event fills the user's message log: js/lsp.mjs writes every id-less response (a publishDiagnostics push) and every main-side 'MAIN LSP edit/open' string into Messages, so one edit with clangd adds a line holding the whole diagnostics object | js/lsp.mjs, js/main-lsp.mjs, test/lsp-log.mjs |
 | ch296 | core | a1 | done:3b6e9dc0 | vc annotate (C-x v g) makes a new 'Annotate:' buffer every run: the command declares its own 'let buf', so the module-level reuse check can never be true | js/vc.mjs, test/vc-annotate.mjs |
+| ch297 | code | a1 | done:6dbc3cef | Mounts.defaultSelection is dead code: the renderer has its own Util.mountPaths, so the only caller of the main-process copy is its own test | js/main-code-mounts.mjs, test/main-code-mounts.mjs |
 
 <!-- /loop:queue -->

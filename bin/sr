@@ -8,4 +8,10 @@ FIXED="--ignore-case --fixed-strings"
 if [ "$3" -eq "1" ]; then
   FIXED=""
 fi
-find . -type f -not -name \*.BAK -not -name \*.CKP -not -name \*~ $DEPTH 2>/dev/null | sort | uniq | xargs grep $FIXED --line-number -H -I -- "$1" 2>/dev/null # -I -e -H 2>/dev/null
+# The list goes to `xargs` null-separated. Without `-0`, xargs splits its input
+# on whitespace, so a path with a space in it arrives at grep as two arguments:
+# `./a b.txt` became `a` and `b.txt`, both reported as unreadable files to
+# /dev/null, and every file under a directory with a space in its name was
+# dropped the same way. `find -print0`, `sort -z`, `uniq -z` and `xargs -0`
+# keep a name whole whatever it holds.
+find . -type f -not -name \*.BAK -not -name \*.CKP -not -name \*~ $DEPTH -print0 2>/dev/null | sort -z | uniq -z | xargs -0 -r grep $FIXED --line-number -H -I -- "$1" 2>/dev/null

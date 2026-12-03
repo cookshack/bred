@@ -75,6 +75,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch297 | code | a1 | triage | Mounts.defaultSelection is dead code: the renderer has its own Util.mountPaths, so the only caller of the main-process copy is its own test | js/main-code-mounts.mjs, test/main-code-mounts.mjs |
+| ch298 | core | a2 | triage | every dir listing spawns two git subprocesses and stores their output in vars('dir').branch/.hash, which nothing reads: the assist sidebar draws the branch itself, and the dir-git extra that consumed them was deleted in 7506c251 | js/dir.mjs, test/dir-git.mjs |
 
 ## Done
 

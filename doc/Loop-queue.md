@@ -60,12 +60,6 @@ before.
 | ch234 | core | a2 | next | the query extension's one-string prompts ask in the float area and replace the buffer you were reading | ext/query/query.mjs, test/prompt-nest.mjs |
 | ch245 | core | a2 | next | Code Sessions search sessions cmd should use a nested prompt | js/ed.mjs, test/prompt-revert.mjs |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch251 | code | a1 | triage | the Code Sessions search sessions prompt opens in the float area and replaces the session list instead of nesting in the pane | ext/code/sessions.mjs, test/code-sessions.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -518,5 +512,6 @@ before.
 | ch248 | code | a2 | done:37658694 | in Code Sessions search output, the .code-session-snippet is being squashed, so i can only see the top half of the text | ext/code/code.css, test/code-css.mjs |
 | ch249 | code | a2 | done:d8f0494e | in Code Sessions search output, a hit with a snippet makes the list overflow the pane and squash the title column | ext/code/code.css, test/code-css.mjs |
 | ch250 | core | a1 | done:90b3361f | the Dir listing's date column uses a 12-hour hour with no AM/PM marker, so a file modified at 15:45 and one modified at 03:45 both read ' 3h45' | js/dir.mjs, test/dir-date.mjs |
+| ch251 | code | a1 | done:0d01886f | the Code Sessions search sessions prompt opens in the float area and replaces the session list instead of nesting in the pane | ext/code/sessions.mjs, test/code-sessions.mjs |
 
 <!-- /loop:queue -->

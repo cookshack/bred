@@ -8406,6 +8406,20 @@
       "note": "js/bred.mjs's close buffer confirm ('Save buffer before closing?') was a Prompt.yn with only { icon }, so it opened in bred-float and the pane's buffer -- the text you were deciding to keep -- was replaced by the question. Added nest: 1, the shape the sibling save confirms (Save as overwrite, changed-on-disk) and the Dir and Code Sessions confirms already use. The pin is test/prompt-nest-close.mjs: a file buffer with an isolated unsaved edit, Bred.initCmds so the command exists, then close buffer, asserting the pane keeps its buffer and carries a .bred-confirm-w row. Red at base with 'the confirm went to a float area' (1 !== 0), green after; prompt-nest*, tab-close, wode-log and ed-modified 38 passing, npm run check clean. The gate reported 2 files inside the set, red at base, green after the rebase, suite ok at ecea6809; main fast-forwarded to bdd9c450.",
       "doneHash": "1a818a47",
       "proof": "npx mocha --exit test/prompt-nest-close.mjs"
+    },
+    {
+      "id": "ch286",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the welcome page's Home link is a dead click: it names 'home', which only the Dir mode registers, so Cmd.run warns and the page does not change",
+      "files": [
+        "js/welcome.mjs",
+        "test/welcome.mjs"
+      ],
+      "repro": "open the Welcome buffer and click Home (the .bred-welcome-link in .bred-welcome-quick): Em.originalHandle runs Cmd.run('home', welcomeBuf), and Cmd.get('home', welcomeBuf) is undefined because js/dir.mjs:1195 registers it with a mode argument, so the mini echo says 'run missing: home (buf Welcome)' and Pane.current().buf is still Welcome. Measured headless in the pane harness: the page's ten data-run values resolve through Cmd.get for the welcome buf except this one, which reads MISSING."
     }
   ],
   "measures": {

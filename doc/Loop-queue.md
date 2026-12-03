@@ -60,12 +60,6 @@ before.
 | ch234 | core | a2 | next | the query extension's one-string prompts ask in the float area and replace the buffer you were reading | ext/query/query.mjs, test/prompt-nest.mjs |
 | ch245 | core | a2 | next | Code Sessions search sessions cmd should use a nested prompt | js/ed.mjs, test/prompt-revert.mjs |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch244 | core | a1 | triage | a fifo or socket in a dir listing is drawn as a directory | js/common-util.mjs, js/dir.mjs, js/dir-ops.mjs, js/ext.mjs, js/pane.mjs, js/prompt-file.mjs, test/dir-type.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -512,6 +506,7 @@ before.
 | ch241 | core | a1 | done:45f994f8 | a window opened with new window never saves its frame layout or buffer positions: init installs document.onvisibilitychange and initNewWindow does not | js/bred.mjs, test/bred-new-window.mjs |
 | ch242 | core | a2 | done:5c6ce38c | C-c C-c submits a float prompt but not a nested one: initNest binds no key for it, so every prompt the nesting sweep moved into the pane ignores it | js/prompt.mjs, test/prompt-nest-keys.mjs |
 | ch243 | core | a1 | done:1e9fa676 | a click at the buffer's first character does not move the point | js/wode.mjs, test/wode-goxy.mjs |
+| ch244 | core | a1 | done:b9c11e91 | a fifo or socket in a dir listing is drawn as a directory | js/common-util.mjs, js/dir.mjs, js/dir-ops.mjs, js/ext.mjs, js/pane.mjs, js/prompt-file.mjs, test/dir-type.mjs |
 | ch246 | core | a2 | done:f9acfec8 | in the REvert Buffer "Buffer is modified." dialog, the dialog is missing the bottom border. Compare the "Rerun command?"" dialog for sc bufs, which has a thin blue bottom border. | js/ed.mjs, test/ed-revert.mjs |
 
 <!-- /loop:queue -->

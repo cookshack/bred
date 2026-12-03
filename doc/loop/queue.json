@@ -7636,7 +7636,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "a fifo or socket in a dir listing is drawn as a directory",
       "files": [
@@ -7650,7 +7650,9 @@
       ],
       "repro": "mkfifo /tmp/d/p and browse /tmp/d in a Dir buf: the fifo's name ends in '/' and its mode starts with 'd', so Enter tries to open it as a directory; a unix socket shows mode '-' instead of 's'",
       "notes": "The dir/file decision is 'mode & (1 << 15)' everywhere (dir.mjs printMode and makeF, prompt-file isDir, pane open, ext isDir, dir-ops resolveDest). That bit is S_IFREG (0o100000), not 'not a dir': a fifo (0o010000) and a char/block device lack it and so read as directories, while a socket (0o140000) has it and reads as a file. A stat's type is S_IFMT (0o170000): 0o040000 d, 0o100000 f, 0o120000 l, 0o010000 p, 0o140000 s, 0o060000 b, 0o020000 c.",
-      "note": "Every dir/file decision tested mode & (1 << 15), which is S_IFREG's own bit, not 'not a directory': a fifo (0o010000) lacks it so the listing drew it with a trailing slash and Enter opened it as a dir, while a socket (0o140000) has it and read as a file. Added U.modeType (masks S_IFMT 0o170000, returns d/f/l/p/s/b/c the way ls -l names them) and U.modeIsDir, and switched dir.mjs's mode column, listing, name, path and file/dir counts plus the dir/file open in pane.mjs and the isDir tests in ext.mjs, prompt-file.mjs and dir-ops.mjs onto it. Measured: test/dir-type.mjs fails at base for the fifo (trailing slash, data-type d) and the socket (data-type f), passes after; 156 related dir/prompt/common tests pass; npm run check clean; suite ok at the merged tip b9c11e91; main fast-forwarded to 36e2bd09."
+      "note": "Every dir/file decision tested mode & (1 << 15), which is S_IFREG's own bit, not 'not a directory': a fifo (0o010000) lacks it so the listing drew it with a trailing slash and Enter opened it as a dir, while a socket (0o140000) has it and read as a file. Added U.modeType (masks S_IFMT 0o170000, returns d/f/l/p/s/b/c the way ls -l names them) and U.modeIsDir, and switched dir.mjs's mode column, listing, name, path and file/dir counts plus the dir/file open in pane.mjs and the isDir tests in ext.mjs, prompt-file.mjs and dir-ops.mjs onto it. Measured: test/dir-type.mjs fails at base for the fifo (trailing slash, data-type d) and the socket (data-type f), passes after; 156 related dir/prompt/common tests pass; npm run check clean; suite ok at the merged tip b9c11e91; main fast-forwarded to 36e2bd09.",
+      "doneHash": "b9c11e91",
+      "proof": "npx mocha --exit test/dir-type.mjs"
     },
     {
       "id": "ch245",

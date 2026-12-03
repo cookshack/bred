@@ -214,9 +214,8 @@ function forEach
   return area.tabs.forEach(cb)
 }
 
-export
-function every
-(area, cb) { // (tab, i, tabs)
-  area = area || Area.current()
-  return area.tabs.every(cb)
-}
+// `every` was exported here with no caller in the tree and none that ever
+// existed (`git log --all -S'Tab.every'`). Its sibling `forEach` above has eight
+// call sites, so the pair read as a complete walk API while half of it was
+// unreachable. Removed rather than given a caller invented for it;
+// test/tab-exports.mjs pins that every export here is named by a `Tab.<name>` use.

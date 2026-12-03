@@ -1,3 +1,5 @@
+in Code bufs started from Code Session, the .code-nav-up,down icons are missing
+
 Code Sessions search sessions cmd should use a nested prompt
 
 in Code Sessions search output, the .code-session-snippet is being squashed, so i can only see the top half of the text

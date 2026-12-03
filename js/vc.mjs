@@ -1919,7 +1919,7 @@ function initEqual
                                                                                                                  (str, code) => {
                                                                                                                    if (code == 0) {
                                                                                                                      Prompt.yn('Looks like hunk is already applied. Reverse it?',
-                                                                                                                               {},
+                                                                                                                               { nest: 1 },
                                                                                                                                yes => yes && run(view, data, absFile, 1))
                                                                                                                      return
                                                                                                                    }

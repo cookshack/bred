@@ -1577,6 +1577,52 @@ testDom('scroll', 'the prompt the reader sends still brings itself into view',
           equal(w.scrollTop, 800, 'a sent prompt follows to the end')
         })
 
+// A sleep is the one tool whose line changes while it runs: the countdown and
+// the bar are read from the progress metadata, and a view gets them updated in
+// place rather than having the call redrawn every second.
+testDom('sleep', 'a running call shows the time left and an elapsed bar',
+        () => {
+          let buf, el, fill, label, part, w
+
+          w = scrollableW()
+          buf = readableBuf(w)
+          part = { callID: 'sl1',
+                   state: { status: 'running',
+                            input: { seconds: 120, reason: 'gvmd unit suite' },
+                            metadata: { totalMs: 120000, remainingMs: 90000 } } }
+          label = Ui.sleepLabel(part, 1)
+          Ui.appendToolMsg(buf, 'sl1', label)
+          equal(Ui.updateSleep(buf, part, label), 1, 'the line is found')
+          el = w.querySelector('.code-msg-tool[data-callid="sl1"]')
+          equal(el.querySelector('.code-msg-label').textContent, 'Sleep 2m — gvmd unit suite · 1:30 left')
+          fill = el.querySelector('.code-msg-sleep-fill')
+          equal(fill == null, false, 'the bar is drawn')
+          equal(parseFloat(fill.style.width), 25, 'a quarter of the wait has passed')
+
+          part.state.status = 'completed'
+          part.state.metadata.remainingMs = 0
+          Ui.updateSleep(buf, part, [ Ui.sleepLabel(part, 0), Ui.toolMarkSpan('completed') ])
+          equal(el.querySelector('.code-msg-sleep-bar'), null, 'the bar is dropped when the wait ends')
+          equal(el.querySelector('.code-msg-label').textContent, 'Sleep 2m — gvmd unit suite ✔')
+        })
+
+// A stored line states only what the call was, not a countdown that is no
+// longer running: reopening a transcript must not show a stale time left.
+testDom('sleep', 'a finished call states the wait without a countdown',
+        () => {
+          let part
+
+          part = { callID: 'sl2',
+                   state: { status: 'completed',
+                            input: { seconds: 90, reason: 'rerun' },
+                            metadata: { totalMs: 90000, elapsedMs: 90000 } } }
+          equal(Ui.sleepLabel(part, 0), 'Sleep 1m 30s — rerun')
+          // A wait the reader stopped is neither a tick nor a cross.
+          part.state.metadata.interrupted = true
+          equal(Ui.sleepLabel(part, 0), 'Sleep 1m 30s — rerun (stopped)')
+          equal(Ui.toolMarkSpan('stopped'), '', 'a stopped call carries no end mark')
+        })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,
                                                                                                      t.cb))))

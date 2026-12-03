@@ -622,6 +622,41 @@ function fmtResetIn
   return 'resets in ' + m + 'm'
 }
 
+// A sleep's length as its line states it: the unit the wait was asked for,
+// without a clock shape (`2m`, `1m 30s`, `45s`). A long wait grows into `h`.
+export
+function fmtSleepTotal
+(ms) {
+  let secs, h, m, s
+
+  secs = Math.max(0, Math.round(ms / 1000))
+  h = Math.floor(secs / 3600)
+  m = Math.floor((secs % 3600) / 60)
+  s = secs % 60
+  if (h > 0)
+    return h + 'h' + (m > 0 ? ' ' + m + 'm' : '')
+  if (m > 0)
+    return m + 'm' + (s > 0 ? ' ' + s + 's' : '')
+  return s + 's'
+}
+
+// The time left in a running sleep, as a clock so it reads as a countdown:
+// `1:32`, or `1:02:03` for a wait over an hour. Rounded up, so the last whole
+// second is not shown as 0:00 while there is still time on it.
+export
+function fmtSleepLeft
+(ms) {
+  let secs, h, m, s
+
+  secs = Math.max(0, Math.ceil(ms / 1000))
+  h = Math.floor(secs / 3600)
+  m = Math.floor((secs % 3600) / 60)
+  s = secs % 60
+  if (h > 0)
+    return h + ':' + (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s
+  return m + ':' + (s < 10 ? '0' : '') + s
+}
+
 // A table keeps the label, percentage and reset countdown in columns, which
 // the hover's proportional font would not do with padded text.
 export

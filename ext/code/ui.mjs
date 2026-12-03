@@ -1145,6 +1145,104 @@ function toolMarkSpan
   return mark ? [ ' ', span(mark, 'code-msg-mark') ] : ''
 }
 
+// A sleep call's duration, from the result's metadata when it has one and from
+// the input otherwise. The server meters the wait, so its metadata is the more
+// exact of the two once it is there.
+function sleepTotal
+(part) {
+  let meta, seconds
+
+  meta = part.state?.metadata || {}
+  if (typeof meta.totalMs == 'number')
+    return meta.totalMs
+  seconds = part.state?.input?.seconds
+  return (typeof seconds == 'number') ? (seconds * 1000) : 0
+}
+
+function sleepRemaining
+(part) {
+  let meta
+
+  meta = part.state?.metadata || {}
+  if (typeof meta.remainingMs == 'number')
+    return meta.remainingMs
+  return sleepTotal(part)
+}
+
+// One line, so a reason with a newline cannot split the call into two rows.
+function sleepReason
+(part) {
+  let reason
+
+  reason = part.state?.input?.reason
+  if (typeof reason == 'string') {
+    reason = reason.replace(/\s+/g, ' ').trim()
+    return (reason.length > 80) ? (reason.slice(0, 79) + '…') : reason
+  }
+  return ''
+}
+
+// The line for a sleep call. `live` adds the countdown the server's progress
+// carries; a finished call, and the stored-history label, state only the wait.
+export
+function sleepLabel
+(part, live) {
+  let label, reason
+
+  label = 'Sleep ' + Util.fmtSleepTotal(sleepTotal(part))
+  reason = sleepReason(part)
+  if (reason)
+    label += ' — ' + reason
+  if (part.state?.metadata?.interrupted)
+    label += ' (stopped)'
+  if (live == 0)
+    return label
+  return [ label, span(' · ' + Util.fmtSleepLeft(sleepRemaining(part)) + ' left', 'code-msg-sleep-left') ]
+}
+
+// Update a live sleep line: its label (which carries the countdown) and the bar
+// under it. The bar is added to a line that has none, so a view opened mid-sleep
+// catches up on the next progress event; a finished call drops it. Returns how
+// many views had the line, so the caller can draw it on the first event.
+export
+function updateSleep
+(buf, part, label) {
+  let callID, total, remaining, running, found
+
+  callID = part.callID
+  total = sleepTotal(part)
+  remaining = sleepRemaining(part)
+  running = [ 'pending', 'running' ].includes(part.state?.status)
+  found = 0
+  Util.eachCodeW(buf, (view, w) => {
+                        let el, labelEl, barEl, fill, progress
+
+                        el = w.querySelector('.code-msg-tool[data-callid="' + callID + '"]')
+                        if (el == null)
+                          return
+                        found += 1
+                        labelEl = el.querySelector('.code-msg-label')
+                        if (labelEl)
+                          setLabel(labelEl, label)
+                        barEl = el.querySelector('.code-msg-sleep-bar')
+                        if (running == 0) {
+                          if (barEl)
+                            barEl.remove()
+                          return
+                        }
+                        if (barEl == null) {
+                          barEl = divCl('code-msg-sleep-bar', divCl('code-msg-sleep-fill', '', { style: 'width: 0%' }))
+                          labelEl?.closest('.code-msg-text')?.after(barEl)
+                        }
+                        fill = barEl.querySelector('.code-msg-sleep-fill')
+                        progress = (total > 0) ? (1 - (remaining / total)) : 1
+                        progress = Math.max(0, Math.min(1, progress))
+                        if (fill)
+                          fill.style.width = (progress * 100).toFixed(2) + '%'
+                      })
+  return found
+}
+
 // A label is either text or a list (possibly nested) of nodes. Each view needs
 // its own nodes: a node given to one view's transcript is moved out of the
 // next one's.

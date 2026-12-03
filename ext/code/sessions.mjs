@@ -322,6 +322,8 @@ function toolLabel
   label = content.name
   if (content.name == 'shell' && input.command)
     label += ': ' + input.command
+  else if (content.name == 'sleep' && input.seconds)
+    label = Ui.sleepLabel(content, content.state?.status == 'running' ? 1 : 0)
   else if (input.path)
     label = [ content.name + ' ', span(Util.makeRelative(buf, input.path), 'code-file', { 'data-run': 'open link', 'data-runaux': 'open link in other pane', 'data-path': input.path }) ]
   else if (input.pattern)
@@ -466,7 +468,9 @@ function renderHistory
       renderChild(childID)
       return
     }
-    Ui.appendToolMsg(buf, content.id, toolLabel(buf, content), toolText(content.state))
+    // A sleep's line already states the wait, so its "Slept 30s" result would
+    // only repeat it under a details arrow.
+    Ui.appendToolMsg(buf, content.id, toolLabel(buf, content), content.name == 'sleep' ? 0 : toolText(content.state))
   }
 
   function processBatch

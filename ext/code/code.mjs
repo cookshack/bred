@@ -1101,6 +1101,31 @@ function handleMessageUpdated
   updateModelContextLimit(buf, info.model?.providerID || Util.getProvider(buf), modelID || Util.getModel(buf))
 }
 
+// A sleep is redrawn in place rather than appended: its progress events arrive
+// once a second, and re-appending the line each time would move it to the end
+// and rebuild its bar. The label carries the countdown; updateSleep keeps the
+// bar. A part whose input is still streaming has no duration to state yet.
+function drawSleep
+(buf, part) {
+  let input, label, status
+
+  input = part.state?.input || {}
+  if ((input.seconds == null) && (part.state?.metadata?.totalMs == null))
+    return
+  status = part.state?.status
+  label = Ui.sleepLabel(part, [ 'pending', 'running' ].includes(status) ? 1 : 0)
+  if (status == 'completed')
+    // A stopped sleep is settled, not a failure, and not a completed wait
+    // either: its line says "(stopped)" and gets no tick.
+    label = [ label, Ui.toolMarkSpan(part.state?.metadata?.interrupted ? 'stopped' : 'completed') ]
+  else if (status == 'error')
+    label = [ label, Ui.toolMarkSpan('error') ]
+  if (Ui.updateSleep(buf, part, label) == 0) {
+    Ui.appendToolMsg(buf, part.callID, label)
+    Ui.updateSleep(buf, part, label)
+  }
+}
+
 function handleToolPart
 (buf, part) {
   let status, h
@@ -3244,6 +3269,22 @@ function init
                        exitCode = part.state.metadata?.exit
                        if (command)
                        Ui.appendToolMsg(buf, part.callID, 'shell: $ ' + command + ' (exit ' + exitCode + ')', part.state.output)
+                     } },
+            sleep: { onPendOrRun
+                     (buf, part) {
+                       drawSleep(buf, part)
+                     },
+                     onRun
+                     (buf, part) {
+                       drawSleep(buf, part)
+                     },
+                     onComplete
+                     (buf, part) {
+                       drawSleep(buf, part)
+                     },
+                     onErr
+                     (buf, part) {
+                       drawSleep(buf, part)
                      } },
             write: { onPendOrRun
                      (buf, part) {

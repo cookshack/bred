@@ -461,6 +461,31 @@ div.code-thought:hover {
   font-style: normal;
 }
 
+/* A sleep's countdown: upright and tabular, so the digits change under a still
+   line instead of shifting it every second. It sits beside the label, not in
+   `.code-msg-under`, so the details toggle cannot hide the time left. */
+.code-msg-sleep-left {
+  color: var(--clr-nb3);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.code-msg-sleep-bar {
+  height: 2px;
+  margin-left: calc(var(--cm-pad) + 1.1rem);
+  background: var(--clr-fill);
+  overflow: hidden;
+}
+
+/* Progress arrives once a second; a slightly shorter transition makes the fill
+   move between updates instead of stepping. */
+.code-msg-sleep-fill {
+  height: 100%;
+  width: 0;
+  background: var(--clr-nb3);
+  transition: width 0.95s linear;
+}
+
 .code-msg-tool .code-msg-arrow {
   cursor: pointer;
   font-style: normal;

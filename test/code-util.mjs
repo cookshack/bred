@@ -70,6 +70,24 @@ test('fmtCost', 'positive formats to 4 places',
        equal(CodeUtil.fmtCost(1.23456), '$1.2346')
      })
 
+test('fmtSleepTotal', 'states the wait in the unit it was asked for',
+     () => {
+       equal(CodeUtil.fmtSleepTotal(0), '0s')
+       equal(CodeUtil.fmtSleepTotal(45 * 1000), '45s')
+       equal(CodeUtil.fmtSleepTotal(90 * 1000), '1m 30s')
+       equal(CodeUtil.fmtSleepTotal(120 * 1000), '2m')
+       equal(CodeUtil.fmtSleepTotal(90 * 60 * 1000), '1h 30m')
+       equal(CodeUtil.fmtSleepTotal(2 * 3600 * 1000), '2h')
+     })
+
+test('fmtSleepLeft', 'is a clock, rounded up so the last second is not 0:00',
+     () => {
+       equal(CodeUtil.fmtSleepLeft(0), '0:00')
+       equal(CodeUtil.fmtSleepLeft(200), '0:01')
+       equal(CodeUtil.fmtSleepLeft(92 * 1000), '1:32')
+       equal(CodeUtil.fmtSleepLeft(61 * 60 * 1000), '1:01:00')
+     })
+
 test('makeRelative', 'under dir is relative',
      () => {
        let buf

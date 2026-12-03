@@ -8508,6 +8508,21 @@
       "note": "Translated the v2 event `session.skill.activated` and drew it in the transcript. The event is the server saying the model loaded a skill; the reference client inserts a skill item for it, which is how the reader knows why a turn suddenly behaves differently. bred had no case for it, so it fell through translate's default and said nothing -- and with no entry in the ignore table the conformance measure counted it as an unhandled drop, so 'oc-conformance' had it in the dropped column with nothing watching that column. Now one legacy `session.skill` event carrying the skill's name and text, consumed by an onArrive handler that draws it as one log line ('🧩 skill: <name> -- <text>'), the way the compaction and instruction notes are drawn. Found by diffing the vendored client's 100-type event union against the 41 translated plus 7 named-ignore types: 55 had neither, and the reachable session ones were the file's business -- this was the first that the reference clearly renders. Pin in test/code-events.mjs fails at base for exactly the stated reason (translate returned 0 events, expected 1); proof 'npx mocha --exit test/code-events.mjs'. Gate: files 3 inside the set, red at base, green after rebase, suite ok at c6b386cf, landed 88b825ae.",
       "doneHash": "c6b386cf",
       "proof": "npx mocha --exit test/code-events.mjs"
+    },
+    {
+      "id": "ch292",
+      "area": "code",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the step extension's 'Dom' command throws: its viewInit splits vars('dom').id, which only Dom Right ever sets",
+      "files": [
+        "ext/step/step.mjs",
+        "test/step-dom.mjs"
+      ],
+      "repro": "run 'Dom' in the execute prompt (Cmd.run('Dom')): ext/step/step.mjs registers it with Buf.add('Dom','Dom',divW(),p.dir) and no vars, while initDom's viewInit does view.buf.vars('dom').id.split('.') -- vars() hands back a fresh {} for a key nobody set, so id is undefined and the command throws TypeError: Cannot read properties of undefined (reading 'split') at step.mjs:555 instead of drawing the document tree. Measured in the pane harness: setupPanes, Step.init(), Cmd.run('Dom') throws at View.make -> viewInit. Cmd.run('Dom Right') on a click over nothing throws the same way (xyEl answers null, domRight(undefined) omits the var).",
+      "notes": "Found by reading ext/step/step.mjs end to end for a caller that disagrees with the contract its own command implies: 'Dom' means the whole document, but viewInit is written for the Dom Right path, where the id names the node to expand. The rule the fix pins: a viewInit that reads a var must render for the caller that does not set it."
     }
   ],
   "measures": {

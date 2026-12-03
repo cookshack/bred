@@ -126,6 +126,30 @@ test('log', 'turning a diagnostic into a range writes no LINT debug line',
        equal(debris.length, 0, 'makeCmDiag wrote: ' + debris.join(' | '))
      })
 
+// initEslint dynamically imports the vendored linter at init and logged
+// 'Loaded eslint' through Mess.log when it arrived, so every boot added an
+// informational line to the Messages buffer -- the log the user opens when
+// something is wrong. ch259 cleared the same debris from js/bred.mjs and
+// js/ed.mjs, ch262 from js/ext.mjs; Ext.loadAll loads ext/core unconditionally,
+// so this is on the ordinary start path. A successful load is not news: the
+// failure path is what a user would act on.
+//
+// The pin awaits the same import the module makes (so a broken linter throws
+// here rather than passing by writing nothing) and then lets the module's own
+// `.then` run, so a load that never happened cannot pass it silently.
+test('log', 'loading eslint writes no plain log line',
+     async () => {
+       let debris
+
+       await import('../lib/eslint-linter-browserify.mjs')
+       await tick()
+       await tick()
+       debris = Mess.messages()
+         .filter(m => m.type == 'log' && String(m.file).endsWith('ext/core/lint.mjs'))
+         .map(m => m.text)
+       equal(debris.length, 0, 'loading eslint wrote: ' + debris.join(' | '))
+     })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,
                                                                                                      t.cb))))

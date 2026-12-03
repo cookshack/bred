@@ -186,7 +186,6 @@ function initEslint
 () {
   import('../../lib/eslint-linter-browserify.mjs')
     .then(m => {
-            Mess.log('Loaded eslint')
             Eslint = m
             Buf.forEach(buf => buf.views.forEach(view => {
                                                    if (view.ed && (view.win == Win.current()))

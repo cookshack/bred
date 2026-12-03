@@ -8297,6 +8297,21 @@
       ],
       "repro": "C-x C-s a buffer whose file changed on disk: the confirm opens in bred-float and the buffer you were editing leaves the pane",
       "notes": "Found by the supply step after pick --claim exited 2 with every ready/next row retracted and the only triage row (ch277) leased on a1. Reproduced headless at base with the suite harness: setupPanes, fileBuf('a.txt') set in pB, f.stat={mtimeMs:1}, a fake file.stat answering {data:{mtimeMs:5}}, then Cmd.runMo('save','ed',1,{},fn) -> Area.getByName(Win.current(),'bred-float') is 1 and pB.view has no .bred-confirm-w, i.e. the question replaced the buffer. The rule is the one test/prompt-nest.mjs states and ch258 (Dir delete), ch264 (Code Sessions delete) fixed for their confirms: a confirm with nothing under the line nests in the pane. The remaining float Prompt.yn sites are js/dir-ops.mjs:367,470, js/wode.mjs:1361, js/bred.mjs:879, js/vc.mjs:849,2098 (ch277 owns js/vc.mjs:1921) -- this row takes js/ed.mjs only so it does not collide with ch277's file set."
+    },
+    {
+      "id": "ch280",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "Save as over an existing file opens the Overwrite? confirm in the float area, replacing the buffer being saved",
+      "files": [
+        "js/wode.mjs",
+        "test/prompt-nest-saveas.mjs"
+      ],
+      "repro": "C-x C-w (save as) a buffer, name an existing file: the nested Save as prompt then raises 'Overwrite <file>?' in bred-float, so the buffer you are saving leaves the pane",
+      "notes": "Found by the supply step after pick --claim exited 2 (every ready/next row retracted; ch277 leased on a1; the row I filed for the same defect in js/ed.mjs, ch279, went to a2 and was leased by ch278). Reproduced headless at base: setupPanes, fileBuf('a.txt') set in pB, Cmd.runMo('save as','ed') -> the Save as prompt nests (floats 0, nest 1, pane keeps a.txt), its cb('/tmp/other.txt') -> the fake file.stat answers success, and the Overwrite? confirm opens with Area.getByName(Win.current(),'bred-float') 1 and no .bred-confirm-w in the buffer view. Same rule as ch258/ch264: a confirm with nothing under the line nests. Filed separately from ch279 (js/ed.mjs) so the two do not share a file set."
     }
   ],
   "measures": {

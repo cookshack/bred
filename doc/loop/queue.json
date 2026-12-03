@@ -8808,7 +8808,7 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "js/opt.mjs exports `inherit` and `missing`, two empty objects nothing names, with a comment that says only 'using undefined instead of these'",
       "files": [
@@ -8816,7 +8816,8 @@
         "test/opt-exports.mjs"
       ],
       "repro": "git grep -n 'Opt\\.inherit\\|Opt\\.missing' over js/, ext/, bin/, test/ and the entry pages finds nothing; the two names are exported and assigned {} at js/opt.mjs:10-14 and named by no code, no test and no dynamic member access. Every other export of the module is named as Opt.<name>.",
-      "note": "Deleted js/opt.mjs's `export let inherit, missing` and their two `{}` assignments -- the module's only exports nothing in the tree names, under a comment ('using undefined instead of these') that named no convention anywhere. Filed the row myself after pick exited 2 with no ready/triage row the rig could hand out: 35 open rows are all retracted, css-hunt reports dead 0, and every TRY.md entry already has a verdict or a landing; the only other open row (ch307) was leased by a peer. Found by asking the question doc/Loop-workers.md lists as unrun -- Opt.get vs declared options -- which measured nil, then diffing each module's exports against the places that name them, where js/opt.mjs's 14 real exports all have callers and these two have none. The pin is test/opt-exports.mjs, 1 failing at base naming 'inherit, missing' and 3 passing after, in the shape of test/panel.mjs and test/subagent-exports.mjs; its first draft answered clean because the export scan required a newline after `export`, so it could not see the same-line `export let a, b` the defect uses -- the planted case is what caught that, and the commit records it. Measured: opt/opt-read/opt-mode/buf-make/bred-new-window are 104 passing, npm run check clean, and merge gated files, red, green, suite and landed ch309 at 6b51a140. The lane also carried ch284's commit (5a8702f2), whose source change is already on main as 9fcbce49 with only queue bookkeeping differing, so I reset the lane rather than re-merge it."
+      "doneHash": "6b51a140",
+      "proof": "npx mocha --exit test/opt-exports.mjs"
     }
   ],
   "measures": {

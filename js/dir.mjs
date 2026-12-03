@@ -98,14 +98,25 @@ function printMode
 (stat) {
   let mode
 
-  function frob
-  (bit, name, sbit, sname) {
-    if (mode & (1 << bit)) {
-      if (sbit
-          && (mode & (1 << sbit)))
-        return sname
+  // One permission column. `sbit` names the special bit that shares this
+  // column -- setuid in the owner execute column, setgid in the group one,
+  // sticky in the other -- and `lower`/`upper` are the letter `ls` prints
+  // there: lowercase when the execute bit is also set, capital when it is
+  // clear. The letter stands where an execute bit would, so filling the
+  // column with it must not claim an execute bit that is not set, which is
+  // what a bare `s` did.
+  function col
+  (bit, name, sbit, lower, upper) {
+    let exec, special
+
+    exec = (mode & (1 << bit)) ? 1 : 0
+    special = 0
+    if (((sbit == undefined) == 0) && (mode & (1 << sbit)))
+      special = 1
+    if (special)
+      return exec ? lower : upper
+    if (exec)
       return name
-    }
     return '-'
   }
 
@@ -126,15 +137,15 @@ function printMode
   mode = stat.mode
   if (mode)
     return fileType()
-      + frob(8, 'r')
-      + frob(7, 'w')
-      + frob(6, 'x', 11, 's')
-      + frob(5, 'r')
-      + frob(4, 'w')
-      + frob(3, 'x', 10, 's')
-      + frob(2, 'r')
-      + frob(1, 'w')
-      + frob(0, 'x')
+      + col(8, 'r')
+      + col(7, 'w')
+      + col(6, 'x', 11, 's', 'S')
+      + col(5, 'r')
+      + col(4, 'w')
+      + col(3, 'x', 10, 's', 'S')
+      + col(2, 'r')
+      + col(1, 'w')
+      + col(0, 'x', 9, 't', 'T')
   return '?????????'
 }
 

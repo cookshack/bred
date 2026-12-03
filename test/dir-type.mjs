@@ -184,6 +184,45 @@ test('fill', 'a char and a block device are not directories',
        equal(buf.vars('dir').dirCount, 0, 'a device was counted as a directory')
      })
 
+// The mode column of the dir listing is meant to be what `ls -l` prints, and
+// `ls` draws three bits the permission columns alone do not: setuid (04000) as
+// `s` in the owner execute column, setgid (02000) as `s` in the group execute
+// column, and sticky (01000) as `t` in the other execute column. With the
+// matching execute bit clear, each prints the capital letter (`S`, `S`, `T`),
+// because the column says "no execute, but special". `frob` handled `s`/`S`
+// only for the two execute columns and never looked at bit 9, so `/tmp` read
+// `drwxrwxrwx` and a setuid file with no execute read `-rwsr--r--` -- the
+// lowercase letter claiming an execute bit that is not set.
+test('fill', 'the sticky bit is drawn as t, or T without execute',
+     async () => {
+       let buf
+
+       buf = await fill([ { name: 'sticky', mode: 0o041777 },
+                          { name: 'sticky-noexec', mode: 0o041776 } ])
+       equal(modeText(buf, 0), 'drwxrwxrwt', 'the sticky bit was not drawn')
+       equal(modeText(buf, 1), 'drwxrwxrwT', 'sticky with no other-execute is not T')
+     })
+
+test('fill', 'a setuid bit with no execute is a capital S',
+     async () => {
+       let buf
+
+       buf = await fill([ { name: 'suid', mode: 0o104755 },
+                          { name: 'suid-noexec', mode: 0o104644 } ])
+       equal(modeText(buf, 0), '-rwsr-xr-x', 'setuid with execute is not s')
+       equal(modeText(buf, 1), '-rwSr--r--', 'setuid with no execute is not S')
+     })
+
+test('fill', 'a setgid bit with no execute is a capital S',
+     async () => {
+       let buf
+
+       buf = await fill([ { name: 'sgid', mode: 0o102755 },
+                          { name: 'sgid-noexec', mode: 0o102644 } ])
+       equal(modeText(buf, 0), '-rwxr-sr-x', 'setgid with execute is not s')
+       equal(modeText(buf, 1), '-rw-r-Sr--', 'setgid with no execute is not S')
+     })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,
                                                                                                      t.cb))))

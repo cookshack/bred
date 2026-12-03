@@ -66,12 +66,6 @@ before.
 | ch270 | code | a2 | next | a query chat whose message ends in a question mark gets Browse and External links for a doubled mark | ext/query/query.mjs, test/query-path.mjs |
 | ch272 | core | a1 | next | A-% is bound in the root map to 'query replace', which only Ed mode registers, so in every div buffer it resolves to a command Cmd.get cannot find | js/bred.mjs, test/root-bindings.mjs |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch274 | code | a3 | triage | three custom properties are defined in css/bred.css's :root block and read by nothing | css/bred.css, test/check-css-vars.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -542,5 +536,6 @@ before.
 | ch267 | code | a1 | done:9ceb54f3 | in a Code Sessions buf, ArrowRight and ArrowLeft resolve to Hex-only commands, so both keys do nothing | ext/code/sessions.mjs, test/code-sessions.mjs |
 | ch271 | code | a2 | done:1a32c0ce | a query chat whose message ends in a question mark gets Browse and External links for a doubled mark | ext/query/query.mjs, test/query-question.mjs |
 | ch273 | core | a2 | done:eb005516 | A-% is bound in the root map to 'query replace', which only Ed mode registers, so in every div buffer it resolves to a command Cmd.get cannot find | js/bred.mjs, js/ed.mjs, test/root-bindings.mjs |
+| ch274 | code | a3 | done:b4dea375 | three custom properties are defined in css/bred.css's :root block and read by nothing | css/bred.css, test/check-css-vars.mjs |
 
 <!-- /loop:queue -->

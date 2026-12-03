@@ -858,6 +858,12 @@ function init
         buf.vars('code').sessionStart = ts
       buf.vars('code').thinkingHidden = 1
       buf.opt('core.lint.enabled', 1)
+      // A stored session has already sent its first prompt, and `applyNav`
+      // reads this flag while the view is built: setting it in setBuf's
+      // callback was too late, so the mode hid the message nav on the way in
+      // and nothing on this path re-applied it. code.mjs's own `code` command
+      // sets the flag and then calls `updateNav` for the same reason.
+      buf.vars('code').firstPromptSent = 1
 
       Comm.ensureClient(buf).then(c => {
                                     pane.setBuf(buf,
@@ -882,7 +888,6 @@ function init
                                                              Mess.yell('Could not load the session: ' + err.message)
                                                            })
 
-                                                  buf.vars('code').firstPromptSent = 1
                                                   Prompt.nestBuf(buf)
                                                   buf.views.forEach(view => {
                                                                       if (view.eleOrReserved) {

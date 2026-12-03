@@ -1,6 +1,8 @@
 import { equal } from 'node:assert/strict'
 import * as Buf from '../js/Buf.mjs'
 import * as Cmd from '../js/cmd.mjs'
+import * as Code from '../ext/code/code.mjs'
+import * as Css from '../js/css.mjs'
 import * as Mess from '../js/mess.mjs'
 import * as Mode from '../js/mode.mjs'
 import * as Sessions from '../ext/code/sessions.mjs'
@@ -555,6 +557,63 @@ test('openCodeSession', 'a second session in a directory gets its own buffer, no
        found = Buf.find(second)
        equal(found == null, false, 'the clicked session has a buffer of its own')
        equal(found == buf, false, 'not the buffer holding the other session in the directory')
+     })
+
+// A buffer opened from the session list is a session that has already sent its
+// first prompt: that is what `firstPromptSent` means, and it is why the header
+// shows the message nav. `openCodeSession` sets it inside `pane.setBuf`'s
+// whenReady callback, but `setBuf` builds the view first, so the mode's own
+// `viewInit` (ext/code/code.mjs `applyNav`) reads it as undefined on the way in
+// and hides the nav. Nothing re-applies it afterwards on this path -- code.mjs's
+// own `code` command calls `updateNav` once it has set the flag -- so the arrows
+// a reopened session needs to move through its transcript stay hidden.
+test('openCodeSession', 'a reopened session keeps the message nav the mode hid on the way in',
+     async () => {
+       let buf, clicked, hidden, opt, w, we
+
+       if (Mode.get('Code Sessions')?.cmds?.[ 'Open Code Session' ] == null)
+         Sessions.init([], {})
+       Code.init()
+       setupPanes()
+       // The reopen path spawns a server before it sets the buffer, so the fake
+       // answers the spawn and hands back a URL no client connects to: the load
+       // fails and says so, which is past the point this test reads.
+       globalThis.tron.acmd = async () => ({})
+       globalThis.tron.cmd = async () => 'code-spawn-ch'
+       globalThis.tron.receive = (ch, cb) => {
+                                   if (ch == 'code-spawn-ch')
+                                     cb({ err: 0, url: 'http://127.0.0.1:9' })
+                                   else
+                                     cb({ err: 0 })
+                                 }
+       clicked = globalThis.document.createElement('div')
+       clicked.dataset.sessionId = 'ses_reopen'
+       clicked.dataset.sessionDir = '/tmp'
+       we = { mouse: 1,
+              e: { target: clicked,
+                   button: 0 } }
+
+       Cmd.runMo('open code session', 'Code Sessions', 1, we)
+       await waitFor(() => Buf.find(b => (b.mode.key == 'code') && (b.vars('code').sessionID == 'ses_reopen')
+                                        && b.views[0]?.ele), 3000)
+       buf = Buf.find(b => b.vars('code').sessionID == 'ses_reopen')
+       w = buf.views[0].ele.querySelector('.code-ww')
+       // Read the drawn header before the cleanup below takes the options back.
+       hidden = Css.has(w, 'code-nav-hidden')
+
+       // `Code.init` declares its own `code.*` options on the shared opt, and
+       // test/opt.mjs sorts that map by name and reads the first entry: left
+       // behind, `code.key` heads it and that test fails in suite order only.
+       opt = globalThis.bred?._shared?.()?.opt
+       if (opt)
+         'code.agent code.model.agent code.provider.agent code.variant.agent code.key'.split(' ')
+           .forEach(k => {
+                      delete opt.values[ k ]
+                      delete opt.types[ k ]
+                    })
+
+       equal(hidden, false,
+             'the message nav is hidden in a reopened session, so its arrows are gone')
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

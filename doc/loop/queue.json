@@ -7687,6 +7687,21 @@
       "note": "The revert dialog ('Buffer is modified. Discard changes?') was handed to Prompt.demand as a bare divCl('float-h', ...), not the [ .float-ww > .float-w > .float-h, .float-shade ] shape Prompt.yn and Prompt.choose build. The bottom border lives on .float-ww (css/bred.css, 2px solid var(--clr-nb3)), so the dialog drew only its header row: no border, no shade. Measured in Chromium against the real sheet -- the bare .float-h computes border-bottom 0px none, a .float-ww computes 2px solid rgb(220,50,47). The bare form came in with 0f4771c0, which moved the dialog out of js/wodemirror.mjs. New test/ed-revert.mjs runs the reachable path (a file buffer with an unsaved edit, then revert buffer) and asserts the float area holds a .float-ww around the question and a .float-shade; red at base on the missing .float-ww, green after. First merge attempt parked the suite at 7a2926b6 because the new test left its demand open, and Prompt.demand replaces the whole active map (Em.replace), so three Em.look tests in test/em.mjs looked a key up in the revert dialog's map -- green alone, red in suite order. The test now closes its demand; with that, the full suite at the lane tip is 3072 passing, 2 pending, npm run check clean, and the gate ran red at base, green after the rebase, suite ok at f9acfec8. Landed by one fast-forward to c1a6db2d. Two process notes: 'file --try 1' raced an edit to TRY.md (a new entry was prepended between reading the list and filing), which filed ch245 against the wrong entry; ch245 was retracted with that reason and the right entry filed as ch246. And a 'git stash push js/ed.mjs' of an already-committed file no-opped, so the following 'stash pop' applied a foreign stash from main at b42ee828; queue.json was restored to HEAD and the stash left intact.",
       "doneHash": "f9acfec8",
       "proof": "npx mocha --exit test/ed-revert.mjs"
+    },
+    {
+      "id": "ch247",
+      "area": "code",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "try",
+      "title": "in Code bufs started from Code Session, the .code-nav-up,down icons are missing",
+      "files": [
+        "ext/code/sessions.mjs",
+        "test/code-sessions.mjs"
+      ],
+      "repro": "try: in Code bufs started from Code Session, the .code-nav-up,down icons are missing",
+      "notes": "read the open path in ext/code/sessions.mjs: openCodeSession sets buf.vars('code').firstPromptSent = 1 inside pane.setBuf's whenReady callback, but viewInit (ext/code/code.mjs applyNav) runs while setBuf is building the view, so it reads firstPromptSent as undefined and adds code-nav-hidden. Nothing calls updateNav afterwards on this path (code.mjs's own `code` path does), so the header nav stays hidden until the view is reopened or a prompt is sent. The buffer is also created before ensureClient resolves, so the pane is set later again from the callback."
     }
   ],
   "measures": {

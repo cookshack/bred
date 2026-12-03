@@ -8748,7 +8748,8 @@
         "ext/assist/assist.mjs",
         "test/assist-attrs.mjs"
       ],
-      "repro": "grep -rn \"data-col\" js ext --include=*.mjs finds one write (ext/assist/assist.mjs:141, fr.start.character) and no reader: the command that element dispatches is 'open link', which Open.link(path, line) takes a line and no column, so the attribute is set on every caller row and read by nothing."
+      "repro": "grep -rn \"data-col\" js ext --include=*.mjs finds one write (ext/assist/assist.mjs:141, fr.start.character) and no reader: the command that element dispatches is 'open link', which Open.link(path, line) takes a line and no column, so the attribute is set on every caller row and read by nothing.",
+      "note": "ext/assist's caller rows set data-col beside data-line on every assist-caller-loc, and nothing in js/ or ext/ reads it: no dataset.col, no getAttribute, no ['data-col'] lookup and no [data-col=...] selector. The element dispatches 'open link', and Open.link(path, line) takes a path and a line, so the column was a jump nothing could honour; the row already shows the whole caller line as its text. Dropped the attribute. The pin is test/assist-attrs.mjs, which asserts the rule (every data-* the module writes is read somewhere in js/ or ext/) and also keeps the scan honest in both directions: it asserts the write scan finds data-path/data-run and the reader scan finds data-path, so a scan that saw nothing would fail rather than pass. Red at base with exactly 'written and unread: data-col (ext/assist/assist.mjs)', green after; npm run check clean, suite ok at 2599a720. Found after pick exited 2 with every next row retracted and TRY.md fully landed or verdicted, by the mechanical attribute hunt the queue's ch304 used -- this is the same shape one module over."
     }
   ],
   "measures": {

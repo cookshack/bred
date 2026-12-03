@@ -1,14 +1,17 @@
 import { equal } from 'node:assert/strict'
+import * as Area from '../js/Area.mjs'
 import * as Buf from '../js/Buf.mjs'
 import * as Cmd from '../js/cmd.mjs'
 import * as Code from '../ext/code/code.mjs'
 import * as Css from '../js/css.mjs'
 import * as Mess from '../js/mess.mjs'
 import * as Mode from '../js/mode.mjs'
+import * as Pane from '../js/Pane.mjs'
 import * as Sessions from '../ext/code/sessions.mjs'
 import * as Ui from '../ext/code/ui.mjs'
+import * as Win from '../js/win.mjs'
 import { setupDom } from './dom-help.mjs'
-import { setBuf, setupPanes, waitFor } from './pane-helpers.mjs'
+import { setBuf, setupPanes, wait, waitFor } from './pane-helpers.mjs'
 
 let tests
 
@@ -614,6 +617,54 @@ test('openCodeSession', 'a reopened session keeps the message nav the mode hid o
 
        equal(hidden, false,
              'the message nav is hidden in a reopened session, so its arrows are gone')
+     })
+
+// The search icon on the session list asks for one string and has nothing to
+// show under it, so the rule test/prompt-nest.mjs states applies: it must nest
+// in the pane and leave the list you were reading in place. `searchSessions`
+// called `ask({ text, hist })` with no `nest`, so the prompt opened as a float
+// in `bred-float` and replaced the Code Sessions buffer with `Prompt2` -- the
+// list you were about to search was hidden behind the question.
+test('searchSessions', 'asks in the pane instead of replacing the session list',
+     async () => {
+       let after, before, float, p, w
+
+       if (Mode.get('Code Sessions')?.cmds?.[ 'Search Sessions' ] == null)
+         Sessions.init([], {})
+       setupPanes()
+
+       // The real Code Sessions buffer, so this is the surface the command is
+       // pressed on and not a stand-in that happens to hold the same mode key.
+       Cmd.run('code sessions')
+       await waitFor(() => (Pane.current()?.buf?.mode?.key == 'code sessions'), 2000)
+       await wait(100)
+
+       before = Pane.current().buf
+       Cmd.run('search sessions', before)
+       // Either shape counts as "the prompt opened": the fixed one nests the
+       // prompt in the pane, the base one replaces the buffer with the float.
+       await waitFor(() => {
+                       let vars
+
+                       vars = Pane.current()?.buf?.vars('prompt')
+                       return (vars?.nest && vars.nest.promptBuf) ? 1 : (vars?.run ? 1 : 0)
+                     }, 3000)
+       await wait(150)
+
+       p = Pane.current()
+       after = p.buf.vars('prompt').nest
+       float = Area.getByName(Win.current(), 'bred-float')
+       w = p.view?.ele?.querySelector('.bred-prompt-ask-nest-w')
+
+       equal(p.buf == before, true,
+             'the pane kept the session list: the prompt was ' + p.buf.name)
+       equal(float ? 1 : 0, 0, 'the prompt went to a float area')
+       equal(w ? 1 : 0, 1, 'the prompt has no nested container')
+       equal(w && w.classList.contains('retracted') ? 1 : 0, 0,
+             'the nested container is still retracted')
+
+       if (after?.promptBuf)
+         Cmd.run('cancel', after.promptBuf)
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

@@ -801,7 +801,12 @@ function init
       return
     }
     ask({ text: 'Search sessions:',
-          hist: searchHist },
+          hist: searchHist,
+          // One string and nothing to show under the line, so the prompt
+          // nests in the pane and leaves the session list in place: the list
+          // is what the search is about, and a float replaced it with the
+          // question while you typed.
+          nest: 1 },
         phrase => {
           if (phrase == null || phrase.length == 0)
             return

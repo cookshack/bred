@@ -7417,6 +7417,21 @@
       "note": "The rerun dialog on g in an exited shell buffer is Prompt.yn('Rerun command?', { nest: 1 }), and nestYn builds a .bred-confirm-w bar. The bar is filled with --clr-fill and a plain button is filled the same colour, so the yes/no/cancel buttons were invisible on it; the code permission prompt already dresses its buttons 'onfill' for a filled background, so the nested confirm now does too. Red first: the new test in test/pane-shell.mjs builds the dialog through the real g path and reports '3 of 3 confirm buttons draw the colour of the bar under them'; green after the three class additions. Measured: test/pane-shell.mjs 28 passing, test/prompt-nest.mjs 8 passing (the other nested prompts), npm run check clean; the merge gate saw red at base and green after the rebase and the suite passed at the integrated tip 54af2eb8.",
       "doneHash": "ec1b8e75",
       "proof": "npx mocha --exit test/pane-shell.mjs"
+    },
+    {
+      "id": "ch232",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "try",
+      "title": "when i select an item in a Vc Log One-line buf, so the item shows but the one-line buf is gone entirely",
+      "files": [
+        "js/vc.mjs",
+        "test/vc-oneline.mjs"
+      ],
+      "repro": "try: when i select an item in a Vc Log One-line buf, so the item shows but the one-line buf is gone entirely",
+      "notes": "Reproduced headless with the pane harness: setupPanes, Cmd.run('vc log one-line'), put two hashes in the buffer, Cmd.runMo('show commit', 'vc log one-line'). Before the fix the pane's buffer becomes 'SC: bin/git-show --no-prefix abc1234' and the one-line view is held by no pane at all (Pane.holdingView is undefined), so the list the user was picking from is gone and only the commit remains. With the existing 'show commit in other pane' path (Pane.nextOrSplit) the one-line stays in its pane and the commit opens in the other, which is the behaviour the entry asks for: the item shows AND the one-line buf stays."
     }
   ],
   "measures": {

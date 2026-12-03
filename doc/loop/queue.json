@@ -7630,6 +7630,26 @@
       "note": "vgoXY guarded posAtCoords with 'if (bep)', so the legitimate first position 0 read as no position and a click on the first character left the point where it was (the user path: spell-check word via the context menu checked the wrong word). Changed the guard to U.isPresent(bep), matching the sibling vtokenAt. test/wode-goxy.mjs pins both: posAtCoords returning 0 moves head/anchor to 0, and returning null leaves the point alone. Red at base (5 !== 0), green after; npx mocha test/wode.mjs test/wode-token.mjs test/wode-view.mjs 63 passing; npm run check clean.",
       "doneHash": "1e9fa676",
       "proof": "npx mocha --exit test/wode-goxy.mjs"
+    },
+    {
+      "id": "ch244",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a fifo or socket in a dir listing is drawn as a directory",
+      "files": [
+        "js/common-util.mjs",
+        "js/dir.mjs",
+        "js/dir-ops.mjs",
+        "js/ext.mjs",
+        "js/pane.mjs",
+        "js/prompt-file.mjs",
+        "test/dir-type.mjs"
+      ],
+      "repro": "mkfifo /tmp/d/p and browse /tmp/d in a Dir buf: the fifo's name ends in '/' and its mode starts with 'd', so Enter tries to open it as a directory; a unix socket shows mode '-' instead of 's'",
+      "notes": "The dir/file decision is 'mode & (1 << 15)' everywhere (dir.mjs printMode and makeF, prompt-file isDir, pane open, ext isDir, dir-ops resolveDest). That bit is S_IFREG (0o100000), not 'not a dir': a fifo (0o010000) and a char/block device lack it and so read as directories, while a socket (0o140000) has it and reads as a file. A stat's type is S_IFMT (0o170000): 0o040000 d, 0o100000 f, 0o120000 l, 0o010000 p, 0o140000 s, 0o060000 b, 0o020000 c."
     }
   ],
   "measures": {

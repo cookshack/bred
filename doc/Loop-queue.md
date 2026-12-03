@@ -59,6 +59,12 @@ before.
 | ch227 | core | a3 | next | flush lines asks in the float area and replaces the text buffer it is about to filter: js/ed.mjs calls Prompt.ask with no nest for a one-string prompt with nothing under it | js/ed.mjs, test/prompt-nest-flush.mjs |
 | ch234 | core | a2 | next | the query extension's one-string prompts ask in the float area and replace the buffer you were reading | ext/query/query.mjs, test/prompt-nest.mjs |
 
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch244 | core | a1 | triage | a fifo or socket in a dir listing is drawn as a directory | js/common-util.mjs, js/dir.mjs, js/dir-ops.mjs, js/ext.mjs, js/pane.mjs, js/prompt-file.mjs, test/dir-type.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

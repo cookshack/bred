@@ -60,12 +60,6 @@ before.
 | ch234 | core | a2 | next | the query extension's one-string prompts ask in the float area and replace the buffer you were reading | ext/query/query.mjs, test/prompt-nest.mjs |
 | ch245 | core | a2 | next | Code Sessions search sessions cmd should use a nested prompt | js/ed.mjs, test/prompt-revert.mjs |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch254 | code | a3 | triage | the query subtools test the wrong permission bit: a fifo, char or block device is read as a directory, and a real directory that is a symlink is read as a file | ext/query/query.mjs, test/query-subtool.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -521,5 +515,6 @@ before.
 | ch251 | code | a1 | done:0d01886f | the Code Sessions search sessions prompt opens in the float area and replaces the session list instead of nesting in the pane | ext/code/sessions.mjs, test/code-sessions.mjs |
 | ch252 | core | a1 | done:9a6de67f | the Extensions list asks whether an entry is a directory with stat.mode & (1 << 15), which is S_IFREG's own bit: a fifo, char device or block device is listed as an extension, and a symlink to a directory is not | js/main-ext.mjs, test/main-ext.mjs |
 | ch253 | core | a2 | done:6a008d36 | the v1→v2 history migration loses each url's visit count | js/main-hist-migrate.mjs, test/main-hist-migrate.mjs |
+| ch254 | code | a3 | done:ddafe633 | the query subtools test the wrong permission bit: a fifo, char or block device is read as a directory, and a real directory that is a symlink is read as a file | ext/query/query.mjs, test/query-subtool.mjs |
 
 <!-- /loop:queue -->

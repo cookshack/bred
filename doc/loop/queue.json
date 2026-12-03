@@ -7693,7 +7693,7 @@
       "area": "code",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "try",
       "title": "in Code bufs started from Code Session, the .code-nav-up,down icons are missing",
       "files": [
@@ -7702,7 +7702,9 @@
       ],
       "repro": "try: in Code bufs started from Code Session, the .code-nav-up,down icons are missing",
       "notes": "read the open path in ext/code/sessions.mjs: openCodeSession sets buf.vars('code').firstPromptSent = 1 inside pane.setBuf's whenReady callback, but viewInit (ext/code/code.mjs applyNav) runs while setBuf is building the view, so it reads firstPromptSent as undefined and adds code-nav-hidden. Nothing calls updateNav afterwards on this path (code.mjs's own `code` path does), so the header nav stays hidden until the view is reopened or a prompt is sent. The buffer is also created before ensureClient resolves, so the pane is set later again from the callback.",
-      "note": "A buffer opened from Code Sessions showed a header with no previous/next message arrows. openCodeSession set buf.vars('code').firstPromptSent inside pane.setBuf's whenReady callback, but setBuf builds the view before it calls back, so the mode's viewInit (applyNav, ext/code/code.mjs) read the flag as undefined on the way in and added code-nav-hidden; nothing on that path re-applied it afterwards (code.mjs's own `code` command sets the flag and then calls updateNav). The flag is now set before the buffer is handed to the pane, and the late assignment is gone. Pin: test/code-sessions.mjs drives the real 'open code session' command with a fake tron answering code.spawn, waits for the drawn .code-ww and asserts code-nav-hidden is absent -- red at base (true !== false), green after. The test removes the code.* options Code.init declares on the shared opt, because test/opt.mjs sorts that map by name and would otherwise read code.key first in suite order (the cleanup test/code-prompt-e2e.mjs already does this). Measured at the lane tip: test/code-sessions.mjs 35 passing, the whole suite 3082 passing / 2 pending, npm run check clean. Landed by one fast-forward to 73a803c1."
+      "note": "A buffer opened from Code Sessions showed a header with no previous/next message arrows. openCodeSession set buf.vars('code').firstPromptSent inside pane.setBuf's whenReady callback, but setBuf builds the view before it calls back, so the mode's viewInit (applyNav, ext/code/code.mjs) read the flag as undefined on the way in and added code-nav-hidden; nothing on that path re-applied it afterwards (code.mjs's own `code` command sets the flag and then calls updateNav). The flag is now set before the buffer is handed to the pane, and the late assignment is gone. Pin: test/code-sessions.mjs drives the real 'open code session' command with a fake tron answering code.spawn, waits for the drawn .code-ww and asserts code-nav-hidden is absent -- red at base (true !== false), green after. The test removes the code.* options Code.init declares on the shared opt, because test/opt.mjs sorts that map by name and would otherwise read code.key first in suite order (the cleanup test/code-prompt-e2e.mjs already does this). Measured at the lane tip: test/code-sessions.mjs 35 passing, the whole suite 3082 passing / 2 pending, npm run check clean. Landed by one fast-forward to 73a803c1.",
+      "doneHash": "4c34c265",
+      "proof": "npx mocha --exit test/code-sessions.mjs"
     },
     {
       "id": "ch248",

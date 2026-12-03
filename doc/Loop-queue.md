@@ -64,7 +64,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch247 | code | a1 | triage | in Code bufs started from Code Session, the .code-nav-up,down icons are missing | ext/code/sessions.mjs, test/code-sessions.mjs |
 | ch249 | code | a2 | triage | in Code Sessions search output, a hit with a snippet makes the list overflow the pane and squash the title column | ext/code/code.css, test/code-css.mjs |
 
 ## Done
@@ -515,6 +514,7 @@ before.
 | ch243 | core | a1 | done:1e9fa676 | a click at the buffer's first character does not move the point | js/wode.mjs, test/wode-goxy.mjs |
 | ch244 | core | a1 | done:b9c11e91 | a fifo or socket in a dir listing is drawn as a directory | js/common-util.mjs, js/dir.mjs, js/dir-ops.mjs, js/ext.mjs, js/pane.mjs, js/prompt-file.mjs, test/dir-type.mjs |
 | ch246 | core | a2 | done:f9acfec8 | in the REvert Buffer "Buffer is modified." dialog, the dialog is missing the bottom border. Compare the "Rerun command?"" dialog for sc bufs, which has a thin blue bottom border. | js/ed.mjs, test/ed-revert.mjs |
+| ch247 | code | a1 | done:4c34c265 | in Code bufs started from Code Session, the .code-nav-up,down icons are missing | ext/code/sessions.mjs, test/code-sessions.mjs |
 | ch248 | code | a2 | done:37658694 | in Code Sessions search output, the .code-session-snippet is being squashed, so i can only see the top half of the text | ext/code/code.css, test/code-css.mjs |
 
 <!-- /loop:queue -->

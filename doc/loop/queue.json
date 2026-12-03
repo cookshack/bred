@@ -8351,6 +8351,20 @@
       ],
       "repro": "in a VC buffer, C-x v r runs 'vc reset': js/vc.mjs's reset() calls Prompt.yn with no nest, so the yes/no question opens as a float in the bred-float area and the pane's VC buffer is replaced by the question. The hub's mark-done confirm ('You sure? Done and read look the same in the API') is the same shape in the same file",
       "notes": "found by auditing every Prompt.yn call site for the rule test/prompt-nest.mjs states: a yes/no with nothing to show under the line nests in the pane. ch277 fixed the already-applied-hunk confirm, ch279 the changed-on-disk save, ch281 the copy/rename overwrite; these two in js/vc.mjs are the remaining ones on an ordinary path."
+    },
+    {
+      "id": "ch283",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the vc confirms ask in the float area and replace the log behind them: vc reset and the hub's mark done call Prompt.yn with no nest",
+      "files": [
+        "js/vc.mjs",
+        "test/prompt-nest.mjs"
+      ],
+      "repro": "Cmd.run('vc reset') (C-x v r): the 'Reset Git dir?' confirm opens in bred-float, so Area.getByName(Win.current(),'bred-float') is 1 and Pane.current() is undefined -- the log you were reading is gone while you answer. The hub's mark done (d on a Vc Hub buffer with a notification row) does the same. Measured headless in the pane harness at a616ab13: both leave float 1 with the pane's buffer replaced; js/vc.mjs:849 and :2098 pass Prompt.yn only { icon }, while the sibling confirms (dir-ops delete, shell rerun) pass { nest: 1 }."
     }
   ],
   "measures": {

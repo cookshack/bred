@@ -72,6 +72,7 @@ before.
 |----|------|------|--------|-------|-------|
 | ch281 | core | a1 | triage | copying or moving a file over an existing one asks 'File exists. Overwrite?' in the float area, so the confirm replaces the Dir listing it is about | js/dir-ops.mjs, test/pane-dir-ops.mjs |
 | ch282 | core | a2 | triage | vc reset asks 'Reset Git dir?' in the float area, so the confirm replaces the VC buffer you are reading | js/vc.mjs, test/prompt-nest-reset.mjs |
+| ch283 | core | a2 | triage | the vc confirms ask in the float area and replace the log behind them: vc reset and the hub's mark done call Prompt.yn with no nest | js/vc.mjs, test/prompt-nest.mjs |
 
 ## Done
 

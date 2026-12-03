@@ -2158,7 +2158,23 @@ test('subagent', 's s in a lane tab stops the lane, not main',
                'the main turn is not marked as stopped')
          main = w.querySelector('.code-out-main')
          equal(main.textContent.includes('...stopped'), false,
-               'and Main records no stop of its own')
+               'and Main records no turn stop of its own')
+
+         // The server reports the interrupted step as an error. It belongs to a
+         // lane the reader deliberately stopped, so it must not turn into a
+         // failure in the lane, and Main has to say the lane stopped instead of
+         // leaving the reader with a mark and no explanation.
+         fake.push(Fake.event('session.error', { sessionID: 'ses-sub',
+                                                 error: { message: 'Step interrupted' } }))
+         await wait(50)
+         equal(box.textContent.includes('...stopped'), true,
+               'the lane says it was stopped')
+         equal(box.textContent.includes('Error: Step interrupted'), false,
+               'the server error is not printed over a deliberate stop')
+         equal(created.vars('code').subagents.get('ses-sub').status, 'stopped',
+               'and an error after the stop does not turn it into a failure')
+         equal(main.textContent.includes('Subsession stopped: a worker (build agent)'), true,
+               'Main says which lane stopped: ' + main.textContent)
 
          // Main still stops Main: the tab is what changes the target, not the
          // buffer.

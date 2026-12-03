@@ -2029,7 +2029,15 @@ function stopLane
                                   if (res?.interrupted == 0)
                                     sub.stopped = 0
                                   Subagent.childStatus(buf, sessionID, 'idle')
-                                  Mess.yell('Stopped lane')
+                                  if (sub.stopped) {
+                                    // The tab and Main both need the same fact:
+                                    // this lane was stopped, not broken. Main
+                                    // otherwise sees only the mark on its
+                                    // `Subsession:` line.
+                                    Ui.appendMsg(buf, 0, '...stopped', undefined, undefined, { sessionID, stopped: 1 })
+                                    Ui.appendMsg(buf, 0, Util.subagentTitle(sub.desc, sub.agent, Util.laneWord(sub) + ' stopped'), undefined, undefined, { stopped: 1 })
+                                    Mess.yell('Stopped lane')
+                                  }
                                 }
                                 catch (err) {
                                   sub.stopped = 0
@@ -3488,7 +3496,20 @@ function init
                                   error = event.properties?.error
                                   text = 'Error: ' + (error?.message || error?.data?.message || error?.type || error?.name || 'session error - details missing')
                                   if (Util.isChildSession(buf, sessionID)) {
+                                    let sub
+
                                     Subagent.ensure(buf, sessionID)
+                                    sub = buf.vars('code').subagents?.get(sessionID)
+                                    // A stop fails the step that was running, and
+                                    // the server reports that as an error. The
+                                    // reader stopped this lane, so it did not
+                                    // break: its tab already says stopped, and the
+                                    // server's "Step interrupted" must not be
+                                    // printed as a failure.
+                                    if (sub?.stopped) {
+                                      Subagent.childStatus(buf, sessionID, 'idle')
+                                      return
+                                    }
                                     Subagent.noteError(buf, sessionID)
                                     Ui.appendMsg(buf, 'assistant', text, undefined, undefined, { sessionID })
                                     return

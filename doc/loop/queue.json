@@ -8580,6 +8580,21 @@
       "note": "The queue was dry (0 ready, 0 next, 0 triage: all 34 camped rows are retracted, superseded or duplicates), bin/css-hunt.mjs reported 0 dead classes, TRY.md had no 'new' entry, and four mechanical hunts came back nil (declared-but-unread options, dead exports, mode-local bindings, duplicate command and mode names), so I read js/lsp.mjs end to end and found the one call site the ch259/ch262/ch263 log-debris sweep left: the 'lsp' handler wrote two kinds of ordinary traffic into the user's Messages buffer. An unsolicited server notification -- a push with no id, publishDiagnostics being the one every edit in a C file produces -- hit the else branch, which marked the object and Mess.log'd it, so the log read when something is wrong recorded the diagnostics array; ext/core/lint.mjs already routes publishDiagnostics, so the copy had no reader. In the other direction js/main-lsp.mjs's onEdit and open sent 'MAIN LSP edit: ...' and 'MAIN LSP <lang>: open file ...' to the renderer on the ordinary path of opening any buffer with a language server, and js/lsp.mjs Mess.log'd those too; they are main-process diagnostics, so they now go to js/main-log.mjs's log, which main-lsp already uses for dbg and LSP STDERR. Red at base in the two new test/lsp-log.mjs cases (1 and 3 log entries naming ext/lsp traffic), green after (4 passing); test/lsp-req.mjs, test/main-lsp.mjs, test/main-project.mjs and test/lint-log.mjs are 15 passing together, the fast suite is 2994 passing / 2 pending, npm run check clean, and the merge gate reported red at base, green after the rebase, suite ok at 59847fe1, one fast-forward of main to 69f9d486.",
       "doneHash": "59847fe1",
       "proof": "npx mocha --exit test/lsp-log.mjs"
+    },
+    {
+      "id": "ch296",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "vc annotate (C-x v g) makes a new 'Annotate:' buffer every run: the command declares its own 'let buf', so the module-level reuse check can never be true",
+      "files": [
+        "js/vc.mjs",
+        "test/vc-annotate.mjs"
+      ],
+      "repro": "open a file buffer in a git checkout and press C-x v g twice: the second run leaves two 'Annotate: <path>' buffers in the buffers list, the second named 'Annotate: <path><1>'. js/vc.mjs's initAnnotate keeps a module-level 'buf' so a second run reuses the annotate buffer (bufListed, like vc log one-line does), but the 'vc annotate' command body declares 'let p, pos, buf, name' itself, so 'if (buf)' reads a fresh undefined on every call and is always false. Measured in the pane harness: two 'vc annotate' runs leave Buf.shared().buffers with ['Annotate: /tmp/', 'Annotate: /tmp/<1>'].",
+      "notes": "found reading js/vc.mjs for a guard that cannot fire, the same shape ch288/ch272 were filed for. The module-level buf is at js/vc.mjs:2506 (let mo, decorInfoJoin -- note it does not even declare buf), and the command's own 'let ... buf ...' at :2749 shadows nothing but makes the reuse path dead."
     }
   ],
   "measures": {

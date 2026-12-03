@@ -71,12 +71,6 @@ before.
 | ch288 | core | a1 | next | four icon names in js/icon.mjs's `if (have)` block can never fire: the img/ returns above it answer assist, menu, shell and welcome first, so installing all-the-icons never upgrades them | js/icon.mjs, test/icon.mjs |
 | ch302 | code | a1 | next | Subagent.setPrompt is exported with a comment but nothing calls it | ext/code/subagent.mjs |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch304 | code | a1 | triage | the question markup writes data-qid and data-qi on every option and nothing reads either: the answer comes from the DOM order, so both are dead hooks | ext/code/code.mjs, test/code-question-attrs.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -573,6 +567,7 @@ before.
 | ch300 | core | a2 | done:31aeff0e | focusing a pane leaves the editor you left focused: the blur guard reads pane.ed, which no pane has | js/pane.mjs, test/pane-focus-blur.mjs |
 | ch301 | code | a1 | done:4a30f5ed | seventeen session.* event types in the vendored client are dropped by translate with no reason in the ignored table, so an unhandled event and a decided one look the same | ext/code/event.mjs, bin/check-oc-events.mjs, test/check-oc-events.mjs, test/code-conformance.mjs, package.json |
 | ch303 | code | a2 | done:d4bb6c72 | Subagent.setPrompt is exported with a comment but nothing calls it | ext/code/subagent.mjs, test/subagent-exports.mjs |
+| ch304 | code | a1 | done:ba251c61 | the question markup writes data-qid and data-qi on every option and nothing reads either: the answer comes from the DOM order, so both are dead hooks | ext/code/code.mjs, test/code-question-attrs.mjs |
 | ch305 | code | a2 | done:2599a720 | ext/assist writes data-col on every caller location and nothing reads it | ext/assist/assist.mjs, test/assist-attrs.mjs |
 
 <!-- /loop:queue -->

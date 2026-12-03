@@ -7608,7 +7608,8 @@
         "test/prompt-nest-keys.mjs"
       ],
       "repro": "open a nested prompt that has a callback (commit message, flush lines, goto line, save as, js expr) and press C-c C-c: nothing happens and the prompt stays open, while the same key on the float prompt (initPrompt2's 'ok') submits it. Measured in the pane harness: after Em.handle on the nested view with 'typed' in the prompt, the prompt is still open and the callback has not run; the float prompt's C-c C-c closes it and calls back with 'typed'.",
-      "notes": "Found by diffing initNest's key map against initPrompt2's after ch239 fixed the history keys: the float prompt binds C-c C-c to 'ok' as the Emacs submit key, and the nested prompt binds Enter, C-g, Escape, A-p/A-n, ArrowUp/Down and C-n/C-p but not C-c C-c. Diffs: files js/prompt.mjs (one binding) and the pin in test/prompt-nest-keys.mjs."
+      "notes": "Found by diffing initNest's key map against initPrompt2's after ch239 fixed the history keys: the float prompt binds C-c C-c to 'ok' as the Emacs submit key, and the nested prompt binds Enter, C-g, Escape, A-p/A-n, ArrowUp/Down and C-n/C-p but not C-c C-c. Diffs: files js/prompt.mjs (one binding) and the pin in test/prompt-nest-keys.mjs.",
+      "note": "initNest now binds C-c C-c to submit, matching the float prompt's ok key: the nested prompt became the shape nearly every one-string prompt uses after the nesting sweep, and the key silently did nothing there. Pin: test/prompt-nest-keys.mjs's new nested-prompt case, red at base (callback text undefined after two C-c events with 'typed' in the buffer) and green at the merged tip; gate red/green on npx mocha --exit test/prompt-nest-keys.mjs, suite ok and check clean at d194a48e, landed at 16905eb6."
     }
   ],
   "measures": {

@@ -80,6 +80,7 @@ function make
   sessionGroup.remove = input => respond('session.remove', input)
   sessionGroup.update = input => respond('session.update', input)
   sessionGroup.prompt = input => respond('session.prompt', input)
+  sessionGroup.synthetic = input => respond('session.synthetic', input)
   sessionGroup.command = input => respond('session.command', input)
   sessionGroup.interrupt = input => respond('session.interrupt', input)
   sessionGroup.switchAgent = input => respond('session.switchAgent', input)

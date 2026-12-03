@@ -2030,12 +2030,22 @@ function stopLane
                                     sub.stopped = 0
                                   Subagent.childStatus(buf, sessionID, 'idle')
                                   if (sub.stopped) {
-                                    // The tab and Main both need the same fact:
-                                    // this lane was stopped, not broken. Main
-                                    // otherwise sees only the mark on its
-                                    // `Subsession:` line.
-                                    Ui.appendMsg(buf, 0, '...stopped', undefined, undefined, { sessionID, stopped: 1 })
-                                    Ui.appendMsg(buf, 0, Util.subagentTitle(sub.desc, sub.agent, Util.laneWord(sub) + ' stopped'), undefined, undefined, { stopped: 1 })
+                                    let text
+
+                                    text = Util.subagentTitle(sub.desc, sub.agent, Util.laneWord(sub))
+                                           + ' was stopped by the user and will not continue.'
+                                    // The note belongs in the main session's context,
+                                    // not its transcript: a synthetic message with no
+                                    // description is context only, and `resume: false`
+                                    // does not wake an idle turn.
+                                    try {
+                                      await client.session.synthetic({ sessionID: buf.vars('code').sessionID,
+                                                                       text,
+                                                                       resume: false })
+                                    }
+                                    catch (err) {
+                                      Mess.warn('CO lane stop note failed: ' + err.message)
+                                    }
                                     Mess.yell('Stopped lane')
                                   }
                                 }
@@ -3426,8 +3436,13 @@ function init
                                       if (p.sessionID == buf.vars('code').sessionID) {
                                         let text
 
-                                        text = String(p.text || p.description || '').replace(/\s+/g, ' ').slice(0, 200)
-                                        if (text.length > 0)
+                                        // A synthetic note is context for the model.
+                                        // Only a description makes it a message the
+                                        // reader should see, which is the reference
+                                        // client's rule; the note that tells the main
+                                        // agent a lane was stopped has none.
+                                        text = String(p.description || '').replace(/\s+/g, ' ').slice(0, 200)
+                                        if (text.trim().length > 0)
                                           Ui.appendMsg(buf, 0, text, undefined, undefined, { log: 1 })
                                       }
                                     } },

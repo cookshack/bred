@@ -2122,7 +2122,7 @@ test('subagent', 's s in a lane tab stops the lane, not main',
                          }
 
        try {
-         let box, calls, main, w
+         let box, calls, main, note, w
 
          Cmd.run('code', panes.pB.buf, 0, 0, 'hi')
          await waitFor(() => created?.views[0]?.ele)
@@ -2160,21 +2160,51 @@ test('subagent', 's s in a lane tab stops the lane, not main',
          equal(main.textContent.includes('...stopped'), false,
                'and Main records no turn stop of its own')
 
+         // The stop belongs in the main session's context, not its transcript:
+         // the main agent learns that the lane will not continue, while the
+         // reader -- who pressed the stop -- gets no extra line.
+         await waitFor(() => fake._calls.some(c => c.name == 'session.synthetic'))
+         note = fake._calls.find(c => c.name == 'session.synthetic')
+         equal(note.input.sessionID, created.vars('code').sessionID,
+               'the note goes to the main session')
+         equal(note.input.text.includes('a worker'), true,
+               'and names the lane: ' + note.input.text)
+         equal(note.input.resume, false,
+               'without waking an idle main turn')
+         equal(note.input.description, undefined,
+               'and without a description, so the UI hides it')
+
          // The server reports the interrupted step as an error. It belongs to a
          // lane the reader deliberately stopped, so it must not turn into a
-         // failure in the lane, and Main has to say the lane stopped instead of
-         // leaving the reader with a mark and no explanation.
+         // failure in the lane or a line in Main.
          fake.push(Fake.event('session.error', { sessionID: 'ses-sub',
                                                  error: { message: 'Step interrupted' } }))
          await wait(50)
-         equal(box.textContent.includes('...stopped'), true,
-               'the lane says it was stopped')
+         equal(box.textContent.includes('...stopped'), false,
+               'the lane adds no stop line for a stop the reader made')
          equal(box.textContent.includes('Error: Step interrupted'), false,
                'the server error is not printed over a deliberate stop')
          equal(created.vars('code').subagents.get('ses-sub').status, 'stopped',
                'and an error after the stop does not turn it into a failure')
-         equal(main.textContent.includes('Subsession stopped: a worker (build agent)'), true,
-               'Main says which lane stopped: ' + main.textContent)
+         equal(main.textContent.includes('Subsession stopped'), false,
+               'Main adds no UI line for the stop')
+         equal(main.textContent.includes('was stopped by the user'), false,
+               'and the context note stays out of the transcript')
+
+         // The reference client shows a synthetic note only when it has a
+         // description; the text is context. That is what keeps this note out of
+         // the transcript while still reaching the model.
+         fake.push(Fake.event('session.synthetic', { sessionID: created.vars('code').sessionID,
+                                                     text: 'context only' }))
+         await wait(50)
+         equal(main.textContent.includes('context only'), false,
+               'a description-less synthetic note stays out of Main')
+         fake.push(Fake.event('session.synthetic', { sessionID: created.vars('code').sessionID,
+                                                     text: 'context only',
+                                                     description: 'a visible notice' }))
+         await waitFor(() => main.textContent.includes('a visible notice'))
+         equal(main.textContent.includes('a visible notice'), true,
+               'a described synthetic note is still shown')
 
          // Main still stops Main: the tab is what changes the target, not the
          // buffer.

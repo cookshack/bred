@@ -755,6 +755,12 @@ function handleQuestionAsked
     appendQuestion(buf, buf.vars('code').questions[0])
 }
 
+// The option rows carry no `data-qid`/`data-qi`: they were a second spelling
+// of the request id and the question index, and nothing read either. The answer
+// is taken from the DOM order -- `answerQuestion` walks `.code-question-item`
+// and its selected `.code-question-option` rows -- so the attributes were a
+// surface no code could check. test/code-question-attrs.mjs pins the rule that
+// every `data-*` attribute written here is read somewhere.
 function appendQuestion
 (buf, req) {
   Util.eachCodeW(buf, (view, w) => {
@@ -763,21 +769,17 @@ function appendQuestion
                         Ui.appendQuestion(w,
                                           divCl('code-msg code-msg-question',
                                                 [ divCl('code-msg-text', [ '▣ Questions' ]),
-                                                  ...req.questions.map((q, qi) => divCl('code-question-item',
-                                                                                        [ divCl('code-question-header', q.header),
-                                                                                          divCl('code-question-text', q.question),
-                                                                                          ...(q.options || []).map(opt => divCl('code-question-option',
-                                                                                                                                [ span(opt.label + ':'), ' ', span(opt.description) ],
-                                                                                                                                { 'data-run': 'toggle question option',
-                                                                                                                                  'data-qid': req.id,
-                                                                                                                                  'data-qi': qi,
-                                                                                                                                  'data-opt': opt.value ?? opt.label })),
-                                                                                          q.custom && create('input', [],
-                                                                                                             'code-question-custom',
-                                                                                                             { 'data-qid': req.id,
-                                                                                                               'data-qi': qi,
-                                                                                                               placeholder: 'Your answer...' }) ],
-                                                                                        { 'data-multiple': (q.multiple || q.multiSelect) ? '1' : '0' })),
+                                                  ...req.questions.map(q => divCl('code-question-item',
+                                                                                  [ divCl('code-question-header', q.header),
+                                                                                    divCl('code-question-text', q.question),
+                                                                                    ...(q.options || []).map(opt => divCl('code-question-option',
+                                                                                                                          [ span(opt.label + ':'), ' ', span(opt.description) ],
+                                                                                                                          { 'data-run': 'toggle question option',
+                                                                                                                            'data-opt': opt.value ?? opt.label })),
+                                                                                    q.custom && create('input', [],
+                                                                                                       'code-question-custom',
+                                                                                                       { placeholder: 'Your answer...' }) ],
+                                                                                  { 'data-multiple': (q.multiple || q.multiSelect) ? '1' : '0' })),
                                                   divCl('code-msg-text',
                                                         [ button([ span('a', 'key'), 'nswer' ], 'onfill', { 'data-run': 'answer question' }),
                                                           button([ span('s', 'key'), 'kip' ], 'onfill', { 'data-run': 'skip question' }) ]) ],

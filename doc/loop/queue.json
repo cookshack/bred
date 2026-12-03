@@ -7990,6 +7990,21 @@
       "note": "initEslint in ext/core/lint.mjs logged 'Loaded eslint' through Mess.log on every successful boot -- the same startup debris ch259 removed from js/bred.mjs and js/ed.mjs and ch262 from js/ext.mjs, and on the ordinary path because Ext.loadAll loads ext/core unconditionally. Removed the success log; the failure path still reports. Red at base in the new test/lint-log.mjs case ('loading eslint wrote: Loaded eslint', 1 !== 0), green after (4 passing). Merge gate: 2 files inside the set, red at base, green after rebase, suite ok at de77feff, landed main -> cce3cf99.",
       "doneHash": "de77feff",
       "proof": "npx mocha --exit test/lint-log.mjs"
+    },
+    {
+      "id": "ch264",
+      "area": "code",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the Code Sessions delete confirm opens in the float area, replacing the session list, and then removes no row because View.current() is the prompt",
+      "files": [
+        "ext/code/sessions.mjs",
+        "test/code-sessions.mjs"
+      ],
+      "repro": "open Code Sessions (Cmd.run('code sessions')), click the ✗ on a row (Cmd.runMo('delete session', 'Code Sessions', 1, {mouse:1,e:{target:<row>,button:0}})): the pane's buffer becomes Prompt2, a bred-float area opens, and the list you clicked from is hidden behind the question. Answering yes then removes nothing, because the callback re-reads View.current().buf, which is the prompt's buffer, so the row you deleted stays listed until the next refresh. Reproduced headless at 401db9c0: float area open true, pane buf undefined, kept list buffer false.",
+      "notes": "Same rule ch257/ch258 record: a confirm with nothing to show under the line belongs in the pane. ext/code/sessions.mjs's own mounts dialog was nested in ch257 (d0ca3438) while this delete confirm, in the same file and with only an icon and no under, was left as a float."
     }
   ],
   "measures": {

@@ -62,6 +62,12 @@ before.
 | ch256 | code | a1 | next | the "Open session in" dialog from Open Code Session should open in a nested prompt | ext/code/sessions.mjs, js/prompt.mjs, test/code-sessions.mjs |
 | ch260 | core | a2 | next | the query extension's 'go' (web search) prompt opens as a float in bred-float and replaces the buffer you were reading instead of nesting in the pane | ext/query/query.mjs, test/prompt-nest-query.mjs |
 
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch264 | code | a1 | triage | the Code Sessions delete confirm opens in the float area, replacing the session list, and then removes no row because View.current() is the prompt | ext/code/sessions.mjs, test/code-sessions.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

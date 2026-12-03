@@ -31,12 +31,12 @@ function test
 tests = {}
 
 function press
-(view, key, code) {
+(view, key, code, ctrl) {
   Em.handle({ mouse: 0,
               buf: view.buf,
               e: { key,
                    code,
-                   ctrlKey: 0,
+                   ctrlKey: ctrl ? 1 : 0,
                    altKey: 0,
                    preventDefault: () => {} } },
             view)
@@ -45,7 +45,7 @@ function press
 // Open a nested prompt whose history holds `older`, put `typed` in it, and
 // return the buffer and the nested view the keys are dispatched on.
 async function nestedPrompt
-(typed) {
+(typed, cb) {
   let hist, p, promptBuf, view
 
   setupPanes()
@@ -61,7 +61,7 @@ async function nestedPrompt
   Prompt.ask({ nest: 1,
                text: 'Probe:',
                hist },
-             () => {})
+             cb || (() => {}))
   await waitFor(() => Pane.current()?.buf?.vars('prompt')?.nest?.promptBuf, 3000)
   p = Pane.current()
   promptBuf = p.buf.vars('prompt').nest.promptBuf
@@ -96,6 +96,21 @@ test('nested prompt', 'Down goes forward through the history',
        press(view, 'ArrowDown', 'ArrowDown')
        await wait(100)
        equal(promptBuf.text(), 'typed', 'Down did not return to the typed line')
+       Cmd.run('cancel', promptBuf)
+     })
+
+test('nested prompt', 'C-c C-c submits it like the float prompt',
+     async () => {
+       let got, promptBuf, view
+
+       ({ promptBuf, view } = await nestedPrompt('typed', text => got = text))
+       // `initPrompt2` binds C-c C-c to `ok`, the Emacs submit key, and the
+       // nested prompt binds it nowhere: the two agree about Enter, the arrows,
+       // A-p/A-n and C-n/C-p, so the same key has to submit both.
+       press(view, 'c', 'KeyC', 1)
+       press(view, 'c', 'KeyC', 1)
+       await wait(100)
+       equal(got, 'typed', 'C-c C-c did not submit the nested prompt')
        Cmd.run('cancel', promptBuf)
      })
 

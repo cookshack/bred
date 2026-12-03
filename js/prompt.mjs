@@ -791,6 +791,10 @@ function initNest
   Cmd.add('previous suggestion', () => prevSugg(), mo)
 
   Em.on('Enter', 'submit', mo)
+  // The float prompt binds C-c C-c to its `ok` as the Emacs submit key, and
+  // the two prompts are supposed to agree about those keys; without it the key
+  // does nothing in every prompt the nesting sweep moved into the pane.
+  Em.on('C-c C-c', 'submit', mo)
   Em.on('C-g', 'cancel', mo)
   Em.on('Escape', 'cancel', mo)
   // The float prompt binds both spellings of history movement (`initPrompt2`),

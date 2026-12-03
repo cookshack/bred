@@ -30,24 +30,25 @@ div.code-thought:hover {
   background-color: var(--clr-bg);
 }
 
-/* The stop control uses the same small square as a stopped lane. It is a text
-   glyph, so it needs its own centring rather than the image rule below. */
+/* The stop control uses the same small square as a stopped lane, and a plus
+   when there is nothing to stop. One is a text glyph and the other an image, so
+   the control centres both itself. */
 .code-stop {
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
+/* The mark is a solid glyph, so the generic `[data-run]` emphasis made it read
+   as bold next to the thinking icon. Give it the header's text colour. */
+.code-stop[data-run] {
+  color: var(--clr-text);
+}
+
 .code-stop-mark {
   font-size: 1.1rem;
   line-height: 1;
   pointer-events: none;
-}
-
-/* Nothing for the control to stop. It stays clickable -- running `s` still
-   answers a pending question -- but it should not read as an active control. */
-.code-stop.code-stop-idle {
-  opacity: 0.35;
 }
 
 .code-icon > img {

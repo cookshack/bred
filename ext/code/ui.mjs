@@ -43,8 +43,8 @@ function divW
                                        { 'data-run': 'docker details', 'data-id': '' }),
                                  divCl('code-agent', Util.iconAgent() + (agent || ''), { 'data-run': 'Set Agent' }),
                                  divCl('code-stop code-icon',
-                                       span(Util.subagentMark('stopped'), 'code-stop-mark'),
-                                       { 'data-run': 'skip question or stop' }),
+                                       img('img/plus.svg', 'New prompt', 'filter-clr-text'),
+                                       { 'data-run': 'respond' }),
                                  divCl('code-thought code-icon',
                                        img(Icon.path('thinking.active'), 'Thinking', 'filter-clr-text'),
                                        { 'data-run': 'toggle thinking' }),
@@ -309,20 +309,30 @@ function stopEnabled
   return (state.turnActive || state.busy || state.promptSent) ? 1 : 0
 }
 
-// Grey the header's stop control when it has nothing to stop. The header is
-// built once, so every state that changes the target has to call this.
+// The header's one control has two states: a stop mark while there is work to
+// stop, and a plus that opens the prompt (what Enter does) when there is not.
+// The header is built once, so every state that changes the target calls this.
 export
 function updateStop
 (view) {
-  let el
+  let active, el
 
   el = view.eleOrReserved?.querySelector('.code-stop')
   if (el == null)
     return
-  if (stopEnabled(view))
-    Css.remove(el, 'code-stop-idle')
-  else
-    Css.add(el, 'code-stop-idle')
+  active = stopEnabled(view)
+  if (active) {
+    if (el.dataset.run == 'skip question or stop')
+      return
+    el.dataset.run = 'skip question or stop'
+    el.replaceChildren(span(Util.subagentMark('stopped'), 'code-stop-mark'))
+  }
+  else {
+    if (el.dataset.run == 'respond')
+      return
+    el.dataset.run = 'respond'
+    el.replaceChildren(img('img/plus.svg', 'New prompt', 'filter-clr-text'))
+  }
 }
 
 // Move the emphasis to the row whose transcript is showing, in a list that is

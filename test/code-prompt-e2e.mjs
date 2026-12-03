@@ -738,38 +738,40 @@ test('nav', 'header has one message nav pair and no inline arrows',
        Cmd.run('message next', buf, 0, { e: { target: down } })
      })
 
-test('nav', 'the stop control sits left of the thinking control and runs s',
+test('nav', 'the header control is stop while working and a plus when idle',
      async () => {
-       let buf, panes, right, stop, thought
+       let buf, panes, right, stop, thought, view
 
        ({ panes, buf } = await setup())
-       right = panes.pB.view.ele.querySelector('.code-h-right')
+       view = panes.pB.view
+       right = view.ele.querySelector('.code-h-right')
        stop = right.querySelector('.code-stop')
        thought = right.querySelector('.code-thought')
-       equal(stop?.dataset.run, 'skip question or stop',
-             'the stop control runs the command s runs')
-       equal(stop.querySelector('.code-stop-mark')?.textContent, '▪',
-             'the control uses the stopped-lane mark')
        equal(stop.nextElementSibling == thought, true,
-             'the stop control is immediately left of the thinking control')
-       equal(Css.has(stop, 'code-stop-idle'), true,
-             'an idle tab greys the control')
+             'the control is immediately left of the thinking control')
+       equal(stop?.dataset.run, 'respond', 'an idle tab offers the plus')
+       equal(stop.querySelector('img')?.getAttribute('src').includes('plus.svg'), true,
+             'the idle control is the plus icon')
 
        buf.vars('code').turnActive = 1
-       Ui.updateStop(panes.pB.view)
-       equal(Css.has(stop, 'code-stop-idle'), false,
-             'a live main turn ungreys it')
+       Ui.updateStop(view)
+       equal(stop.dataset.run, 'skip question or stop',
+             'a live main turn turns it into the stop control')
+       equal(stop.querySelector('.code-stop-mark')?.textContent, '▪',
+             'the stop control uses the stopped-lane mark')
 
        buf.vars('code').turnActive = 0
-       panes.pB.view.vars('code').tab = 'ses-live'
+       view.vars('code').tab = 'ses-live'
        buf.vars('code').subagents = new Map([ [ 'ses-live', { sessionID: 'ses-live', status: 'running', idle: 0 } ] ])
-       Ui.updateStop(panes.pB.view)
-       equal(Css.has(stop, 'code-stop-idle'), false,
-             'a running lane tab ungreys it')
+       Ui.updateStop(view)
+       equal(stop.dataset.run, 'skip question or stop',
+             'a running lane tab keeps the stop control')
        buf.vars('code').subagents.get('ses-live').status = 'stopped'
-       Ui.updateStop(panes.pB.view)
-       equal(Css.has(stop, 'code-stop-idle'), true,
-             'a stopped lane tab greys it again')
+       Ui.updateStop(view)
+       equal(stop.dataset.run, 'respond',
+             'a stopped lane tab goes back to the plus')
+       equal(stop.querySelector('img')?.getAttribute('src').includes('plus.svg'), true,
+             'and the plus is an image again')
      })
 
 test('order', 'model line comes after the assistant response',

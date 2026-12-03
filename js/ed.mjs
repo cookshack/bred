@@ -1460,8 +1460,13 @@ function cmdSave
                                 // existing file
                                 if (view.buf.stat) {
                                   if (view.buf.stat?.mtimeMs < data.data.mtimeMs)
+                                    // A yes/no with nothing to show under the
+                                    // line nests in the pane (the rule in
+                                    // test/prompt-nest.mjs): the float took the
+                                    // buffer you are deciding to overwrite and
+                                    // put the question in its place.
                                     Prompt.yn('File has changed on disk. Overwrite?',
-                                              { icon: 'save' },
+                                              { icon: 'save', nest: 1 },
                                               yes => {
                                                 if (yes)
                                                   fn(view, cb)

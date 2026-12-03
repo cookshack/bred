@@ -8176,7 +8176,8 @@
         "test/root-bindings.mjs"
       ],
       "repro": "start bred, open a Dir or Welcome buffer (a div buffer, no Ed mode), press A-%: Em.look resolves the root binding, Cmd.run cannot find 'query replace' and warns 'run missing: query replace (buf ...)', so the key does nothing. js/bred.mjs:1408 bound it with no mode, but js/ed.mjs is the only Cmd.add('query replace', ...) and it is on Ed's mode. A root binding must name a command registered with no mode.",
-      "notes": "npx mocha --exit test/root-bindings.mjs: at base the two defect assertions fail and the two reader/plant assertions pass; with A-% moved onto Ed mode in js/ed.mjs all four pass."
+      "notes": "npx mocha --exit test/root-bindings.mjs: at base the two defect assertions fail and the two reader/plant assertions pass; with A-% moved onto Ed mode in js/ed.mjs all four pass.",
+      "note": "Moved the A-% binding off the root map and onto the Ed mode that registers 'query replace'. Root bindings are looked up for every buffer, and a div buffer (Dir, Welcome, Messages) has no Ed mode in its stack, so the key resolved to a name Cmd.run could not find and only warned 'run missing: query replace' (ch272 was the same row filed with too narrow a file set; retracted). New pin test/root-bindings.mjs reads the tree like test/opt-read.mjs -- a two-argument Em.on must name a Cmd.add registered with two arguments, since a third argument is a mode and scopes it -- and also asserts A-% still names query replace on a mode so the key cannot be dropped to satisfy the rule. Measured: npx mocha --exit test/root-bindings.mjs is 2 red at base (the real-tree rule names Query Replace in js/bred.mjs; the kept-binding rule sees it still in the root map) and 4 green after; view-mode-keys, check-dispatch, check-cmd-names, cmd-minors, cmd and em-order stay green (123 passing); npm run check's nine guards clean; suite ok at the integrated tip."
     },
     {
       "id": "ch274",

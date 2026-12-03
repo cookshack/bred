@@ -70,7 +70,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch276 | core | a2 | triage | in a div buffer, C-e at the end of a line steps into the next line and C-a at the start steps into the previous one, and a line split by inline elements ends C-e at the first run | js/point.mjs, test/point.mjs |
 | ch277 | core | a1 | triage | Looks like hunk is already applied. Reverse it? should be a nested prompt | js/vc.mjs, test/prompt-nest-reverse.mjs |
 
 ## Done
@@ -546,5 +545,6 @@ before.
 | ch274 | code | a3 | done:b4dea375 | three custom properties are defined in css/bred.css's :root block and read by nothing | css/bred.css, test/check-css-vars.mjs |
 | th47 | tooling | a2 | done:1171f003 | a lane whose worktree is dirty reads as 'at main' in status, so a lane that pick refuses looks usable | bin/loop.mjs, test/loop.mjs |
 | ch275 | core | a1 | done:9696dfec | the completion popup rounds the wrong side: both autocomplete corner rules name .cm-tooltip-below, and nothing styles .cm-tooltip-above | css/bred.css, test/bred-css.mjs |
+| ch276 | core | a2 | done:bc549cb2 | in a div buffer, C-e at the end of a line steps into the next line and C-a at the start steps into the previous one, and a line split by inline elements ends C-e at the first run | js/point.mjs, test/point.mjs |
 
 <!-- /loop:queue -->

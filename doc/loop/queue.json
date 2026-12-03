@@ -7612,6 +7612,21 @@
       "note": "initNest now binds C-c C-c to submit, matching the float prompt's ok key: the nested prompt became the shape nearly every one-string prompt uses after the nesting sweep, and the key silently did nothing there. Pin: test/prompt-nest-keys.mjs's new nested-prompt case, red at base (callback text undefined after two C-c events with 'typed' in the buffer) and green at the merged tip; gate red/green on npx mocha --exit test/prompt-nest-keys.mjs, suite ok and check clean at d194a48e, landed at 16905eb6.",
       "doneHash": "5c6ce38c",
       "proof": "npx mocha --exit test/prompt-nest-keys.mjs"
+    },
+    {
+      "id": "ch243",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a click at the buffer's first character does not move the point",
+      "files": [
+        "js/wode.mjs",
+        "test/wode-goxy.mjs"
+      ],
+      "repro": "Wode.vgoXY(view, x, y) with view.ed.posAtCoords returning 0 dispatches no selection change: the guard is 'if (bep)', so the legit position 0 reads as 'no position', while the sibling vtokenAt asks U.isPresent(bep). Measured headless with an EditorState anchored at 5: after vgoXY the head stays 5. User path: with the spell extension, right-click exactly the first character of a buffer and choose Spell Check Word -- goXY leaves the point where it was, so the wrong word is checked.",
+      "notes": "found reading js/wode.mjs end to end while the queue was empty"
     }
   ],
   "measures": {

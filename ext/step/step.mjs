@@ -545,14 +545,20 @@ function initDom
 
   function viewInit
   (view, spec, cb) { // (view)
-    let w, id
+    let w, id, open
 
+    // `Dom` means the whole document and `Dom Right` names the node the click
+    // landed in. Only the second sets this var, and `Buf.vars(key)` answers a
+    // fresh {} for a key nobody set, so splitting it unguarded threw a
+    // TypeError out of View.make and the command showed nothing at all. No id
+    // is no node to open on the way down, which is the whole tree collapsed.
     id = view.buf.vars('dom').id
+    open = id ? id.split('.').map(s => parseInt(s)) : []
     w = view.ele.firstElementChild.firstElementChild
     w.innerHTML = ''
 
     dom = globalThis.document.documentElement.cloneNode(true)
-    append(w, render(dom, 0, id.split('.').map(s => parseInt(s))))
+    append(w, render(dom, 0, open))
 
     if (cb)
       cb(view)

@@ -7618,7 +7618,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "a click at the buffer's first character does not move the point",
       "files": [
@@ -7627,7 +7627,9 @@
       ],
       "repro": "Wode.vgoXY(view, x, y) with view.ed.posAtCoords returning 0 dispatches no selection change: the guard is 'if (bep)', so the legit position 0 reads as 'no position', while the sibling vtokenAt asks U.isPresent(bep). Measured headless with an EditorState anchored at 5: after vgoXY the head stays 5. User path: with the spell extension, right-click exactly the first character of a buffer and choose Spell Check Word -- goXY leaves the point where it was, so the wrong word is checked.",
       "notes": "found reading js/wode.mjs end to end while the queue was empty",
-      "note": "vgoXY guarded posAtCoords with 'if (bep)', so the legitimate first position 0 read as no position and a click on the first character left the point where it was (the user path: spell-check word via the context menu checked the wrong word). Changed the guard to U.isPresent(bep), matching the sibling vtokenAt. test/wode-goxy.mjs pins both: posAtCoords returning 0 moves head/anchor to 0, and returning null leaves the point alone. Red at base (5 !== 0), green after; npx mocha test/wode.mjs test/wode-token.mjs test/wode-view.mjs 63 passing; npm run check clean."
+      "note": "vgoXY guarded posAtCoords with 'if (bep)', so the legitimate first position 0 read as no position and a click on the first character left the point where it was (the user path: spell-check word via the context menu checked the wrong word). Changed the guard to U.isPresent(bep), matching the sibling vtokenAt. test/wode-goxy.mjs pins both: posAtCoords returning 0 moves head/anchor to 0, and returning null leaves the point alone. Red at base (5 !== 0), green after; npx mocha test/wode.mjs test/wode-token.mjs test/wode-view.mjs 63 passing; npm run check clean.",
+      "doneHash": "1e9fa676",
+      "proof": "npx mocha --exit test/wode-goxy.mjs"
     }
   ],
   "measures": {

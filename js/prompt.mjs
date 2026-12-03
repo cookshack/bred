@@ -812,13 +812,24 @@ function initNest
 export
 function init
 () {
+  // A callback answers once: clear it before running it, so a fired answer is
+  // not left armed for whatever prompt opens next (this is the state the
+  // chooser's map used to reach with a stray y).
   Cmd.add('yes', () => {
+                   let cb
+
+                   cb = ynCb
+                   ynCb = null
                    Cmd.run('close demand')
-                   ynCb && ynCb(1)
+                   cb && cb(1)
                  })
   Cmd.add('no', () => {
+                  let cb
+
+                  cb = ynCb
+                  ynCb = null
                   Cmd.run('close demand')
-                  ynCb && ynCb(0)
+                  cb && cb(0)
                 })
   Cmd.add('close yes/no', () => {
                             ynCb = null
@@ -829,13 +840,17 @@ function init
                             Cmd.run('close demand')
                           })
   Cmd.add('choose', (u, we) => {
+                      let cb
+
                       Cmd.run('close demand')
-                      if (chooseCb) {
+                      cb = chooseCb
+                      chooseCb = null
+                      if (cb) {
                         let el, choice
 
                         el = we.e?.target?.closest?.('.float-choice')
                         choice = el?.dataset.choice || el?.innerText
-                        chooseCb(choice)
+                        cb(choice)
                       }
                     })
 
@@ -846,12 +861,13 @@ function init
   Em.on('C-g', 'close yes/no', ynEm)
   Em.on('Escape', 'close yes/no', ynEm)
 
+  // A chooser answers a list, not a yes/no question, so it has no y or n: those
+  // were copied from the map above and ran the yes/no commands, which take the
+  // module-level `ynCb` of some earlier confirm. `c` cancels the choice itself.
   chooseEm = Em.make('Choose')
-  chooseEm.on('y', 'yes')
-  chooseEm.on('n', 'no')
-  chooseEm.on('c', 'close yes/no')
-  Em.on('C-g', 'close yes/no', chooseEm)
-  Em.on('Escape', 'close yes/no', chooseEm)
+  chooseEm.on('c', 'close choice')
+  Em.on('C-g', 'close choice', chooseEm)
+  Em.on('Escape', 'close choice', chooseEm)
 
   initPrompt2()
   open = PromptFile.init()

@@ -227,18 +227,21 @@ function init
   id = 1
 
   Tron.on('lsp', (err, data) => {
-                   if (data.log)
-                     Mess.log(data.log)
+                   // The message log is what the user reads when something is
+                   // wrong, so an ordinary language-server event adds nothing
+                   // to it. Two paths here were not events but traffic: main's
+                   // own `MAIN LSP edit/open` diagnostics, which belong in main's
+                   // log (js/main-log.mjs, which js/main-lsp.mjs already uses for
+                   // LSP STDERR), and an unsolicited server notification -- a
+                   // push with no id, such as publishDiagnostics -- which
+                   // ext/core/lint.mjs handles. Logging either put the object in
+                   // Messages on the ordinary path (ch295).
                    if (data.response) {
                      if (data.response.id == '1')
                      // initialize
                        return
                      if (data.response.id)
                        handleReqResponse(data.response)
-                     else {
-                       data.response.BRED = 'Random message from LSP'
-                       Mess.log(data.response)
-                     }
                    }
                  })
 

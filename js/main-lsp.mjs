@@ -20,10 +20,14 @@ function onEdit
 (e, ch, onArgs) {
   let [ lang, path, bufId ] = onArgs
 
+  // Main's own diagnostic, not the user's: it goes to main's log, the same
+  // place dbg and the LSP STDERR lines go. It used to travel to the renderer as
+  // `{ log }` and js/lsp.mjs wrote it into the user's Messages buffer, so every
+  // buffer opened with a language server put 'MAIN LSP edit: ...' lines in the
+  // log the user opens when something is wrong (ch295).
   function send
   (msg) {
-    if (win)
-      win.webContents.send('lsp', { log: 'MAIN LSP edit: ' + msg })
+    log('MAIN LSP edit: ' + msg)
   }
 
   if (path && lang) {
@@ -168,9 +172,9 @@ function make
         return
       files.push(file)
       bufIdToFile.set(bufId, { language, file, lsp })
-      if (win)
-        win.webContents.send('lsp',
-                             { log: 'MAIN LSP ' + language + ': open file ' + file /*+ ': [' + text + ']'*/ })
+      // Main's diagnostic, for main's log; js/lsp.mjs no longer forwards a
+      // `{ log }` message to the user's Messages buffer (ch295).
+      log('MAIN LSP ' + language + ': open file ' + file)
 
       buf = Peer.get(bufId)
       if (buf && buf.text)

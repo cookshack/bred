@@ -7592,7 +7592,8 @@
       ],
       "repro": "run initNewWindow's deferred body in the child harness test/bred-new-window.mjs with a plain fake document: after Opt.load's callback, typeof globalThis.onerror is 'function' (ch240's fix) but typeof document.onvisibilitychange is 'undefined', so the handler that calls Tab.current(Win.current().main).frameLeft.save(), frameRight.save(), framesRight[1]?.save() and Buf.savePoss() is only on the first window's document; a second window is a separate document and never saves its layout or the positions of its buffers.",
       "doneHash": "45f994f8",
-      "proof": "npx mocha --exit test/bred-new-window.mjs"
+      "proof": "npx mocha --exit test/bred-new-window.mjs",
+      "note": "Moved document.onvisibilitychange into initVisibilityHandler() and called it from both Opt.load callbacks, so a window opened with 'new window' saves its frame sizes and buffer positions when hidden; before this only the first window's document had the handler. Measured in the child-process harness at the base commit: after initNewWindow's deferred body, onerror was 'function' but document.onvisibilitychange was 'undefined' (the new pin failed with visibility:undefined); after the fix both are 'function' and test/bred-new-window.mjs is 3 passing. npm run check clean. Proof: npx mocha --exit test/bred-new-window.mjs."
     },
     {
       "id": "ch242",

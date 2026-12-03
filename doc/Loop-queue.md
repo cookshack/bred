@@ -71,6 +71,12 @@ before.
 | ch288 | core | a1 | next | four icon names in js/icon.mjs's `if (have)` block can never fire: the img/ returns above it answer assist, menu, shell and welcome first, so installing all-the-icons never upgrades them | js/icon.mjs, test/icon.mjs |
 | ch302 | code | a1 | next | Subagent.setPrompt is exported with a comment but nothing calls it | ext/code/subagent.mjs |
 
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch310 | core | a1 | triage | js/Buf.mjs's exported clear() has no caller, and its only helper Pane.clearBuf exists only for it: the pair reads as a buffer-clearing API nothing can reach | js/Buf.mjs, js/Pane.mjs, test/buf-exports.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

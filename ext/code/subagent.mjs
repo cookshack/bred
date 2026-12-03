@@ -95,25 +95,6 @@ function setModel
   Ui.updateOut(buf, sessionID)
 }
 
-// The prompt a lane was started with, when it arrives as a message rather than
-// as the input of a tool call.
-//
-// A `subagent` call carries its prompt in the part (see `ensure`), so a called
-// lane has one from the start. A subsession -- a session created on the server
-// with `parentID` set, then prompted -- has no part and no input, so the only
-// record of the task is the child's own first message. This is what puts it in
-// the lane's record, and `notePrompt` is what draws it.
-export
-function setPrompt
-(buf, sessionID, text) {
-  let sub
-
-  sub = all(buf).get(sessionID)
-  if ((sub == null) || (text == null) || (text.length == 0))
-    return
-  sub.prompt = text
-}
-
 // The prompt is appended where it belongs: the lane's tab, or main while that tab
 // does not exist yet (a prompt can arrive before `adopt` made one). `eachOut`
 // falls back rather than dropping it, the same as the rest of a child's output.
@@ -316,7 +297,9 @@ function finish
 // A background lane has ended when its child session has gone idle since the
 // call returned. `session.status`'s idle comes from the execution ending, so a
 // lane that is sitting on a permission or a question has not ended.
-export
+//
+// Read only by `childStatus` below, which is the one caller that can see an idle
+// arriving: it is a predicate, not part of the module's surface.
 function ended
 (sub) {
   // Idle is the end, for a background lane and a foreground one alike. Waiting

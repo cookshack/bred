@@ -2156,6 +2156,16 @@ function viewCopy
               })
 }
 
+// A buffer the app still knows. A log's closure keeps the buffer it opened, and
+// closing that buffer leaves the reference behind: reusing it draws a buffer that
+// is in no pane's list -- `C-x A-b` cannot reach it and `Buf.find` cannot find
+// it. That is the "the log is gone from the buffers list" state, so the question
+// is asked of the shared list rather than of the variable.
+function bufListed
+(buf) {
+  return (buf && Buf.shared().buffers.includes(buf)) ? 1 : 0
+}
+
 function initLog
 () {
   let mo, buf, hist
@@ -2248,7 +2258,7 @@ function initLog
                       if (u == 4)
                         args.push('main..HEAD')
                       p = Pane.current()
-                      if (buf) {
+                      if (bufListed(buf)) {
                         buf.dir = p.dir
                         busySet(buf, busyCo())
                       }
@@ -2374,21 +2384,22 @@ function initLogOneLine
     Cmd.run('line start')
   }
 
-  // The one-line log is an index to pick commits from, so picking one opens the
-  // patch beside it rather than over it. Opening in the current pane replaced
-  // the list: the commit showed and the log was gone from the tab, leaving
-  // nothing to pick the next commit from. `showHash` opens in `Pane.current1()`,
-  // so moving focus to the other pane first is what puts the patch there. Split
-  // only once a hash is found, so a stray Enter on a message line opens nothing.
+  // Picking a commit in the one-line log opens the patch in the same pane. The
+  // commit is what was picked, and the log is an index to come back to: it stays
+  // a buffer in the buffers list, so `C-x A-b` brings it back with its commits.
+  // `o` is the command that opens the patch beside the log (Pane.nextOrSplit);
+  // using it for the pick itself was tried in ch232 and rejected -- it changed
+  // the reading position of the pane the user was working in.
   function showCommit
-  () {
+  (other) {
     let p, l, hash
 
     p = Pane.current()
     l = p.line()
     hash = /^([0-9a-f]+)/.exec(l)?.[1]
     if (hash) {
-      Pane.nextOrSplit()
+      if (other)
+        Pane.nextOrSplit()
       showHash(hash)
     }
   }
@@ -2401,7 +2412,7 @@ function initLogOneLine
                                  args.push('main..HEAD')
                                p = Pane.current1()
                                p.focus()
-                               if (buf) {
+                               if (bufListed(buf)) {
                                  buf.dir = p.dir
                                  busySet(buf, busyCo())
                                }
@@ -2470,7 +2481,7 @@ function initLogOneLine
   Cmd.add('previous commit', () => next(-1), mo)
   Cmd.add('show', () => showCommit(), mo)
   Cmd.add('show commit', () => showCommit(), mo)
-  Cmd.add('show commit in other pane', () => showCommit(), mo)
+  Cmd.add('show commit in other pane', () => showCommit(1), mo)
 
   Em.on('q', 'bury', mo)
   Em.on('Backspace', 'scroll up', mo)

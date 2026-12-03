@@ -7,17 +7,18 @@ import * as Pane from '../js/Pane.mjs'
 import * as Vc from '../js/vc.mjs'
 import { setupPanes, waitFor } from './pane-helpers.mjs'
 
-// Picking a commit in the one-line log must show the commit without taking away
-// the list it was picked from. The list is an index: the hash is clickable
-// (`data-run: show`) and Enter/`=`/`e` run `show commit`, and both opened the
-// patch in the current pane. The commit showed and the one-line buffer was gone
-// from the tab -- no pane held its view -- so the list somebody was picking from
-// disappeared. `o` already opened beside it (Pane.nextOrSplit); the selection
-// does the same now.
+// Picking a commit in the one-line log opens the patch in the same pane. That is
+// the behaviour this log had before ch232, and the one the user asked for: the
+// commit is what they picked, and the log is an index they come back to. Opening
+// it beside the log (Pane.nextOrSplit) was tried in ch232 and rejected -- `o` is
+// the command for that, not the pick.
 //
-// The pin asserts the observable: the log's view is still held by a pane and the
-// git-show buffer is held by another. A fix that only keeps the buffer alive, or
-// that leaves the commit behind the log, fails.
+// The rest is the part ch232 was actually about: the log must not be lost. It
+// stays a buffer, it stays in the buffers list (`Buf.shared().ring`, what C-x
+// A-b draws), and switching back restores its commits. A log that is drawn in a
+// pane but in no list is the "gone entirely" state: closing it leaves the
+// reference in js/vc.mjs, and reusing that reference draws a buffer nobody can
+// reach again.
 
 let tests
 
@@ -49,33 +50,87 @@ function commitBuf
   return Buf.find(b => (b.name.startsWith('SC: ') && b.name.includes('git-show')) ? 1 : 0)
 }
 
+// A one-line log in the current pane, with hashes in it and point at the first.
+async function oneLine
+() {
+  let p
+
+  if (Mode.get('vc log one-line') == undefined)
+    Vc.init()
+  setupPanes()
+  p = Pane.current()
+  Cmd.run('vc log one-line')
+  await waitFor(() => (p.buf?.mode?.key == 'vc log one-line') && p.view?.ed)
+  p.buf.append('abc1234 the subject\ndef5678 another subject\n')
+  p.view.bufStart()
+  return p
+}
+
 tests = {}
 
-test('one-line', 'selecting a commit keeps the one-line log in a pane',
+test('one-line', 'picking a commit opens it in the same pane',
      async () => {
-       let item, itemPane, log, logPane, p
+       let item, log, p
 
-       if (Mode.get('vc log one-line') == undefined)
-         Vc.init()
-       setupPanes()
-       p = Pane.current()
-       Cmd.run('vc log one-line')
-       await waitFor(() => (p.buf?.mode?.key == 'vc log one-line') && p.view?.ed)
-
+       p = await oneLine()
        log = p.buf
-       log.append('abc1234 the subject\ndef5678 another subject\n')
-       p.view.bufStart()
-       logPane = shownPane(log)
-       equal(logPane ? 1 : 0, 1, 'the one-line log is in a pane before a commit is picked')
+       equal(shownPane(log) == p ? 1 : 0, 1, 'the log starts in the pane')
 
        Cmd.runMo('show commit', 'vc log one-line')
-       await waitFor(() => (commitBuf() ? 1 : 0) && shownPane(commitBuf()))
+       await waitFor(() => (commitBuf() ? 1 : 0) && (p.buf == commitBuf()))
 
        item = commitBuf()
-       itemPane = shownPane(item)
-       equal(shownPane(log) ? 1 : 0, 1, 'the one-line log keeps its pane')
-       equal(itemPane ? 1 : 0, 1, 'the commit is drawn in a pane')
-       equal(itemPane == logPane, false, 'the commit opens beside the log, not over it')
+       equal(p.buf == item ? 1 : 0, 1, 'the commit opens in the pane the log was in')
+       equal(shownPane(log) ? 1 : 0, 0, 'the log is no longer the pane\'s buffer')
+     })
+
+test('one-line', 'the log stays in the buffers list and reopens with its commits',
+     async () => {
+       let log, p
+
+       p = await oneLine()
+       log = p.buf
+
+       Cmd.runMo('show commit', 'vc log one-line')
+       await waitFor(() => (commitBuf() ? 1 : 0) && (p.buf == commitBuf()))
+
+       equal(Buf.shared().buffers.includes(log) ? 1 : 0, 1, 'the log is still a buffer')
+       equal(Buf.shared().ring.includes(log) ? 1 : 0, 1, 'the log is still in the buffers list')
+
+       p.setBuf(log)
+       await waitFor(() => (p.buf == log) && p.view?.ed)
+       equal(p.buf == log ? 1 : 0, 1, 'the log can be switched back to')
+       equal(p.view.ed.state.doc.toString().includes('abc1234') ? 1 : 0, 1,
+             'the log still has its commits')
+     })
+
+test('one-line', 'show commit in other pane opens beside the log',
+     async () => {
+       let log, p
+
+       p = await oneLine()
+       log = p.buf
+
+       Cmd.runMo('show commit in other pane', 'vc log one-line')
+       await waitFor(() => (commitBuf() ? 1 : 0) && shownPane(commitBuf()))
+
+       equal(shownPane(log) ? 1 : 0, 1, 'the log keeps its pane')
+       equal(shownPane(commitBuf()) == p ? 1 : 0, 0, 'the commit opens in a different pane')
+     })
+
+test('one-line', 'closing the log and running the command again makes a listed buffer',
+     async () => {
+       let log, p
+
+       p = await oneLine()
+       log = p.buf
+       log.remove()
+
+       Cmd.run('vc log one-line')
+       await waitFor(() => (p.buf?.mode?.key == 'vc log one-line') && p.view?.ed)
+       equal(p.buf == log ? 1 : 0, 0, 'a closed log is not reused')
+       equal(Buf.shared().buffers.includes(p.buf) ? 1 : 0, 1, 'the new log is a buffer')
+       equal(Buf.shared().ring.includes(p.buf) ? 1 : 0, 1, 'the new log is in the buffers list')
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

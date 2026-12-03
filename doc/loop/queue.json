@@ -8840,6 +8840,22 @@
       "note": "Deleted js/Buf.mjs's exported clear() and its only helper Pane.clearBuf (js/Pane.mjs) and pinned the rule in test/buf-exports.mjs. Buf.clear was the only dead export of js/Buf.mjs: every other one (add, find, filter, map, forEach, queue, row, register, after, savePoss, getRing, shared, make, prepDir, top, view) is named by a Buf.<name> use outside the module, while Buf.clear has zero, and git log --all finds no commit that ever added a caller. Pane.clearBuf's own only caller in the whole tree was Buf.clear, so the pair was a buffer-clearing API that read as live and could never run; both went rather than inventing a caller. The test is the sibling of test/tab-exports.mjs (ch308), test/panel.mjs and test/subagent-exports.mjs, masks comments, reads the tree's source rather than importing the app, and carries a planted-break case: red at base naming exactly 'clear', green after, and re-adding a bare export function clear fails it again. Verified with the row's proof command (3 passing) and the full fast suite (3036 passing, 0 failing); npm run check is clean. Landed as df7a3b11. Filed because the rig was dry: pick exited 2 with every open row retracted, TRY.md had no new entries, css-hunt reported 0 dead classes, and all bin/check-*.mjs were clean.",
       "doneHash": "10915d8c",
       "proof": "node --max-old-space-size=2048 ./node_modules/mocha/bin/mocha.js --exit test/buf-exports.mjs"
+    },
+    {
+      "id": "ch311",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "an unloaded extension's Em.on key bindings survive: free() has no way to drop them and Ext.unload only walks commands and modes",
+      "files": [
+        "ext/spell/spell.mjs",
+        "test/ext-free.mjs",
+        "js/Em.mjs"
+      ],
+      "repro": "The rule -- every Em.on a submodule of an extension registers must be undone by that extension's free(), or must not be registered globally -- fails at base naming ext/spell/spell.mjs's A-$ -> 'spell check word at point': free() removes the three commands and leaves the binding. Em exports no removal (Object.keys(Em) has no remove/off/unbind), so after Remove Extension on spell, pressing A-$ still reaches Em's root map and resolves to a command that no longer exists; Cmd.run only warns 'run missing'. test/ext-free.mjs is the gate that should catch it and does not: it scans Cmd.add/Cmd.remove and Mode.add/Mode.remove only, so a binding is invisible to it. Measured: Cmd.get('spell check word at point') is undefined after Cmd.remove while Em's root map still holds the sequence.",
+      "notes": "found by reading js/ext.mjs end to end: unload() runs ext.free() then Cmd.removeOwned(name), and Cmd.removeOwned walks command maps only. Em.on is the third registration an extension's init makes and the only one with no owner and no removal path, which is exactly the drift free() is known for. ext/spell registers A-$ with no mode (a root binding), so it outlives the module in every buffer."
     }
   ],
   "measures": {

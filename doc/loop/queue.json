@@ -7499,6 +7499,21 @@
       ],
       "repro": "run spell check word from a buffer: the pane's buffer becomes Prompt2 and a bred-float area opens, so the buffer you were reading is gone while you type the word. Measured headless in the pane harness: setupPanes, Spell.init() (with fetch stubbed, since loading the wasm dictionary is not the subject), Cmd.run('spell check word', buf) leaves Pane.current().buf.name == 'Prompt2' and no nest vars on the buffer.",
       "notes": "Found by the same audit as ch235: every Prompt.ask call site against test/prompt-nest.mjs's rule, a one-string prompt with nothing under it nests wherever it is opened from. ext/spell is the last extension with a float prompt after ext/query's ch235; its Check spelling of asks for one string and has nothing to show under it, so it should nest and leave the caller's buffer in place. Fix is nest: 1."
+    },
+    {
+      "id": "ch237",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the vc review PR number prompt asks in the float area and replaces the hub buffer you were reviewing",
+      "files": [
+        "js/vc.mjs",
+        "test/prompt-nest-pr.mjs"
+      ],
+      "repro": "run 'vc review' on a checked-out branch that has no cached PR: after the two git reads it opens 'PR Number:' as a float in the bred-float area and the pane's buffer becomes Prompt2, so the buffer you were reading disappears behind the question",
+      "notes": "Found by reading js/vc.mjs's review path for supply: it is the last Prompt.ask in js/ and ext/ that asks for one string with nothing under it and has no nest. The rule every other one now follows is in test/prompt-nest.mjs: a prompt with one string and nothing to show under the line nests in the pane and leaves the buffer alone."
     }
   ],
   "measures": {

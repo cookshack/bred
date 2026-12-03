@@ -65,6 +65,7 @@ before.
 |----|------|------|--------|-------|-------|
 | ch235 | core | a2 | triage | the query extension's one-string prompts ask in the float area and replace the buffer you were reading | ext/query/query.mjs, test/prompt-nest-query.mjs |
 | ch236 | core | a3 | triage | the spell extension's word prompt asks in the float area and replaces the buffer you were reading | ext/spell/spell.mjs, test/prompt-nest-spell.mjs |
+| ch237 | core | a1 | triage | the vc review PR number prompt asks in the float area and replaces the hub buffer you were reviewing | js/vc.mjs, test/prompt-nest-pr.mjs |
 
 ## Done
 

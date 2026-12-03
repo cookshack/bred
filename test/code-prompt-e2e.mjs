@@ -2122,7 +2122,7 @@ test('subagent', 's s in a lane tab stops the lane, not main',
                          }
 
        try {
-         let box, calls, main, note, w
+         let box, calls, main, note, order, w
 
          Cmd.run('code', panes.pB.buf, 0, 0, 'hi')
          await waitFor(() => created?.views[0]?.ele)
@@ -2190,6 +2190,20 @@ test('subagent', 's s in a lane tab stops the lane, not main',
                'Main adds no UI line for the stop')
          equal(main.textContent.includes('was stopped by the user'), false,
                'and the context note stays out of the transcript')
+
+         // A tool part can land after the execution ended. It is output from the
+         // stopped run, so it belongs above the stop line rather than below it.
+         fake.push(Fake.event('session.tool.failed', { sessionID: 'ses-sub',
+                                                       id: 'tool-late',
+                                                       name: 'shell',
+                                                       assistantMessageID: 'm1',
+                                                       content: [ { type: 'text', text: 'interrupted' } ],
+                                                       error: 'Step interrupted' }))
+         await waitFor(() => box.querySelector('.code-msg-tool'))
+         order = [ ...box.querySelectorAll('.code-msg') ].map(el => Css.has(el, 'code-msg-stopped') ? 'stopped'
+                                                                                                      : (Css.has(el, 'code-msg-tool') ? 'tool' : 'other'))
+         equal(order.indexOf('tool') < order.indexOf('stopped'), true,
+               'the late tool line stays above the stop line: ' + order.join(','))
 
          // The reference client shows a synthetic note only when it has a
          // description; the text is context. That is what keeps this note out of

@@ -200,12 +200,25 @@ function mainBox
 
 export
 function appendOut
-(out, el) {
+(out, el, beforeStopped) {
   withScroll(out.w, () => {
                       let foot
 
                       if (out.box == null)
                         return
+                      // A message that lands after its lane was stopped belongs
+                      // above the stop line, which is the terminal marker. A
+                      // restarted lane has a running status, so its new output
+                      // appends below the old stop line as usual.
+                      if (beforeStopped) {
+                        let stop
+
+                        stop = [ ...out.box.querySelectorAll('.code-msg-stopped') ].at(-1)
+                        if (stop) {
+                          stop.before(el)
+                          return
+                        }
+                      }
                       // A lane's box ends with its own bar. Appending after it
                       // would put the message *below* the model line, so the bar
                       // moves to the end instead of the message moving above it.
@@ -215,6 +228,14 @@ function appendOut
                       else
                         out.box.appendChild(el)
                     })
+}
+
+// Whether a child session's lane has ended as stopped. Used when a message is
+// appended late: the stop line is the end of that lane's transcript, not a
+// message somewhere in the middle of it.
+function laneStopped
+(buf, sessionID) {
+  return sessionID ? (buf.vars('code').subagents?.get(sessionID)?.status == 'stopped') : 0
 }
 
 // The model a lane runs on, as its bar draws it: `model:variant` with no
@@ -813,6 +834,8 @@ function msgFoot
 export
 function appendMsg
 (buf, role, text, partID, at, spec) {
+  let beforeStopped
+
   if (spec?.sessionID) {
     let sub
 
@@ -822,6 +845,9 @@ function appendMsg
     if (sub)
       sub.lastText = text || ''
   }
+  // The stop line itself is the terminal marker and appends normally; anything
+  // else that arrives while the lane is stopped belongs above it.
+  beforeStopped = spec?.stopped ? 0 : laneStopped(buf, spec?.sessionID)
   Util.eachOut(buf, spec?.sessionID, (view, w, box) => {
                                        let contentEl, mdResult, messageID, tsText
 
@@ -914,7 +940,8 @@ function appendMsg
                                                          [ contentEl,
                                           spec?.log ? 0 : msgFoot(at) ],
                                                          { 'data-partid': partID || 0,
-                                                           'data-messageid': messageID || '' }))
+                                                           'data-messageid': messageID || '' }),
+                                                   beforeStopped)
                                        if (mdResult) {
                                          view.vars('code').eds = view.vars('code').eds || []
                                          view.vars('code').eds.push(mdResult.ed)
@@ -1060,7 +1087,7 @@ function setLabel
 export
 function appendThinking
 (buf, text, partId, at, sessionID) {
-  let have, total
+  let beforeStopped, have, total
 
   have = 0
   total = 0
@@ -1075,6 +1102,7 @@ function appendThinking
     chunkThink(buf, partId, text)
     return
   }
+  beforeStopped = laneStopped(buf, sessionID)
   // A box without the block gets one; the boxes that had it take the text as
   // a delta. One view's state must not decide what another view draws.
   Util.eachOut(buf, sessionID, (view, w, box) => {
@@ -1085,7 +1113,8 @@ function appendThinking
                                                  [ divCl('code-msg-text', have == 0 ? text : ''),
                                                    msgFoot(at) ],
                                                  { 'data-partid': partId || 0,
-                                                   'data-messageid': buf.vars('code').curMessageID || '' }))
+                                                   'data-messageid': buf.vars('code').curMessageID || '' }),
+                                           beforeStopped)
                                })
   if (have > 0)
     chunkThink(buf, partId, text)
@@ -1123,7 +1152,7 @@ function finalizeThinking
 export
 function appendToolMsg
 (buf, callID, label, under, spec) {
-  let sessionID
+  let beforeStopped, sessionID
 
   spec = spec || {}
   if (callID) {
@@ -1133,6 +1162,7 @@ function appendToolMsg
   // Every tool call belongs to the session that made it; the Task line that
   // starts a subagent belongs to the parent, so it stays in the main tab.
   sessionID = spec.sessionID ?? buf.vars('code').callSessions?.[callID]
+  beforeStopped = laneStopped(buf, sessionID)
   Util.eachOut(buf, sessionID, (view, w, box) => {
                                  let els, underEl, alwaysEl, resultEl
 
@@ -1170,7 +1200,8 @@ function appendToolMsg
                                                    underEl,
                                                    resultEl ],
                                                  { 'data-callid': callID,
-                                                   'data-messageid': (spec.messageID ?? buf.vars('code').curMessageID) || '' }))
+                                                   'data-messageid': (spec.messageID ?? buf.vars('code').curMessageID) || '' }),
+                                           beforeStopped)
                                })
   if (callID && label)
     Util.eachCodeW(buf, (view, w) => {

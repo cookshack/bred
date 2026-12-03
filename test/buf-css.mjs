@@ -1,9 +1,10 @@
 import { equal } from 'node:assert/strict'
 import Fs from 'node:fs'
 
-// The buffers list is a four-column grid (id, mode, name, path) whose rows live
-// in js/Buf.mjs's viewInit. Three of those classes had no rule at all, so the
-// grid's tracks were sized by their contents: every track had a min-content
+// The buffers list is a six-column grid (shell/code marker, id, mode icon,
+// mode, name, path) whose rows live in js/Buf.mjs's viewInit. Three of those
+// classes had no rule at all, so the grid's tracks were sized by their
+// contents: every track had a min-content
 // floor, which means no column could shrink, the list overflowed its pane, and
 // a long name wrapped over several rows inside a fixed-height row.
 //
@@ -127,9 +128,23 @@ test('columns', 'the id and mode tracks keep their own width',
        let t
 
        t = tracks(css, '.buffers-w')
-       equal(t.length, 4, 'the list is four columns: ' + t.join(' '))
-       equal(zeroMin(t[ 0 ]), false, 'the id column keeps its width: ' + t[ 0 ])
-       equal(zeroMin(t[ 1 ]), false, 'the mode column keeps its width: ' + t[ 1 ])
+       equal(t.length, 6, 'the list is six columns: ' + t.join(' '))
+       equal(zeroMin(t[ 0 ]), false, 'the marker column keeps its width: ' + t[ 0 ])
+       equal(zeroMin(t[ 1 ]), false, 'the id column keeps its width: ' + t[ 1 ])
+       equal(zeroMin(t[ 3 ]), false, 'the mode column keeps its width: ' + t[ 3 ])
+     })
+
+test('columns', 'the two icon tracks are a fixed slot',
+     () => {
+       let t
+
+       t = tracks(css, '.buffers-w')
+       equal(t[ 2 ], 'minmax(1.4em, max-content)',
+             'the mode icon column is a fixed slot: ' + t[ 2 ])
+       equal(value(css, '.buffers-icon', 'width'), '1.4em',
+             'the shell/code marker holds the same slot')
+       equal(value(css, '.buffers-mode-icon', 'width'), '1.4em',
+             'the mode icon holds the same slot')
      })
 
 test('columns', 'the name track can shrink and the path takes what is left',
@@ -139,10 +154,10 @@ test('columns', 'the name track can shrink and the path takes what is left',
        t = tracks(css, '.buffers-w')
        // Measured in Chromium at 420px: with a min-content floor on the name,
        // the row was 477 wide in a 404 pane with the path clipped by overflow.
-       equal(zeroMin(t[ 2 ]), true,
-             'the name column must be able to shrink below its content: ' + t[ 2 ])
-       equal(flexible(t[ 3 ]), true,
-             'the path column takes the leftover width: ' + t[ 3 ])
+       equal(zeroMin(t[ 4 ]), true,
+             'the name column must be able to shrink below its content: ' + t[ 4 ])
+       equal(flexible(t[ 5 ]), true,
+             'the path column takes the leftover width: ' + t[ 5 ])
      })
 
 test('columns', 'a long name and path truncate instead of wrapping',
@@ -162,12 +177,16 @@ test('columns', 'a long name and path truncate instead of wrapping',
 
 test('columns', 'every column class has a rule',
      () => {
-       // The three the hunt filed. `buffers-id` is a hook (Css.has in Buf.mjs's
-       // open()) and needs no rule; these three are columns and drew unstyled.
-       [ '.buffers-mode', '.buffers-name', '.buffers-path' ].forEach(selector => {
-                                                                       equal(block(css, selector) == undefined, false,
-                                                                             selector + ' has no rule at all')
-                                                                     })
+       let cols
+
+       // The three the hunt filed, plus the two icons. `buffers-id` is a hook
+       // (Css.has in Buf.mjs's open()) and needs no rule; the rest are columns.
+       cols = [ '.buffers-mode', '.buffers-name', '.buffers-path',
+                '.buffers-icon', '.buffers-mode-icon' ]
+       cols.forEach(selector => {
+                      equal(block(css, selector) == undefined, false,
+                            selector + ' has no rule at all')
+                    })
      })
 
 test('columns', 'the parser finds and misses selectors honestly',

@@ -16,10 +16,24 @@
   display: grid;
   /* The name and the path are the two tracks that have to give: a buffer's name
      is often long and its path longer, and every `min-content` floor makes the
-     row wider than its pane, which is what happens when all four are.  The id
-     and the mode are short labels and keep their width. */
-  grid-template-columns: minmax(min-content, max-content) minmax(min-content, max-content) minmax(0, max-content) auto;
+     row wider than its pane, which is what happens when all six are.  The two
+     icon columns, the id and the mode are short labels and keep their width. */
+  grid-template-columns: minmax(min-content, max-content) minmax(min-content, max-content) minmax(1.4em, max-content) minmax(min-content, max-content) minmax(0, max-content) auto;
   grid-gap: 0.5rem;
+}
+
+/* The switch prompt's two icons: the shell/code marker and the mode's file
+   icon.  Both hold a fixed slot, so the labels line up whether or not a row
+   has a marker. */
+.buffers-icon,
+.buffers-mode-icon {
+  text-align: center;
+  width: 1.4em;
+}
+
+.buffers-mode-icon img {
+  height: 1em;
+  vertical-align: middle;
 }
 
 /* One row per buffer, so a name that does not fit is cut with an ellipsis

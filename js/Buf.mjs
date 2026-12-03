@@ -1,10 +1,11 @@
-import { divCl } from './dom.mjs'
+import { divCl, img } from './dom.mjs'
 
 import * as Cmd from './cmd.mjs'
 import * as Css from './css.mjs'
 import * as Dom from './dom.mjs'
 import * as Ed from './ed.mjs'
 import * as Em from './Em.mjs'
+import * as Icon from './icon.mjs'
 import Mk from './mk.mjs'
 import * as Mess from './mess.mjs'
 import * as Mode from './mode.mjs'
@@ -123,6 +124,25 @@ function forEach
   return shared().buffers.forEach(fn)
 }
 
+// One row of the Buffers list.  The two icon columns are the switch prompt's:
+// the shell/code marker and the buffer's mode icon, drawn with the same source
+// so the two lists agree about a buffer at a glance.
+export
+function row
+(b) {
+  return [ divCl('buffers-icon',
+                 b.vars('Shell')?.ch ? '🌊' : b.mode?.key == 'code' ? '🤖' : ''),
+           divCl('buffers-id', b.id),
+           divCl('buffers-mode-icon',
+                 img(Icon.modePath(b.mode.key, 1), b.mode.key, 'filter-clr-text')),
+           divCl('buffers-mode', b.mode.name),
+           divCl('buffers-name',
+                 b.name,
+                 { 'data-id': b.id,
+                   'data-run': 'open buffer' }),
+           divCl('buffers-path', Ed.makeMlDir(b.path)) ]
+}
+
 export
 function init
 () {
@@ -181,13 +201,7 @@ function init
 
     v.ele.firstElementChild.firstElementChild.innerHTML = ''
     Dom.append(v.ele.firstElementChild.firstElementChild,
-               all.map(b => [ divCl('buffers-id', b.id),
-                              divCl('buffers-mode', b.mode.name),
-                              divCl('buffers-name',
-                                    b.name,
-                                    { 'data-id': b.id,
-                                      'data-run': 'open buffer' }),
-                              divCl('buffers-path', Ed.makeMlDir(b.path)) ]))
+               all.map(b => row(b)))
 
     if (cb)
       cb(v)

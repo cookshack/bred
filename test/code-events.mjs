@@ -80,7 +80,7 @@ tests = {}
 
 test('translate', 'execution lifecycle maps to status',
      () => {
-       let buf, done, started
+       let buf, done, interrupted, started
 
        buf = makeBuf()
        started = Ev.translate(buf, Fake.event('session.execution.started', { sessionID: 's1' }))
@@ -88,6 +88,10 @@ test('translate', 'execution lifecycle maps to status',
        equal(started[0].properties.status.type, 'busy')
        done = Ev.translate(buf, Fake.event('session.execution.succeeded', { sessionID: 's1' }))
        equal(done[0].properties.status.type, 'idle')
+       equal(done[0].properties.interrupted, undefined, 'a finish is not a stop')
+       interrupted = Ev.translate(buf, Fake.event('session.execution.interrupted', { sessionID: 's1' }))
+       equal(interrupted[0].properties.status.type, 'idle')
+       equal(interrupted[0].properties.interrupted, 1, 'an interrupt says why it is idle')
      })
 
 test('translate', 'session.idle and status map through',

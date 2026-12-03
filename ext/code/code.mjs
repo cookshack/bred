@@ -3426,7 +3426,7 @@ function init
                                      if (props.sessionID == buf.vars('code').sessionID)
                                        updateStatus(buf, props, Util.calculateTokenPercentage(buf))
                                      else
-                                       Subagent.childStatus(buf, props.sessionID, props.status?.type)
+                                       Subagent.childStatus(buf, props.sessionID, props.status?.type, props.interrupted)
                                  } },
              'session.synthetic': { onArrive
                                     (buf, event) {

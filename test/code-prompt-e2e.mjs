@@ -2180,8 +2180,8 @@ test('subagent', 's s in a lane tab stops the lane, not main',
          fake.push(Fake.event('session.error', { sessionID: 'ses-sub',
                                                  error: { message: 'Step interrupted' } }))
          await wait(50)
-         equal(box.textContent.includes('...stopped'), false,
-               'the lane adds no stop line for a stop the reader made')
+         equal(box.textContent.includes('...stopped'), true,
+               'the lane says it was stopped')
          equal(box.textContent.includes('Error: Step interrupted'), false,
                'the server error is not printed over a deliberate stop')
          equal(created.vars('code').subagents.get('ses-sub').status, 'stopped',
@@ -2216,6 +2216,58 @@ test('subagent', 's s in a lane tab stops the lane, not main',
          calls = fake._calls.filter(c => c.name == 'session.interrupt')
          equal(calls[ 1 ].input.sessionID, created.vars('code').sessionID,
                'Main stops its own session')
+       }
+       finally {
+         panes.pB.setBuf = orig
+       }
+     })
+
+// A lane stopped by something other than the reader's `s s` -- the server, a
+// process, another client -- has the same ending. The event says the execution
+// was interrupted, so the lane's tab has to say stopped rather than look like it
+// simply finished.
+test('subagent', 'an interrupted lane says stopped even when Bred did not ask',
+     async () => {
+       let created, fake, orig, panes
+
+       ({ panes } = await setupStart())
+       fake = Fake.make({ responses: { 'session.create': { id: 'ses-main', time: { created: 1 } },
+                                       'session.switchAgent': {},
+                                       'session.switchModel': {},
+                                       'session.prompt': {} } })
+       orig = panes.pB.setBuf.bind(panes.pB)
+       panes.pB.setBuf = (b, spec, cb) => {
+                           if (b?.mode?.key == 'code') {
+                             b.vars('code').client = fake
+                             created = b
+                           }
+                           return orig(b, spec, cb)
+                         }
+
+       try {
+         let box, main, w
+
+         Cmd.run('code', panes.pB.buf, 0, 0, 'hi')
+         await waitFor(() => created?.views[0]?.ele)
+         await waitFor(() => created.vars('code').sessionID)
+         w = created.views[0].ele.querySelector('.code-w')
+         fake.push(Fake.event('session.created', { sessionID: 'ses-sub',
+                                                   parentID: created.vars('code').sessionID,
+                                                   title: 'a worker',
+                                                   agent: 'build' }))
+         await waitFor(() => w.querySelector('.code-out[data-sessionid="ses-sub"]'))
+         Ui.setTab(created, created.views[0], 'ses-sub')
+         fake.push(Fake.event('session.execution.interrupted', { sessionID: 'ses-sub' }))
+         await waitFor(() => created.vars('code').subagents.get('ses-sub').status == 'stopped')
+
+         box = w.querySelector('.code-out[data-sessionid="ses-sub"]')
+         equal(box.querySelector('.code-out-head-text').textContent.includes('▪'), true,
+               'the lane tab says stopped')
+         equal(box.textContent.includes('...stopped'), true,
+               'and the tab carries the stop line')
+         main = w.querySelector('.code-out-main')
+         equal(main.textContent.includes('...stopped'), false,
+               'Main does not gain a lane stop line')
        }
        finally {
          panes.pB.setBuf = orig

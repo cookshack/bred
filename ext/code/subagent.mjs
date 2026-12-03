@@ -56,6 +56,11 @@ function setStatus
   sub.head = head(sub)
   Ui.updateOut(buf, sub.sessionID)
   redrawCall(buf, sub)
+  // The lane's own tab says why it ended. A stop is not a finish and carries no
+  // result, so without this the tab simply goes quiet; the reader who did not
+  // press the stop still needs to know it was stopped.
+  if (status == 'stopped')
+    Ui.appendMsg(buf, 0, '...stopped', undefined, undefined, { sessionID: sub.sessionID, stopped: 1 })
   repaint()
 }
 
@@ -327,7 +332,7 @@ function ended
 // what `reconcile` needs before it may treat silence as an ending (see there).
 export
 function childStatus
-(buf, sessionID, type) {
+(buf, sessionID, type, interrupted) {
   let sub
 
   sub = all(buf).get(sessionID)
@@ -353,6 +358,10 @@ function childStatus
   if (type == 'idle') {
     sub.idle = 1
     sub.busy = 0
+    // An interruption is a stop even when this app did not ask for it: the lane
+    // did not finish, so it must not end as done.
+    if (interrupted)
+      sub.stopped = 1
   }
   if (ended(sub) && ((sub.status == endStatus(sub)) == 0)) {
     setStatus(buf, sub, endStatus(sub))

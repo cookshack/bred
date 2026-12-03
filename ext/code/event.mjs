@@ -94,8 +94,12 @@ function translate
     out.push(legacy('session.status', { sessionID: data.sessionID, status: { type: 'busy' } }))
     break
   case 'session.execution.succeeded':
-  case 'session.execution.interrupted':
     out.push(legacy('session.status', { sessionID: data.sessionID, status: { type: 'idle' } }))
+    break
+  case 'session.execution.interrupted':
+    // The status is idle either way; `interrupted` is what tells a child lane
+    // it was stopped rather than finished, whoever stopped it.
+    out.push(legacy('session.status', { sessionID: data.sessionID, status: { type: 'idle' }, interrupted: 1 }))
     break
   case 'session.execution.failed':
     out.push(legacy('session.error', { sessionID: data.sessionID, error: data.error }))

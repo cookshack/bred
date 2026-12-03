@@ -8141,7 +8141,8 @@
         "test/query-question.mjs"
       ],
       "repro": "send a query chat message ending in a question mark, e.g. 'what is bred?', then use the Browse or External control in the buffer header: the URL is the search prefix plus the prompt with a doubled mark, so the search engine is asked for a phrase ending '??'. divMl trims the message and has a guard 'if (query.endsWith(question mark)) question = query' whose very next line is unconditionally 'question = query + question mark', which overwrites it, so the guard cannot fire and question always gets the mark appended.",
-      "notes": "found by reading ext/query/query.mjs for a guard that cannot fire: the branch is dead as written. Re-filed with test/query-question.mjs as the pin, its own file rather than test/query-path.mjs."
+      "notes": "found by reading ext/query/query.mjs for a guard that cannot fire: the branch is dead as written. Re-filed with test/query-question.mjs as the pin, its own file rather than test/query-path.mjs.",
+      "note": "A query buffer's header builds Browse and External search links from the prompt, and divMl checked whether the message already ended in '?' then overwrote that answer on the very next line with an unconditional '?', so the guard could never fire: 'what is bred?' asked the engine for 'what is bred??' in both controls, on every Agent/Chat buffer. The rule now lives in an exported searchQuestion (trim, append '?' only when absent) and divMl calls it, so the branch exists instead of being dead. Measured: test/query-question.mjs was red at base for the stated reason on all 7 cases (five 'not a function', one 'divMl still appends a question mark itself', one proving the scan sees the old line) and is 7 passing after; test/query-path.mjs and test/query-subtool.mjs stay 14 passing, and npm run check's nine guards are clean. Landed at 6c10f9a4 via merge, suite ok."
     }
   ],
   "measures": {

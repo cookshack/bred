@@ -170,6 +170,93 @@ function readVars
   return reads
 }
 
+// The declarations of the `:root` block in css/bred.css, the sheet `js/style.mjs`
+// loads first for every window. This is where the app's own variables are
+// declared, as opposed to the `--clr-*`/`--filter-clr-*` ones `initTheme`
+// writes at runtime, so a name here is the app's to keep or delete.
+function rootProps
+() {
+  let css, m, out
+
+  css = sheets()[ 'css/bred.css' ]
+  out = []
+  m = /:root\s*\{([^}]*)\}/.exec(css)
+  if (m)
+    for (let decl of m[ 1 ].matchAll(/(--[A-Za-z0-9_-]+)\s*:/g))
+      out.push(decl[ 1 ])
+  return out
+}
+
+// The places a variable can be read back: `var(--x)` in a stylesheet, and the
+// two calls Javascript uses to read or write one, `getPropertyValue('--x')` and
+// `setProperty('--x', ...)`. The Javascript matters because a variable nothing
+// reads in CSS can still be written and read by an extension -- and because one
+// that is read by vendored code (ext/highlight-indent's indentation markers) is
+// live without any sheet of bred's naming it.
+//
+// The scan covers the code the app ships -- js/, ext/ (its vendored lib/
+// included) and the entry pages -- and deliberately not test/ or doc/. A test
+// that names a variable in prose or builds one to inspect it does not read it
+// at runtime, and counting it would let the pin excuse the very declaration it
+// is asking about: this file's own comment about `--z-menu-item` was read as a
+// `var(--z-menu-item)` use until test/ was left out.
+function varReaders
+() {
+  let reads, dirs
+
+  function note
+  (text) {
+    let res
+
+    res = [ /var\(\s*(--[A-Za-z0-9_-]+)/g,
+            /getPropertyValue\(\s*(--[A-Za-z0-9_-]+)/g,
+            /(?:set|remove)Property\(\s*(--[A-Za-z0-9_-]+)/g,
+            // A `'--name'` literal is the other way JS names one -- an option
+            // key, a theme entry, a style table. It is a use rather than
+            // necessarily a read, but a name nothing spells again is dead
+            // either way.
+            /'(--[A-Za-z0-9_-]+)'/g ]
+    res.forEach(re => {
+                  let m
+
+                  re.lastIndex = 0
+                  while ((m = re.exec(text)))
+                    reads.add(m[ 1 ])
+                })
+  }
+
+  function walk
+  (dir) {
+    Fs.readdirSync(dir, { withFileTypes: true }).forEach(e => {
+                                                           let p
+
+                                                           p = Path.join(dir, e.name)
+                                                           if (e.isDirectory()) {
+                                                             if ([ 'node_modules', '.git', 'out', 'verify-land' ].includes(e.name) == 0)
+                                                               walk(p)
+                                                             return
+                                                           }
+                                                           if (/[.](mjs|js|css|html)$/.test(e.name))
+                                                             note(Fs.readFileSync(p, 'utf8'))
+                                                         })
+  }
+
+  reads = new Set()
+  // The code the app ships, and not test/ or doc/: a test that names a variable
+  // in prose, or builds one to inspect it, does not read it at runtime. Counting
+  // test/ let this file's own comment about `--z-menu-item` excuse the
+  // declaration it was asking about.
+  dirs = [ 'css', 'js', 'ext', 'lib' ]
+  dirs.forEach(d => {
+                 if (Fs.existsSync(Path.join(root, d)))
+                   walk(Path.join(root, d))
+               })
+  Fs.readdirSync(root)
+    .filter(f => f.endsWith('.html'))
+    .forEach(f => note(Fs.readFileSync(Path.join(root, f), 'utf8')))
+  return reads
+}
+
 // The declarations of the rule whose selector list is exactly `selector`, for a
 // single-class selector. Parsed rather than substring-matched, so a rule that
 // merely mentions `shell-busy` in its selector (eg `.shell-busy .x`) is not it.
@@ -319,6 +406,35 @@ test('vars', 'the class that marks a shell bar busy has a rule that changes it',
        equal(base.length > 0, true, 'no stylesheet rule selects .shell-exit-w')
        equal(/(^|;)\s*background(-color)?\s*:/.test(busy.join(';')),
              true, '.shell-busy sets no background, so the busy bar looks idle')
+     })
+
+// The other direction of the same failure. The rules above ask "is every var
+// read defined"; nothing asked "is every var defined read", so a name whose last
+// reader was deleted stays in the `:root` block looking like live API for a view
+// that no longer exists. ch136 deleted `bred-qr`, the rule that read
+// `--height-menu`, and left the declaration behind; `--z-menu-item` lost its
+// `z-index: var(--z-menu-item)` in the same sheet and stayed; and
+// `--z-below-selection` never had one.
+//
+// The check has to count a reader outside the stylesheets. `--z-indent-marker`
+// sits in the same block and looks identical, but
+// ext/highlight-indent's vendored indentation markers read it, so it is live
+// and this pin must keep it. That is why `varReaders` walks the whole tree
+// rather than just css/: the question is whether anything names the variable,
+// not which sheet it is in.
+test('vars', 'every variable the root block defines is read by something',
+     () => {
+       let defined, reads, dead
+
+       defined = rootProps()
+       // Without this the assertion below would pass over a scan that read no
+       // sheet at all.
+       equal(defined.length > 0, true, 'read no declarations from css/bred.css :root')
+       reads = varReaders()
+       dead = defined.filter(v => reads.has(v) == 0).sort()
+       equal(dead.length, 0,
+             'these variables are declared in css/bred.css :root and nothing reads them: ' +
+             dead.join(', '))
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

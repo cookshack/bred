@@ -68,7 +68,6 @@
      is a bare thumb on a transparent strip, and a little thinner. */
   --scrollbar-size-h: 12px;
   --height-ml: 1.6rem;
-  --height-menu: 1.6rem;
   --height-qr-field: 1.6rem;
   --padding-top-opener: 0.2rem;
   --width-point: 2px;
@@ -89,7 +88,6 @@
 
   --z-context: 200;
   --z-float: 150;
-  --z-menu-item: 101;
   --z-menu: 100;
   --z-top: 99;
   --z-hover: 98; /* bottom area that shows cmd on hover */
@@ -99,7 +97,6 @@
   --z-framesep: 70;
   --z-indent-marker: 50; /* above line */
   --z-scrollbar: 55; /* above content, below close */
-  --z-below-selection: -3; /* cm selection is -2 */
   --z-activeLine: -1; /* for the :after of the activeLine, eg to set a background */
   --z-below-activeLine: calc(var(--z-activeLine) - 1);
 }

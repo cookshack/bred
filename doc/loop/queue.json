@@ -8634,6 +8634,20 @@
       "note": "js/dir.mjs's fill no longer probes git. I found it by diffing every vars() write against every vars() read across js/ and ext/: dir.branch and dir.hash were written and read nowhere. It reproduced with the fake tron the dir tests use (a fill recorded shell ['git branch --show-current'] then ['git rev-parse --short HEAD']); at base both tests fail, and 145 lines later they pass. The fix deletes the probe and the js/shell.mjs import it was the only user of. The two dir tests I also ran (dir-sort, dir-up) pass; dir-type has four failures that are identical at base in that same three-file run (a sticky/setuid expectation), so they are not from this row. Measured: the new test sends no shell command at all for a fill, and vars('dir').branch/.hash stay undefined.",
       "doneHash": "29013ead",
       "proof": "npx mocha --exit test/dir-git.mjs"
+    },
+    {
+      "id": "ch299",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "js/panel.mjs's exported end() has no caller anywhere: Panel.start is the module's only consumer, so end is dead code whose only effect is three Mess.log lines on the ordinary start path",
+      "files": [
+        "js/panel.mjs",
+        "test/panel.mjs"
+      ],
+      "repro": "git grep -n 'Panel\\.end' over js/, ext/, bin/ and test/ finds no caller (ext/assist, ext/calendar, ext/clock and ext/query import the module only for Panel.start, and git grep -ohE 'Panel\\.[a-zA-Z_]+' reports 5 hits, all Panel.start), so the three Mess.log lines in end ('PANEL end/append/missing') are unreachable from the app; a test that requires every export of js/panel.mjs to be named by a 'Panel.<name>' use outside the module is red at base for end"
     }
   ],
   "measures": {

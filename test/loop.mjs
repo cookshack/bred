@@ -661,9 +661,14 @@ function mergeHoldsLockThroughLand
   git(wt, [ 'add', 'allowed.js' ])
   git(wt, [ 'commit', '-qm', 'lane work\n\nLoop-item: p1' ])
 
-  hook = Path.join(dir, '.git', 'hooks', 'pre-commit')
+  // `post-commit`, not `pre-commit`: the record commit is doc-only and therefore
+  // `--no-verify` (the gate has nothing to say about one JSONL line, and the
+  // scratch worktree has no node_modules to run it in). `--no-verify` skips
+  // `pre-commit` and `commit-msg`; `post-commit` still runs, inside the commit,
+  // which is the window this asserts on.
+  hook = Path.join(dir, '.git', 'hooks', 'post-commit')
   Fs.writeFileSync(hook, [ '#!/bin/sh',
-                           'if git diff --cached --name-only | grep -qx doc/loop/merges.jsonl; then',
+                           'if git show --name-only --format= HEAD | grep -qx doc/loop/merges.jsonl; then',
                            '  root=$(dirname "$(cd "$(git rev-parse --git-common-dir)" && pwd)")',
                            '  if [ -f "$BRED_WORKTREE_ROOT/bred-loop/round.lock" ]; then',
                            '    echo locked > "$root/lock-seen"',

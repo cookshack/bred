@@ -2874,7 +2874,13 @@ function logMerge
     Fs.appendFileSync(Path.join(scratch, 'doc', 'loop', 'merges.jsonl'),
                       JSON.stringify(Object.assign({ ts: new Date().toISOString() }, rec)) + '\n')
     git(scratch, 'add', 'doc/loop/merges.jsonl')
-    git(scratch, 'commit', '-qm', 'loop: record ' + item.id + '\n\nLoop-item: ' + item.id)
+    // `--no-verify`, for the reason `commitQueue` gives: this is one doc file and
+    // nothing else, so the code gate has nothing to say. It also cannot run here
+    // -- the scratch worktree is deliberately not provisioned, so `npm run check`
+    // has no node_modules -- and the gate already ran the check and the suite at
+    // the integrated tip before this commit exists.
+    git(scratch, 'commit', '-q', '--no-verify',
+        '-m', 'loop: record ' + item.id + '\n\nLoop-item: ' + item.id)
     git(root, 'branch', '-f', work, git(scratch, 'rev-parse', 'HEAD'))
   }
   finally {

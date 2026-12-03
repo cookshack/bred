@@ -7,6 +7,18 @@ set +e
 root=$(git rev-parse --show-toplevel)
 log="$root/.pre-commit.log"
 
+# The check resolves its own modules from ./node_modules, and a worktree made by
+# `git worktree add` has none. Link the primary checkout's rather than fail: the
+# gate has to run, and this is exactly what `bin/loop.mjs lanes-up` provisions
+# (the same symlink, from the same checkout).
+if [ ! -e node_modules ] && [ ! -L node_modules ]; then
+  primary=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
+  if [ -d "$primary/node_modules" ]; then
+    ln -s "$primary/node_modules" node_modules &&
+      printf 'pre-commit: linked node_modules from %s\n' "$primary" >&2
+  fi
+fi
+
 printf '== %s %s %s\n' "$(date -Is)" "$(git rev-parse --abbrev-ref HEAD)" "$(git log -1 --format='%h %s')" > "$log"
 
 # The commit gate is the checks, not the suite. The suite is slow, and part of

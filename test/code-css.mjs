@@ -256,6 +256,14 @@ test('stop', 'the armed stop control turns the error colour',
              'the first stop press does not mark the control as a confirm step')
      })
 
+test('stop', 'the control keeps the nav margin from the thinking icon',
+     () => {
+       equal(value(css, '.code-stop', 'margin-left'), value(css, '.code-nav', 'margin-left'),
+             'the stop control does not use the nav margin')
+       equal(value(css, '.code-stop', 'margin-left') == undefined, false,
+             'the stop control has no left margin')
+     })
+
 test('rules', 'every class a selector names is written by a source',
      () => {
        // A rule whose class no source writes dresses nothing, and a rename

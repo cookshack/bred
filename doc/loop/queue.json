@@ -7808,7 +7808,8 @@
       ],
       "repro": "Migrate a v1 hist.db where one url has three visits in visits; the urls row gets count=1, so profile suggest's frequency ranking treats a thrice-visited url\n\nand a once-visited one as equally frequent. Run: node a script that builds a v1 db (meta db_version=1, urls+visits tables), inserts three visits for http://a and one for http://b, calls migrate, then SELECT count FROM urls WHERE href='http://a' -- it answers 1, not 3.",
       "doneHash": "6a008d36",
-      "proof": "npx mocha --exit test/main-hist-migrate.mjs"
+      "proof": "npx mocha --exit test/main-hist-migrate.mjs",
+      "note": "The v1->v2 history migration wrote a literal count=1 to every urls row while it deduped visits, so a url opened three times looked as frequent as one opened once. profile suggest ranks on count, so frequency dropped out of the ranking for every url from a migrated db. Fixed by adding COUNT(*) OVER (PARTITION BY href) beside the existing ROW_NUMBER window and inserting that as count; the v0 path (old urls renamed to visits) shares the insert and is fixed with it. Verified: new test 'counts every visit of a url' is red at base (1 !== 3) and green after, the whole test/main-hist-migrate.mjs suite passes (11 tests), and a v0 db with three visits also migrates to count=3."
     },
     {
       "id": "ch254",

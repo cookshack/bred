@@ -63,7 +63,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch241 | core | a1 | triage | a window opened with new window never saves its frame layout or buffer positions: init installs document.onvisibilitychange and initNewWindow does not | js/bred.mjs, test/bred-new-window.mjs |
 | ch242 | core | a2 | triage | C-c C-c submits a float prompt but not a nested one: initNest binds no key for it, so every prompt the nesting sweep moved into the pane ignores it | js/prompt.mjs, test/prompt-nest-keys.mjs |
 
 ## Done
@@ -509,5 +508,6 @@ before.
 | ch238 | core | a2 | done:af9a76a5 | y or n at a choose prompt answers the previous yes/no prompt instead: the chooser's map binds y/n to the float YN commands, which run the module-level ynCb | js/prompt.mjs, test/prompt-choose.mjs |
 | ch239 | core | a1 | done:e633105c | Up and Down in a nested prompt move the cursor instead of recalling history, though the float prompt's do | js/prompt.mjs, test/prompt-nest-keys.mjs |
 | ch240 | core | a2 | done:86ff94bb | a new window never installs the renderer error handler, so an uncaught error in it is silent | js/bred.mjs, test/bred-new-window.mjs |
+| ch241 | core | a1 | done:45f994f8 | a window opened with new window never saves its frame layout or buffer positions: init installs document.onvisibilitychange and initNewWindow does not | js/bred.mjs, test/bred-new-window.mjs |
 
 <!-- /loop:queue -->

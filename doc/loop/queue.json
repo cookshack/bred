@@ -8063,6 +8063,20 @@
       "note": "js/recent.mjs's xbel branch answered every file.get error with cb(err), so on a machine with no ~/.local/share/recently-used.xbel -- the ordinary state of a box that has never used a desktop recents store, and true of this container -- the welcome page's three Recent sections rendered 'could not be read: ENOENT' where the truth is 'no recents', and wrote the path through Mess.log into the Messages log. Reproduced headless before the fix: setupDom(), a fake tron whose file.get answers {err, code: ENOENT}, Recent.get(0, cb) called back with ENOENT and pushed one log line. ENOENT now answers an empty list; every other errno still reaches the caller, so a section never says 'Loading...' forever (ch98). Dropped the two Mess.log lines in js/welcome.mjs's Recent error branches as well: recentFailed already writes the failure into the section body in words, so the log line was a second record of the same fact in the log the user opens for faults, which is ch259's rule. Two new cases in test/recent.mjs: the missing store is no recents and writes no debris, and EACCES is still an error. Measured at base with the new case: 'a missing store was reported as an error: ENOENT: no such file or directory' plus one log line; after, test/recent.mjs 8 passing, test/welcome.mjs 15 passing, test/bred-log.mjs's two boot-log pins still green, npm run check's nine guards and eslint over the three files clean, and the merge gate recorded red at base, green after rebase, suite ok at 21f19ee7, landed as edfac14d. Supply note: bin/loop.mjs try showed every entry filed or landed and no new ones, css-hunt reported 0 dead classes, and the Opt.get/declare and Mode.add-hook hunts both measured nil before reading modules found this.",
       "doneHash": "21f19ee7",
       "proof": "npx mocha --exit test/recent.mjs"
+    },
+    {
+      "id": "ch267",
+      "area": "code",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "in a Code Sessions buf, ArrowRight and ArrowLeft resolve to Hex-only commands, so both keys do nothing",
+      "files": [
+        "ext/code/sessions.mjs",
+        "test/code-sessions.mjs"
+      ],
+      "repro": "take a Code Sessions buf (run 'code sessions'), press ArrowRight or ArrowLeft: the point does not move and Messages only says 'run missing: Forward Character'. The mode binds those two keys to 'forward character'/'backward character', which ext/hex/hex.mjs adds on Hex's own mode and no div buffer can reach; the names the rest of the app uses are 'forward'/'backward' (js/bred.mjs's initDivMode, js/ed.mjs). Because a minor map is asked before the major mode, View mode's correct arrows would shadow them, but Code Sessions does not add View, so the dead binding wins. Same defect js/view-mode.mjs fixed in f1837902, still present in ext/code/sessions.mjs."
     }
   ],
   "measures": {

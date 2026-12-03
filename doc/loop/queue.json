@@ -7952,6 +7952,21 @@
         "test/prompt-nest-query.mjs"
       ],
       "repro": "Cmd.run('go') from an ordinary buffer: the prompt opens in bred-float and the pane's buffer becomes Prompt2, where every other query prompt (agent, chat, llm, llm insert, fim, google) nests since ch224/ch233 and test/prompt-nest-query.mjs's own comment says they were the last module with no nest"
+    },
+    {
+      "id": "ch262",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "every boot writes two 'Loading extension ...' log lines per extension to the message log: js/ext.mjs logs the start and the end of each extension's load",
+      "files": [
+        "js/ext.mjs",
+        "test/ext-load.mjs"
+      ],
+      "repro": "boot bred: Ext.loadAll loads each directory under ext/ that has a .ADDED file, and js/ext.mjs logs 'Loading extension <name> JS...' before the import and 'Loading extension <name> JS... done' after init, both with Mess.log, so the Messages buffer holds 50 informational lines at every start (25 extensions on this checkout). test/bred-log.mjs cannot see them: its fake tron answers dir.get with data: [] so no extension loads, and the log is empty. Reproduced headless by calling Ext.load(dir,'core') against a fake tron and reading Mess.messages(): one 'log' message from js/ext.mjs, plus the same shape for a good init in test/fixtures/ext-bad.",
+      "notes": "Found by auditing the start's log after ch259 removed the paths summary from js/bred.mjs and ed's backend name. Same rule ch259 records: a successful start leaves nothing informational in the log the user opens when something goes wrong. The ext.mjs pair is the largest remaining source, and the pin that ch259 added cannot see it because its ext.all/dir.get fake returns no extensions."
     }
   ],
   "measures": {

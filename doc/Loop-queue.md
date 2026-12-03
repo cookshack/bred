@@ -67,6 +67,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch261 | core | a1 | triage | the query extension's 'go' (web search) prompt opens as a float in bred-float and replaces the buffer you were reading instead of nesting in the pane | ext/query/query.mjs, test/prompt-nest-query.mjs |
+| ch262 | core | a2 | triage | every boot writes two 'Loading extension ...' log lines per extension to the message log: js/ext.mjs logs the start and the end of each extension's load | js/ext.mjs, test/ext-load.mjs |
 
 ## Done
 

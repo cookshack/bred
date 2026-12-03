@@ -60,12 +60,6 @@ before.
 | ch234 | core | a2 | next | the query extension's one-string prompts ask in the float area and replace the buffer you were reading | ext/query/query.mjs, test/prompt-nest.mjs |
 | ch245 | core | a2 | next | Code Sessions search sessions cmd should use a nested prompt | js/ed.mjs, test/prompt-revert.mjs |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch250 | core | a1 | triage | the Dir listing's date column uses a 12-hour hour with no AM/PM marker, so a file modified at 15:45 and one modified at 03:45 both read ' 3h45' | js/dir.mjs, test/dir-date.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -517,5 +511,6 @@ before.
 | ch247 | code | a1 | done:4c34c265 | in Code bufs started from Code Session, the .code-nav-up,down icons are missing | ext/code/sessions.mjs, test/code-sessions.mjs |
 | ch248 | code | a2 | done:37658694 | in Code Sessions search output, the .code-session-snippet is being squashed, so i can only see the top half of the text | ext/code/code.css, test/code-css.mjs |
 | ch249 | code | a2 | done:d8f0494e | in Code Sessions search output, a hit with a snippet makes the list overflow the pane and squash the title column | ext/code/code.css, test/code-css.mjs |
+| ch250 | core | a1 | done:90b3361f | the Dir listing's date column uses a 12-hour hour with no AM/PM marker, so a file modified at 15:45 and one modified at 03:45 both read ' 3h45' | js/dir.mjs, test/dir-date.mjs |
 
 <!-- /loop:queue -->

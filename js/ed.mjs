@@ -1484,12 +1484,25 @@ function revert
   view = View.current()
   if (view.buf.path) {
     if (view.buf.modified) {
+      // The float is a `float-ww` panel, not a bare row: that class is what
+      // draws the border under the question and the shade over the buffer
+      // behind it. Prompt.yn/choose build the same shape.
       Prompt.demand(emRevert,
-                    divCl('float-h',
-                          [ divCl('float-icon', img(Icon.path('trash'), 'Trash', 'filter-clr-nb3')),
-                            divCl('float-text', 'Buffer is modified. Discard changes?'),
-                            button([ span('y', 'key'), 'es' ], '', { 'data-run': 'discard and revert' }),
-                            button([ span('n', 'key'), 'o' ], '', { 'data-run': 'close demand' }) ]))
+                    [ divCl('float-ww',
+                            divCl('float-w',
+                                  divCl('float-h',
+                                        [ divCl('float-icon',
+                                                img(Icon.path('trash'),
+                                                    'Trash',
+                                                    'filter-clr-nb3')),
+                                          divCl('float-text', 'Buffer is modified. Discard changes?'),
+                                          button([ span('y', 'key'), 'es' ],
+                                                 '',
+                                                 { 'data-run': 'discard and revert' }),
+                                          button([ span('n', 'key'), 'o' ],
+                                                 '',
+                                                 { 'data-run': 'close demand' }) ]))),
+                      divCl('float-shade') ])
       return
     }
     Backend.revertV(view)

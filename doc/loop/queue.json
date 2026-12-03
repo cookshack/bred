@@ -7577,6 +7577,20 @@
       "doneHash": "86ff94bb",
       "proof": "npx mocha --exit test/bred-new-window.mjs",
       "note": "ch240: init() installs globalThis.onerror in its Opt.load callback and initNewWindow() did not, so an uncaught renderer error in a window opened with 'new window' reached only DevTools, never that window's Messages buffer. The assignment now lives in initErrorHandler(), called from both callbacks. The pin extends test/bred-new-window.mjs's child harness: its fake tron answers profile.load and nothing else, so initNewWindow()'s deferred body now runs up to start0 and the test reads typeof globalThis.onerror. Red at base ('ok:new window started onerror:undefined'), green after the rebase (2 passing); npm run check clean; the merge gate's suite is ok at 86ff94bb, and main fast-forwarded to 017ee61e. The same omission leaves document.onvisibilitychange unset in a second window, but whether that window should save the shared frame/buffer layout is a judgement, so this row pins only the error handler."
+    },
+    {
+      "id": "ch241",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a window opened with new window never saves its frame layout or buffer positions: init installs document.onvisibilitychange and initNewWindow does not",
+      "files": [
+        "js/bred.mjs",
+        "test/bred-new-window.mjs"
+      ],
+      "repro": "run initNewWindow's deferred body in the child harness test/bred-new-window.mjs with a plain fake document: after Opt.load's callback, typeof globalThis.onerror is 'function' (ch240's fix) but typeof document.onvisibilitychange is 'undefined', so the handler that calls Tab.current(Win.current().main).frameLeft.save(), frameRight.save(), framesRight[1]?.save() and Buf.savePoss() is only on the first window's document; a second window is a separate document and never saves its layout or the positions of its buffers."
     }
   ],
   "measures": {

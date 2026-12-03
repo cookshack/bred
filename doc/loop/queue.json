@@ -7935,6 +7935,20 @@
       "repro": "Cmd.run('go') from an ordinary buffer: the prompt opens in bred-float and the pane's buffer becomes Prompt2, where every other query prompt (agent, chat, llm, llm insert, fim, google) nests since ch224/ch233 and test/prompt-nest-query.mjs's own comment says they were the last module with no nest",
       "retracted": "filed onto lane a2, which ch259 (pid 491913) leases for its own item, so no worker can pick it this turn; refiling the same symptom on a free lane. The symptom is real: ext/query/query.mjs's Cmd.add('go') is the last Prompt.ask with neither nest nor a fixed under.",
       "notes": "RETRACTED: filed onto lane a2, which ch259 (pid 491913) leases for its own item, so no worker can pick it this turn; refiling the same symptom on a free lane. The symptom is real: ext/query/query.mjs's Cmd.add('go') is the last Prompt.ask with neither nest nor a fixed under."
+    },
+    {
+      "id": "ch261",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the query extension's 'go' (web search) prompt opens as a float in bred-float and replaces the buffer you were reading instead of nesting in the pane",
+      "files": [
+        "ext/query/query.mjs",
+        "test/prompt-nest-query.mjs"
+      ],
+      "repro": "Cmd.run('go') from an ordinary buffer: the prompt opens in bred-float and the pane's buffer becomes Prompt2, where every other query prompt (agent, chat, llm, llm insert, fim, google) nests since ch224/ch233 and test/prompt-nest-query.mjs's own comment says they were the last module with no nest"
     }
   ],
   "measures": {

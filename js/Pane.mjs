@@ -127,18 +127,6 @@ function bury
 }
 
 export
-function clearBuf
-(buf) {
-  Frame.forEach(frame => {
-                  frame.panes.forEach(p => {
-                                        if (p.buf.id == buf.id)
-                                          p.ele.innerHTML = ''
-
-                                      })
-                })
-}
-
-export
 function cancel
 () {
   Em.cancel()

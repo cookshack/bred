@@ -93,14 +93,6 @@ function after
 }
 
 export
-function clear
-(buf) {
-  buf.co.remove()
-  buf.co = undefined
-  Pane.clearBuf(buf)
-}
-
-export
 function find
 (fn) { // (b)
   return shared().buffers.find(fn)

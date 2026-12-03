@@ -137,6 +137,38 @@ test('rows', 'every class a session row writes has a rule',
                                             })
      })
 
+// A search hit's snippet is clipped with `overflow: hidden` so the `…` it
+// carries is the only ellipsis in the row. That declaration is also what sizes
+// the snippet's grid row wrong: the rows are implicit (`auto`), and an `auto`
+// row's automatic minimum is the item's min-content height -- but an item with
+// `overflow` other than `visible` has *no* automatic minimum, so the row is free
+// to shrink to whatever height the tracks above it leave over. Measured in
+// Chromium with this sheet and the markup `showSearchResults` writes, a list of
+// eight hits in a 480px pane at 800px wide rendered every snippet 8px tall
+// instead of 27px: the row showed the top of one line and nothing else, which is
+// the report ("i can only see the top half of the text"). `grid-auto-rows:
+// min-content` gives every row its content height instead, and it is scoped to
+// the list, not to the snippet: the same measurement on a list of eight plain
+// session rows -- no snippets, so no `overflow: hidden` -- is byte-for-byte the
+// same heights before and after.
+//
+// Asserted on the parsed declarations rather than a rendered box, like the rest
+// of this file, and both halves are asserted: a test that only said "the grid
+// names a row height" would pass if the snippet stopped clipping, and one that
+// only said "the snippet clips" would pass with the defect present.
+test('snippet', 'a clipped snippet still gets a row tall enough to read',
+     () => {
+       equal(value(css, '.code-sessions-snippet', 'overflow'),
+             'hidden',
+             'the snippet no longer clips, so the automatic minimum is back but ' +
+             'the row also lost the single ellipsis it relies on')
+       equal(value(css, '.code-sessions-w', 'grid-auto-rows'),
+             'min-content',
+             'the list leaves its rows `auto`, and a snippet with `overflow: ' +
+             'hidden` has no automatic minimum, so its row shrinks to what is ' +
+             'left over and shows part of one line')
+     })
+
 test('delete', 'the delete button is a control, not a stray glyph',
      () => {
        // The row's other two columns are monospace and the grid's first track is

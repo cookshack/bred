@@ -794,6 +794,14 @@ div.code-thought:hover {
   padding: 0.5rem;
 
   display: grid;
+  /* The rows are implicit, and an `auto` row's minimum is its content's
+     min-content height -- except for an item with `overflow` other than
+     `visible`, which has no automatic minimum at all. A search hit's snippet
+     clips (`code-sessions-snippet` sets `overflow: hidden`), so its row was the
+     one row free to shrink to whatever the title rows left over: at 800x480 the
+     snippet drew 8px of a 27px line. Sizing every row to its content fixes it,
+     and a plain list (no snippets) measures exactly as before. */
+  grid-auto-rows: min-content;
   grid-template-columns: min-content minmax(min-content, max-content) auto;
   grid-gap: 0.5rem;
 }

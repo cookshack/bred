@@ -8222,7 +8222,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "the completion popup rounds the wrong side: both autocomplete corner rules name .cm-tooltip-below, and nothing styles .cm-tooltip-above",
       "files": [
@@ -8231,7 +8231,9 @@
       ],
       "repro": "open the completion popup where it has to draw above the cursor: cm/@codemirror/view.js toggles exactly one of cm-tooltip-above and cm-tooltip-below on the tooltip, but css/bred.css has no rule for cm-tooltip-above -- its two corner rules (css/bred.css:1257 and :1262) both name cm-tooltip-below, so the above popup has square corners and the below one is rounded at all four",
       "notes": "Found by reading css/bred.css against the class names the vendored client toggles (lib/@codemirror/view.js:10479-10480). The two blocks are one radius pair split by placement: load-bearing, not a duplicate to delete -- the second selector is the copy-paste error. The pin goes in test/bred-css.mjs, whose value() reads a selector's declarations per sheet.",
-      "note": "css/bred.css's autocomplete tooltip corner radii were a pair with one placement each -- bottom corners for cm-tooltip-below, top for the above case -- but both selectors named -below, so a popup drawn below the cursor was rounded at all four corners and one drawn above it at none. The vendored client toggles exactly one of cm-tooltip-above/-below (lib/@codemirror/view.js writeMeasure), so the second selector is the copy-paste error, not a duplicate to delete. Fixed the selector to -above and pinned it in test/bred-css.mjs by reading each placement's radii with value(): each rounds only the edge away from the text and neither carries the other's. Measured: test/bred-css 8 passing (red at base on the -above assertion), the other five css suites 32 passing, npm run check's nine guards clean, and the gate's suite and check green at the integrated tip 9696dfec."
+      "note": "css/bred.css's autocomplete tooltip corner radii were a pair with one placement each -- bottom corners for cm-tooltip-below, top for the above case -- but both selectors named -below, so a popup drawn below the cursor was rounded at all four corners and one drawn above it at none. The vendored client toggles exactly one of cm-tooltip-above/-below (lib/@codemirror/view.js writeMeasure), so the second selector is the copy-paste error, not a duplicate to delete. Fixed the selector to -above and pinned it in test/bred-css.mjs by reading each placement's radii with value(): each rounds only the edge away from the text and neither carries the other's. Measured: test/bred-css 8 passing (red at base on the -above assertion), the other five css suites 32 passing, npm run check's nine guards clean, and the gate's suite and check green at the integrated tip 9696dfec.",
+      "doneHash": "9696dfec",
+      "proof": "npx mocha --exit test/bred-css.mjs"
     },
     {
       "id": "ch276",

@@ -70,7 +70,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch275 | core | a1 | triage | the completion popup rounds the wrong side: both autocomplete corner rules name .cm-tooltip-below, and nothing styles .cm-tooltip-above | css/bred.css, test/bred-css.mjs |
 | ch276 | core | a2 | triage | in a div buffer, C-e at the end of a line steps into the next line and C-a at the start steps into the previous one, and a line split by inline elements ends C-e at the first run | js/point.mjs, test/point.mjs |
 
 ## Done
@@ -545,5 +544,6 @@ before.
 | ch273 | core | a2 | done:eb005516 | A-% is bound in the root map to 'query replace', which only Ed mode registers, so in every div buffer it resolves to a command Cmd.get cannot find | js/bred.mjs, js/ed.mjs, test/root-bindings.mjs |
 | ch274 | code | a3 | done:b4dea375 | three custom properties are defined in css/bred.css's :root block and read by nothing | css/bred.css, test/check-css-vars.mjs |
 | th47 | tooling | a2 | done:1171f003 | a lane whose worktree is dirty reads as 'at main' in status, so a lane that pick refuses looks usable | bin/loop.mjs, test/loop.mjs |
+| ch275 | core | a1 | done:9696dfec | the completion popup rounds the wrong side: both autocomplete corner rules name .cm-tooltip-below, and nothing styles .cm-tooltip-above | css/bred.css, test/bred-css.mjs |
 
 <!-- /loop:queue -->

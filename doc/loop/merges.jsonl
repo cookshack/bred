@@ -308,3 +308,4 @@
 {"ts":"2026-12-03T13:41:21.817Z","id":"ch253","lane":"a2","hash":"6a008d36","tip":"6a008d36355bc22798433690252fd176428b9419","proof":"npx mocha --exit test/main-hist-migrate.mjs"}
 {"ts":"2026-12-03T13:44:17.484Z","id":"ch252","lane":"a1","hash":"9a6de67f","tip":"9a6de67f1f073d6070fcb559a503f26328f8d6da"}
 {"ts":"2026-12-03T13:49:00.057Z","id":"ch254","lane":"a3","hash":"ddafe633","tip":"ddafe6330405e0a9660da20571d8a2725686e39a","proof":"npx mocha --exit test/query-subtool.mjs"}
+{"ts":"2026-12-03T14:10:07.096Z","id":"ch257","lane":"a2","hash":"d0ca3438","tip":"d0ca3438e92bafa91e07d9c020831d509a7d735c","proof":"npx mocha --exit test/code-sessions.mjs --grep \"mounts dialog\""}

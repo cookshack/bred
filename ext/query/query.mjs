@@ -18,6 +18,7 @@ import * as Panel from '../../js/panel.mjs'
 import * as Prompt from '../../js/prompt.mjs'
 import * as Shell from '../../js/shell.mjs'
 import * as Tron from '../../js/tron.mjs'
+import * as U from '../../js/common-util.mjs'
 import * as View from '../../js/view.mjs'
 
 import Ollama from './lib/ollama.js'
@@ -205,6 +206,19 @@ function readFileOrDirAppendStart
   appendWithEnd(buf, '\n\n' + call.subtool.schema.properties.subtool.const + ': ' + call.args.path + '...')
 }
 
+// The two subtools that decide whether a path is a file or a directory from a
+// `file.stat` answer. They are exported for test/query-subtool.mjs: the table
+// that holds them is built inside `init()`, which needs a window, so this is the
+// only way a test can drive the decision itself rather than the source text.
+//
+// The test is `U.modeIsDir`, the predicate js/common-util.mjs keeps for this and
+// documents the trap in: `mode & (1 << 15)` is bit 15 of st_mode, the regular-file
+// bit inside S_IFREG, not S_IFMT's directory value. Spelled by hand it read a
+// fifo (0o010000), char device (0o020000) and block device (0o060000) as
+// directories and a regular file (0o100000), symlink (0o120000) and socket
+// (0o140000) as files -- so a directory reached through a symlink was read as a
+// file. js/ext.mjs and js/dir-ops.mjs already ask the same predicate.
+export
 function readFileOrDir
 (buf, args, cb) { // (json)
   let path, abs
@@ -236,7 +250,7 @@ function readFileOrDir
                                  return
                                }
 
-                               if (stat.data.mode & (1 << 15)) {
+                               if (U.modeIsDir(stat.data.mode) == 0) {
                                  Tron.cmd('file.get', [ abs ], (err2, data) => {
                                                                  if (err2) {
                                                                    cb({ error: err2.message,
@@ -273,6 +287,7 @@ function readFileOrDir
                              })
 }
 
+export
 function readDir
 (buf, args, cb) { // (json)
   let path, abs
@@ -304,7 +319,7 @@ function readDir
                                  return
                                }
 
-                               if (stat.data.mode & (1 << 15)) {
+                               if (U.modeIsDir(stat.data.mode) == 0) {
                                  cb({ error: 'Error: path is a file',
                                       success: false,
                                       subtool: 'readDir',

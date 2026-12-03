@@ -3,6 +3,7 @@ import Fs from 'node:fs'
 import Os from 'node:os'
 import Path from 'node:path'
 import * as MainFile from '../js/main-file.mjs'
+import * as Query from '../ext/query/query.mjs'
 
 // The query extension hands a model a schema for each subtool it may call, with
 // `response_format` strict json_schema, so the model can only spell the fields
@@ -334,6 +335,163 @@ test('modifyFile', 'the edit schema declares the field the handler reads',
              'js/main-file.mjs replaces with edits[i].text, so the schema must declare text')
        equal(edit.declared.includes('with'), false,
              'a `with` replacement is deleted silently: the handler never reads it')
+     })
+
+// `readFileOrDir` and `readDir` decide "is a directory" from a `file.stat`
+// answer. They tested `mode & (1 << 15)`, which is bit 15 of st_mode -- the
+// regular-file bit inside S_IFREG (0o100000) -- not S_IFMT's directory value.
+// Measured against the raw modes:
+//
+//   fifo 0o010000   chr 0o020000   dir 0o040000   blk 0o060000
+//   reg  0o100000   lnk 0o120000   sock 0o140000
+//
+// so the old test said "a directory" for a fifo, char device and block device
+// (which `readFileOrDir` then sent to dir.get, and `readDir` accepted), and "not
+// a directory" for a regular file, a symlink and a socket (which `readFileOrDir`
+// then sent to file.get). A directory reached through a symlink -- the case a
+// user actually hits -- was read as a file.
+//
+// js/common-util.mjs's modeType/modeIsDir exist for exactly this and document
+// the mask error; js/ext.mjs and js/dir-ops.mjs already ask them. The subtools
+// were the callers left spelling it by hand.
+//
+// These pins drive the handlers with a fake tron that answers `file.stat` with a
+// raw mode, and assert the channel chosen next: `file.get` means "read it as a
+// file", `dir.get` means "read it as a directory".
+
+// Each raw type, and whether it is a directory.
+let types
+
+types = [ { mode: 0o010000, name: 'fifo', dir: 0 },
+          { mode: 0o020000, name: 'char device', dir: 0 },
+          { mode: 0o040000, name: 'directory', dir: 1 },
+          { mode: 0o060000, name: 'block device', dir: 0 },
+          { mode: 0o100000, name: 'regular file', dir: 0 },
+          { mode: 0o120000, name: 'symlink', dir: 0 },
+          { mode: 0o140000, name: 'socket', dir: 0 } ]
+
+// A `tron` whose `file.stat` answers `mode` and which records the channels the
+// handler asks next. It follows the real contract rather than calling the
+// callback directly: `cmd` resolves to a channel name, and the data arrives
+// through `receive` on that channel (js/tron.mjs). No ipc is involved -- the
+// point is which channel the handler chooses.
+function fakeTron
+(mode) {
+  let tron, calls
+
+  calls = []
+  tron = { cmd
+           (name, args) {
+             calls.push({ name, args })
+             return Promise.resolve(name + ':ch')
+           },
+           acmd
+           () {
+             return Promise.resolve({})
+           },
+           receive
+           (ch, cb) {
+             // Answer on the next tick, the way main sends back. The stat
+             // answer is the whole decision; the rest is only recorded to see
+             // which channel was chosen.
+             setTimeout(() => {
+                          if (ch == 'file.stat:ch')
+                            cb({ data: { mode } })
+                          else
+                            cb({ data: 'contents' })
+                        },
+                        0)
+           },
+           send
+           () {
+           },
+           on
+           () {
+             return () => {}
+           } }
+  return { tron, calls }
+}
+
+// The data channels asked after `file.stat`.
+function askedAfterStat
+(calls) {
+  return calls.map(c => c.name).filter(name => [ 'file.get', 'dir.get' ].includes(name))
+}
+
+// Run one handler and wait for its answer, so the assertion sees a finished
+// reply rather than a timer. A handler that never calls back still ends the
+// test.
+function settle
+(fn) {
+  let got, later
+
+  got = new Promise(resolve => fn(resolve))
+  later = new Promise(resolve => setTimeout(resolve, 100, undefined))
+  return Promise.race([ got, later ])
+}
+
+function bufWith
+() {
+  return { dir: '/tmp',
+           vars
+           () {
+             return { msgs: [] }
+           } }
+}
+
+test('mode', 'readFileOrDir reads a fifo, char device and block device as a file',
+     async () => {
+       let bad
+
+       bad = []
+       for (let t of types) {
+         let f, got
+
+         if (t.dir)
+           continue
+         f = fakeTron(t.mode)
+         globalThis.tron = f.tron
+         got = await settle(cb => Query.readFileOrDir(bufWith(), { path: 'thing' }, cb))
+         if (askedAfterStat(f.calls).includes('dir.get'))
+           bad.push(t.name + ' (0o' + t.mode.toString(8) + ') went to dir.get')
+         equal(got?.type, 'file', t.name + ' is read as a file: ' + JSON.stringify(got))
+       }
+       equal(bad.length, 0, 'not directories, but read as one: ' + bad.join(', '))
+     })
+
+test('mode', 'readDir refuses a fifo, char device and block device as a file',
+     async () => {
+       let bad
+
+       bad = []
+       for (let t of types) {
+         let f, got
+
+         if (t.dir)
+           continue
+         f = fakeTron(t.mode)
+         globalThis.tron = f.tron
+         got = await settle(cb => Query.readDir(bufWith(), { path: 'thing' }, cb))
+         if (got?.success)
+           bad.push(t.name + ' (0o' + t.mode.toString(8) + ') was listed as a directory')
+         equal(askedAfterStat(f.calls).includes('dir.get'), false,
+               t.name + ' is not sent to dir.get')
+       }
+       equal(bad.length, 0, 'not directories, but accepted as one: ' + bad.join(', '))
+     })
+
+test('mode', 'readDir lists a directory, whatever the mode\'s other bits',
+     () => {
+       // A directory with the permission bits a real umask leaves.
+       let f
+
+       f = fakeTron(0o040755)
+       globalThis.tron = f.tron
+       return settle(cb => Query.readDir(bufWith(), { path: 'src' }, cb))
+         .then(got => {
+                 equal(got?.success, true, 'a directory is listed: ' + JSON.stringify(got))
+                 equal(askedAfterStat(f.calls).includes('dir.get'), true)
+               })
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[ 0 ],

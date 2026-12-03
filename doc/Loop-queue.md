@@ -67,6 +67,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch265 | core | a2 | triage | Markdown/Text buffers: Left and Right arrows do nothing because View mode binds 'forward character'/'backward character', which only Hex registers | js/view-mode.mjs, test/view-mode-keys.mjs |
+| th46 | tooling | a1 | triage | the file search (Cmd.run('search files')) silently skips every path with a space: bin/sr pipes find into xargs with no -0, so a directory or file name with a space is split into words and grep never sees it | bin/sr, ext/search-files/search-files.mjs, test/search-files.mjs |
 
 ## Done
 

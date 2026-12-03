@@ -8023,6 +8023,22 @@
       ],
       "repro": "open any View-minor buffer (About, Welcome, Messages, a man page, Code Sessions, a VC log); press ArrowLeft/ArrowRight: Em.look resolves them to 'Forward Character'/'Backward Character' from the View minor map, Cmd.get returns undefined (only ext/hex/hex.mjs registers those names on its own Hex mode), so Cmd.run only warns 'run missing: Forward Character' and the point does not move. Em.seq('forward character', buf) still reports ArrowRight, so the binding is live and its command is not. The names the rest of the app uses for the same motion are 'Forward' and 'Backward' (js/bred.mjs's Div mode, js/ed.mjs's ed map).",
       "notes": "found by diffing every Em.on(command) against the commands its own mode can reach (Cmd.get under that mode's stack): 30 hits, and this is the one with a user-visible symptom. The other hits are the same shape but on names that resolve elsewhere (dir-ops binds on 'Dir' mode but the commands are added on the Dir mode object, so that pair is fine)."
+    },
+    {
+      "id": "th46",
+      "area": "tooling",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the file search (Cmd.run('search files')) silently skips every path with a space: bin/sr pipes find into xargs with no -0, so a directory or file name with a space is split into words and grep never sees it",
+      "files": [
+        "bin/sr",
+        "ext/search-files/search-files.mjs",
+        "test/search-files.mjs"
+      ],
+      "repro": "cd to a directory holding 'a b.txt' with a matching line and plain.txt with a matching line, then run 'search files' and search for that word: only plain.txt is in the results. bin/sr runs 'find . -type f ... | sort | uniq | xargs grep ...', and xargs with no -0 splits its input on whitespace, so './a b.txt' becomes the two arguments 'a' and 'b.txt' and grep reports each as a missing file to /dev/null. Measured: three files, one with a space in its name, bin/sr prints the other two; the same command with 'find -print0 | sort -z | uniq -z | xargs -0' prints all three.",
+      "notes": "Found with no ready item on a free lane, reading the search-files extension end to end against the bin/sr it runs. The rule: a command that pipes a file list into xargs must use -0 and find -print0, because xargs splits on whitespace by default. Two populations are hit, not one: a file name with a space, and every file under a directory with a space in its name, since find prints each path whole."
     }
   ],
   "measures": {

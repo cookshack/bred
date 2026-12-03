@@ -2,14 +2,16 @@ import { equal } from 'node:assert/strict'
 
 import * as About from '../js/about.mjs'
 import * as Area from '../js/Area.mjs'
+import * as Buf from '../js/Buf.mjs'
 import * as Cmd from '../js/cmd.mjs'
 import * as DirOps from '../js/dir-ops.mjs'
+import * as Ed from '../js/ed.mjs'
 import * as Mode from '../js/mode.mjs'
 import * as Open from '../js/open.mjs'
 import * as Pane from '../js/Pane.mjs'
 import * as Vc from '../js/vc.mjs'
 import * as Win from '../js/win.mjs'
-import { setupPanes, waitFor, wait } from './pane-helpers.mjs'
+import { setupPanes, setBuf, waitFor, wait } from './pane-helpers.mjs'
 
 // Make Dir asked for a name the way every other prompt used to: a float in the
 // `bred-float` area that took the pane's buffer, so the directory you were
@@ -295,6 +297,71 @@ test('nest', 'vc log one-line search asks in the pane instead of replacing the l
        after = await expectNested(before)
 
        Cmd.run('cancel', after.nest.promptBuf)
+     })
+
+// A yes/no with nothing under the line belongs in the pane like a one-string
+// prompt does. The float form takes the whole pane, so the assertions read the
+// buffer that was there before the question, not Pane.current().
+async function expectConfirmInPane
+(before) {
+  let confirm, float, p
+
+  await waitFor(() => {
+                  let cur
+
+                  cur = Pane.current()
+                  return ((cur?.view?.ele?.querySelector('.bred-confirm-w') ? 1 : 0)
+                          || (Area.getByName(Win.current(), 'bred-float') ? 1 : 0))
+                }, 3000)
+  await wait(100)
+
+  p = Pane.current()
+  float = Area.getByName(Win.current(), 'bred-float')
+  confirm = before.views.find(v => v.ele)?.ele?.querySelector('.bred-confirm-w')
+
+  equal(float ? 1 : 0, 0, 'the prompt went to a float area')
+  equal(p?.buf == before, true, 'the pane kept its buffer: the prompt was ' + p?.buf?.name)
+  equal(confirm ? 1 : 0, 1, 'the prompt has no confirm row in the pane')
+
+  return p
+}
+
+function cancelConfirm
+(p) {
+  if (p?.buf?.vars('prompt')?.confirm)
+    Cmd.run('nested cancel', p.buf)
+  else
+    Cmd.run('close demand')
+}
+
+// C-x v r resets the git dir after a yes/no with nothing to show under it, so
+// it nests; its float used to replace the log with the question.
+test('nest', 'vc reset asks in the pane instead of replacing the log',
+     async () => {
+       let before, p
+
+       setupPanes()
+       before = Pane.current().buf
+       Cmd.run('vc reset')
+       p = await expectConfirmInPane(before)
+       cancelConfirm(p)
+     })
+
+// The hub's d (mark done) is the same shape: a question about the notification
+// under point, with nothing to list under it, so the list stays visible.
+test('nest', 'vc hub mark done asks in the pane instead of replacing the list',
+     async () => {
+       let before, hub, p
+
+       setupPanes()
+       hub = Buf.add('Vc Hub', 'Vc Hub', Ed.divW('/tmp', 'vc-hub'), '/tmp',
+                     { vars: { hub: { threadIds: [ 1 ],
+                                      rows: [ { type: 'PullRequest', url: 'u' } ] } } })
+       await setBuf(Pane.current(), hub)
+       before = hub
+       Cmd.run('mark done', hub)
+       p = await expectConfirmInPane(before)
+       cancelConfirm(p)
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

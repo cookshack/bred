@@ -847,7 +847,8 @@ function initHub
     }
 
     Prompt.yn('You sure? Done and read look the same in the API',
-              { icon: 'warning' },
+              { icon: 'warning',
+                nest: 1 },
               yes => yes && ok())
   }
 
@@ -2096,7 +2097,8 @@ function initEqual
 function reset
 () {
   Prompt.yn('Reset Git dir?',
-            { icon: 'warning' },
+            { icon: 'warning',
+              nest: 1 },
             yes => yes && git('git reset HEAD~1'))
 }
 

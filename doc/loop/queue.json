@@ -8543,6 +8543,21 @@
       "note": "ext/step/step.mjs's Dom mode bound Enter to 'expand', which was the click handler that data-run='expand' calls on a row's .dom-el-pm cell: it read we.e.target.dataset.id, and a keydown's target is the focused pane, which carries no data-id. Pressing Enter in the Dom inspector ran Mess.toss('Missing id') out of Em.handle, so the key did nothing except add a yell and a full backtrace to the user's Messages log. The fix keeps the click path (a click still names its own cell) and finds the row under the point for a key, the way every other div buffer does; with no row under the point it says 'Move to a row first' rather than tossing. Pinned in test/step-dom.mjs: with the point over a row, Em.handle with a keydown must not throw, must leave no yell and no backtrace in the log, and must open a child list. Red at base with 'Missing id', green after; npx mocha --exit test/step-dom.mjs is 3 passing, npm run check clean, full suite 3179 passing and 2 pending at the integrated tip. Gate: red:red, green after rebase, suite ok at b793d50d, main fast-forwarded to e8b8eb43.",
       "doneHash": "b793d50d",
       "proof": "npx mocha --exit test/step-dom.mjs"
+    },
+    {
+      "id": "ch294",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "Enter in the Buffers list opens the buffer above when the point is on a marked row's icon cell",
+      "files": [
+        "js/Buf.mjs",
+        "test/buffers-open.mjs"
+      ],
+      "repro": "Cmd.run('buffers') with a shell/code buffer in the ring; move the point to that row's first cell (the wave/robot marker), press Enter: the previous row's buffer opens. Verified in the pane harness: rows Buffers/gamma/beta(🌊)/alpha, point over beta's marker opened gamma.",
+      "notes": "The list is one flat grid: Buf.row returns a row's six cells as siblings, so open()'s keyboard path walking previousElementSibling for .buffers-id crosses into the previous row from the icon cell."
     }
   ],
   "measures": {

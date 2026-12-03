@@ -31,8 +31,8 @@ Run 1, 2026-11-25: the run armed at 15:15Z for eight hours (stopNew 22:30Z) was
 stopped on the human's instruction after round 63, at 15:48Z — 6h42m before
 stopNew, with that round landed and `check` clean, not at a named failure.
 Nothing was left unlanded: both groom helpers' proposals are filed. A fresh
-session must re-arm the clock (`bin/hours N`) before its first round, because it
-is then `stopped`.
+session needs an armed clock before its first round, because it is then
+`stopped`; only the user arms it (`bin/hours N`), a session never does.
 
 `$LOOP` below is the container-local scratch directory; `out/loop/` is the run
 state every container and the host can read:

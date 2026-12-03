@@ -249,6 +249,27 @@ test('lane', 'the lane word is dressed only when it opens the lane',
              'the lane word that opens a tab is not emphasised as the link it is')
      })
 
+test('lane', 'a lane\'s head stays at the top of its transcript',
+     () => {
+       // The head (`Main Subsession: ...`) is the only thing that names the lane
+       // whose transcript is showing, and it is the first thing a long
+       // transcript scrolls away -- exactly when the reader needs it. It sticks
+       // like `.code-h`, and the fill is what the messages scroll under.
+       equal(value(css, '.code-out-head', 'position'),
+             'sticky',
+             'a lane\'s head scrolls away with its transcript, so a reader scrolled ' +
+             'up cannot tell which lane is showing')
+       equal(value(css, '.code-out-head', 'top'),
+             '0',
+             'the lane head does not stick to the top of the transcript')
+       equal(value(css, '.code-out-head', 'z-index'),
+             '1',
+             'the lane head leaves the messages to paint over it')
+       equal(value(css, '.code-out-head', 'background'),
+             'var(--clr-fill)',
+             'the lane head has no fill, so the transcript shows through it')
+     })
+
 test('stop', 'the armed stop control turns the error colour',
      () => {
        equal(value(css, '.code-stop.code-stop-warn > img', 'filter'),

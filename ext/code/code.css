@@ -104,8 +104,15 @@ div.code-thought:hover {
   display: flex;
 }
 
-/* Which subagent a tab belongs to. Only its own tab is ever shown. */
+/* Which subagent a tab belongs to. Only its own tab is ever shown. The head is
+   the only thing that says which lane is showing, and a transcript scrolls it
+   away exactly as the reader goes looking for that answer, so it stays at the
+   top like `.code-h`. The fill is what the messages scroll under. */
 .code-out-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--clr-fill);
   font-family: var(--font-monospace);
   color: var(--clr-syntax0);
   padding-bottom: 0.25rem;

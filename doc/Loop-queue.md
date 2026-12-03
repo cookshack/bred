@@ -70,7 +70,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch277 | core | a1 | triage | Looks like hunk is already applied. Reverse it? should be a nested prompt | js/vc.mjs, test/prompt-nest-reverse.mjs |
 | ch278 | core | a2 | triage | the dir listing's mode column never draws the sticky bit, and writes a lowercase setuid/setgid s with no execute bit | js/dir.mjs, test/dir-type.mjs |
 | ch279 | core | a2 | triage | File has changed on disk. Overwrite? asks in the float area, so saving replaces the buffer you are deciding about | js/ed.mjs, test/prompt-nest-save.mjs |
 | ch280 | core | a3 | triage | Save as over an existing file opens the Overwrite? confirm in the float area, replacing the buffer being saved | js/wode.mjs, test/prompt-nest-saveas.mjs |
@@ -549,5 +548,6 @@ before.
 | th47 | tooling | a2 | done:1171f003 | a lane whose worktree is dirty reads as 'at main' in status, so a lane that pick refuses looks usable | bin/loop.mjs, test/loop.mjs |
 | ch275 | core | a1 | done:9696dfec | the completion popup rounds the wrong side: both autocomplete corner rules name .cm-tooltip-below, and nothing styles .cm-tooltip-above | css/bred.css, test/bred-css.mjs |
 | ch276 | core | a2 | done:bc549cb2 | in a div buffer, C-e at the end of a line steps into the next line and C-a at the start steps into the previous one, and a line split by inline elements ends C-e at the first run | js/point.mjs, test/point.mjs |
+| ch277 | core | a1 | done:84cf15bb | Looks like hunk is already applied. Reverse it? should be a nested prompt | js/vc.mjs, test/prompt-nest-reverse.mjs |
 
 <!-- /loop:queue -->

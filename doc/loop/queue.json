@@ -8258,7 +8258,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "try",
       "title": "Looks like hunk is already applied. Reverse it? should be a nested prompt",
       "files": [
@@ -8267,7 +8267,8 @@
       ],
       "repro": "try: Looks like hunk is already applied. Reverse it? should be a nested prompt",
       "notes": "found js/vc.mjs:1921: Prompt.yn('Looks like hunk is already applied. Reverse it?', {}, ...) has no nest, so the confirm opens in bred-float and replaces the vc equal buffer. Sibling confirms (dir-ops, shell rerun) pass { nest: 1 }.",
-      "note": "The 'Looks like hunk is already applied. Reverse it?' confirm opened as a float in bred-float and left the pane showing an empty float frame. js/vc.mjs's applyH passed no nest to Prompt.yn; it now passes { nest: 1 }, matching the dir-ops delete/chmod and shell rerun confirms. The pin is test/prompt-nest-reverse.mjs: it drives the real apply hunk path on an equal buffer whose hunk is already in /tmp/a.txt (fake tron answers file.stat/file.get and a patch --dry-run --reverse success), and asserts no bred-float area plus a .bred-confirm-w row in the pane holding the question. It fails at base on 'the question went to a float area' and passes after. npm run check clean; 124 passing across test/prompt-*, test/vc* and test/ed-revert.mjs."
+      "doneHash": "84cf15bb",
+      "proof": "npx mocha --exit test/prompt-nest-reverse.mjs"
     },
     {
       "id": "ch278",

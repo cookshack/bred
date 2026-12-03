@@ -1780,6 +1780,29 @@ function pickNothing
   equal(res.out.includes('nothing available'), true, res.out)
 }
 
+// `pick` without --claim is the operator's look at the queue, and a bare
+// "nothing dispatchable" read the same whether the queue was empty or every row
+// was one step short of ready. It names the counts it scanned now, scoped to
+// --area like the pick itself.
+function pickSaysWhyNothing
+(dir) {
+  let out
+
+  writeRowsCommitted(dir, [ queueRow('p1', { status: 'next' }),
+                            queueRow('p2', { status: 'triage', area: 'code' }),
+                            queueRow('p3', { status: 'next', retracted: 'superseded' }) ])
+  out = loop(dir, [ 'pick' ])
+  equal(out.includes('nothing dispatchable: ready 0, next 1, triage 1'), true, out)
+  equal(out.includes('--triage hands out'), true, 'it names what opens the next rows: ' + out)
+
+  out = loop(dir, [ 'pick', '--area', 'man' ])
+  equal(out.includes('ready 0, next 1, triage 0'), true, 'the counts follow --area: ' + out)
+
+  writeRowsCommitted(dir, [ queueRow('p1', { status: 'ready', files: [ 'one.js' ], proof: 'test -f one.js' }) ])
+  out = loop(dir, [ 'pick' ])
+  equal(out.includes('nothing dispatchable'), false, 'a ready row is dispatched: ' + out)
+}
+
 // A lease whose holder is gone is dry rot: `live()` says dead, `laneFree` says
 // the lane is free, and then `Claims.claim` refuses on the file the dead lease
 // left behind, so `pick --claim` exits 2 and the row is unreachable forever.
@@ -1996,6 +2019,7 @@ test('pick --claim', 'finds work on a free lane behind a dirty one', withRepo(pi
 test('pick --claim', 'takes one item, leases its lane and prints the worktree', withRepo(pickClaims))
 test('pick --claim', 'leases by ttl, because an agent has no pid', withRepo(pickClaimsTtl))
 test('pick --claim', 'exits 2 when nothing is available', withRepo(pickNothing))
+test('pick', 'says which counts left it nothing to dispatch', withRepo(pickSaysWhyNothing))
 test('pick --claim', 'reaps an expired lease on its lane', withRepo(pickReapsExpiredLease))
 // A worker the supervisor started can name its pid, and that is what makes its
 // lease end when it does. Without it a killed worker holds its lane and its item
@@ -4448,6 +4472,27 @@ function statusSaysNoReadyRow
 }
 
 test('status', 'says when no row is ready and rows are waiting', withRepo(statusSaysNoReadyRow))
+
+// No open row at all is a different state from a starved triage: the rig will
+// idle, and the supply has to come from outside the queue. `status` said
+// neither, so a dry queue read as a rig about to work.
+function statusSaysQueueDry
+(dir) {
+  let out
+
+  writeRowsCommitted(dir, [ queueRow('p1', { status: 'done' }),
+                            queueRow('p2', { status: 'next', retracted: 'superseded' }) ])
+  out = loop(dir, [ 'status' ])
+  equal(out.includes('no open row'), true, 'a dry queue is said: ' + out)
+  equal(out.includes('bin/loop.mjs try'), true, 'and it names the supply: ' + out)
+  equal(out.includes('no ready row'), false, 'it is not a starved triage: ' + out)
+
+  writeRowsCommitted(dir, [ queueRow('p1', { status: 'ready' }) ])
+  out = loop(dir, [ 'status' ])
+  equal(out.includes('no open row'), false, 'and a ready row is not dry: ' + out)
+}
+
+test('status', 'says when the queue has no open row at all', withRepo(statusSaysQueueDry))
 
 // A retired row is a record, not work -- `areaSummary` already counts it that
 // way (`filesLaneRetracted`). The queue line and the dry line beside it tallied

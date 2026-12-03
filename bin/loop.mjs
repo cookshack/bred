@@ -533,6 +533,8 @@ function status
   console.log('queue      ' + queueSummary())
   if (queueDry())
     console.log('           no ready row: the next pick hands out a row whose failing test is not written yet')
+  if (queueEmpty())
+    console.log('           no open row: a rig would idle; supply is `bin/loop.mjs try` and a hunt (doc/Loop-workers.md)')
   if (areaSummary())
     console.log('areas      ' + areaSummary())
   console.log('claims     ' + claimsSummary())
@@ -930,25 +932,17 @@ function landedIds
   return readMerges().map(r => r.id)
 }
 
-function queueCounts
-() {
-  let q, counts, i
+function countStatuses
+(items) {
+  let counts, i
 
   counts = {}
-
-  try {
-    q = loadQueue()
-  }
-  catch {
-    return counts
-  }
-
   i = 0
 
-  while (i < q.items.length) {
+  while (i < items.length) {
     let item, key
 
-    item = q.items[ i ]
+    item = items[ i ]
     // A retired row is a record, not work. `retract` leaves it `next` on
     // purpose -- no pick opens it -- so counting that status made a queue of
     // retired rows read as a stocked one, and the dry line below then said the
@@ -963,6 +957,19 @@ function queueCounts
   return counts
 }
 
+function queueCounts
+() {
+  let q
+
+  try {
+    q = loadQueue()
+  }
+  catch {
+    return {}
+  }
+  return countStatuses(q.items)
+}
+
 // Whether the queue has rows to dispatch but none carrying a proof. That is the
 // normal shape of a supervisor run -- triage writes the failing test, and the
 // lanes borrow from `next` until it does -- but it is also the shape of a rig
@@ -975,6 +982,18 @@ function queueDry
 
   counts = queueCounts()
   return ((counts.ready || 0) == 0) && ((counts.next || 0) > 0) ? 1 : 0
+}
+
+// No open row at all: not a starved triage (the line above) but a rig with
+// nothing to hand out, which idles until somebody supplies work. The status line
+// below names the two sources that are not the queue.
+function queueEmpty
+() {
+  let counts
+
+  counts = queueCounts()
+  return ((counts.ready || 0) == 0) && ((counts.next || 0) == 0) &&
+         ((counts.triage || 0) == 0) ? 1 : 0
 }
 
 function queueSummary
@@ -1142,8 +1161,18 @@ function pickCmd
   res = choose(n, minutes == undefined ? 120 : Number(minutes), q)
 
   res.picked.forEach(item => console.log(item.id + '  ' + item.lane + '  ' + item.title.slice(0, 90)))
-  if (res.picked.length == 0)
-    console.log('nothing dispatchable')
+  if (res.picked.length == 0) {
+    let counts, area
+
+    // A bare "nothing dispatchable" cannot be told from "the queue is empty"
+    // when the rows are all `next`: `pick` opens only `ready`. Say which counts
+    // produced the answer, scoped to --area like the pick itself.
+    area = option('--area')
+    counts = countStatuses(q.items.filter(item => (area == undefined) || (item.area == area)))
+    console.log('nothing dispatchable: ready ' + (counts.ready || 0) +
+                ', next ' + (counts.next || 0) + ', triage ' + (counts.triage || 0) +
+                ' (--triage hands out `next` and `triage` rows)')
+  }
   if (res.skipped.length == 0)
     return 0
   console.log('')

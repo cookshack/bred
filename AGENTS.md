@@ -5,10 +5,30 @@ You and I are improving the Bred editor.
 See Specification.md for a general overview.
 See Files.md for an overview of the source files.
 See doc/Man.md for the manual page viewer and parser, and its current scoreboard.
-See doc/Loop.md for the unattended multi-agent loop: the protocol, the lane
-rules and what each round changed. `doc/Loop-prompt.md` is the prompt to hand a
-fresh agent; `doc/Loop-queue.md` is the queue; the rest of a run's state lives
-in `$BRED_WORKTREE_ROOT/bred-loop/` (untracked).
+See doc/Loop-workers.md for the unattended loop rig that runs today, doc/Loop.md
+for the previous rig's protocol and round history, doc/Loop-queue.md for the
+queue, and `bin/loop.mjs help` for the commands. `doc/Loop-prompt.md` is the
+worker prompt; a run's state lives in `out/loop/` (cross-container) and
+`$BRED_WORKTREE_ROOT/bred-loop/` (container-local scratch), both untracked.
+
+## The loop rig
+
+    bin/loop.mjs status        # queue, clock, lanes, claims, workers; any container
+    bin/loop.mjs lanes-up      # provision bred-a1..a3; a fresh container has none
+    bin/loop-run.mjs           # supervisor: workers until stopNew (--once, --workers N)
+    bin/loop.mjs drain         # stop starting workers; the ones in flight finish
+    bin/hours N                # arm the clock -- only the user runs this
+
+Run `lanes-up` first: without it a worker's pick finds no lane, exits 2, and the
+rig reads that as an empty queue. `pick` hands out `ready` rows only; `--triage`
+also hands out `next` and `triage` (the worker writes the failing test). A queue
+of only retired rows is dry, and a rig on it will idle: the supply then is
+`bin/loop.mjs try` and a hunt, both described in `doc/Loop-workers.md`.
+
+The supervisor never does an item. A worker does: `pick --n 1 --claim`, work in
+the lane worktree it prints, one commit with `Loop-item: <id>`, `merge <id>
+--wait`, `note <id> "..."`, `release <id>`. `bin/loop-prompt.mjs` is the same
+loop with workers as subsessions of this chat (visible tabs, one at a time).
 
 ## Context
 

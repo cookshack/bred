@@ -8117,7 +8117,7 @@
       "area": "code",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "next",
       "source": "human",
       "title": "a query chat whose message ends in a question mark gets Browse and External links for a doubled mark",
       "files": [
@@ -8125,7 +8125,8 @@
         "test/query-path.mjs"
       ],
       "repro": "send a query chat message ending in a question mark, e.g. 'what is bred?', then use the Browse or External control in the buffer header: the URL is the search prefix plus the prompt with a doubled mark, so the search engine is asked for a phrase ending '??'. divMl trims the message and has a guard 'if (query.endsWith(question mark)) question = query' whose very next line is unconditionally 'question = query + question mark', which overwrites it, so the guard cannot fire and question always gets the mark appended.",
-      "notes": "found by reading ext/query/query.mjs for a guard that cannot fire; the branch is dead as written. Filed again on a2 because the a1 duplicate was retracted."
+      "notes": "found by reading ext/query/query.mjs for a guard that cannot fire; the branch is dead as written. Filed again on a2 because the a1 duplicate was retracted. RETRACTED: mis-filed: the row named test/query-path.mjs as the pin's home, but that file is about pathOk and subtool guards, and a question-mark fix belongs beside it in its own test/query-question.mjs (a test named for the behaviour it pins is what a later reader greps for). The defect and repro are right; only the file set was wrong, so it is re-filed with ext/query/query.mjs and test/query-question.mjs.",
+      "retracted": "mis-filed: the row named test/query-path.mjs as the pin's home, but that file is about pathOk and subtool guards, and a question-mark fix belongs beside it in its own test/query-question.mjs (a test named for the behaviour it pins is what a later reader greps for). The defect and repro are right; only the file set was wrong, so it is re-filed with ext/query/query.mjs and test/query-question.mjs."
     }
   ],
   "measures": {

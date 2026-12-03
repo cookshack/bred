@@ -65,6 +65,7 @@ before.
 |----|------|------|--------|-------|-------|
 | ch232 | core | a1 | triage | when i select an item in a Vc Log One-line buf, so the item shows but the one-line buf is gone entirely | js/vc.mjs, test/vc-oneline.mjs |
 | ch235 | core | a2 | triage | the query extension's one-string prompts ask in the float area and replace the buffer you were reading | ext/query/query.mjs, test/prompt-nest-query.mjs |
+| ch236 | core | a3 | triage | the spell extension's word prompt asks in the float area and replaces the buffer you were reading | ext/spell/spell.mjs, test/prompt-nest-spell.mjs |
 
 ## Done
 

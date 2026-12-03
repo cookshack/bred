@@ -7481,6 +7481,21 @@
       ],
       "repro": "run agent (or chat, llm, llm insert, fim, google) from a buffer: the pane's buffer becomes Prompt2 and a bred-float area opens, so the buffer you were reading is gone while you type the question. Measured headless in the pane harness: setupPanes, Query.init(), Cmd.run('agent', buf) leaves Pane.current().buf.name == 'Prompt2', a bred-float area present, and no nest vars on either buffer; the one-string prompts with a suggest list (go) are correctly left in the float.",
       "notes": "Found by auditing every Prompt.ask call site for the rule test/prompt-nest.mjs states: a prompt that asks for one string and has nothing to show under it nests, wherever it is opened from. Dir, Make Dir, JS Expr, VC Log Search, Man Page, apt, the search prompts and C-h w now nest; ext/query is the remaining module. Its agent/chat prompt(), llm, llm insert, fim and google all pass one string with no under or suggest, so they should nest and leave the caller's buffer in place. The fix is nest: 1 on those five call sites; the pin is a dedicated test/prompt-nest-query.mjs so it does not collide with ch233's edit of test/prompt-nest.mjs."
+    },
+    {
+      "id": "ch236",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the spell extension's word prompt asks in the float area and replaces the buffer you were reading",
+      "files": [
+        "ext/spell/spell.mjs",
+        "test/prompt-nest-spell.mjs"
+      ],
+      "repro": "run spell check word from a buffer: the pane's buffer becomes Prompt2 and a bred-float area opens, so the buffer you were reading is gone while you type the word. Measured headless in the pane harness: setupPanes, Spell.init() (with fetch stubbed, since loading the wasm dictionary is not the subject), Cmd.run('spell check word', buf) leaves Pane.current().buf.name == 'Prompt2' and no nest vars on the buffer.",
+      "notes": "Found by the same audit as ch235: every Prompt.ask call site against test/prompt-nest.mjs's rule, a one-string prompt with nothing under it nests wherever it is opened from. ext/spell is the last extension with a float prompt after ext/query's ch235; its Check spelling of asks for one string and has nothing to show under it, so it should nest and leave the caller's buffer in place. Fix is nest: 1."
     }
   ],
   "measures": {

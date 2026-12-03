@@ -8648,6 +8648,20 @@
         "test/panel.mjs"
       ],
       "repro": "git grep -n 'Panel\\.end' over js/, ext/, bin/ and test/ finds no caller (ext/assist, ext/calendar, ext/clock and ext/query import the module only for Panel.start, and git grep -ohE 'Panel\\.[a-zA-Z_]+' reports 5 hits, all Panel.start), so the three Mess.log lines in end ('PANEL end/append/missing') are unreachable from the app; a test that requires every export of js/panel.mjs to be named by a 'Panel.<name>' use outside the module is red at base for end"
+    },
+    {
+      "id": "ch300",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "focusing a pane leaves the editor you left focused: the blur guard reads pane.ed, which no pane has",
+      "files": [
+        "js/pane.mjs",
+        "test/pane-focus-blur.mjs"
+      ],
+      "repro": "js/pane.mjs focus() does 'else if (pane.ed) pane.ed.blur()' to drop the outgoing pane's editor, but the pane object literal sets no ed (js/view.mjs's view is what has ed), and no commit has ever put ed on a pane: pane.view.ed is the editor. So the guard cannot fire, and focusing a div-view pane (Dir, Welcome, Messages) leaves the old file editor with DOM focus -- its cursor keeps blinking and its CodeMirror keymap still gets keys, since the pane element a div view focuses is not focusable in a real browser. Repro: open a file, click into a Dir buffer; document.activeElement stays the file editor's contentDOM. Proof: watch the outgoing view's ed.contentDOM.blur - it is never called at base, called after."
     }
   ],
   "measures": {

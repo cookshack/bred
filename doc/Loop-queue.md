@@ -75,6 +75,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch299 | core | a1 | triage | js/panel.mjs's exported end() has no caller anywhere: Panel.start is the module's only consumer, so end is dead code whose only effect is three Mess.log lines on the ordinary start path | js/panel.mjs, test/panel.mjs |
+| ch300 | core | a2 | triage | focusing a pane leaves the editor you left focused: the blur guard reads pane.ed, which no pane has | js/pane.mjs, test/pane-focus-blur.mjs |
 
 ## Done
 

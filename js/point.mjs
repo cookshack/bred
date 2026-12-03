@@ -225,39 +225,59 @@ function make
     }
   }
 
+  // The line the point is on: the part of its block between two line breaks,
+  // where a block is one rendered run (see blockOf) and a <br> breaks it
+  // (blockText writes a '\n' for one). An inline element splits a line into
+  // several text nodes without ending it, so line start and end have to look at
+  // the whole block: moving to the neighbouring text node left the line.
+  function lineAt
+  () {
+    let el, run, base, cur, from, to
+
+    el = blockOf(walker.currentNode)
+    if (el)
+      run = blockText(el)
+    else
+      run = { nodes: [ { node: walker.currentNode, start: 0 } ],
+              text: walker.currentNode.wholeText }
+
+    base = startOf(run.nodes, walker.currentNode)
+    cur = base + pos
+    from = run.text.lastIndexOf('\n', cur - 1) + 1
+    to = run.text.indexOf('\n', cur)
+    if (to < 0)
+      to = run.text.length
+    return { run, from, to }
+  }
+
+  function gotoIndex
+  (run, i) {
+    let at
+
+    at = bepAt(run.nodes, i)
+    walker.currentNode = at.node
+    pos = at.offset
+    sync()
+  }
+
   function lineEnd
   () {
     if (walker.currentNode) {
-      let len
+      let line, to
 
-      len = walker.currentNode.wholeText.length
-      if (len && ((len - 1) > pos)) {
-        pos = len - 1
-        sync()
-        return
-      }
-      getNext()
-      len = walker.currentNode.wholeText.length
-      if (len)
-        pos = len - 1
-      sync()
+      line = lineAt()
+      to = (line.to > line.from) ? (line.to - 1) : line.from
+      gotoIndex(line.run, to)
     }
   }
 
   function lineStart
   () {
     if (walker.currentNode) {
-      let len
+      let line
 
-      len = walker.currentNode.wholeText.length
-      if (len && pos && (len >= pos)) {
-        pos = 0
-        sync()
-        return
-      }
-      getPrevious()
-      pos = 0
-      sync()
+      line = lineAt()
+      gotoIndex(line.run, line.from)
     }
   }
 

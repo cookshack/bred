@@ -135,10 +135,14 @@ function init
                                                                                         lnum(fr.start.line)),
                                                                                   divCl('assist-caller-text',
                                                                                         fr.line.text) ],
+                                                                                // No `data-col`: the command this row
+                                                                                // dispatches is `open link`, which takes a
+                                                                                // path and a line, so a column on the element
+                                                                                // was a jump nothing could make. The caller text
+                                                                                // is the whole line, which is what the row shows.
                                                                                 { 'data-run': 'open link',
                                                                                   'data-path': res.from.uri,
-                                                                                  'data-line': lnum(fr.start.line),
-                                                                                  'data-col': fr.start.character })) ]))
+                                                                                  'data-line': lnum(fr.start.line) })) ]))
                                 })
       }
       else {

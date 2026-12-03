@@ -59,12 +59,6 @@ before.
 | ch227 | core | a3 | next | flush lines asks in the float area and replaces the text buffer it is about to filter: js/ed.mjs calls Prompt.ask with no nest for a one-string prompt with nothing under it | js/ed.mjs, test/prompt-nest-flush.mjs |
 | ch234 | core | a2 | next | the query extension's one-string prompts ask in the float area and replace the buffer you were reading | ext/query/query.mjs, test/prompt-nest.mjs |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch239 | core | a1 | triage | Up and Down in a nested prompt move the cursor instead of recalling history, though the float prompt's do | js/prompt.mjs, test/prompt-nest-keys.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -506,6 +500,7 @@ before.
 | ch236 | core | a3 | done:b9662759 | the spell extension's word prompt asks in the float area and replaces the buffer you were reading | ext/spell/spell.mjs, test/prompt-nest-spell.mjs |
 | ch237 | core | a1 | done:f25d2603 | the vc review PR number prompt asks in the float area and replaces the hub buffer you were reviewing | js/vc.mjs, test/prompt-nest-pr.mjs |
 | ch238 | core | a2 | done:af9a76a5 | y or n at a choose prompt answers the previous yes/no prompt instead: the chooser's map binds y/n to the float YN commands, which run the module-level ynCb | js/prompt.mjs, test/prompt-choose.mjs |
+| ch239 | core | a1 | done:e633105c | Up and Down in a nested prompt move the cursor instead of recalling history, though the float prompt's do | js/prompt.mjs, test/prompt-nest-keys.mjs |
 | ch240 | core | a2 | done:86ff94bb | a new window never installs the renderer error handler, so an uncaught error in it is silent | js/bred.mjs, test/bred-new-window.mjs |
 
 <!-- /loop:queue -->

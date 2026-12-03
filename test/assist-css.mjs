@@ -205,6 +205,42 @@ test('current', 'the patch files current row looks different from the other rows
              ', current ' + JSON.stringify(current))
      })
 
+// The lane rows are one list with headings over two of the three sections. The
+// container and the row both padded their left edge, so a name began 4px right
+// of the heading it sat under while Main, with no heading, kept its own inset.
+test('layout', 'an item under a heading sits where the heading text does',
+     () => {
+       let parsed, rows
+
+       parsed = ruleList(css)
+       rows = declarations(parsed, [ '.assist-extra.assist-mode-subagents .assist-subagent',
+                                     '.assist-extra.assist-mode-subsessions .assist-subagent' ])
+       equal(rows[ 'padding-left' ], '0',
+             'the rows under the headings keep their own left padding: ' + JSON.stringify(rows))
+     })
+
+// A long list has to scroll itself. The body is a full-height flex column, so
+// the two declarations together are what bound the list: `overflow-y` gives it
+// a scroll box, and `min-height: 0` lets the flex item shrink into it instead of
+// growing the body and scrolling the whole sidebar.
+test('layout', 'a long lane list scrolls instead of stretching the sidebar',
+     () => {
+       let lists, parsed
+
+       parsed = ruleList(css)
+       lists = [ '.assist-extra.assist-mode-subagents',
+                 '.assist-extra.assist-mode-subsessions' ]
+       lists.forEach(selector => {
+                       let decls
+
+                       decls = declarations(parsed, [ selector ])
+                       equal(decls[ 'overflow-y' ], 'auto',
+                             selector + ' has no scroll of its own: ' + JSON.stringify(decls))
+                       equal(decls[ 'min-height' ], '0',
+                             selector + ' cannot shrink into the room left: ' + JSON.stringify(decls))
+                     })
+     })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[ 0 ],
                                                            () => group[ 1 ].forEach(t => globalThis.it(t.name,
                                                                                                        t.cb))))

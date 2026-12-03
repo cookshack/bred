@@ -240,3 +240,24 @@ div.assist-uri {
 .assist-extra.assist-mode-subsessions {
   border-bottom: 0;
 }
+
+/* A lane under a heading starts where that heading's text does. The container
+   already pads its rows, and the row pads itself again, so the names sat 4px
+   right of the label above them. Main has no heading, so it keeps its row
+   padding and stays where it was. */
+.assist-extra.assist-mode-subagents .assist-subagent,
+.assist-extra.assist-mode-subsessions .assist-subagent {
+  padding-left: 0;
+}
+
+/* A lane list can outgrow the sidebar: the loop's workers, or a turn full of
+   subsessions. The body is a full-height flex column, so a list that does not
+   fit shrinks into the room left and scrolls inside itself instead of making
+   the whole sidebar scroll to reach the branch and directory below. The shrink
+   is what bounds it; there is no height to guess at. */
+.assist-extra.assist-mode-subagents,
+.assist-extra.assist-mode-subsessions {
+  min-height: 0;
+  overflow-y: auto;
+  flex: 0 1 auto;
+}

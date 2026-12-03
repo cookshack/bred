@@ -30,6 +30,14 @@ function target
   return v.win?.frame1?.pane?.view
 }
 
+// The `assist-mode-<key>` class an extra carries, which names it across the
+// rebuild refresh() does. Only the extras are asked, so the mode line's
+// `assist-mode-w` cannot answer for one.
+function extraKey
+(el) {
+  return [ ...el.classList ].find(name => name.startsWith('assist-mode-'))
+}
+
 export
 function make
 (p, dir, name, cb) { // (view)
@@ -55,7 +63,7 @@ function init
   function refresh
   (v, // assist
    view) { // target
-    let body, elCode, mode
+    let body, elCode, mode, scrolled
 
     function uriPath
     (uri) {
@@ -288,6 +296,19 @@ function init
 
     view.getCallers(setDefCaller, setSig)
 
+    // A long lane list scrolls itself. Removing the extras below would throw
+    // that position away, and a lane finishing repaints the list from scratch,
+    // so keep the offset beside the kind it belongs to and put it back once the
+    // new rows are in.
+    scrolled = {}
+    body.querySelectorAll('.assist-extra').forEach(e => {
+                                                     let key
+
+                                                     key = extraKey(e)
+                                                     if (key && e.scrollTop)
+                                                       scrolled[ key ] = e.scrollTop
+                                                   })
+
     body.querySelectorAll('.assist-extra-h').forEach(h => h.remove())
     body.querySelectorAll('.assist-extra').forEach(e => e.remove())
     body.querySelectorAll('.assist-end-spacer').forEach(e => e.remove())
@@ -300,6 +321,15 @@ function init
     setPages()
     setBranch()
     setDir()
+    // After everything is back in the body, so the list has its final height and
+    // the saved offset is not clamped against a taller temporary one.
+    body.querySelectorAll('.assist-extra').forEach(e => {
+                                                     let key
+
+                                                     key = extraKey(e)
+                                                     if (key && scrolled[ key ])
+                                                       e.scrollTop = scrolled[ key ]
+                                                   })
     // The rows were just rebuilt, so whatever marked one of them current is
     // gone with them. Asked once, here, rather than by each `co`: they run while
     // the sidebar is still being assembled, before the rows are in the document.

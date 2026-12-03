@@ -7432,6 +7432,21 @@
       ],
       "repro": "try: when i select an item in a Vc Log One-line buf, so the item shows but the one-line buf is gone entirely",
       "notes": "Reproduced headless with the pane harness: setupPanes, Cmd.run('vc log one-line'), put two hashes in the buffer, Cmd.runMo('show commit', 'vc log one-line'). Before the fix the pane's buffer becomes 'SC: bin/git-show --no-prefix abc1234' and the one-line view is held by no pane at all (Pane.holdingView is undefined), so the list the user was picking from is gone and only the commit remains. With the existing 'show commit in other pane' path (Pane.nextOrSplit) the one-line stays in its pane and the commit opens in the other, which is the behaviour the entry asks for: the item shows AND the one-line buf stays."
+    },
+    {
+      "id": "ch233",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the C-h w word prompt asks in the float area and replaces the buffer you were reading: js/about.mjs calls Prompt.ask with no nest for a one-string prompt with nothing under it",
+      "files": [
+        "js/about.mjs",
+        "test/prompt-nest.mjs"
+      ],
+      "repro": "press C-h w in a text buffer: the pane's buffer becomes Prompt2 and a bred-float area opens, so the file you were reading is gone while you type the word; the prompt should nest in the pane and leave the buffer in place",
+      "notes": "Found by auditing every Prompt.ask call site against the rule test/prompt-nest.mjs states: a prompt that asks for one string and has nothing to show under it nests, wherever it is opened from. Dir, Make Dir, JS Expr, VC Log Search, Man Page, apt and the search prompts already nest; about.mjs's describe word (C-h w) is a remaining float one. Reproduced headless with the pane harness: setupPanes, About.initDescribeWord(), Cmd.run('describe word') -> pane buf Prompt2, bred-float area present, no nest vars."
     }
   ],
   "measures": {

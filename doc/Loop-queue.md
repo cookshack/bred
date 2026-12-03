@@ -63,6 +63,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch232 | core | a1 | triage | when i select an item in a Vc Log One-line buf, so the item shows but the one-line buf is gone entirely | js/vc.mjs, test/vc-oneline.mjs |
+| ch233 | core | a2 | triage | the C-h w word prompt asks in the float area and replaces the buffer you were reading: js/about.mjs calls Prompt.ask with no nest for a one-string prompt with nothing under it | js/about.mjs, test/prompt-nest.mjs |
 
 ## Done
 

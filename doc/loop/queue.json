@@ -7650,6 +7650,21 @@
       ],
       "repro": "mkfifo /tmp/d/p and browse /tmp/d in a Dir buf: the fifo's name ends in '/' and its mode starts with 'd', so Enter tries to open it as a directory; a unix socket shows mode '-' instead of 's'",
       "notes": "The dir/file decision is 'mode & (1 << 15)' everywhere (dir.mjs printMode and makeF, prompt-file isDir, pane open, ext isDir, dir-ops resolveDest). That bit is S_IFREG (0o100000), not 'not a dir': a fifo (0o010000) and a char/block device lack it and so read as directories, while a socket (0o140000) has it and reads as a file. A stat's type is S_IFMT (0o170000): 0o040000 d, 0o100000 f, 0o120000 l, 0o010000 p, 0o140000 s, 0o060000 b, 0o020000 c."
+    },
+    {
+      "id": "ch245",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "try",
+      "title": "Code Sessions search sessions cmd should use a nested prompt",
+      "files": [
+        "js/ed.mjs",
+        "test/prompt-revert.mjs"
+      ],
+      "repro": "try: Code Sessions search sessions cmd should use a nested prompt",
+      "notes": "Reproduced in the pane harness: edit a file buffer, Cmd.run('revert buffer'), and the bred-float area's only child is .float-h (plus the retracted tabbar) -- no .float-ww and no .float-shade. The float's bottom border is on .float-ww (border-bottom: 2px solid var(--clr-nb3), css/bred.css:1301), so the dialog has none; measured in Chromium against the real sheet, .float-h computes border-bottom 0px while a .float-ww computes 2px solid rgb(220,50,47). js/ed.mjs's revert() calls Prompt.demand with divCl('float-h', ...) as the whole content, while Prompt.yn/choose pass [ divCl('float-ww', divCl('float-w', [ divCl('float-h', ...) ])), divCl('float-shade') ]. The bare form came in with 0f4771c0, which moved the dialog out of js/wodemirror.mjs."
     }
   ],
   "measures": {

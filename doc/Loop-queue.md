@@ -64,6 +64,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch244 | core | a1 | triage | a fifo or socket in a dir listing is drawn as a directory | js/common-util.mjs, js/dir.mjs, js/dir-ops.mjs, js/ext.mjs, js/pane.mjs, js/prompt-file.mjs, test/dir-type.mjs |
+| ch245 | core | a2 | triage | Code Sessions search sessions cmd should use a nested prompt | js/ed.mjs, test/prompt-revert.mjs |
 
 ## Done
 

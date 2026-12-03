@@ -1084,8 +1084,12 @@ function init
   Em.on(' ', 'scroll down', mo)
   Em.on('ArrowUp', 'previous line', mo)
   Em.on('ArrowDown', 'next line', mo)
-  Em.on('ArrowRight', 'forward character', mo)
-  Em.on('ArrowLeft', 'backward character', mo)
+  // `forward`/`backward`, which js/bred.mjs's `initDivMode` registers for every
+  // div buffer, not `forward character`/`backward character`: those two are
+  // ext/hex's, on Hex's own mode, and no Code Sessions buffer can reach them, so
+  // the arrows were dead keys that only warned. Same defect View mode fixed.
+  Em.on('ArrowRight', 'forward', mo)
+  Em.on('ArrowLeft', 'backward', mo)
   Em.on('PageUp', 'scroll up', mo)
   Em.on('PageDown', 'scroll down', mo)
   Em.on('Home', 'buffer start', mo)

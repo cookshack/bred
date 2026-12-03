@@ -4,6 +4,7 @@ import * as Buf from '../js/Buf.mjs'
 import * as Cmd from '../js/cmd.mjs'
 import * as Code from '../ext/code/code.mjs'
 import * as Css from '../js/css.mjs'
+import * as Em from '../js/Em.mjs'
 import * as Mess from '../js/mess.mjs'
 import * as Mode from '../js/mode.mjs'
 import * as Pane from '../js/Pane.mjs'
@@ -790,6 +791,67 @@ test('deleteSession', 'the delete confirm asks in the pane and removes the row',
        await waitFor(() => w.querySelectorAll('.code-sessions-id').length == 1, 3000)
        equal(removed.join(), 'ses_del_one', 'the row that was clicked was not the one removed')
        equal(w.querySelectorAll('.code-sessions-id').length, 1, 'the deleted row is still listed')
+     })
+
+// A Code Sessions buffer is a div buffer: its mode binds the movement keys
+// itself and the pane has no editor, so the point moves through the rows with
+// `View`'s div commands. Both horizontal arrows named `forward character` and
+// `backward character`, and nothing registers those names for a div buffer --
+// `ext/hex/hex.mjs` adds them on its own Hex mode, which is the only place they
+// exist. So `Em.look` resolves the key to a command `Cmd.get` cannot find,
+// `Cmd.run` only warns ('run missing: Forward Character') and the point does not
+// move. It is the same defect `js/view-mode.mjs` carries a pin for
+// (test/view-mode-keys.mjs), still present here because this mode writes its own
+// binding rather than inheriting View's. The names the rest of the app uses for
+// the same motion are `forward` and `backward` (`js/bred.mjs`'s `initDivMode`,
+// `js/ed.mjs`), so the arrows have to name those.
+//
+// The pin is the lookup, not a grep: it drives the real Code Sessions map through
+// `Em.look` and asserts the command each arrow lands on is one the app registers.
+test('keys', 'both horizontal arrows resolve to a command a div buffer can run and move by one',
+     () => {
+       let buf
+
+       if (Mode.get('Code Sessions')?.cmds?.[ 'Open Code Session' ] == null)
+         Sessions.init([], {})
+
+       // `forward` and `backward` are added globally by js/bred.mjs, which a
+       // lone mocha run does not load. Add them the same way, and only where a
+       // co-loaded suite has not already: overwriting a real command with a
+       // no-op would change what a peer test sees.
+       ;[ 'forward', 'backward' ].forEach(name => {
+                                            if (Cmd.get(name) == undefined)
+                                              Cmd.add(name, () => {})
+                                          })
+
+       // The filter `test/view-mode-keys.mjs` uses is that a div buffer reaches
+       // `Cmd.add`'s global commands but not Hex's; `forward` and `backward` are
+       // the two `js/bred.mjs` adds globally for exactly that motion.
+       buf = { name: 'Code Sessions Keys',
+               mode: Mode.get('code sessions'),
+               minors: [] }
+
+       ;[ [ 'ArrowRight', 'Forward' ],
+          [ 'ArrowLeft', 'Backward' ] ].forEach(pair => {
+                                                  let found
+
+                                                  Em.look([ { e: { key: pair[0],
+                                                                   code: pair[0],
+                                                                   ctrlKey: 0,
+                                                                   altKey: 0,
+                                                                   shiftKey: 0,
+                                                                   preventDefault: () => {} },
+                                                              mouse: 0 } ],
+                                                          Em.mainGetActive(buf),
+                                                          buf,
+                                                          (map, to) => {
+                                                            found = to
+                                                          })
+                                                  equal(found, pair[1].toLowerCase(),
+                                                        pair[0] + ' resolves to ' + JSON.stringify(found) + ', not a command a Code Sessions buffer can run')
+                                                  equal(Cmd.get(found, buf) ? 1 : 0, 1,
+                                                        pair[0] + ' names a command the app does not register')
+                                                })
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

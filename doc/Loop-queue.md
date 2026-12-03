@@ -76,6 +76,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch303 | code | a2 | triage | Subagent.setPrompt is exported with a comment but nothing calls it | ext/code/subagent.mjs, test/subagent-exports.mjs |
+| ch304 | code | a1 | triage | the question markup writes data-qid and data-qi on every option and nothing reads either: the answer comes from the DOM order, so both are dead hooks | ext/code/code.mjs, test/code-question-attrs.mjs |
 
 ## Done
 

@@ -8717,6 +8717,21 @@
       ],
       "repro": "git grep -n \"setPrompt\" over js/, ext/, bin/ and test/ finds only the definition in ext/code/subagent.mjs: no Subagent.setPrompt use, no dynamic Subagent[...], and test/code-events.mjs never names it. Every other export of the module is reached as Subagent.<name> by code.mjs, sessions.mjs or a test. Rule: every export of ext/code/subagent.mjs is named by a Subagent.<name> use outside the module.",
       "notes": "Found reading ext/code/subagent.mjs end to end after pick exited 2, TRY.md had no new entries and css-hunt reported dead 0. setPrompt came in with 6a229159 alongside notePrompt, but live prompts route to notePrompt (code.mjs message.user) and stored ones replay through notePrompt too (sessions.mjs renderHistory), so its body was the first two statements of notePrompt with no caller. The same rule also catches ended, which is exported but only read inside the module. Re-files ch302, which named only the source file."
+    },
+    {
+      "id": "ch304",
+      "area": "code",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the question markup writes data-qid and data-qi on every option and nothing reads either: the answer comes from the DOM order, so both are dead hooks",
+      "files": [
+        "ext/code/code.mjs",
+        "test/code-question-attrs.mjs"
+      ],
+      "repro": "git grep -n 'data-qid|data-qi' over js/, ext/, bin/, test/ finds only the two writes in ext/code/code.mjs's appendQuestion (the option rows and the custom input); no dataset.qid, no dataset.qi, no '[data-qid' selector, and answerQuestion reads only .code-question-option.code-option-selected in DOM order. A rule -- every data-* attribute written in ext/code/*.mjs must be read somewhere in js/, ext/, bin/ or test/ -- fails at base naming exactly these two, and passes once they go.",
+      "notes": "found by a mechanical attribute hunt after pick exit 2: writers from the attrs objects in js/ and ext/, readers from dataset./getAttribute(/[data-x] anywhere in js/, ext/, bin/, test/. Restricted to ext/code writers the only unread ones are data-qid and data-qi on each option and the custom answer input. Same shape as ch299/ch302 (a written surface with no reader), and the same fix: delete rather than keep for a caller that does not exist."
     }
   ],
   "measures": {

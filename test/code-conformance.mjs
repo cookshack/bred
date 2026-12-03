@@ -39,6 +39,52 @@ function boom
   throw new Error('boom')
 }
 
+// The event types the vendored client can send, out of its generated types: a
+// declaration whose body has `id: EventID` is an event. Read here rather than
+// through bin/check-oc-events.mjs so the assertion fails on the undecided types
+// at a base that has no such module -- a proof that dies on a missing import
+// says nothing about the defect.
+function sessionTypes
+() {
+  let text, types
+
+  text = Fs.readFileSync(new URL('../ext/code/lib/opencode/promise/generated/types.d.ts',
+                                 import.meta.url),
+                         'utf8')
+  types = []
+  text.split('\nexport type ').forEach(chunk => {
+                                         let m
+
+                                         if (chunk.includes('id: EventID') == 0)
+                                           return
+                                         m = chunk.match(/type: "([a-z0-9.\-]+)";/)
+                                         if (m && m[ 1 ].startsWith('session.'))
+                                           types.push(m[ 1 ])
+                                       })
+  return types
+}
+
+// What event.mjs translates, read from its switch. The ignored table is asked
+// through the real `Ev.ignoredReason`, so a reason is a decision rather than a
+// name this test keeps a second copy of.
+function undecidedTypes
+() {
+  let names, out
+
+  names = new Set()
+  Fs.readFileSync(new URL('../ext/code/event.mjs', import.meta.url), 'utf8')
+    .replace(/\/\/.*$/gm, '')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .match(/case '([a-z0-9.\-]+)':/g)
+    .forEach(c => names.add(c.slice(6, -2)))
+  out = []
+  sessionTypes().forEach(type => {
+                           if (names.has(type) == 0 && Ev.ignoredReason(type) == undefined)
+                             out.push(type)
+                         })
+  return out
+}
+
 test('measure', 'the minimal fixture translates every input',
      () => {
        let record
@@ -155,6 +201,22 @@ test('measure', 'format prints the totals and a line per input type',
        lines = Conf.format(Conf.classify(fixture, translator())).split('\n')
        equal(lines[ 0 ], 'total 11  translated 11  ignored 0  dropped 0  malformed 0')
        equal(lines.some(line => line.startsWith('session.tool.success  total 1')), true)
+     })
+
+// A session event the client can send and bred neither translates nor names is
+// one nobody decided: bin/oc-conformance.mjs counts it as dropped, exactly like
+// an unknown type, and the next client upgrade can add one without a single
+// test noticing. The rule is one sentence, and it is the comparison the
+// event-union hunt had to do by hand and write down in a note.
+test('union', 'every session event the client can send is translated or named as ignored',
+     () => {
+       let types, undone
+
+       types = sessionTypes()
+       equal(types.length > 40, true, 'the generated types are readable')
+       equal(types.includes('session.text.delta'), true, 'a type the UI translates is in the union')
+       undone = undecidedTypes()
+       equal(undone.length, 0, 'undecided session events: ' + undone.join(' '))
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

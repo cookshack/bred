@@ -16,7 +16,30 @@ ignored = { 'session.step.streamed': 'the reference sets assistant.time.streamed
             'session.reasoning.started': 'it opens a reasoning part and draws nothing until the delta or the ended event, which derive the part id from the event',
             'session.compaction.delta': 'the ended event carries the whole summary, so the streamed deltas are not drawn',
             'session.inbox.enqueued': 'the prompt is held until session.inbox.delivered, because a cancellation or revert means it was never a message',
-            'session.inbox.cancelled': 'the prompt never became a message, so there is nothing to draw' }
+            'session.inbox.cancelled': 'the prompt never became a message, so there is nothing to draw',
+            // The rest of the union's session types, none of which this UI draws.
+            // They are here rather than left out because an omission and a decision
+            // read the same in the conformance report, and because
+            // bin/check-oc-events.mjs fails when a client upgrade adds a session
+            // event that is neither translated nor named here.
+            'session.step.first-token': 'the reference records when the first token arrived, and bred draws no time to first token',
+            'session.agent.selected': 'the header agent line is set by the send path and by set agent, so this echo of a choice bred made itself adds nothing',
+            'session.moved': 'a move changes the directory a session lives in, and bred has no move command and would have to remount the buffer',
+            'session.metadata.updated': 'the metadata is the workspace id bred wrote at create, and nothing reads it back',
+            'session.viewed': 'the unread flag for the reference session list, and bred draws no unread marker',
+            'session.archived': 'the sessions tab rebuilds its list on open and on refresh, and bred has no archive command',
+            'session.unarchived': 'the sessions tab rebuilds its list on open and on refresh, and bred has no unarchive command',
+            'session.deleted': 'the sessions tab removes its own row on delete and rebuilds on refresh',
+            'session.forked': 'a fork is a create with a boundary, and bred starts sessions with create and draws no boundary',
+            'session.inbox.delivery.changed': 'the queued or steer mode of an inbox item, and bred holds the prompt until it is delivered',
+            'session.shell.started': 'a session shell is the reference terminal pane, and bred has no shell view for a session',
+            'session.shell.ended': 'a session shell is the reference terminal pane, and bred has no shell view for a session',
+            'session.revert.staged': 'bred stages and commits a revert itself and then reloads the transcript, so the echo draws nothing',
+            'session.revert.cleared': 'the echo of a revert bred did not run, and the path that reverts reloads the transcript from the server',
+            'session.revert.committed': 'the echo of a revert bred did not run, and the path that reverts reloads the transcript from the server',
+            'session.usage.recorded': 'the cost of a title, compaction or generate turn, and the footer reads the session cumulative usage.updated',
+            'session.permissions': 'the ruleset behind the requests, and bred draws the requests (asked and replied) rather than the rules',
+            'session.message.content.updated': 'it replaces the whole assistant content, which the deltas and the tool events already drew, and the one path that rebuilds a message list (revert) reloads it from the server' }
 
 // Events bred deliberately does not translate into a legacy event, with the
 // reason. They are named rather than left to the silent `default` or an empty

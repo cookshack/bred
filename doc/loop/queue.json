@@ -8198,6 +8198,21 @@
       "note": "Deleted three variables from css/bred.css's :root block that nothing read: --height-menu (its only reader, the bred-qr rule ch136 deleted), --z-menu-item (its last z-index use was in this same sheet), and --z-below-selection (never read). Added the inverse of the existing check to test/check-css-vars.mjs: every declaration in that block must be read back by a var(), a getPropertyValue/setProperty, or a '--name' literal in the code the app ships (js/, css/, ext/ including vendored lib/, the entry pages), excluding test/ so the pin's own prose cannot excuse a declaration. Red at base for exactly those three; green after; a planted --planted-dead-var is reported and a planted definition plus reader is not. --z-indent-marker stays because ext/highlight-indent's vendored markers read it. npm run check clean, npm test 3131 passing, 2 pending.",
       "doneHash": "b4dea375",
       "proof": "npx mocha --exit test/check-css-vars.mjs"
+    },
+    {
+      "id": "th47",
+      "area": "tooling",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a lane whose worktree is dirty reads as 'at main' in status, so a lane that pick refuses looks usable",
+      "files": [
+        "bin/loop.mjs",
+        "test/loop.mjs"
+      ],
+      "repro": "in a repo with lanes up, write an untracked file into bred-a2 and run 'bin/loop.mjs status': it prints 'bred-a2  at main  <tip>' exactly as it does for a clean lane, while 'bin/loop.mjs pick' skips the same lane with 'dirty: dirty.txt'. The status 'dirty' row is the main checkout only, so a reader sees three usable lanes and cannot tell which one is out of the rig.",
+      "notes": "seen live on 2026-12-03: lane a1 held 'M js/bred.mjs, M js/ed.mjs, ?? test/root-bindings.mjs' with no claim; pick skipped a1 as dirty while status listed 'a1 at main 9ceb54f3' beside a clean a3. laneFree asks claim, then dirt, then unmerged; status asks only claim-free-ness and unmerged, so the two disagree about the same lane and status is the one a supervisor reads."
     }
   ],
   "measures": {

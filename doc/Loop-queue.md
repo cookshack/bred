@@ -66,6 +66,12 @@ before.
 | ch270 | code | a2 | next | a query chat whose message ends in a question mark gets Browse and External links for a doubled mark | ext/query/query.mjs, test/query-path.mjs |
 | ch272 | core | a1 | next | A-% is bound in the root map to 'query replace', which only Ed mode registers, so in every div buffer it resolves to a command Cmd.get cannot find | js/bred.mjs, test/root-bindings.mjs |
 
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| th47 | tooling | a2 | triage | a lane whose worktree is dirty reads as 'at main' in status, so a lane that pick refuses looks usable | bin/loop.mjs, test/loop.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

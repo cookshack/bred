@@ -7448,7 +7448,8 @@
       "repro": "press C-h w in a text buffer: the pane's buffer becomes Prompt2 and a bred-float area opens, so the file you were reading is gone while you type the word; the prompt should nest in the pane and leave the buffer in place",
       "notes": "Found by auditing every Prompt.ask call site against the rule test/prompt-nest.mjs states: a prompt that asks for one string and has nothing to show under it nests, wherever it is opened from. Dir, Make Dir, JS Expr, VC Log Search, Man Page, apt and the search prompts already nest; about.mjs's describe word (C-h w) is a remaining float one. Reproduced headless with the pane harness: setupPanes, About.initDescribeWord(), Cmd.run('describe word') -> pane buf Prompt2, bred-float area present, no nest vars.",
       "doneHash": "3e23144b",
-      "proof": "npx mocha --exit test/prompt-nest.mjs"
+      "proof": "npx mocha --exit test/prompt-nest.mjs",
+      "note": "The C-h w describe-word prompt asked in the float area and took the pane's buffer, so pressing it while reading a file replaced that file with the question. It asks for one string and has nothing to show under the line, which is exactly the shape test/prompt-nest.mjs's rule says must nest (Make Dir, Chmod, Copy/Rename/Link, JS Expr, VC Log Search and the search prompts already do); js/about.mjs now passes nest: 1. The new pin boots About.initDescribeWord and asserts the pane keeps its buffer, no float area exists and the prompt view is nested in the pane; it failed at base with 'the pane kept its buffer: the prompt was Prompt2' and passes after. Measured: npx mocha --exit test/prompt-nest.mjs 9 passing, npm run check clean, merge suite ok at 3e23144b."
     }
   ],
   "measures": {

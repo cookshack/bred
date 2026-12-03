@@ -8526,6 +8526,20 @@
       "note": "ext/step/step.mjs's initDom viewInit read vars('dom').id and split it, which is the Dom Right path (the node a click landed in). The plain 'Dom' command adds its buffer with no vars, and Buf.vars answers a fresh {} for a key nobody set, so id was undefined and the command threw 'Cannot read properties of undefined (reading split)' out of View.make instead of drawing anything; Dom Right threw the same way when xyEl found no element under the point. Measured in the pane harness: Cmd.run('Dom') after setupPanes+Step.init() threw at step.mjs:555, and after the fix both commands open a Dom buffer (2 new tests in test/step-dom.mjs, red at base for the TypeError, green after). Full suite 2988 passing, npm run check clean.",
       "doneHash": "2656818a",
       "proof": "npx mocha --exit test/step-dom.mjs"
+    },
+    {
+      "id": "ch293",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "Enter in a Dom buffer runs the click handler and throws 'Missing id': Em binds Enter to 'expand', but expand() reads we.e.target.dataset.id off the click target",
+      "files": [
+        "ext/step/step.mjs",
+        "test/step-dom.mjs"
+      ],
+      "repro": "open the Dom inspector (Cmd.run('Dom')), then press Enter over any row: the Dom mode binds Enter to 'expand' (ext/step/step.mjs, Em.on('Enter', 'expand', mo)), but expand() is the click handler off data-run='expand' on a row's .dom-el-pm cell and does id = we.e.target.dataset.id -- a keydown's target is the focused pane, which carries no data-id, so Mess.toss('Missing id') throws out of Em.handle and the user's Messages log gains a yell plus a full backtrace. Pressing Enter never expands anything. Measured in the pane harness: setupPanes, Step.init(), Cmd.run('Dom'), then Em.handle({mouse:0, e:{key:'Enter', target: view.ele}}) throws 'Missing id' at step.mjs:464."
     }
   ],
   "measures": {

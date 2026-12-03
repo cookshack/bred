@@ -70,6 +70,12 @@ before.
 | ch286 | core | a1 | next | the welcome page's Home link is a dead click: it names 'home', which only the Dir mode registers, so Cmd.run warns and the page does not change | js/welcome.mjs, test/welcome.mjs |
 | ch288 | core | a1 | next | four icon names in js/icon.mjs's `if (have)` block can never fire: the img/ returns above it answer assist, menu, shell and welcome first, so installing all-the-icons never upgrades them | js/icon.mjs, test/icon.mjs |
 
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch291 | code | a1 | triage | a skill the model loads leaves no trace in the transcript: session.skill.activated is translated to nothing and has no recorded reason | ext/code/event.mjs, ext/code/code.mjs, test/code-events.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

@@ -7979,7 +7979,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "a successful eslint load writes a log line to the message log on every start",
       "files": [
@@ -7987,7 +7987,9 @@
         "test/lint-log.mjs"
       ],
       "repro": "a normal start logs 'Loaded eslint' to the Messages buffer: ext/core/lint.mjs's initEslint logs it through Mess.log on the ordinary path, and Ext.loadAll loads ext/core unconditionally on every boot",
-      "note": "initEslint in ext/core/lint.mjs logged 'Loaded eslint' through Mess.log on every successful boot -- the same startup debris ch259 removed from js/bred.mjs and js/ed.mjs and ch262 from js/ext.mjs, and on the ordinary path because Ext.loadAll loads ext/core unconditionally. Removed the success log; the failure path still reports. Red at base in the new test/lint-log.mjs case ('loading eslint wrote: Loaded eslint', 1 !== 0), green after (4 passing). Merge gate: 2 files inside the set, red at base, green after rebase, suite ok at de77feff, landed main -> cce3cf99."
+      "note": "initEslint in ext/core/lint.mjs logged 'Loaded eslint' through Mess.log on every successful boot -- the same startup debris ch259 removed from js/bred.mjs and js/ed.mjs and ch262 from js/ext.mjs, and on the ordinary path because Ext.loadAll loads ext/core unconditionally. Removed the success log; the failure path still reports. Red at base in the new test/lint-log.mjs case ('loading eslint wrote: Loaded eslint', 1 !== 0), green after (4 passing). Merge gate: 2 files inside the set, red at base, green after rebase, suite ok at de77feff, landed main -> cce3cf99.",
+      "doneHash": "de77feff",
+      "proof": "npx mocha --exit test/lint-log.mjs"
     }
   ],
   "measures": {

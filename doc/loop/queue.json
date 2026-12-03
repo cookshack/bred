@@ -8532,7 +8532,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "Enter in a Dom buffer runs the click handler and throws 'Missing id': Em binds Enter to 'expand', but expand() reads we.e.target.dataset.id off the click target",
       "files": [
@@ -8540,7 +8540,9 @@
         "test/step-dom.mjs"
       ],
       "repro": "open the Dom inspector (Cmd.run('Dom')), then press Enter over any row: the Dom mode binds Enter to 'expand' (ext/step/step.mjs, Em.on('Enter', 'expand', mo)), but expand() is the click handler off data-run='expand' on a row's .dom-el-pm cell and does id = we.e.target.dataset.id -- a keydown's target is the focused pane, which carries no data-id, so Mess.toss('Missing id') throws out of Em.handle and the user's Messages log gains a yell plus a full backtrace. Pressing Enter never expands anything. Measured in the pane harness: setupPanes, Step.init(), Cmd.run('Dom'), then Em.handle({mouse:0, e:{key:'Enter', target: view.ele}}) throws 'Missing id' at step.mjs:464.",
-      "note": "ext/step/step.mjs's Dom mode bound Enter to 'expand', which was the click handler that data-run='expand' calls on a row's .dom-el-pm cell: it read we.e.target.dataset.id, and a keydown's target is the focused pane, which carries no data-id. Pressing Enter in the Dom inspector ran Mess.toss('Missing id') out of Em.handle, so the key did nothing except add a yell and a full backtrace to the user's Messages log. The fix keeps the click path (a click still names its own cell) and finds the row under the point for a key, the way every other div buffer does; with no row under the point it says 'Move to a row first' rather than tossing. Pinned in test/step-dom.mjs: with the point over a row, Em.handle with a keydown must not throw, must leave no yell and no backtrace in the log, and must open a child list. Red at base with 'Missing id', green after; npx mocha --exit test/step-dom.mjs is 3 passing, npm run check clean, full suite 3179 passing and 2 pending at the integrated tip. Gate: red:red, green after rebase, suite ok at b793d50d, main fast-forwarded to e8b8eb43."
+      "note": "ext/step/step.mjs's Dom mode bound Enter to 'expand', which was the click handler that data-run='expand' calls on a row's .dom-el-pm cell: it read we.e.target.dataset.id, and a keydown's target is the focused pane, which carries no data-id. Pressing Enter in the Dom inspector ran Mess.toss('Missing id') out of Em.handle, so the key did nothing except add a yell and a full backtrace to the user's Messages log. The fix keeps the click path (a click still names its own cell) and finds the row under the point for a key, the way every other div buffer does; with no row under the point it says 'Move to a row first' rather than tossing. Pinned in test/step-dom.mjs: with the point over a row, Em.handle with a keydown must not throw, must leave no yell and no backtrace in the log, and must open a child list. Red at base with 'Missing id', green after; npx mocha --exit test/step-dom.mjs is 3 passing, npm run check clean, full suite 3179 passing and 2 pending at the integrated tip. Gate: red:red, green after rebase, suite ok at b793d50d, main fast-forwarded to e8b8eb43.",
+      "doneHash": "b793d50d",
+      "proof": "npx mocha --exit test/step-dom.mjs"
     }
   ],
   "measures": {

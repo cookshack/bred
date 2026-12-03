@@ -63,7 +63,6 @@ function load
     finally {
       Cmd.setOwner(0)
     }
-    Mess.log('Loading extension ' + extName + ' JS... done')
     if (cb)
       cb(extName)
   }
@@ -71,7 +70,6 @@ function load
   loc = Loc.make(dir)
   loc.join(name)
   loc.join(name + '.mjs')
-  Mess.log('Loading extension ' + name + ' JS...')
   import(loc.path).then(ext => onLoad(name, ext),
                         err => Mess.yell('Extension: ' + name + ': ' + err.message))
 

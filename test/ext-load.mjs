@@ -66,6 +66,16 @@ function yells
   return Mess.messages().filter(m => m.type == 'yell').map(m => m.text)
 }
 
+// A `log` line from this module, as text: the type js/about.mjs draws in the
+// Messages buffer and that ch259 cleared from js/bred.mjs and js/ed.mjs. A
+// successful load must add none, the same rule the start's own log follows.
+function logs
+() {
+  return Mess.messages()
+    .filter(m => m.type == 'log' && String(m.file).endsWith('js/ext.mjs'))
+    .map(m => m.text)
+}
+
 globalThis.document = { dispatchEvent: () => {},
                         documentElement: { style: {} } }
 globalThis.Element = class Element {}
@@ -146,6 +156,37 @@ test('load', 'a good init still registers, keeps its command, and calls the call
              'the command its init added stays')
        deepEqual(called, [ 'good' ],
                  'the load callback runs with the extension name')
+     })
+
+// The clobbered log lines: `Ext.load` printed 'Loading extension <name> JS...'
+// before the import and 'Loading extension <name> JS... done' after `init`, both
+// through `Mess.log`, so a boot with the 25 extensions this checkout has added
+// 50 informational lines to the buffer the user opens when something is wrong.
+// A successful load is not news: the start is the ordinary path, and the
+// yells already report the one case that is not.
+test('load', 'a successful load writes no log line',
+     async () => {
+       let beforeLogs, prev
+
+       prev = globalThis.tron
+       globalThis.tron = fakeTron()
+       beforeLogs = logs().length
+       try {
+         Ext.load(dir, 'good', () => {})
+         await waitFor(() => globalThis.__extGoodInit == 1)
+         await cede(30)
+       }
+       finally {
+         globalThis.tron = prev
+       }
+
+       // Without this the load could have failed to run at all and passed.
+       equal(typeof Ext.get('good')?.init, 'function',
+             'the fixture did not load, so the log proves nothing')
+       // Only the lines this load wrote: an earlier test in this file loads a
+       // fixture too, and its debris would still be in the log.
+       equal(logs().length - beforeLogs, 0,
+             'a load wrote: ' + logs().slice(beforeLogs).join(' | '))
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

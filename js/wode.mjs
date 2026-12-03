@@ -1359,7 +1359,7 @@ function vsaveAs
                                       if (err)
                                         return finish(err)
                                       Prompt.yn('Overwrite ' + loc.filename + '?',
-                                                { icon: 'save' },
+                                                { icon: 'save', nest: 1 },
                                                 yes => yes && write(loc))
                                     })
   }

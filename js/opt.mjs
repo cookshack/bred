@@ -7,12 +7,6 @@ import * as OptUtil from './opt-util.mjs'
 export { buf } from './opt-buf.mjs'
 export { mode } from './opt-mode.mjs'
 
-export let inherit, missing
-
-// using undefined instead of these
-inherit = {}
-missing = {}
-
 export
 function load
 (cb) { // (err)

@@ -2060,6 +2060,7 @@ User →
                   Prompt.ask({ text: 'Go',
                                placeholder: we?.e.target.dataset.url,
                                hist,
+                               nest: 1,
                                suggest },
                              query => {
                                query = query.trim()

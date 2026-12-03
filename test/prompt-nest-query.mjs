@@ -16,6 +16,10 @@ import { setupPanes, wait, waitFor } from './pane-helpers.mjs'
 //
 // The pin drives `agent` and `google`: one from an ordinary buffer, one from the
 // prompt's own `Query` shape, so a fix on one call site cannot pass for both.
+// `go` is the last of them still opening as a float: it is the Web Search link
+// on the Welcome page and the mini panel, and it asks for one string with only
+// its suggestion list under the line, which the nested prompt supports, so it
+// belongs in the pane for the same reason `google` does.
 
 // Query.init builds its mini-panel icons, which need a document, so it has to
 // run after setupPanes has installed the test DOM.
@@ -101,6 +105,19 @@ test('nest', 'google asks in the pane instead of replacing its buffer',
        ensureInit()
        before = Pane.current().buf
        Cmd.run('google')
+       after = await expectNested(before)
+
+       Cmd.run('cancel', after.nest.promptBuf)
+     })
+
+test('nest', 'go asks in the pane instead of replacing its buffer',
+     async () => {
+       let after, before
+
+       setupPanes()
+       ensureInit()
+       before = Pane.current().buf
+       Cmd.run('go')
        after = await expectNested(before)
 
        Cmd.run('cancel', after.nest.promptBuf)

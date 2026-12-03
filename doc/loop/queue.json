@@ -7973,6 +7973,20 @@
       "note": "js/ext.mjs logged 'Loading extension <name> JS...' before each extension's import and '... done' after its init, both through Mess.log, so with the 25 extensions this checkout enables every boot put 50 informational lines in the Messages buffer -- the log the user opens when something goes wrong. ch259 removed the same debris from js/bred.mjs's paths summary and js/ed.mjs's backend name; this was the largest source left, and the ch259 pin could not see it because test/bred-log.mjs's fake tron answers ext.all and dir.get with nothing, so no extension ever loads in it. Found by auditing the start's log rather than one module's d() calls, after pick --claim exited 2 with a1 and a2 leased and every other open row retracted. The fix removes the two Mess.log calls (a failed load is still reported by onFail's yell and the import reject handler; the reserved-name skip line is unreachable because ext/core and ext/ed have no .ADDED). Pinned by a new case in test/ext-load.mjs that loads the good fixture and asserts js/ext.mjs wrote no 'log' message: red at base with exactly the two lines named (2 !== 0), green after (3 passing), with the file's failed-init and good-init cases unchanged so the yell path still works. Neighbouring ext suites 24 passing, npm run check clean, full suite 3117 passing and 2 pending, and the merge gate's suite ok at the integrated tip f5d525b0.",
       "doneHash": "f5d525b0",
       "proof": "npx mocha --exit test/ext-load.mjs"
+    },
+    {
+      "id": "ch263",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a successful eslint load writes a log line to the message log on every start",
+      "files": [
+        "ext/core/lint.mjs",
+        "test/lint-log.mjs"
+      ],
+      "repro": "a normal start logs 'Loaded eslint' to the Messages buffer: ext/core/lint.mjs's initEslint logs it through Mess.log on the ordinary path, and Ext.loadAll loads ext/core unconditionally on every boot"
     }
   ],
   "measures": {

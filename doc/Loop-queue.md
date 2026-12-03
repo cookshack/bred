@@ -62,6 +62,12 @@ before.
 | ch256 | code | a1 | next | the "Open session in" dialog from Open Code Session should open in a nested prompt | ext/code/sessions.mjs, js/prompt.mjs, test/code-sessions.mjs |
 | ch260 | core | a2 | next | the query extension's 'go' (web search) prompt opens as a float in bred-float and replaces the buffer you were reading instead of nesting in the pane | ext/query/query.mjs, test/prompt-nest-query.mjs |
 
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch263 | core | a1 | triage | a successful eslint load writes a log line to the message log on every start | ext/core/lint.mjs, test/lint-log.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

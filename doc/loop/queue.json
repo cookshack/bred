@@ -8856,6 +8856,20 @@
       ],
       "repro": "The rule -- every Em.on a submodule of an extension registers must be undone by that extension's free(), or must not be registered globally -- fails at base naming ext/spell/spell.mjs's A-$ -> 'spell check word at point': free() removes the three commands and leaves the binding. Em exports no removal (Object.keys(Em) has no remove/off/unbind), so after Remove Extension on spell, pressing A-$ still reaches Em's root map and resolves to a command that no longer exists; Cmd.run only warns 'run missing'. test/ext-free.mjs is the gate that should catch it and does not: it scans Cmd.add/Cmd.remove and Mode.add/Mode.remove only, so a binding is invisible to it. Measured: Cmd.get('spell check word at point') is undefined after Cmd.remove while Em's root map still holds the sequence.",
       "notes": "found by reading js/ext.mjs end to end: unload() runs ext.free() then Cmd.removeOwned(name), and Cmd.removeOwned walks command maps only. Em.on is the third registration an extension's init makes and the only one with no owner and no removal path, which is exactly the drift free() is known for. ext/spell registers A-$ with no mode (a root binding), so it outlives the module in every buffer."
+    },
+    {
+      "id": "ch312",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "js/frame.mjs's exported forEach has no caller: Pane.clearBuf was its only one and ch310 deleted it",
+      "files": [
+        "js/frame.mjs",
+        "test/frame-exports.mjs"
+      ],
+      "repro": "A rule -- every export of js/frame.mjs must be named by a Frame.<name> use outside the module, the same rule test/tab-exports.mjs states for js/tab.mjs, test/buf-exports.mjs for js/Buf.mjs and test/panel.mjs for js/panel.mjs -- fails at base naming exactly 'forEach'. Measured over js/, ext/, bin/ and test/: Frame.add 10, Frame.current 13, Frame.find 4, Frame.init 1, Frame.updateSepVisibility 1, Frame.forEach 0. It is not a long-standing vacancy: ch310 (10915d8c) deleted js/Pane.mjs's clearBuf, whose body was 'Frame.forEach(frame => frame.panes.forEach(...))' -- the only caller the tree ever had -- and left the export behind. compare Tab.forEach, its sibling, which has 8 call sites."
     }
   ],
   "measures": {

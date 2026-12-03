@@ -76,6 +76,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch311 | core | a1 | triage | an unloaded extension's Em.on key bindings survive: free() has no way to drop them and Ext.unload only walks commands and modes | ext/spell/spell.mjs, test/ext-free.mjs, js/Em.mjs |
+| ch312 | core | a2 | triage | js/frame.mjs's exported forEach has no caller: Pane.clearBuf was its only one and ch310 deleted it | js/frame.mjs, test/frame-exports.mjs |
 
 ## Done
 

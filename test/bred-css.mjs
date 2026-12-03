@@ -291,6 +291,33 @@ test('live', 'the float the dead qr selector dressed is still a float',
              'the dead qr height selector is back')
      })
 
+// The completion popup has two placements, and the client names the one it used
+// on the element: `writeMeasure` toggles exactly one of `cm-tooltip-above` and
+// `cm-tooltip-below` (lib/@codemirror/view.js). A popup below the cursor meets
+// the text at its top edge, so only its bottom corners round, and one above
+// rounds its top. Both of the sheet's corner rules named `-below`, so a below
+// popup was rounded at all four corners and an above one at none -- the
+// placement the user sees whenever the cursor is near the bottom of the pane.
+test('rules', 'the completion popup rounds only the side away from the text',
+     () => {
+       let above, below
+
+       above = '.cm-tooltip.cm-tooltip-autocomplete.cm-tooltip-above'
+       below = '.cm-tooltip.cm-tooltip-autocomplete.cm-tooltip-below'
+       equal(value(css, above, 'border-top-left-radius'), '0.25rem',
+             'a popup above the cursor lost its top-left corner')
+       equal(value(css, above, 'border-top-right-radius'), '0.25rem',
+             'a popup above the cursor lost its top-right corner')
+       equal(value(css, below, 'border-bottom-left-radius'), '0.25rem',
+             'a popup below the cursor lost its bottom-left corner')
+       equal(value(css, below, 'border-bottom-right-radius'), '0.25rem',
+             'a popup below the cursor lost its bottom-right corner')
+       equal(value(css, below, 'border-top-left-radius'), undefined,
+             'a popup below the cursor rounds the edge that meets the text')
+       equal(value(css, above, 'border-bottom-left-radius'), undefined,
+             'a popup above the cursor rounds the edge that meets the text')
+     })
+
 test('rules', 'every class any sheet names is written by a source',
      () => {
        let dead

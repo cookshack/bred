@@ -1259,7 +1259,7 @@ span.core-leadingSpace,
   border-bottom-right-radius: 0.25rem;
 }
 
-.cm-tooltip.cm-tooltip-autocomplete.cm-tooltip-below {
+.cm-tooltip.cm-tooltip-autocomplete.cm-tooltip-above {
   border-top-left-radius: 0.25rem;
   border-top-right-radius: 0.25rem;
 }

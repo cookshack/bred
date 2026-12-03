@@ -209,7 +209,7 @@ function weRun
 // Original handle function, wrapped by handle.
 function originalHandle
 (we, view) {
-  let active, buf, targetEm
+  let active, buf
 
   function updateMini
   (name) {
@@ -221,7 +221,13 @@ function originalHandle
   if (we.mouse) {
     // Primary (often left)
     if (we.e?.button == 0) {
-      let name, run, target
+      // The click's command, and nothing else. A `data-em` here used to name an
+      // event map to stack ahead of the buffer's own, with a warning when the
+      // name missed; no element ever carried the attribute, so the branch could
+      // not run and the warning could not fire. The command is the whole
+      // contract between the markup and this handler (test/em-attrs.mjs pins
+      // that every `data-*` read here has a writer).
+      let run, target
 
       target = we.e?.target
       run = weRun(we)
@@ -245,15 +251,6 @@ function originalHandle
         if (run.after)
           Cmd.run(run.after, buf, 1, we)
         return
-      }
-
-      name = we.e?.target?.dataset?.em
-      if (name) {
-        targetEm = get(name)
-        if (targetEm) {
-        }
-        else
-          Mess.warn('target has data-em and em is missing: ' + name)
       }
     }
     // Aux (often middle/wheel)
@@ -292,7 +289,7 @@ function originalHandle
     we.e.preventDefault()
   }
 
-  active = getActive(buf, targetEm)
+  active = getActive(buf)
 
   if (wes.length == 0)
     Mess.say('')

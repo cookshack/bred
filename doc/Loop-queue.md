@@ -62,12 +62,6 @@ before.
 | ch256 | code | a1 | next | the "Open session in" dialog from Open Code Session should open in a nested prompt | ext/code/sessions.mjs, js/prompt.mjs, test/code-sessions.mjs |
 | ch260 | core | a2 | next | the query extension's 'go' (web search) prompt opens as a float in bred-float and replaces the buffer you were reading instead of nesting in the pane | ext/query/query.mjs, test/prompt-nest-query.mjs |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch262 | core | a2 | triage | every boot writes two 'Loading extension ...' log lines per extension to the message log: js/ext.mjs logs the start and the end of each extension's load | js/ext.mjs, test/ext-load.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -529,5 +523,6 @@ before.
 | ch258 | core | a2 | done:80118e81 | dir: the single-entry Delete confirm replaces the listing | js/dir-ops.mjs, test/prompt-nest.mjs |
 | ch259 | core | a2 | done:5281cf21 | every start writes six lines of paths and a backend name to the message log | js/bred.mjs, js/ed.mjs, test/bred-log.mjs |
 | ch261 | core | a1 | done:d2c385bc | the query extension's 'go' (web search) prompt opens as a float in bred-float and replaces the buffer you were reading instead of nesting in the pane | ext/query/query.mjs, test/prompt-nest-query.mjs |
+| ch262 | core | a2 | done:f5d525b0 | every boot writes two 'Loading extension ...' log lines per extension to the message log: js/ext.mjs logs the start and the end of each extension's load | js/ext.mjs, test/ext-load.mjs |
 
 <!-- /loop:queue -->

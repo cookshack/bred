@@ -66,7 +66,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch259 | core | a2 | triage | every start writes six lines of paths and a backend name to the message log | js/bred.mjs, js/ed.mjs, test/bred-log.mjs |
 | ch261 | core | a1 | triage | the query extension's 'go' (web search) prompt opens as a float in bred-float and replaces the buffer you were reading instead of nesting in the pane | ext/query/query.mjs, test/prompt-nest-query.mjs |
 
 ## Done
@@ -528,5 +527,6 @@ before.
 | ch255 | code | a1 | done:6fe723fe | when i restart sessions with Open Code Session the model is "undefined:high" | ext/code/sessions.mjs, ext/code/util.mjs, test/code-util.mjs, test/code-prompt-e2e.mjs |
 | ch257 | code | a2 | done:d0ca3438 | the "Open session in" dialog from Open Code Session should open in a nested prompt | ext/code/sessions.mjs, js/prompt.mjs, test/code-sessions.mjs |
 | ch258 | core | a2 | done:80118e81 | dir: the single-entry Delete confirm replaces the listing | js/dir-ops.mjs, test/prompt-nest.mjs |
+| ch259 | core | a2 | done:5281cf21 | every start writes six lines of paths and a backend name to the message log | js/bred.mjs, js/ed.mjs, test/bred-log.mjs |
 
 <!-- /loop:queue -->

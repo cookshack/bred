@@ -71,12 +71,6 @@ before.
 | ch288 | core | a1 | next | four icon names in js/icon.mjs's `if (have)` block can never fire: the img/ returns above it answer assist, menu, shell and welcome first, so installing all-the-icons never upgrades them | js/icon.mjs, test/icon.mjs |
 | ch302 | code | a1 | next | Subagent.setPrompt is exported with a comment but nothing calls it | ext/code/subagent.mjs |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch306 | core | a1 | triage | js/Em.mjs reads a data-em attribute nothing ever writes, so targetEm is always undefined and its 'em is missing' warn can never fire | js/Em.mjs, test/em-attrs.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -575,5 +569,6 @@ before.
 | ch303 | code | a2 | done:d4bb6c72 | Subagent.setPrompt is exported with a comment but nothing calls it | ext/code/subagent.mjs, test/subagent-exports.mjs |
 | ch304 | code | a1 | done:ba251c61 | the question markup writes data-qid and data-qi on every option and nothing reads either: the answer comes from the DOM order, so both are dead hooks | ext/code/code.mjs, test/code-question-attrs.mjs |
 | ch305 | code | a2 | done:2599a720 | ext/assist writes data-col on every caller location and nothing reads it | ext/assist/assist.mjs, test/assist-attrs.mjs |
+| ch306 | core | a1 | done:5743ad94 | js/Em.mjs reads a data-em attribute nothing ever writes, so targetEm is always undefined and its 'em is missing' warn can never fire | js/Em.mjs, test/em-attrs.mjs |
 
 <!-- /loop:queue -->

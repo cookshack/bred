@@ -8657,7 +8657,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "focusing a pane leaves the editor you left focused: the blur guard reads pane.ed, which no pane has",
       "files": [
@@ -8665,7 +8665,8 @@
         "test/pane-focus-blur.mjs"
       ],
       "repro": "js/pane.mjs focus() does 'else if (pane.ed) pane.ed.blur()' to drop the outgoing pane's editor, but the pane object literal sets no ed (js/view.mjs's view is what has ed), and no commit has ever put ed on a pane: pane.view.ed is the editor. So the guard cannot fire, and focusing a div-view pane (Dir, Welcome, Messages) leaves the old file editor with DOM focus -- its cursor keeps blinking and its CodeMirror keymap still gets keys, since the pane element a div view focuses is not focusable in a real browser. Repro: open a file, click into a Dir buffer; document.activeElement stays the file editor's contentDOM. Proof: watch the outgoing view's ed.contentDOM.blur - it is never called at base, called after.",
-      "note": "js/pane.mjs's focus() dropped focus from the pane it was leaving with 'else if (pane.ed) pane.ed.blur()', and a pane has never had an ed -- the editor is the pane's view's (pane.view.ed), the property the focus half of the same function uses. So the guard could not fire, and because a browser does not focus .pane either (no tabindex), moving into a div view (Dir, Welcome, Messages) left the file editor you came from as document.activeElement: its cursor kept blinking and its CodeMirror keymap still took keys. Now blur the outgoing view's contentDOM, or the current nested view's, which is where commands are routed. Pinned in test/pane-focus-blur.mjs by watching contentDOM.blur (happy-dom focuses a plain div, so activeElement would pass at base): red at base with blurred 0, green after, and skipEd still leaves the editor alone. Measured: test/pane-focus-blur.mjs 2 passing; test/pane-e2e.mjs + pane-views + pane-boot-log + pane-log + pane-holding 44 passing; npm run check clean; npm run test-fast 3000 passing, 2 pending; landed main -> 042a9e32."
+      "doneHash": "31aeff0e",
+      "proof": "npx mocha --exit test/pane-focus-blur.mjs"
     },
     {
       "id": "ch301",

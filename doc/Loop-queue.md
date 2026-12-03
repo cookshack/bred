@@ -74,7 +74,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch300 | core | a2 | triage | focusing a pane leaves the editor you left focused: the blur guard reads pane.ed, which no pane has | js/pane.mjs, test/pane-focus-blur.mjs |
 | ch301 | code | a1 | triage | seventeen session.* event types in the vendored client are dropped by translate with no reason in the ignored table, so an unhandled event and a decided one look the same | ext/code/event.mjs, bin/check-oc-events.mjs, test/check-oc-events.mjs, test/code-conformance.mjs, package.json |
 
 ## Done
@@ -570,5 +569,6 @@ before.
 | ch297 | code | a1 | done:6dbc3cef | Mounts.defaultSelection is dead code: the renderer has its own Util.mountPaths, so the only caller of the main-process copy is its own test | js/main-code-mounts.mjs, test/main-code-mounts.mjs |
 | ch298 | core | a2 | done:29013ead | every dir listing spawns two git subprocesses and stores their output in vars('dir').branch/.hash, which nothing reads: the assist sidebar draws the branch itself, and the dir-git extra that consumed them was deleted in 7506c251 | js/dir.mjs, test/dir-git.mjs |
 | ch299 | core | a1 | done:3f723ace | js/panel.mjs's exported end() has no caller anywhere: Panel.start is the module's only consumer, so end is dead code whose only effect is three Mess.log lines on the ordinary start path | js/panel.mjs, test/panel.mjs |
+| ch300 | core | a2 | done:31aeff0e | focusing a pane leaves the editor you left focused: the blur guard reads pane.ed, which no pane has | js/pane.mjs, test/pane-focus-blur.mjs |
 
 <!-- /loop:queue -->

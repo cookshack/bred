@@ -7456,7 +7456,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "next",
       "source": "human",
       "title": "the query extension's one-string prompts ask in the float area and replace the buffer you were reading",
       "files": [
@@ -7464,7 +7464,8 @@
         "test/prompt-nest.mjs"
       ],
       "repro": "run agent (or chat, llm, llm insert, fim, google) from a buffer: the pane's buffer becomes Prompt2 and a bred-float area opens, so the buffer you were reading is gone while you type the question. Measured headless in the pane harness: setupPanes, Query.init(), Cmd.run('agent', buf) leaves Pane.current().buf.name == 'Prompt2', a bred-float area present, and no nest vars on either buffer; the one-string prompts with a suggest list (go) are correctly left in the float.",
-      "notes": "Found by auditing every Prompt.ask call site for the rule test/prompt-nest.mjs states: a prompt that asks for one string and has nothing to show under it nests, wherever it is opened from. Dir, Make Dir, JS Expr, VC Log Search, Man Page, apt, the search prompts and C-h w now nest; ext/query is the remaining module. Its agent/chat prompt(), llm, llm insert, fim and google all pass one string with no under or suggest, so they should nest and leave the caller's buffer in place. The fix is nest: 1 on those five call sites; the pin drives agent and google in the existing harness."
+      "notes": "Found by auditing every Prompt.ask call site for the rule test/prompt-nest.mjs states: a prompt that asks for one string and has nothing to show under it nests, wherever it is opened from. Dir, Make Dir, JS Expr, VC Log Search, Man Page, apt, the search prompts and C-h w now nest; ext/query is the remaining module. Its agent/chat prompt(), llm, llm insert, fim and google all pass one string with no under or suggest, so they should nest and leave the caller's buffer in place. The fix is nest: 1 on those five call sites; the pin drives agent and google in the existing harness. RETRACTED: the file set overlapped ch233's open row on test/prompt-nest.mjs, so suggestLane put it on a2, which ch233's live lease holds; a worker cannot take it, and the shared test file would make two lanes edit one file. Refiled with a dedicated test file on a free lane.",
+      "retracted": "the file set overlapped ch233's open row on test/prompt-nest.mjs, so suggestLane put it on a2, which ch233's live lease holds; a worker cannot take it, and the shared test file would make two lanes edit one file. Refiled with a dedicated test file on a free lane."
     }
   ],
   "measures": {

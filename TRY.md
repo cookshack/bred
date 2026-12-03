@@ -1,3 +1,5 @@
+on the rerun cmd dialog on g in an sc buf, the buttons are the same color as the bg
+
 when i select an item in a Vc Log One-line buf, so the item shows but the one-line buf is gone entirely
 
 when i'm scrolled up in a Code buf and a new "subsession:" msg appears it jumps me to the bottom of the pane

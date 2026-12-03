@@ -8439,6 +8439,21 @@
       "note": "up() in a Dir buffer asked for the parent by doing dir.removeSlash() on the pane's path first. At the filesystem root there is no parent, and the strip turns '/' into '', so dir.dirname and dir.filename were both '' and the add(p, '', '') that followed reached Buf.add with no dir -- buf-common's prepDir tossed 'dir required', which the handler turned into a yell plus a full backtrace in the user's message log. Measured headless in the pane harness: Dir.add(p, '/tmp'), ^ lands on '/', and a second ^ throws from up -> add -> Buf.add -> make -> prepDir, with 14 Messages entries (backtrace plus the yell). The fix asks for the parent through a new parentOf(), which strips the trailing slash only when there is a path left (the same guard add() already keeps for its own path: 'if (dir.path.length > 1)') and answers 0 for the root, where up now does nothing. test/dir-up.mjs pins both halves: at /tmp a ^ still lands on /, and at / it does not throw, does not leave the root and does not add a yell or a backtrace to the log. Red at base on the root case and green after; npm run check clean; npm run test-fast 2983 passing, 0 failing. Found by reading the module for supply after pick found the queue dry of pickable rows -- all 34 open rows are retracted or duplicates of landed items.",
       "doneHash": "66a0ec38",
       "proof": "npx mocha test/dir-up.mjs"
+    },
+    {
+      "id": "ch288",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "four icon names in js/icon.mjs's `if (have)` block can never fire: the img/ returns above it answer assist, menu, shell and welcome first, so installing all-the-icons never upgrades them",
+      "files": [
+        "js/icon.mjs",
+        "test/icon.mjs"
+      ],
+      "repro": "with the richer icon tree installed (setHave(1)), Icon.path answers img/* for exactly the four names the have block claims to upgrade: assist, menu, shell and welcome are answered by the top img/ returns before control reaches 'if (have)', so their lib/svg returns at lines 47, 137, 173 and 191 are dead. node -e \"import('./js/icon.mjs').then(I => { I.setHave(1); console.log(I.path('menu'), I.path('shell')) })\" prints img/menu.svg img/shell.svg, not the lib/svg paths the block names. The other 95 names in the block are reachable and do switch.",
+      "notes": "Found by audit of js/icon.mjs against its own structure: a return in the have block that a return above it shadows is a guard that cannot fire. 4 of 99 have-block entries are shadowed. a4027682 restored the block and stated the preferred list answers img/ 'either way'; that is the decision, but the four dead entries should not be left claiming a path nothing can answer, and nothing pins the property."
     }
   ],
   "measures": {

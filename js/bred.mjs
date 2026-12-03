@@ -1827,7 +1827,6 @@ function start1
                                                    })
                               })
 
-  Mess.log('backend: ' + data.backend)
   initPackages(data.backend, err => {
                                err && Mess.toss('Init error: ' + err.message)
                                if (start2)
@@ -1839,11 +1838,6 @@ function start1
                                  probeIcons(() => setTimeout(() => start2(data.devtools, data.frames)))
                              })
 
-  Mess.log('   home: ' + data.home)
-  Mess.log('    app: ' + data.app)
-  Mess.log('   user: ' + data.user)
-  Mess.log('    cwd: ' + data.cwd)
-  Mess.log('profile: ' + data.profile)
   Loc.appDirSet(data.app)
   Loc.homeSet(data.home || data.app)
   U.homeSet(data.home || data.app)
@@ -1887,10 +1881,13 @@ function probeIcons
   Icon.setHave(0)
   Mess.say('Checking for icons...')
   Tron.cmd('file.stat', 'lib/svg', err => {
-                                     if (err) {
-                                       Mess.log(err.message)
+                                     // An absent symlink is the ordinary state
+                                     // (README's "Optional: Install Icons"), and
+                                     // the say reports it and what happens
+                                     // instead, so the errno itself is startup
+                                     // noise in the log the user reads for faults.
+                                     if (err)
                                        Mess.say('Checking for icons... failed, will use img icons')
-                                     }
                                      else {
                                        Icon.setHave(1)
                                        Mess.say('Checking for icons... found')

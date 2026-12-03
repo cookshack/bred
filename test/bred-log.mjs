@@ -169,6 +169,22 @@ function startDebris
     .map(m => String(m.file).split('/').slice(-2).join('/') + ': ' + m.text)
 }
 
+// The start's other informational channel. `debug` was the type the sweep above
+// pinned, and it is not the only one that draws: `Mess.log` pushes a 'log'
+// message that js/about.mjs draws like any other, and start1 wrote its whole
+// paths summary through it -- 'backend: codemirror', home, app, user, cwd and
+// profile -- plus ed's 'Backend: CodeMirror', and the icon probe logged the
+// ENOENT from its stat. `say` is excluded because the progress and result lines
+// ('Building...', 'Ready!') are the start talking to the user on purpose;
+// `yell` is an error and stays. What is left is a log line, which reports
+// nothing the user can act on.
+function startNoise
+(msgs) {
+  return (msgs || [])
+    .filter(m => m.type == 'log')
+    .map(m => String(m.file).split('/').slice(-2).join('/') + ': ' + m.text)
+}
+
 tests = {}
 repoRoot = Path.resolve(Path.dirname(Url.fileURLToPath(import.meta.url)), '..')
 
@@ -185,6 +201,21 @@ test('log', 'a start writes no debug line',
        equal(res.marker.built, true, 'the welcome page was never built: ' + res.out)
        debris = startDebris(res.marker.msgs)
        equal(debris.length, 0, 'a start wrote: ' + debris.join(' | '))
+     })
+
+test('log', 'a start writes no plain log line either',
+     function tb
+     () {
+       let res, noise
+
+       this.timeout(120000)
+       res = runBoot()
+       equal(res.status, 0, res.err)
+       equal(res.marker.built, true, 'the welcome page was never built: ' + res.out)
+       noise = startNoise(res.marker.msgs)
+       // The stylesheets cannot be imported under Node in this harness, so the
+       // yells it reports for them are not this test's; only the log lines are.
+       equal(noise.length, 0, 'a start wrote: ' + noise.join(' | '))
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

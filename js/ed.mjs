@@ -991,10 +991,8 @@ function setBackend
   backend = be
   //backend = "codemirror"
 
-  if (backend == 'codemirror') {
-    Mess.log('Backend: CodeMirror')
+  if (backend == 'codemirror')
     load('./wode.mjs')
-  }
   else
     Mess.toss('Ed:init caller must specify backend')
 }

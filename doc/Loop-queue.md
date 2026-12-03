@@ -64,7 +64,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch249 | code | a2 | triage | in Code Sessions search output, a hit with a snippet makes the list overflow the pane and squash the title column | ext/code/code.css, test/code-css.mjs |
 | ch250 | core | a1 | triage | the Dir listing's date column uses a 12-hour hour with no AM/PM marker, so a file modified at 15:45 and one modified at 03:45 both read ' 3h45' | js/dir.mjs, test/dir-date.mjs |
 
 ## Done
@@ -517,5 +516,6 @@ before.
 | ch246 | core | a2 | done:f9acfec8 | in the REvert Buffer "Buffer is modified." dialog, the dialog is missing the bottom border. Compare the "Rerun command?"" dialog for sc bufs, which has a thin blue bottom border. | js/ed.mjs, test/ed-revert.mjs |
 | ch247 | code | a1 | done:4c34c265 | in Code bufs started from Code Session, the .code-nav-up,down icons are missing | ext/code/sessions.mjs, test/code-sessions.mjs |
 | ch248 | code | a2 | done:37658694 | in Code Sessions search output, the .code-session-snippet is being squashed, so i can only see the top half of the text | ext/code/code.css, test/code-css.mjs |
+| ch249 | code | a2 | done:d8f0494e | in Code Sessions search output, a hit with a snippet makes the list overflow the pane and squash the title column | ext/code/code.css, test/code-css.mjs |
 
 <!-- /loop:queue -->

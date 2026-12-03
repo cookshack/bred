@@ -8177,6 +8177,21 @@
       ],
       "repro": "start bred, open a Dir or Welcome buffer (a div buffer, no Ed mode), press A-%: Em.look resolves the root binding, Cmd.run cannot find 'query replace' and warns 'run missing: query replace (buf ...)', so the key does nothing. js/bred.mjs:1408 bound it with no mode, but js/ed.mjs is the only Cmd.add('query replace', ...) and it is on Ed's mode. A root binding must name a command registered with no mode.",
       "notes": "npx mocha --exit test/root-bindings.mjs: at base the two defect assertions fail and the two reader/plant assertions pass; with A-% moved onto Ed mode in js/ed.mjs all four pass."
+    },
+    {
+      "id": "ch274",
+      "area": "code",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "three custom properties are defined in css/bred.css's :root block and read by nothing",
+      "files": [
+        "css/bred.css",
+        "test/check-css-vars.mjs"
+      ],
+      "repro": "a custom property defined in css/bred.css's :root block that no var() in a loaded stylesheet reads, no getPropertyValue/setProperty names, and no js/ext string literal names: --z-menu-item and --z-below-selection have no reader at all, and --height-menu is read by nothing since ch136 deleted the bred-qr rule that used it. Rule: every --name in that block is read back.",
+      "notes": "found by inverting test/check-css-vars.mjs: it pins that every var read is defined, and nothing pins that every var defined is read. --z-indent-marker looks the same but is read by ext/highlight-indent's vendored file, which is why the check must count a reader outside css/."
     }
   ],
   "measures": {

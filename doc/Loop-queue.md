@@ -71,6 +71,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch273 | core | a2 | triage | A-% is bound in the root map to 'query replace', which only Ed mode registers, so in every div buffer it resolves to a command Cmd.get cannot find | js/bred.mjs, js/ed.mjs, test/root-bindings.mjs |
+| ch274 | code | a3 | triage | three custom properties are defined in css/bred.css's :root block and read by nothing | css/bred.css, test/check-css-vars.mjs |
 
 ## Done
 

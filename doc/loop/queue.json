@@ -7529,7 +7529,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "y or n at a choose prompt answers the previous yes/no prompt instead: the chooser's map binds y/n to the float YN commands, which run the module-level ynCb",
       "files": [
@@ -7538,7 +7538,9 @@
       ],
       "repro": "open a confirm, press y, then open any choice list (Agent/model chooser) and press y: the list closes with no choice and the earlier confirm's callback runs a second time (headless, real Em.handle: answers [1,1], choices []); n does the same with 0. js/prompt.mjs's init binds chooseEm's y/n to 'yes'/'no', the commands that run the module-global ynCb, which nothing clears after it answers.",
       "notes": "Found reading js/prompt.mjs end to end after the prompt-nesting sweep: chooseEm is a copy of ynEm, including the y/n bindings and c->'close yes/no', so the chooser inherits the yes/no answers. ynCb also survives after 'yes'/'no' fire, so the stale callback is still armed when the next prompt opens. Fix: a chooser answers nothing with y/n, and a fired callback stops being pending.",
-      "note": "A chooser no longer answers a yes/no question: chooseEm binds only its own cancel keys (c/C-g/Escape -> close choice), so y and n at a Prompt.choose list no longer reach the float YN commands, and 'yes'/'no'/'choose' clear their module-level callback before running it so a fired answer is not left armed for the next prompt. Measured with the new pin test/prompt-choose.mjs: red at base through the real Em.handle (pressing y at a chooser after a confirm answered it again, answers [1,1], choices []), 3 passing after; test/prompt-*.mjs 38 passing, test/pane-dir-ops.mjs + test/pane-e2e.mjs 55 passing, npm run check clean."
+      "note": "A chooser no longer answers a yes/no question: chooseEm binds only its own cancel keys (c/C-g/Escape -> close choice), so y and n at a Prompt.choose list no longer reach the float YN commands, and 'yes'/'no'/'choose' clear their module-level callback before running it so a fired answer is not left armed for the next prompt. Measured with the new pin test/prompt-choose.mjs: red at base through the real Em.handle (pressing y at a chooser after a confirm answered it again, answers [1,1], choices []), 3 passing after; test/prompt-*.mjs 38 passing, test/pane-dir-ops.mjs + test/pane-e2e.mjs 55 passing, npm run check clean.",
+      "doneHash": "af9a76a5",
+      "proof": "npx mocha --exit test/prompt-choose.mjs"
     }
   ],
   "measures": {

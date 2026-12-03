@@ -63,7 +63,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch235 | core | a2 | triage | the query extension's one-string prompts ask in the float area and replace the buffer you were reading | ext/query/query.mjs, test/prompt-nest-query.mjs |
 | ch236 | core | a3 | triage | the spell extension's word prompt asks in the float area and replaces the buffer you were reading | ext/spell/spell.mjs, test/prompt-nest-spell.mjs |
 | ch237 | core | a1 | triage | the vc review PR number prompt asks in the float area and replaces the hub buffer you were reviewing | js/vc.mjs, test/prompt-nest-pr.mjs |
 
@@ -504,5 +503,6 @@ before.
 | ch231 | core | a1 | done:ec1b8e75 | on the rerun cmd dialog on g in an sc buf, the buttons are the same color as the bg | js/prompt.mjs, test/pane-shell.mjs |
 | ch232 | core | a1 | done:65b170cf | when i select an item in a Vc Log One-line buf, so the item shows but the one-line buf is gone entirely | js/vc.mjs, test/vc-oneline.mjs |
 | ch233 | core | a2 | done:3e23144b | the C-h w word prompt asks in the float area and replaces the buffer you were reading: js/about.mjs calls Prompt.ask with no nest for a one-string prompt with nothing under it | js/about.mjs, test/prompt-nest.mjs |
+| ch235 | core | a2 | done:e88d8766 | the query extension's one-string prompts ask in the float area and replace the buffer you were reading | ext/query/query.mjs, test/prompt-nest-query.mjs |
 
 <!-- /loop:queue -->

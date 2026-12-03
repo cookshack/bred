@@ -10,6 +10,7 @@ import * as Mode from './mode.mjs'
 import * as Pane from './Pane.mjs'
 import * as Style from './style.mjs'
 import * as Tron from './tron.mjs'
+import * as U from './common-util.mjs'
 import * as Win from './win.mjs'
 
 export
@@ -102,9 +103,9 @@ function loadAll
 
   function isDir
   (f) {
-    if (f && (f.stat.mode & (1 << 15)))
-      return 0
-    return 1
+    if (f && (U.modeType(f.stat.mode) == 'd'))
+      return 1
+    return 0
   }
 
   setTimeout(() => load(dir, 'core', loadExtCb))

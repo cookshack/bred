@@ -99,10 +99,8 @@ function printMode
   let mode
 
   function frob
-  (bit, name, sbit, sname, negate) {
-    if (negate
-        ? (0 == (mode & (1 << bit)))
-        : (mode & (1 << bit))) {
+  (bit, name, sbit, sname) {
+    if (mode & (1 << bit)) {
       if (sbit
           && (mode & (1 << sbit)))
         return sname
@@ -111,9 +109,23 @@ function printMode
     return '-'
   }
 
+  // A directory is `d`, a symlink `l`; every other type shows as `-` in `ls`,
+  // because the mode column's first character is the type, and only d, l, p,
+  // s, b and c take a letter. `f` is `modeType`'s name for a regular file and
+  // is not one: the mode view draws what `ls -l` would.
+  function fileType
+  () {
+    let type
+
+    type = stat.link ? 'l' : U.modeType(mode)
+    if (type == 'f')
+      return '-'
+    return type
+  }
+
   mode = stat.mode
   if (mode)
-    return (stat.link ? 'l' : frob(15, 'd', 0, 0, 1))
+    return fileType()
       + frob(8, 'r')
       + frob(7, 'w')
       + frob(6, 'x', 11, 's')
@@ -374,14 +386,13 @@ function fill
 
     ////
 
-    if (f.stat)
-      file = f.stat.mode & (1 << 15)
-    else
-      file = 1
+    type = f.stat ? U.modeType(f.stat.mode) : 'f'
+    if (f.stat?.link)
+      type = 'l'
+    file = (type == 'd') ? 0 : 1
 
     f.name = f.name || '???'
 
-    type = f.stat?.link ? 'l' : (file ? 'f' : 'd')
     name = div(f.name + (file ? '' : '/'),
                'dir-name',
                { 'data-type': type,
@@ -489,13 +500,10 @@ function fill
 
                               fileCount = dirCount = 0
                               co.forEach(f => {
-                                           let file
-
-                                           file = f.stat?.mode & (1 << 15)
-                                           if (file)
-                                             fileCount++
-                                           else
+                                           if (f.stat && (U.modeType(f.stat.mode) == 'd'))
                                              dirCount++
+                                           else
+                                             fileCount++
                                          })
                               buf.vars('dir').fileCount = fileCount
                               buf.vars('dir').dirCount = dirCount

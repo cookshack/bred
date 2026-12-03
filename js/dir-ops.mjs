@@ -13,6 +13,7 @@ import * as Prompt from './prompt.mjs'
 import * as Scib from './scib.mjs'
 import * as Shell from './shell.mjs'
 import * as Tron from './tron.mjs'
+import * as U from './common-util.mjs'
 
 function placeholder
 (p, from) {
@@ -32,7 +33,7 @@ function resolveDest
     Tron.cmd('file.stat', to, (err, data) => {
                                 if (err)
                                   cb('Destination must be an existing dir: ' + to)
-                                else if (data.data.mode & (1 << 15))
+                                else if (U.modeIsDir(data.data.mode) == 0)
                                   cb('Destination must be a dir: ' + to)
                                 else
                                   cb(0, Loc.make(to).join(DirCommon.baseName(from)))
@@ -381,7 +382,7 @@ function copy
                                                                      ok(target)
                                                                    else
                                                                      Mess.toss('file.stat: ' + err.message)
-                                                                 else if (data.data.mode & (1 << 15))
+                                                                 else if (U.modeIsDir(data.data.mode) == 0)
                                                                  // dest is a file
                                                                    confirm(target)
                                                                  else
@@ -484,7 +485,7 @@ function rename
                                                                      mv(target)
                                                                    else
                                                                      Mess.toss('file.stat: ' + err.message)
-                                                                 else if (data.data.mode & (1 << 15))
+                                                                 else if (U.modeIsDir(data.data.mode) == 0)
                                                                  // dest is a file
                                                                    confirm(target)
                                                                  else

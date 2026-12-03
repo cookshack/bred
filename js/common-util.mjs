@@ -116,6 +116,46 @@ function bool
   return false
 }
 
+// The file type letter for an st_mode: `d` a directory, `f` a regular file, `l`
+// a symlink, `p` a fifo, `s` a socket, `b` a block device, `c` a char device.
+//
+// The type is the high nibble of st_mode, S_IFMT (0o170000), and every test of
+// it has to mask that nibble: `mode & (1 << 15)` for "a directory" is a test of
+// S_IFREG's own bit, not of "not a directory", so a fifo (0o010000) lacks it and
+// read as a directory while a socket (0o140000) has it and read as a file.
+export
+function modeType
+(mode) {
+  let kind
+
+  kind = (mode || 0) & 0o170000
+  if (kind == 0o040000)
+    return 'd'
+  if (kind == 0o100000)
+    return 'f'
+  if (kind == 0o120000)
+    return 'l'
+  if (kind == 0o010000)
+    return 'p'
+  if (kind == 0o140000)
+    return 's'
+  if (kind == 0o060000)
+    return 'b'
+  if (kind == 0o020000)
+    return 'c'
+  return '?'
+}
+
+// `modeType(mode) == 'd'`, as a predicate, because a caller that has to tell a
+// directory from everything else should not spell it as a negation.
+export
+function modeIsDir
+(mode) {
+  if (modeType(mode) == 'd')
+    return 1
+  return 0
+}
+
 export
 function isDefined
 (arg) {

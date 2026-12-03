@@ -314,9 +314,9 @@ function init
     if (f?.stat) {
       if (f.stat.link && f.stat.linkDir)
         return 1
-      if (f.stat.mode & (1 << 15))
-        return 0
-      return 1
+      if (U.modeType(f.stat.mode) == 'd')
+        return 1
+      return 0
     }
     return 0
   }

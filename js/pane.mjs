@@ -9,6 +9,7 @@ import * as Frame from './frame.mjs'
 import * as Loc from './loc.mjs'
 import * as Mess from './mess.mjs'
 import * as Tron from './tron.mjs'
+import * as U from './common-util.mjs'
 import * as View from './view.mjs'
 
 import * as PaneUtil from './pane-util.mjs'
@@ -312,10 +313,10 @@ function add
                                                        return
                                                      }
                                                      name = data.link ? data.dest : path
-                                                     if (data.data.mode & (1 << 15))
-                                                       openFile(name, lineNumber, whenReady)
-                                                     else
+                                                     if (U.modeType(data.data.mode) == 'd')
                                                        openDir(name)
+                                                     else
+                                                       openFile(name, lineNumber, whenReady)
                                                    })
   }
 

@@ -169,6 +169,41 @@ test('snippet', 'a clipped snippet still gets a row tall enough to read',
              'left over and shows part of one line')
      })
 
+// The other half of the snippet's row: it spans every column
+// (`grid-column: 1 / -1`) so it can draw under the title, and its
+// `white-space: nowrap` gives it a max-content width as wide as the whole
+// snippet. A track sized `auto` takes that width, so the grid grows past the
+// pane and the snippet's own `overflow: hidden` never clips anything -- the pane
+// cuts the list instead, and the ellipsis it carries is never drawn. Measured in
+// Chromium with this sheet and the markup `showSearchResults` writes, two hits
+// with snippets in a 720px pane gave a grid of scrollWidth 1139 against
+// clientWidth 720, and the snippet measured 1123px wide: the title column had
+// been squeezed to 29px. Bounding the last track -- `minmax(0, 1fr)` -- brings
+// the grid back to 720 and the snippet to 704px with its ellipsis, and a plain
+// list measured identically before and after (18/29/641), so the search list and
+// the open list agree.
+//
+// Asserted on the parsed tracks rather than a rendered box, like the rest of
+// this file: the rule is that the track a nowrap, column-spanning snippet shares
+// is allowed to shrink, and an `auto` or a bare `1fr` (whose minimum is
+// max-content) is not.
+test('snippet', 'a column-spanning snippet does not widen the list past its pane',
+     () => {
+       let tracks
+
+       tracks = value(css, '.code-sessions-w', 'grid-template-columns')
+       equal(typeof tracks, 'string', 'the list has no column template')
+       tracks = tracks.split(/\s+(?![^(]*\))/)
+       equal(tracks.length, 3, 'the list is no longer a three-column grid: ' + tracks)
+       equal(tracks[ 0 ], 'min-content', 'the button column changed size')
+       equal(tracks[ 1 ], 'minmax(min-content, max-content)', 'the id column changed size')
+       equal(tracks[ 2 ],
+             'minmax(0, 1fr)',
+             'the last track lets a snippet\'s nowrap max-content widen the grid ' +
+             'past the pane, so the snippet is cut by the pane instead of by ' +
+             'its own ellipsis and the title column collapses')
+     })
+
 test('delete', 'the delete button is a control, not a stray glyph',
      () => {
        // The row's other two columns are monospace and the grid's first track is

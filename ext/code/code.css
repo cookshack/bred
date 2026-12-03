@@ -803,7 +803,15 @@ div.code-thought:hover {
      snippet drew 8px of a 27px line. Sizing every row to its content fixes it,
      and a plain list (no snippets) measures exactly as before. */
   grid-auto-rows: min-content;
-  grid-template-columns: min-content minmax(min-content, max-content) auto;
+  /* A search hit's snippet spans every column (`grid-column: 1 / -1`) and is
+     `white-space: nowrap`, so its max-content width is the whole snippet. An
+     `auto` last track takes that width and the grid grows past the pane -- the
+     pane cuts the list, the snippet's own `overflow: hidden` never runs, and its
+     ellipsis is never drawn. `minmax(0, 1fr)` lets the track shrink to what is
+     left: two hits with snippets in a 720px pane measured a grid of scrollWidth
+     720 and a 704px snippet with its ellipsis, and a plain list measured
+     identically (18/29/641), so the search list and the open list agree. */
+  grid-template-columns: min-content minmax(min-content, max-content) minmax(0, 1fr);
   grid-gap: 0.5rem;
 }
 

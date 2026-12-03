@@ -8640,7 +8640,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "js/panel.mjs's exported end() has no caller anywhere: Panel.start is the module's only consumer, so end is dead code whose only effect is three Mess.log lines on the ordinary start path",
       "files": [
@@ -8648,7 +8648,9 @@
         "test/panel.mjs"
       ],
       "repro": "git grep -n 'Panel\\.end' over js/, ext/, bin/ and test/ finds no caller (ext/assist, ext/calendar, ext/clock and ext/query import the module only for Panel.start, and git grep -ohE 'Panel\\.[a-zA-Z_]+' reports 5 hits, all Panel.start), so the three Mess.log lines in end ('PANEL end/append/missing') are unreachable from the app; a test that requires every export of js/panel.mjs to be named by a 'Panel.<name>' use outside the module is red at base for end",
-      "note": "Deleted js/panel.mjs's exported end(), which had no caller anywhere: ext/assist, ext/calendar, ext/clock and ext/query import the module only for Panel.start, and git grep 'Panel\\.end' over js/, ext/, bin/ and test/ found none while git grep -ohE 'Panel\\.[a-zA-Z_]+' reported five hits, all Panel.start. The dead function was the module's only Mess.log writer, so an ordinary start path could never reach its three 'PANEL end/append/missing' lines -- the same debris the ch149-ch226 sweep removed from other modules. Removed it and its now-unused append/Mess imports; added test/panel.mjs, which applies a one-sentence rule: every export of js/panel.mjs must be named by a Panel.<name> use outside the module, plus a scan-sees-the-tree case and a planted-defect case. Measured: 1 failing at base naming end, 3 passing after, test/check-orphans.mjs still green (13 passing together), npm run check clean, suite ok at the merged tip."
+      "note": "Deleted js/panel.mjs's exported end(), which had no caller anywhere: ext/assist, ext/calendar, ext/clock and ext/query import the module only for Panel.start, and git grep 'Panel\\.end' over js/, ext/, bin/ and test/ found none while git grep -ohE 'Panel\\.[a-zA-Z_]+' reported five hits, all Panel.start. The dead function was the module's only Mess.log writer, so an ordinary start path could never reach its three 'PANEL end/append/missing' lines -- the same debris the ch149-ch226 sweep removed from other modules. Removed it and its now-unused append/Mess imports; added test/panel.mjs, which applies a one-sentence rule: every export of js/panel.mjs must be named by a Panel.<name> use outside the module, plus a scan-sees-the-tree case and a planted-defect case. Measured: 1 failing at base naming end, 3 passing after, test/check-orphans.mjs still green (13 passing together), npm run check clean, suite ok at the merged tip.",
+      "doneHash": "3f723ace",
+      "proof": "npx mocha --exit test/panel.mjs"
     },
     {
       "id": "ch300",

@@ -71,6 +71,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch275 | core | a1 | triage | the completion popup rounds the wrong side: both autocomplete corner rules name .cm-tooltip-below, and nothing styles .cm-tooltip-above | css/bred.css, test/bred-css.mjs |
+| ch276 | core | a2 | triage | in a div buffer, C-e at the end of a line steps into the next line and C-a at the start steps into the previous one, and a line split by inline elements ends C-e at the first run | js/point.mjs, test/point.mjs |
 
 ## Done
 

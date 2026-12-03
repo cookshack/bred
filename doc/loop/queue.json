@@ -8358,14 +8358,16 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "next",
       "source": "human",
       "title": "the vc confirms ask in the float area and replace the log behind them: vc reset and the hub's mark done call Prompt.yn with no nest",
       "files": [
         "js/vc.mjs",
         "test/prompt-nest.mjs"
       ],
-      "repro": "Cmd.run('vc reset') (C-x v r): the 'Reset Git dir?' confirm opens in bred-float, so Area.getByName(Win.current(),'bred-float') is 1 and Pane.current() is undefined -- the log you were reading is gone while you answer. The hub's mark done (d on a Vc Hub buffer with a notification row) does the same. Measured headless in the pane harness at a616ab13: both leave float 1 with the pane's buffer replaced; js/vc.mjs:849 and :2098 pass Prompt.yn only { icon }, while the sibling confirms (dir-ops delete, shell rerun) pass { nest: 1 }."
+      "repro": "Cmd.run('vc reset') (C-x v r): the 'Reset Git dir?' confirm opens in bred-float, so Area.getByName(Win.current(),'bred-float') is 1 and Pane.current() is undefined -- the log you were reading is gone while you answer. The hub's mark done (d on a Vc Hub buffer with a notification row) does the same. Measured headless in the pane harness at a616ab13: both leave float 1 with the pane's buffer replaced; js/vc.mjs:849 and :2098 pass Prompt.yn only { icon }, while the sibling confirms (dir-ops delete, shell rerun) pass { nest: 1 }.",
+      "retracted": "filed on a2 while it was leased by ch282; the same item is refiled on the free lane a3 as ch284, which is the row to do",
+      "notes": "RETRACTED: filed on a2 while it was leased by ch282; the same item is refiled on the free lane a3 as ch284, which is the row to do"
     },
     {
       "id": "ch284",

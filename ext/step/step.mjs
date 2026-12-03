@@ -457,12 +457,31 @@ function initDom
     }
   }
 
+  // The plus/minus cell for the row the point is over, the way a div buffer
+  // finds its current row. A click names its cell directly (`data-run="expand"`
+  // carries `data-id`), but a keydown's target is the focused pane and has
+  // none: `Enter` is bound to this command, so it has to find the row itself.
+  function pmUnderPoint
+  () {
+    let over, row
+
+    over = Pane.current()?.view?.point?.over()
+    row = over?.closest?.('.dom-el')
+    return row?.querySelector('.dom-el-pm')
+  }
+
   function expand
   (u, we) {
-    let id
+    let id, pm, clicked
 
-    id = we.e.target.dataset.id ?? Mess.toss('Missing id')
-    toggleEl(id, we.e.target)
+    clicked = (we?.e?.target?.dataset?.id == undefined) ? 0 : 1
+    pm = clicked ? we.e.target : pmUnderPoint()
+    if (pm == undefined) {
+      Mess.say('Move to a row first')
+      return
+    }
+    id = pm.dataset.id ?? Mess.toss('Missing id')
+    toggleEl(id, pm)
   }
 
   function select

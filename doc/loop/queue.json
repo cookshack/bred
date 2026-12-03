@@ -7847,6 +7847,22 @@
       ],
       "repro": "try: when i restart sessions with Open Code Session the model is \"undefined:high\"",
       "notes": "Reproduced from the code and the stored data: v2's SessionMessageAssistant carries model as a ModelRef { id, providerID, variant } (generated types.d.ts:646), but ext/code/sessions.mjs:504 reads msg.model.modelID only, so a reopened session draws Util.modelName(undefined, 'max') -> 'undefined:max' -- code.mjs:1100 already falls back to .id for the same reason."
+    },
+    {
+      "id": "ch256",
+      "area": "code",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "try",
+      "title": "the \"Open session in\" dialog from Open Code Session should open in a nested prompt",
+      "files": [
+        "ext/code/sessions.mjs",
+        "js/prompt.mjs",
+        "test/code-sessions.mjs"
+      ],
+      "repro": "try: the \"Open session in\" dialog from Open Code Session should open in a nested prompt",
+      "notes": "Reproduced headless: setupPanes, Sessions.init, then Cmd.runMo('open code session') with a clicked row and tron.acmd answering code.mounts with two candidates leaves Pane.current().buf.name == 'Code Sessions', a bred-float area holding .code-prompt-mounts, 'Open session in /tmp?yesnocancel~/a~/b', and nest 0 -- the session list you clicked from is replaced by the question. The fix is Prompt.yn for this dialog, but a plain nest: 1 loses the file: nestYn() in js/prompt.mjs prepends only .bred-confirm-w and never appends spec.under (measured: confirming in the pane gives confirm 1, underInPane 0), while ask() does append 'under'. So the row is n nest for the confirm plus honoring 'under' in nestYn, pinned in test/code-sessions.mjs where openCodeSession is already driven against a fake tron."
     }
   ],
   "measures": {

@@ -65,6 +65,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch244 | core | a1 | triage | a fifo or socket in a dir listing is drawn as a directory | js/common-util.mjs, js/dir.mjs, js/dir-ops.mjs, js/ext.mjs, js/pane.mjs, js/prompt-file.mjs, test/dir-type.mjs |
+| ch246 | core | a2 | triage | in the REvert Buffer "Buffer is modified." dialog, the dialog is missing the bottom border. Compare the "Rerun command?"" dialog for sc bufs, which has a thin blue bottom border. | js/ed.mjs, test/ed-revert.mjs |
 
 ## Done
 

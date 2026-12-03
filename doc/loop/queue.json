@@ -7666,6 +7666,21 @@
       "repro": "try: Code Sessions search sessions cmd should use a nested prompt",
       "notes": "Reproduced in the pane harness: edit a file buffer, Cmd.run('revert buffer'), and the bred-float area's only child is .float-h (plus the retracted tabbar) -- no .float-ww and no .float-shade. The float's bottom border is on .float-ww (border-bottom: 2px solid var(--clr-nb3), css/bred.css:1301), so the dialog has none; measured in Chromium against the real sheet, .float-h computes border-bottom 0px while a .float-ww computes 2px solid rgb(220,50,47). js/ed.mjs's revert() calls Prompt.demand with divCl('float-h', ...) as the whole content, while Prompt.yn/choose pass [ divCl('float-ww', divCl('float-w', [ divCl('float-h', ...) ])), divCl('float-shade') ]. The bare form came in with 0f4771c0, which moved the dialog out of js/wodemirror.mjs. RETRACTED: mis-filed: `file --try 1` raced an edit to TRY.md. This row's title names the entry that was first when the worker read the list ('Code Sessions search sessions cmd should use a nested prompt'), but a new entry ('in Code Sessions search output, the .code-session-snippet is being squashed') was prepended at 13:25 before `file` read TRY.md again, so entry 1 became the snippet row. The notes and files belong to TRY entry 'in the REvert Buffer \"Buffer is modified.\" dialog, the dialog is missing the bottom border', which is re-filed as its own row; this one is not work.",
       "retracted": "mis-filed: `file --try 1` raced an edit to TRY.md. This row's title names the entry that was first when the worker read the list ('Code Sessions search sessions cmd should use a nested prompt'), but a new entry ('in Code Sessions search output, the .code-session-snippet is being squashed') was prepended at 13:25 before `file` read TRY.md again, so entry 1 became the snippet row. The notes and files belong to TRY entry 'in the REvert Buffer \"Buffer is modified.\" dialog, the dialog is missing the bottom border', which is re-filed as its own row; this one is not work."
+    },
+    {
+      "id": "ch246",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "try",
+      "title": "in the REvert Buffer \"Buffer is modified.\" dialog, the dialog is missing the bottom border. Compare the \"Rerun command?\"\" dialog for sc bufs, which has a thin blue bottom border.",
+      "files": [
+        "js/ed.mjs",
+        "test/ed-revert.mjs"
+      ],
+      "repro": "try: in the REvert Buffer \"Buffer is modified.\" dialog, the dialog is missing the bottom border. Compare the \"Rerun command?\"\" dialog for sc bufs, which has a thin blue bottom border.",
+      "notes": "Reproduced in the pane harness: edit a file buffer, run 'revert buffer', and the bred-float area's content is a bare .float-h (plus the retracted tabbar) -- no .float-ww and no .float-shade. The bottom border lives on .float-ww (css/bred.css:1301, border-bottom: 2px solid var(--clr-nb3)), so the dialog has none; measured in Chromium against the real sheet, the bare .float-h computes border-bottom 0px while a .float-ww computes 2px solid rgb(220,50,47). js/ed.mjs's revert() passes divCl('float-h', ...) to Prompt.demand as the whole content, while Prompt.yn/choose pass [ divCl('float-ww', divCl('float-w', [ divCl('float-h', ...) ])), divCl('float-shade') ]. The bare form came in with 0f4771c0, which moved the dialog out of js/wodemirror.mjs."
     }
   ],
   "measures": {

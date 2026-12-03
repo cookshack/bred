@@ -70,12 +70,6 @@ before.
 | ch286 | core | a1 | next | the welcome page's Home link is a dead click: it names 'home', which only the Dir mode registers, so Cmd.run warns and the page does not change | js/welcome.mjs, test/welcome.mjs |
 | ch288 | core | a1 | next | four icon names in js/icon.mjs's `if (have)` block can never fire: the img/ returns above it answer assist, menu, shell and welcome first, so installing all-the-icons never upgrades them | js/icon.mjs, test/icon.mjs |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch301 | code | a1 | triage | seventeen session.* event types in the vendored client are dropped by translate with no reason in the ignored table, so an unhandled event and a decided one look the same | ext/code/event.mjs, bin/check-oc-events.mjs, test/check-oc-events.mjs, test/code-conformance.mjs, package.json |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -570,5 +564,6 @@ before.
 | ch298 | core | a2 | done:29013ead | every dir listing spawns two git subprocesses and stores their output in vars('dir').branch/.hash, which nothing reads: the assist sidebar draws the branch itself, and the dir-git extra that consumed them was deleted in 7506c251 | js/dir.mjs, test/dir-git.mjs |
 | ch299 | core | a1 | done:3f723ace | js/panel.mjs's exported end() has no caller anywhere: Panel.start is the module's only consumer, so end is dead code whose only effect is three Mess.log lines on the ordinary start path | js/panel.mjs, test/panel.mjs |
 | ch300 | core | a2 | done:31aeff0e | focusing a pane leaves the editor you left focused: the blur guard reads pane.ed, which no pane has | js/pane.mjs, test/pane-focus-blur.mjs |
+| ch301 | code | a1 | done:4a30f5ed | seventeen session.* event types in the vendored client are dropped by translate with no reason in the ignored table, so an unhandled event and a decided one look the same | ext/code/event.mjs, bin/check-oc-events.mjs, test/check-oc-events.mjs, test/code-conformance.mjs, package.json |
 
 <!-- /loop:queue -->

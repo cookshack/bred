@@ -952,7 +952,8 @@ function initHub
                                               if (cachedPrNum)
                                                 run(ownerRepo, branchName, cachedPrNum)
                                               else
-                                                Prompt.ask({ text: 'PR Number:' },
+                                                Prompt.ask({ text: 'PR Number:',
+                                                             nest: 1 },
                                                            prNum => {
                                                              prNum = parseInt(prNum)
                                                              if (prNum)

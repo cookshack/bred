@@ -8216,6 +8216,21 @@
       "note": "status answered two of the three questions pick asks of a lane -- claimed, dirty, ahead of main -- and left out the dirt; the dirty row is the main checkout, so a lane whose worktree held uncommitted work printed the same 'at main <tip>' as a lane waiting for a worker. That was true live when I filed this: a1 held 'M js/bred.mjs, M js/ed.mjs, ?? test/root-bindings.mjs', pick skipped it as dirty, and status listed it beside a clean a3. The lane line now appends up to three dirty paths (pick's own message names three) and one summary line says 'N lane(s) out of pick: uncommitted work; bin/loop.mjs carry makes a lane usable again'; the main-checkout row now says 'in the main checkout' so the two cannot be read as one. Measured: the new case failed at base on the lane line naming no path, green after; npx mocha --exit test/loop.mjs 165 passing, status+carry groups 25 passing, npm run check clean; merged and landed at 916c02ec.",
       "doneHash": "1171f003",
       "proof": "npx mocha --exit test/loop.mjs"
+    },
+    {
+      "id": "ch275",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the completion popup rounds the wrong side: both autocomplete corner rules name .cm-tooltip-below, and nothing styles .cm-tooltip-above",
+      "files": [
+        "css/bred.css",
+        "test/bred-css.mjs"
+      ],
+      "repro": "open the completion popup where it has to draw above the cursor: cm/@codemirror/view.js toggles exactly one of cm-tooltip-above and cm-tooltip-below on the tooltip, but css/bred.css has no rule for cm-tooltip-above -- its two corner rules (css/bred.css:1257 and :1262) both name cm-tooltip-below, so the above popup has square corners and the below one is rounded at all four",
+      "notes": "Found by reading css/bred.css against the class names the vendored client toggles (lib/@codemirror/view.js:10479-10480). The two blocks are one radius pair split by placement: load-bearing, not a duplicate to delete -- the second selector is the copy-paste error. The pin goes in test/bred-css.mjs, whose value() reads a selector's declarations per sheet."
     }
   ],
   "measures": {

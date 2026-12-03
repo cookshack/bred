@@ -4,6 +4,7 @@ import { errMsg, makeErr } from './main-err.mjs'
 import Fs from 'node:fs'
 import Path from 'node:path'
 import { spawn } from 'node:child_process'
+import * as U from './common-util.mjs'
 
 function mandatoryExt
 (name) {
@@ -43,14 +44,33 @@ function onAdd
   flag = Path.join(dir, '.READY')
   Fs.access(flag, Fs.constants.F_OK, err => {
                                        if (err) {
-                                         let res
+                                         let res, failed
 
+                                         // `spawn` reports a launch that never started
+                                         // (no npm on PATH, EACCES, EMFILE) by emitting
+                                         // 'error'; it has no `.error`, so the guard this
+                                         // replaces could never fire and, with no listener,
+                                         // the emit was uncaught -- the main process threw
+                                         // asynchronously instead of answering the Add
+                                         // button, which then spun for ever. Answer once,
+                                         // whichever way it fails: the close handler and
+                                         // the error handler both send, so `failed` keeps a
+                                         // launch error from being reported twice.
+                                         failed = 0
                                          res = spawn('npm', [ 'install' ], { cwd: dir, encoding: 'utf-8' })
-                                         if (res.error)
-                                           throw res.error
+                                         res.on('error', spawnErr => {
+                                                           if (failed)
+                                                             return
+                                                           failed = 1
+                                                           e.sender.send(ch, errMsg('npm failed: ' + (spawnErr.message || spawnErr)))
+                                                         })
                                          res.on('close', code => {
-                                                           if (code)
+                                                           if (failed)
+                                                             return
+                                                           if (code) {
+                                                             failed = 1
                                                              e.sender.send(ch, errMsg('npm install failed: ' + code))
+                                                           }
                                                            else
                                                              add()
                                                          })
@@ -85,9 +105,13 @@ function onAll
 
   function isDir
   (stat) {
-    if (stat.mode & (1 << 15))
-      return 0
-    return 1
+    // S_IFMT's directory value, via the shared predicate: `stat.mode & (1 << 15)`
+    // is S_IFREG's own bit, so it read a fifo, char device and block device as
+    // directories and a socket or a regular file as not one. js/common-util.mjs's
+    // modeType documents the same mistake, and js/main-dir.mjs asks this way too.
+    if (U.modeType(stat.mode) == 'd')
+      return 1
+    return 0
   }
 
   function added

@@ -8283,7 +8283,8 @@
         "test/dir-type.mjs"
       ],
       "repro": "a dir listing of /tmp (mode 1777) shows drwxrwxrwx; ls -l shows drwxrwxrwt. A file with mode 4644 shows -rwsr--r--; ls -l shows -rwSr--r--.",
-      "notes": "printMode's frob handles bits 6/3 as x-or-s but never bit 9 (sticky) and returns the lowercase 's' whenever the special bit is set, even when the matching execute bit is clear (where ls prints 'S'). The comment above fileType says the mode view draws what ls -l would, so the code contradicts its own contract."
+      "notes": "printMode's frob handles bits 6/3 as x-or-s but never bit 9 (sticky) and returns the lowercase 's' whenever the special bit is set, even when the matching execute bit is clear (where ls prints 'S'). The comment above fileType says the mode view draws what ls -l would, so the code contradicts its own contract.",
+      "note": "Parked, not landed. The fix is committed on lane a2 as 3a8008a5 (a carry in out/loop/carry.json): printMode in js/dir.mjs now draws each special permission bit in its own execute column (setuid/setgid 's'/'S', sticky 't'/'T'), which is what ls -l prints -- /tmp read drwxrwxrwx before and a 4644 file read -rwsr--r--. Two new tests in test/dir-type.mjs fail at base for the sticky/setuid/setgid columns and pass after. The merge gate's files, red-at-base and green-after-rebase steps all passed for ch278; the full suite then failed once at 0fc8af58 on 'revert: stale peer push during a slow revert keeps content' (test/wode-view-e2e.mjs), a timing test the suite's own comment calls load-sensitive, and it passes 4/4 standalone at that same tip. That tip is not this row's code (it touches only js/dir.mjs and test/dir-type.mjs), so the next worker on a2 should verify 3a8008a5 and merge it rather than rewrite it; a quieter machine should land it, and the flaky revert test is worth a separate look."
     },
     {
       "id": "ch279",

@@ -103,7 +103,8 @@ function init
   initSpell().then(c => checker = c)
 
   Cmd.add('spell check word', () => {
-                                Prompt.ask({ text: 'Check spelling of' },
+                                Prompt.ask({ text: 'Check spelling of',
+                                             nest: 1 },
                                            text => check(text))
                               })
 

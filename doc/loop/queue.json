@@ -8702,6 +8702,21 @@
       "repro": "git grep -n 'setPrompt' over js/, ext/, bin/ and test/ finds only the definition in ext/code/subagent.mjs; no `Subagent.setPrompt` use, no dynamic `Subagent[...]`, and test/code-events.mjs never names it. The same shape as ch299 (Panel.end): a documented export whose only reader is the comment.",
       "notes": "Found reading ext/code/subagent.mjs end to end after the ready queue was dry (pick exit 2), TRY.md had no new entries and css-hunt reported dead 0. setPrompt was added by 6a229159 alongside notePrompt, but code.mjs routes live prompts to notePrompt and sessions.mjs replays stored ones to notePrompt too, so setPrompt's body is a duplicate of notePrompt's first two statements with no caller. RETRACTED: filed with the wrong file set: a triage row has to carry the test that pins it, and this one named only ext/code/subagent.mjs, so the lane's own test/subagent-exports.mjs would park the merge as 'outside its file set'. The row is re-filed as ch303 with ext/code/subagent.mjs,test/subagent-exports.mjs. The work itself stands: setPrompt is exported with a paragraph and no caller, and  is exported and only used inside the module.",
       "retracted": "filed with the wrong file set: a triage row has to carry the test that pins it, and this one named only ext/code/subagent.mjs, so the lane's own test/subagent-exports.mjs would park the merge as 'outside its file set'. The row is re-filed as ch303 with ext/code/subagent.mjs,test/subagent-exports.mjs. The work itself stands: setPrompt is exported with a paragraph and no caller, and  is exported and only used inside the module."
+    },
+    {
+      "id": "ch303",
+      "area": "code",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "Subagent.setPrompt is exported with a comment but nothing calls it",
+      "files": [
+        "ext/code/subagent.mjs",
+        "test/subagent-exports.mjs"
+      ],
+      "repro": "git grep -n \"setPrompt\" over js/, ext/, bin/ and test/ finds only the definition in ext/code/subagent.mjs: no Subagent.setPrompt use, no dynamic Subagent[...], and test/code-events.mjs never names it. Every other export of the module is reached as Subagent.<name> by code.mjs, sessions.mjs or a test. Rule: every export of ext/code/subagent.mjs is named by a Subagent.<name> use outside the module.",
+      "notes": "Found reading ext/code/subagent.mjs end to end after pick exited 2, TRY.md had no new entries and css-hunt reported dead 0. setPrompt came in with 6a229159 alongside notePrompt, but live prompts route to notePrompt (code.mjs message.user) and stored ones replay through notePrompt too (sessions.mjs renderHistory), so its body was the first two statements of notePrompt with no caller. The same rule also catches ended, which is exported but only read inside the module. Re-files ch302, which named only the source file."
     }
   ],
   "measures": {

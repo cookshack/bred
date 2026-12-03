@@ -71,7 +71,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch281 | core | a1 | triage | copying or moving a file over an existing one asks 'File exists. Overwrite?' in the float area, so the confirm replaces the Dir listing it is about | js/dir-ops.mjs, test/pane-dir-ops.mjs |
 | ch282 | core | a2 | triage | vc reset asks 'Reset Git dir?' in the float area, so the confirm replaces the VC buffer you are reading | js/vc.mjs, test/prompt-nest-reset.mjs |
 | ch284 | core | a3 | triage | the vc confirms ask in the float area and replace the log behind them: vc reset and the hub's mark done call Prompt.yn with no nest | js/vc.mjs, test/prompt-nest.mjs |
 
@@ -553,5 +552,6 @@ before.
 | ch278 | core | a2 | done:095c3774 | the dir listing's mode column never draws the sticky bit, and writes a lowercase setuid/setgid s with no execute bit | js/dir.mjs, test/dir-type.mjs |
 | ch279 | core | a2 | done:f1860691 | File has changed on disk. Overwrite? asks in the float area, so saving replaces the buffer you are deciding about | js/ed.mjs, test/prompt-nest-save.mjs |
 | ch280 | core | a3 | done:8837d735 | Save as over an existing file opens the Overwrite? confirm in the float area, replacing the buffer being saved | js/wode.mjs, test/prompt-nest-saveas.mjs |
+| ch281 | core | a1 | done:e759cd04 | copying or moving a file over an existing one asks 'File exists. Overwrite?' in the float area, so the confirm replaces the Dir listing it is about | js/dir-ops.mjs, test/pane-dir-ops.mjs |
 
 <!-- /loop:queue -->

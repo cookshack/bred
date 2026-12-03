@@ -1,3 +1,5 @@
+Code Sessions search sessions cmd should use a nested prompt
+
 in the REvert Buffer "Buffer is modified." dialog, the dialog is missing the bottom border. Compare the "Rerun command?"" dialog for sc bufs, which has a thin blue bottom border.
 
 on the rerun cmd dialog on g in an sc buf, the buttons are the same color as the bg

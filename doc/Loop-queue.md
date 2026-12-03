@@ -70,7 +70,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch253 | core | a2 | triage | the v1→v2 history migration loses each url's visit count | js/main-hist-migrate.mjs, test/main-hist-migrate.mjs |
 | ch254 | code | a3 | triage | the query subtools test the wrong permission bit: a fifo, char or block device is read as a directory, and a real directory that is a symlink is read as a file | ext/query/query.mjs, test/query-subtool.mjs |
 
 ## Done
@@ -526,5 +525,6 @@ before.
 | ch249 | code | a2 | done:d8f0494e | in Code Sessions search output, a hit with a snippet makes the list overflow the pane and squash the title column | ext/code/code.css, test/code-css.mjs |
 | ch250 | core | a1 | done:90b3361f | the Dir listing's date column uses a 12-hour hour with no AM/PM marker, so a file modified at 15:45 and one modified at 03:45 both read ' 3h45' | js/dir.mjs, test/dir-date.mjs |
 | ch251 | code | a1 | done:0d01886f | the Code Sessions search sessions prompt opens in the float area and replaces the session list instead of nesting in the pane | ext/code/sessions.mjs, test/code-sessions.mjs |
+| ch253 | core | a2 | done:6a008d36 | the v1→v2 history migration loses each url's visit count | js/main-hist-migrate.mjs, test/main-hist-migrate.mjs |
 
 <!-- /loop:queue -->

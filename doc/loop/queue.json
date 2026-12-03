@@ -7799,14 +7799,16 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "the v1→v2 history migration loses each url's visit count",
       "files": [
         "js/main-hist-migrate.mjs",
         "test/main-hist-migrate.mjs"
       ],
-      "repro": "Migrate a v1 hist.db where one url has three visits in visits; the urls row gets count=1, so profile suggest's frequency ranking treats a thrice-visited url\n\nand a once-visited one as equally frequent. Run: node a script that builds a v1 db (meta db_version=1, urls+visits tables), inserts three visits for http://a and one for http://b, calls migrate, then SELECT count FROM urls WHERE href='http://a' -- it answers 1, not 3."
+      "repro": "Migrate a v1 hist.db where one url has three visits in visits; the urls row gets count=1, so profile suggest's frequency ranking treats a thrice-visited url\n\nand a once-visited one as equally frequent. Run: node a script that builds a v1 db (meta db_version=1, urls+visits tables), inserts three visits for http://a and one for http://b, calls migrate, then SELECT count FROM urls WHERE href='http://a' -- it answers 1, not 3.",
+      "doneHash": "6a008d36",
+      "proof": "npx mocha --exit test/main-hist-migrate.mjs"
     },
     {
       "id": "ch254",

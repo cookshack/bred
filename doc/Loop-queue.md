@@ -76,6 +76,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch304 | code | a1 | triage | the question markup writes data-qid and data-qi on every option and nothing reads either: the answer comes from the DOM order, so both are dead hooks | ext/code/code.mjs, test/code-question-attrs.mjs |
+| ch305 | code | a2 | triage | ext/assist writes data-col on every caller location and nothing reads it | ext/assist/assist.mjs, test/assist-attrs.mjs |
 
 ## Done
 

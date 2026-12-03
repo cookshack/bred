@@ -8735,6 +8735,20 @@
       ],
       "repro": "git grep -n 'data-qid|data-qi' over js/, ext/, bin/, test/ finds only the two writes in ext/code/code.mjs's appendQuestion (the option rows and the custom input); no dataset.qid, no dataset.qi, no '[data-qid' selector, and answerQuestion reads only .code-question-option.code-option-selected in DOM order. A rule -- every data-* attribute written in ext/code/*.mjs must be read somewhere in js/, ext/, bin/ or test/ -- fails at base naming exactly these two, and passes once they go.",
       "notes": "found by a mechanical attribute hunt after pick exit 2: writers from the attrs objects in js/ and ext/, readers from dataset./getAttribute(/[data-x] anywhere in js/, ext/, bin/, test/. Restricted to ext/code writers the only unread ones are data-qid and data-qi on each option and the custom answer input. Same shape as ch299/ch302 (a written surface with no reader), and the same fix: delete rather than keep for a caller that does not exist."
+    },
+    {
+      "id": "ch305",
+      "area": "code",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "ext/assist writes data-col on every caller location and nothing reads it",
+      "files": [
+        "ext/assist/assist.mjs",
+        "test/assist-attrs.mjs"
+      ],
+      "repro": "grep -rn \"data-col\" js ext --include=*.mjs finds one write (ext/assist/assist.mjs:141, fr.start.character) and no reader: the command that element dispatches is 'open link', which Open.link(path, line) takes a line and no column, so the attribute is set on every caller row and read by nothing."
     }
   ],
   "measures": {

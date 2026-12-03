@@ -7397,6 +7397,21 @@
       "repro": "with every open queue row retracted (the state on main after the d() sweep), bin/loop.mjs pick --triage --n 30 exits 2 with 'nothing available: no ready item' and skips all 22 rows as 'retracted', while bin/loop.mjs status prints 'queue ready 0, next 22, triage 0, in-round 0, done 427' and then 'no ready row: the next pick hands out a row whose failing test is not written yet'. queueCounts tallies item.status without asking isRetracted, so retract's status 'next' counts as work, and queueDry fires on the same count; areaSummary already treats a retired row as no open work, so the queue line and the dry line disagree with it. Reproduce in test/loop.mjs's fixture: write one row with status 'next' and a retracted reason, run status, and it claims supply that pick refuses.",
       "notes": "found while looking for supply on an empty queue: pick --triage exits 2 'no ready item' while status reports next 22, so the line written to warn that triage has stopped tells the reader the opposite.",
       "note": "status counted a retired row under its status, and retract leaves one next, so the all-retired queue on main read as next 22 plus the line that exists to warn triage has stopped, while pick --triage refused every row -- the readout told workers supply existed. queueCounts now buckets a retired row (the field, or the RETRACTED notes prefix) as retired, the queue line prints it, status --json uses the same counts, and openWork asks isRetracted so the area line stops calling a notes-marked retirement open. Measured at the lane tip: the new test fails at base for that reason and passes after; test/loop.mjs 161 passing; npm run check clean; the real queue now reads ready 0, next 0, ... retired 23 instead of next 22."
+    },
+    {
+      "id": "ch231",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "try",
+      "title": "on the rerun cmd dialog on g in an sc buf, the buttons are the same color as the bg",
+      "files": [
+        "js/prompt.mjs",
+        "test/pane-shell.mjs"
+      ],
+      "repro": "try: on the rerun cmd dialog on g in an sc buf, the buttons are the same color as the bg",
+      "notes": "Reproduced from the CSS and the existing test harness: g on an exited shell command goes through Prompt.yn('Rerun command?', { nest: 1 }) (js/shell.mjs:821), nestYn builds .bred-confirm-w (js/prompt.mjs:355) with plain buttons, css/bred.css gives .bred-confirm-w background --clr-fill (1755) and button background --clr-fill (490), so the buttons are the same colour as the bar. The code permission prompt already dresses its yes/no buttons 'onfill' (ext/code/code.mjs:369) and button.onfill is background --clr-bg; the nested confirm should do the same."
     }
   ],
   "measures": {

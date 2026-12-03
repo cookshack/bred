@@ -63,6 +63,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | th45 | tooling | a3 | triage | status reports a queue of retired rows as stocked: 'next 22' and 'the next pick hands out a row' when pick refuses every row | bin/loop.mjs, test/loop.mjs |
+| ch231 | core | a1 | triage | on the rerun cmd dialog on g in an sc buf, the buttons are the same color as the bg | js/prompt.mjs, test/pane-shell.mjs |
 
 ## Done
 

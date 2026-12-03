@@ -70,7 +70,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch273 | core | a2 | triage | A-% is bound in the root map to 'query replace', which only Ed mode registers, so in every div buffer it resolves to a command Cmd.get cannot find | js/bred.mjs, js/ed.mjs, test/root-bindings.mjs |
 | ch274 | code | a3 | triage | three custom properties are defined in css/bred.css's :root block and read by nothing | css/bred.css, test/check-css-vars.mjs |
 
 ## Done
@@ -542,5 +541,6 @@ before.
 | ch266 | core | a1 | done:21f19ee7 | the welcome page reports a missing recently-used.xbel as a read failure: on a box with no desktop recents store the Recent sections say 'could not be read: ENOENT' instead of being empty | js/recent.mjs, js/welcome.mjs, test/recent.mjs |
 | ch267 | code | a1 | done:9ceb54f3 | in a Code Sessions buf, ArrowRight and ArrowLeft resolve to Hex-only commands, so both keys do nothing | ext/code/sessions.mjs, test/code-sessions.mjs |
 | ch271 | code | a2 | done:1a32c0ce | a query chat whose message ends in a question mark gets Browse and External links for a doubled mark | ext/query/query.mjs, test/query-question.mjs |
+| ch273 | core | a2 | done:eb005516 | A-% is bound in the root map to 'query replace', which only Ed mode registers, so in every div buffer it resolves to a command Cmd.get cannot find | js/bred.mjs, js/ed.mjs, test/root-bindings.mjs |
 
 <!-- /loop:queue -->

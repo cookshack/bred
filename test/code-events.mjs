@@ -1580,7 +1580,7 @@ testDom('scroll', 'the prompt the reader sends still brings itself into view',
 // A sleep is the one tool whose line changes while it runs: the countdown and
 // the bar are read from the progress metadata, and a view gets them updated in
 // place rather than having the call redrawn every second.
-testDom('sleep', 'a running call shows the time left and an elapsed bar',
+testDom('sleep', 'a running call shows the time left and a draining bar',
         () => {
           let buf, el, fill, label, part, w
 
@@ -1597,7 +1597,7 @@ testDom('sleep', 'a running call shows the time left and an elapsed bar',
           equal(el.querySelector('.code-msg-label').textContent, 'Sleep 2m — gvmd unit suite · 1:30 left')
           fill = el.querySelector('.code-msg-sleep-fill')
           equal(fill == null, false, 'the bar is drawn')
-          equal(parseFloat(fill.style.width), 25, 'a quarter of the wait has passed')
+          equal(parseFloat(fill.style.width), 75, 'the fill is what is left, not what has passed')
 
           part.state.status = 'completed'
           part.state.metadata.remainingMs = 0

@@ -465,7 +465,7 @@ div.code-thought:hover {
    line instead of shifting it every second. It sits beside the label, not in
    `.code-msg-under`, so the details toggle cannot hide the time left. */
 .code-msg-sleep-left {
-  color: var(--clr-nb3);
+  color: var(--clr-syntax3);
   font-style: normal;
   font-variant-numeric: tabular-nums;
 }
@@ -477,12 +477,13 @@ div.code-thought:hover {
   overflow: hidden;
 }
 
-/* Progress arrives once a second; a slightly shorter transition makes the fill
+/* The bar starts full and drains with the wait, so its width is the time left.
+   Progress arrives once a second; a slightly shorter transition makes the fill
    move between updates instead of stepping. */
 .code-msg-sleep-fill {
   height: 100%;
-  width: 0;
-  background: var(--clr-nb3);
+  width: 100%;
+  background: var(--clr-syntax3);
   transition: width 0.95s linear;
 }
 

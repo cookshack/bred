@@ -1215,7 +1215,7 @@ function updateSleep
   running = [ 'pending', 'running' ].includes(part.state?.status)
   found = 0
   Util.eachCodeW(buf, (view, w) => {
-                        let el, labelEl, barEl, fill, progress
+                        let el, labelEl, barEl, fill, left
 
                         el = w.querySelector('.code-msg-tool[data-callid="' + callID + '"]')
                         if (el == null)
@@ -1231,14 +1231,16 @@ function updateSleep
                           return
                         }
                         if (barEl == null) {
-                          barEl = divCl('code-msg-sleep-bar', divCl('code-msg-sleep-fill', '', { style: 'width: 0%' }))
+                          barEl = divCl('code-msg-sleep-bar', divCl('code-msg-sleep-fill', '', { style: 'width: 100%' }))
                           labelEl?.closest('.code-msg-text')?.after(barEl)
                         }
                         fill = barEl.querySelector('.code-msg-sleep-fill')
-                        progress = (total > 0) ? (1 - (remaining / total)) : 1
-                        progress = Math.max(0, Math.min(1, progress))
+                        // The fill is the time left, so it starts full and
+                        // drains as the wait runs.
+                        left = (total > 0) ? (remaining / total) : 0
+                        left = Math.max(0, Math.min(1, left))
                         if (fill)
-                          fill.style.width = (progress * 100).toFixed(2) + '%'
+                          fill.style.width = (left * 100).toFixed(2) + '%'
                       })
   return found
 }

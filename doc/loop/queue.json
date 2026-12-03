@@ -8557,7 +8557,8 @@
         "test/buffers-open.mjs"
       ],
       "repro": "Cmd.run('buffers') with a shell/code buffer in the ring; move the point to that row's first cell (the wave/robot marker), press Enter: the previous row's buffer opens. Verified in the pane harness: rows Buffers/gamma/beta(🌊)/alpha, point over beta's marker opened gamma.",
-      "notes": "The list is one flat grid: Buf.row returns a row's six cells as siblings, so open()'s keyboard path walking previousElementSibling for .buffers-id crosses into the previous row from the icon cell."
+      "notes": "The list is one flat grid: Buf.row returns a row's six cells as siblings, so open()'s keyboard path walking previousElementSibling for .buffers-id crosses into the previous row from the icon cell.",
+      "note": "The Buffers list is one flat CSS grid: Buf.row returns a row's six cells as siblings, and css/buffers.css places them with grid-template-columns, so there is no row element. open()'s keyboard path walked previousElementSibling from the cell under the point looking for the nearest .buffers-id, which is a row's third cell -- from the row's first cell (the shell wave / code robot marker, the only first cell with text) it walked back into the row above and opened that buffer. The fix finds the row's own start, every row begins with .buffers-icon, and takes the id that follows it, so the opened buffer is the row the point is in whichever of its six cells holds the point. Pinned in test/buffers-open.mjs with three cases: name cell, id cell, and the marked row's marker cell. Measured red at base on the marker case (rows Buffers,gamma,beta,alpha; point over beta's marker opened gamma) and green after (3 passing); buffers-row, buf-ring and cmd stay green (44 passing), npm run check clean. Gate: red:red, green after rebase, suite ok at 14e4d7e8, landed by one fast-forward to e964246b."
     }
   ],
   "measures": {

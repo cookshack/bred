@@ -793,8 +793,14 @@ function initNest
   Em.on('Enter', 'submit', mo)
   Em.on('C-g', 'cancel', mo)
   Em.on('Escape', 'cancel', mo)
+  // The float prompt binds both spellings of history movement (`initPrompt2`),
+  // and most prompts now nest instead of opening there. A-p/A-n alone left Up
+  // and Down to the ed map's `previous line`/`next line`, which do nothing in a
+  // single-line prompt, so the ordinary keys stopped recalling history.
   Em.on('A-p', 'previous history item', mo)
   Em.on('A-n', 'next history item', mo)
+  Em.on('ArrowUp', 'previous history item', mo)
+  Em.on('ArrowDown', 'next history item', mo)
   Em.on('C-n', 'next suggestion', mo)
   Em.on('C-p', 'previous suggestion', mo)
 

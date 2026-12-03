@@ -67,12 +67,7 @@ before.
 | ch272 | core | a1 | next | A-% is bound in the root map to 'query replace', which only Ed mode registers, so in every div buffer it resolves to a command Cmd.get cannot find | js/bred.mjs, test/root-bindings.mjs |
 | ch282 | core | a2 | next | vc reset asks 'Reset Git dir?' in the float area, so the confirm replaces the VC buffer you are reading | js/vc.mjs, test/prompt-nest-reset.mjs |
 | ch283 | core | a2 | next | the vc confirms ask in the float area and replace the log behind them: vc reset and the hub's mark done call Prompt.yn with no nest | js/vc.mjs, test/prompt-nest.mjs |
-
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch286 | core | a1 | triage | the welcome page's Home link is a dead click: it names 'home', which only the Dir mode registers, so Cmd.run warns and the page does not change | js/welcome.mjs, test/welcome.mjs |
+| ch286 | core | a1 | next | the welcome page's Home link is a dead click: it names 'home', which only the Dir mode registers, so Cmd.run warns and the page does not change | js/welcome.mjs, test/welcome.mjs |
 
 ## Done
 

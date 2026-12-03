@@ -8412,14 +8412,16 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "next",
       "source": "human",
       "title": "the welcome page's Home link is a dead click: it names 'home', which only the Dir mode registers, so Cmd.run warns and the page does not change",
       "files": [
         "js/welcome.mjs",
         "test/welcome.mjs"
       ],
-      "repro": "open the Welcome buffer and click Home (the .bred-welcome-link in .bred-welcome-quick): Em.originalHandle runs Cmd.run('home', welcomeBuf), and Cmd.get('home', welcomeBuf) is undefined because js/dir.mjs:1195 registers it with a mode argument, so the mini echo says 'run missing: home (buf Welcome)' and Pane.current().buf is still Welcome. Measured headless in the pane harness: the page's ten data-run values resolve through Cmd.get for the welcome buf except this one, which reads MISSING."
+      "repro": "open the Welcome buffer and click Home (the .bred-welcome-link in .bred-welcome-quick): Em.originalHandle runs Cmd.run('home', welcomeBuf), and Cmd.get('home', welcomeBuf) is undefined because js/dir.mjs:1195 registers it with a mode argument, so the mini echo says 'run missing: home (buf Welcome)' and Pane.current().buf is still Welcome. Measured headless in the pane harness: the page's ten data-run values resolve through Cmd.get for the welcome buf except this one, which reads MISSING.",
+      "retracted": "not a defect: js/dir.mjs:1195 registers 'home' with a mode, but the claim that it is therefore unreachable from the Welcome page was wrong. Two independent checks say so: (1) a static scan of Cmd.add argument count over js/ and ext/ shows no Cmd.add that registers 'home' with a mode argument at all -- the mode is not the third argument at that call; (2) a headless probe that initialises Dir (as the app does at start) makes Cmd.get('home') return the command, and Cmd.get('home', welcomeBuf) returns it too, so the click runs. The probe that 'proved' the bug never ran Dir.init, so the command was missing because nothing had registered it yet, which is the harness's fault and not the page's. Re-measured in the pane harness with Dir.init(): the welcome buf resolves all ten data-run values, Home included. No row filed.",
+      "notes": "RETRACTED: not a defect: js/dir.mjs:1195 registers 'home' with a mode, but the claim that it is therefore unreachable from the Welcome page was wrong. Two independent checks say so: (1) a static scan of Cmd.add argument count over js/ and ext/ shows no Cmd.add that registers 'home' with a mode argument at all -- the mode is not the third argument at that call; (2) a headless probe that initialises Dir (as the app does at start) makes Cmd.get('home') return the command, and Cmd.get('home', welcomeBuf) returns it too, so the click runs. The probe that 'proved' the bug never ran Dir.init, so the command was missing because nothing had registered it yet, which is the harness's fault and not the page's. Re-measured in the pane harness with Dir.init(): the welcome buf resolves all ten data-run values, Home included. No row filed."
     }
   ],
   "measures": {

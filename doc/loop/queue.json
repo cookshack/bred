@@ -8204,7 +8204,7 @@
       "area": "tooling",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "a lane whose worktree is dirty reads as 'at main' in status, so a lane that pick refuses looks usable",
       "files": [
@@ -8213,7 +8213,9 @@
       ],
       "repro": "in a repo with lanes up, write an untracked file into bred-a2 and run 'bin/loop.mjs status': it prints 'bred-a2  at main  <tip>' exactly as it does for a clean lane, while 'bin/loop.mjs pick' skips the same lane with 'dirty: dirty.txt'. The status 'dirty' row is the main checkout only, so a reader sees three usable lanes and cannot tell which one is out of the rig.",
       "notes": "seen live on 2026-12-03: lane a1 held 'M js/bred.mjs, M js/ed.mjs, ?? test/root-bindings.mjs' with no claim; pick skipped a1 as dirty while status listed 'a1 at main 9ceb54f3' beside a clean a3. laneFree asks claim, then dirt, then unmerged; status asks only claim-free-ness and unmerged, so the two disagree about the same lane and status is the one a supervisor reads.",
-      "note": "status answered two of the three questions pick asks of a lane -- claimed, dirty, ahead of main -- and left out the dirt; the dirty row is the main checkout, so a lane whose worktree held uncommitted work printed the same 'at main <tip>' as a lane waiting for a worker. That was true live when I filed this: a1 held 'M js/bred.mjs, M js/ed.mjs, ?? test/root-bindings.mjs', pick skipped it as dirty, and status listed it beside a clean a3. The lane line now appends up to three dirty paths (pick's own message names three) and one summary line says 'N lane(s) out of pick: uncommitted work; bin/loop.mjs carry makes a lane usable again'; the main-checkout row now says 'in the main checkout' so the two cannot be read as one. Measured: the new case failed at base on the lane line naming no path, green after; npx mocha --exit test/loop.mjs 165 passing, status+carry groups 25 passing, npm run check clean; merged and landed at 916c02ec."
+      "note": "status answered two of the three questions pick asks of a lane -- claimed, dirty, ahead of main -- and left out the dirt; the dirty row is the main checkout, so a lane whose worktree held uncommitted work printed the same 'at main <tip>' as a lane waiting for a worker. That was true live when I filed this: a1 held 'M js/bred.mjs, M js/ed.mjs, ?? test/root-bindings.mjs', pick skipped it as dirty, and status listed it beside a clean a3. The lane line now appends up to three dirty paths (pick's own message names three) and one summary line says 'N lane(s) out of pick: uncommitted work; bin/loop.mjs carry makes a lane usable again'; the main-checkout row now says 'in the main checkout' so the two cannot be read as one. Measured: the new case failed at base on the lane line naming no path, green after; npx mocha --exit test/loop.mjs 165 passing, status+carry groups 25 passing, npm run check clean; merged and landed at 916c02ec.",
+      "doneHash": "1171f003",
+      "proof": "npx mocha --exit test/loop.mjs"
     }
   ],
   "measures": {

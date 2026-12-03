@@ -8267,6 +8267,21 @@
       ],
       "repro": "try: Looks like hunk is already applied. Reverse it? should be a nested prompt",
       "notes": "found js/vc.mjs:1921: Prompt.yn('Looks like hunk is already applied. Reverse it?', {}, ...) has no nest, so the confirm opens in bred-float and replaces the vc equal buffer. Sibling confirms (dir-ops, shell rerun) pass { nest: 1 }."
+    },
+    {
+      "id": "ch278",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the dir listing's mode column never draws the sticky bit, and writes a lowercase setuid/setgid s with no execute bit",
+      "files": [
+        "js/dir.mjs",
+        "test/dir-type.mjs"
+      ],
+      "repro": "a dir listing of /tmp (mode 1777) shows drwxrwxrwx; ls -l shows drwxrwxrwt. A file with mode 4644 shows -rwsr--r--; ls -l shows -rwSr--r--.",
+      "notes": "printMode's frob handles bits 6/3 as x-or-s but never bit 9 (sticky) and returns the lowercase 's' whenever the special bit is set, even when the matching execute bit is clear (where ls prints 'S'). The comment above fileType says the mode view draws what ls -l would, so the code contradicts its own contract."
     }
   ],
   "measures": {

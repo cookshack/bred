@@ -154,8 +154,18 @@ function add
       if (skipEd) {
         // prevents recurse
       }
-      else if (pane.ed)
-        pane.ed.blur()
+      else {
+        let v
+
+        // The editor lives on the pane's view, not on the pane: `pane.ed` was
+        // never a property, so this blur could not fire, and a browser does not
+        // focus `.pane` (no tabindex), so moving into a div view left the editor
+        // you came from with `document.activeElement`. Commands are routed to the
+        // nested view when one is current (see the focus path below), so blur
+        // that one if it is the one holding focus.
+        v = pane.currentNestedView || pane.view
+        v?.ed?.contentDOM?.blur()
+      }
     }
     Css.add(p.w, 'current')
 

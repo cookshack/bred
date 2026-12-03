@@ -69,6 +69,12 @@ before.
 | ch283 | core | a2 | next | the vc confirms ask in the float area and replace the log behind them: vc reset and the hub's mark done call Prompt.yn with no nest | js/vc.mjs, test/prompt-nest.mjs |
 | ch286 | core | a1 | next | the welcome page's Home link is a dead click: it names 'home', which only the Dir mode registers, so Cmd.run warns and the page does not change | js/welcome.mjs, test/welcome.mjs |
 
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch287 | core | a1 | triage | pressing ^ (up) in a Dir buffer at the filesystem root throws 'dir required' and leaves a backtrace in the message log: up() strips the root's only slash, then opens a Dir buf with no dir | js/dir.mjs, test/dir-up.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

@@ -2585,6 +2585,29 @@ test('subagent', 'the sidebar switches which transcript is shown',
        }
      })
 
+// A stored assistant message carries its model as a v2 `ModelRef`
+// (`{ id, providerID, variant }`), so the footer drawn from it has to read the
+// same field the live path does. It read only `modelID`, which a v2 message
+// does not have, so a reopened session drew "undefined:max" as the model.
+test('history', 'a reopened session draws its stored model, not undefined',
+     async () => {
+       let buf, messages, model, panes
+
+       ({ panes, buf } = await setup())
+       messages = [ { id: 'u1', type: 'user', text: 'hello' },
+                    { id: 'm1',
+                      type: 'assistant',
+                      model: { id: 'deepseek/deepseek-v4.1-flash', providerID: 'goat', variant: 'max' },
+                      content: [ { type: 'text', text: 'a reply' } ] } ]
+
+       Sessions.renderHistory(buf, messages, new Map())
+
+       await waitFor(() => panes.pB.view.ele.querySelector('.code-msg-model'))
+       model = panes.pB.view.ele.querySelector('.code-msg-model').textContent
+       equal(model, 'deepseek/deepseek-v4.1-flash:max',
+             'the stored ModelRef names its model: ' + JSON.stringify(model))
+     })
+
 test('subagent', 'reopened session replays child output into its tab',
      async () => {
        let box, buf, children, el, main, messages, panes, prompt, w

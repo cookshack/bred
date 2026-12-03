@@ -390,6 +390,18 @@ test('subagentLabel', 'task line with status marks',
        equal(CodeUtil.subagentLabel(part), 'Task: Look around (explore agent) ✘')
      })
 
+test('refModelName', 'a stored ModelRef names its model, with or without a provider',
+     () => {
+       equal(CodeUtil.refModelName({ id: 'deepseek/x', providerID: 'goat', variant: 'max' }),
+             'deepseek/x:max')
+       equal(CodeUtil.refModelName({ id: 'deepseek/x', providerID: 'goat' }), 'deepseek/x')
+       equal(CodeUtil.refModelName({ modelID: 'old-shape', variant: 'fast' }), 'old-shape:fast',
+             'a stored ref may still use modelID')
+       equal(CodeUtil.refModelName({ providerID: 'goat' }), '',
+             'a ref that names no model says nothing, rather than "undefined"')
+       equal(CodeUtil.refModelName(undefined), '')
+     })
+
 test('laneModelName', 'the model a lane runs on, as a tab head draws it',
      () => {
        equal(CodeUtil.laneModelName({ id: 'test-model', providerID: 'goat' }), 'goat/test-model')

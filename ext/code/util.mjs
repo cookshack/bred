@@ -32,6 +32,24 @@ function modelName
   return model + (variant ? ':' + variant : '')
 }
 
+// The model a message ran on, from the ref the API carries. A v2 message and a
+// `session.model.selected` both send a `ModelRef` (`{ id, providerID, variant }`);
+// an older stored one may still spell the model `modelID`. Reading only one of
+// the two is how a reopened transcript drew "undefined:max" for its model: the
+// footer asked for `modelID` on a v2 ref, which has `id`.
+export
+function refModelName
+(modelRef) {
+  let id
+
+  if (modelRef == null)
+    return ''
+  id = modelRef.id || modelRef.modelID
+  if (id == null)
+    return ''
+  return modelName(id, modelRef.variant)
+}
+
 // The model a lane runs on, as the tab head shows it: the same
 // `provider/model:variant` shape the main view's under-bar draws, read from the
 // model ref a `session.created` carries. Absent for a lane whose creation this
@@ -40,15 +58,12 @@ function modelName
 export
 function laneModelName
 (modelRef) {
-  let model, provider
+  let name
 
-  if (modelRef == null)
+  name = refModelName(modelRef)
+  if (name.length == 0)
     return ''
-  provider = modelRef.providerID
-  model = modelRef.id || modelRef.modelID
-  if (model == null)
-    return ''
-  return modelName(provider ? provider + '/' + model : model, modelRef.variant)
+  return modelRef.providerID ? modelRef.providerID + '/' + name : name
 }
 
 export

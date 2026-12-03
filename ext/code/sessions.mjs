@@ -501,7 +501,7 @@ function renderHistory
           if (total > 0)
             buf.vars('code').lastTokens = total
         }
-        pendingModel = { model: Util.modelName(msg.model?.modelID, msg.model?.variant),
+        pendingModel = { model: Util.refModelName(msg.model),
                          cost: msg.cost,
                          at: msg.time?.created,
                          messageID: msg.id }

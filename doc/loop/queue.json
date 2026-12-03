@@ -8161,6 +8161,22 @@
       "repro": "start bred, open a Dir or Welcome buffer (a div buffer, no Ed mode), press A-%: Em.look resolves the root binding, Cmd.run cannot find 'query replace' and warns 'run missing: query replace (buf ...)', so the key does nothing and the warning is the only sign. js/bred.mjs:1408 binds it with no mode, but js/ed.mjs:798 is the only Cmd.add('query replace', ...) and it is on Ed's mode.",
       "retracted": "the fix belongs on the Ed mode in js/ed.mjs (where 'query replace' is registered), not on js/bred.mjs alone, so the row's file set was wrong and the merge gate would park it; the same symptom is refiled with js/bred.mjs, js/ed.mjs and test/root-bindings.mjs. Root binding A-% was the defect; the test is red at base in exactly its two defect assertions.",
       "notes": "RETRACTED: the fix belongs on the Ed mode in js/ed.mjs (where 'query replace' is registered), not on js/bred.mjs alone, so the row's file set was wrong and the merge gate would park it; the same symptom is refiled with js/bred.mjs, js/ed.mjs and test/root-bindings.mjs. Root binding A-% was the defect; the test is red at base in exactly its two defect assertions."
+    },
+    {
+      "id": "ch273",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "A-% is bound in the root map to 'query replace', which only Ed mode registers, so in every div buffer it resolves to a command Cmd.get cannot find",
+      "files": [
+        "js/bred.mjs",
+        "js/ed.mjs",
+        "test/root-bindings.mjs"
+      ],
+      "repro": "start bred, open a Dir or Welcome buffer (a div buffer, no Ed mode), press A-%: Em.look resolves the root binding, Cmd.run cannot find 'query replace' and warns 'run missing: query replace (buf ...)', so the key does nothing. js/bred.mjs:1408 bound it with no mode, but js/ed.mjs is the only Cmd.add('query replace', ...) and it is on Ed's mode. A root binding must name a command registered with no mode.",
+      "notes": "npx mocha --exit test/root-bindings.mjs: at base the two defect assertions fail and the two reader/plant assertions pass; with A-% moved onto Ed mode in js/ed.mjs all four pass."
     }
   ],
   "measures": {

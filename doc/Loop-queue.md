@@ -63,12 +63,6 @@ before.
 | ch260 | core | a2 | next | the query extension's 'go' (web search) prompt opens as a float in bred-float and replaces the buffer you were reading instead of nesting in the pane | ext/query/query.mjs, test/prompt-nest-query.mjs |
 | ch268 | code | a1 | next | left and right arrows do nothing in a Code Sessions buffer | ext/code/sessions.mjs |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch267 | code | a1 | triage | in a Code Sessions buf, ArrowRight and ArrowLeft resolve to Hex-only commands, so both keys do nothing | ext/code/sessions.mjs, test/code-sessions.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -536,5 +530,6 @@ before.
 | ch265 | core | a2 | done:f1837902 | Markdown/Text buffers: Left and Right arrows do nothing because View mode binds 'forward character'/'backward character', which only Hex registers | js/view-mode.mjs, test/view-mode-keys.mjs |
 | th46 | tooling | a1 | done:6b26bc83 | the file search (Cmd.run('search files')) silently skips every path with a space: bin/sr pipes find into xargs with no -0, so a directory or file name with a space is split into words and grep never sees it | bin/sr, ext/search-files/search-files.mjs, test/search-files.mjs |
 | ch266 | core | a1 | done:21f19ee7 | the welcome page reports a missing recently-used.xbel as a read failure: on a box with no desktop recents store the Recent sections say 'could not be read: ENOENT' instead of being empty | js/recent.mjs, js/welcome.mjs, test/recent.mjs |
+| ch267 | code | a1 | done:9ceb54f3 | in a Code Sessions buf, ArrowRight and ArrowLeft resolve to Hex-only commands, so both keys do nothing | ext/code/sessions.mjs, test/code-sessions.mjs |
 
 <!-- /loop:queue -->

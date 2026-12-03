@@ -1,3 +1,5 @@
+when i restart sessions with Open Code Session the model is "undefined:high"
+
 the "Open session in" dialog from Open Code Session should open in a nested prompt
 
 in Code bufs started from Code Session, the .code-nav-up,down icons are missing

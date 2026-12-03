@@ -7702,6 +7702,21 @@
       ],
       "repro": "try: in Code bufs started from Code Session, the .code-nav-up,down icons are missing",
       "notes": "read the open path in ext/code/sessions.mjs: openCodeSession sets buf.vars('code').firstPromptSent = 1 inside pane.setBuf's whenReady callback, but viewInit (ext/code/code.mjs applyNav) runs while setBuf is building the view, so it reads firstPromptSent as undefined and adds code-nav-hidden. Nothing calls updateNav afterwards on this path (code.mjs's own `code` path does), so the header nav stays hidden until the view is reopened or a prompt is sent. The buffer is also created before ensureClient resolves, so the pane is set later again from the callback."
+    },
+    {
+      "id": "ch248",
+      "area": "code",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "try",
+      "title": "in Code Sessions search output, the .code-session-snippet is being squashed, so i can only see the top half of the text",
+      "files": [
+        "ext/code/code.css",
+        "test/code-css.mjs"
+      ],
+      "repro": "try: in Code Sessions search output, the .code-session-snippet is being squashed, so i can only see the top half of the text",
+      "notes": "Reproduced in Chromium with the real css/bred.css + ext/code/code.css and the row markup showSearchResults writes: a .code-sessions-w with 8 rows in a 480px pane renders every .code-sessions-snippet at 8px tall instead of 27px, i.e. a single clipped line where about three fit ('i can only see the top half of the text'). Mechanism: the grid's rows are auto (implicit), and an auto row's minimum is the item's min-content height, but .code-sessions-snippet sets overflow: hidden, which zeroes that automatic minimum, so the row is free to shrink to whatever space is left after the 247px title rows. Setting grid-auto-rows: min-content, or overflow: visible, or a min-height, all restore 27px; the row count and the titles' heights are unchanged. Fix belongs in the .code-sessions-snippet rule (grid-auto-rows changes every row's sizing and is the wider change), pin in test/code-css.mjs which already parses that rule."
     }
   ],
   "measures": {

@@ -65,6 +65,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch247 | code | a1 | triage | in Code bufs started from Code Session, the .code-nav-up,down icons are missing | ext/code/sessions.mjs, test/code-sessions.mjs |
+| ch248 | code | a2 | triage | in Code Sessions search output, the .code-session-snippet is being squashed, so i can only see the top half of the text | ext/code/code.css, test/code-css.mjs |
 
 ## Done
 

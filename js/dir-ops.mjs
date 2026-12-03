@@ -539,20 +539,22 @@ function del
     dir = el.dataset.type == 'd'
     msg = div([ 'Delete ' + (dir ? 'dir' : 'file') + ' ',
                 span(el.dataset.path, 'bold'), '?' ])
-    Prompt.yn(msg, { icon: 'trash' }, yes =>
+    // Nothing to show under the line, so this nests like Make Dir and Chmod:
+    // deleting one entry must not hide the listing you picked it from.
+    Prompt.yn(msg, { icon: 'trash', nest: 1 }, yes =>
       yes && Tron.cmd(dir ? 'dir.rm' : 'file.rm', [ el.dataset.path ], err => {
                                                                          if (err) {
                                                                            if (err.code == 'ENOTEMPTY') {
                                                                              msg = div([ 'RECURSIVELY delete ', span(el.dataset.path, 'bold'), '?' ])
-                                                                             Prompt.yn(msg, { icon: 'trash' }, yes2 => {
-                                                                                                                 yes2 && Tron.cmd('dir.rm', [ el.dataset.path, { recurse: 1 } ], err2 => {
-                                                                                                                                                                                   if (err2) {
-                                                                                                                                                                                     Mess.yell('Error deleting: ' + err2.message)
-                                                                                                                                                                                     return
-                                                                                                                                                                                   }
-                                                                                                                                                                                   Mess.say('Deleted dir ' + el.dataset.path)
-                                                                                                                                                                                 })
-                                                                                                               })
+                                                                             Prompt.yn(msg, { icon: 'trash', nest: 1 }, yes2 => {
+                                                                                                                          yes2 && Tron.cmd('dir.rm', [ el.dataset.path, { recurse: 1 } ], err2 => {
+                                                                                                                                                                                            if (err2) {
+                                                                                                                                                                                              Mess.yell('Error deleting: ' + err2.message)
+                                                                                                                                                                                              return
+                                                                                                                                                                                            }
+                                                                                                                                                                                            Mess.say('Deleted dir ' + el.dataset.path)
+                                                                                                                                                                                          })
+                                                                                                                        })
                                                                              return
                                                                            }
                                                                            else

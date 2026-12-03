@@ -162,6 +162,44 @@ test('nest', 'chmod asks in the pane instead of replacing its buffer',
        Cmd.run('cancel', after.nest.promptBuf)
      })
 
+// Delete asks a yes/no question about the entry under point and has nothing to
+// show under the line, so it belongs in the pane for the reason Chmod does: its
+// float replaced the listing with the question. The marked-files variant lists
+// the files it will delete through `under`, so it stays a float, and so does the
+// ENOTEMPTY confirm it raises (that one names the dirs in the same list).
+test('nest', 'delete asks in the pane instead of replacing its buffer',
+     async () => {
+       let before, confirm, float, p
+
+       dirPane()
+       before = Pane.current().buf
+       DirOps.del()
+
+       // Either shape counts as "the question opened": the fixed one puts a
+       // confirm row in the pane, the base one a float in `bred-float`.
+       await waitFor(() => {
+                       let cur
+
+                       cur = Pane.current()
+                       return ((cur?.view?.ele?.querySelector('.bred-confirm-w') ? 1 : 0)
+                               || (Area.getByName(Win.current(), 'bred-float') ? 1 : 0))
+                     }, 3000)
+       await wait(100)
+
+       p = Pane.current()
+       float = Area.getByName(Win.current(), 'bred-float')
+       confirm = before.views.find(v => v.ele)?.ele?.querySelector('.bred-confirm-w')
+
+       equal(float ? 1 : 0, 0, 'the prompt went to a float area')
+       equal(p.buf == before, true, 'the pane kept its buffer: the prompt was ' + p.buf?.name)
+       equal(confirm ? 1 : 0, 1, 'the prompt has no confirm row in the pane')
+
+       if (p.buf?.vars('prompt')?.confirm)
+         Cmd.run('nested cancel', p.buf)
+       else
+         Cmd.run('close demand')
+     })
+
 // The same shape as Chmod: one string, nothing to show under the line. Copy,
 // Rename and Link each try to show a file list only through their marked-file
 // variant, so their single-entry prompts must not hide the listing either.

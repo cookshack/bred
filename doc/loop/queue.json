@@ -8384,6 +8384,21 @@
         "test/prompt-nest.mjs"
       ],
       "repro": "Cmd.run('vc reset') (C-x v r): the 'Reset Git dir?' confirm opens in bred-float, so Area.getByName(Win.current(),'bred-float') is 1 and Pane.current() is undefined -- the log you were reading is gone while you answer. The hub's mark done (d on a Vc Hub buffer with a notification row) does the same. Measured headless in the pane harness at a616ab13: both leave float 1 with the pane's buffer replaced; js/vc.mjs:849 and :2098 pass Prompt.yn only { icon }, while the sibling confirms (dir-ops delete, shell rerun) pass { nest: 1 }."
+    },
+    {
+      "id": "ch285",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the close buffer save confirm asks in the float area and replaces the buffer it is asking about",
+      "files": [
+        "js/bred.mjs",
+        "test/prompt-nest-close.mjs"
+      ],
+      "repro": "Cmd.run('close buffer') on a modified file buffer: the 'Save buffer before closing?' confirm is Prompt.yn with only { icon }, so it opens in bred-float and Pane.current() becomes the prompt's buffer -- the text you are deciding whether to keep is gone while you answer. Measured against the rule test/prompt-nest.mjs states (a yes/no with nothing under the line nests); the sibling save prompts (Save as overwrite, changed-on-disk) and the Dir and Code Sessions confirms all pass nest: 1, js/bred.mjs:879 does not.",
+      "notes": "Found by auditing every Prompt.yn call site against test/prompt-nest.mjs's rule, the sweep that produced ch277/ch279/ch281 and the two vc.mjs rows ch282/ch284. This is the remaining ordinary-path confirm with no nest and no under."
     }
   ],
   "measures": {

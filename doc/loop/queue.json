@@ -7870,7 +7870,7 @@
       "area": "code",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "try",
       "title": "the \"Open session in\" dialog from Open Code Session should open in a nested prompt",
       "files": [
@@ -7880,7 +7880,9 @@
       ],
       "repro": "try: the \"Open session in\" dialog from Open Code Session should open in a nested prompt",
       "notes": "Reproduced headless: setupPanes, Sessions.init, then Cmd.runMo('open code session') with a clicked row and tron.acmd answering code.mounts with two candidates leaves Pane.current().buf.name == 'Code Sessions', a bred-float area holding .code-prompt-mounts, 'Open session in /tmp?yesnocancel~/a~/b', and nest 0 -- the session list you clicked from is replaced by the question. The fix is Prompt.yn for this dialog, but a plain nest: 1 loses the file list: nestYn() in js/prompt.mjs prepends only .bred-confirm-w and never appends spec.under (measured: confirming in the pane gives confirm 1, underInPane 0), while ask() does append 'under'. So the row is nest for the confirm plus honoring 'under' in nestYn, pinned in test/code-sessions.mjs where openCodeSession is already driven against a fake tron. Refiled from ch256, which landed on the a1 lane ch255 leases; ch256 stays as the entry's record with the verdict.",
-      "note": "The 'Open session in ...?' dialog that Open Code Session opens had an under grid (the mount checkboxes) and no nest, so it opened in bred-float and the pane became Prompt2: the session list you clicked the row from disappeared behind the question. It now nests (Prompt.yn with nest: 1) and keeps its grid, because nestYn never appended spec.under -- ask already does, so the one prompt with an under list that could not nest was this confirm. nestYn now appends it, taking a node or a factory so a buf shown in several tab frames gets one grid each; the grid is rendered after yn has built the rows, and a click in any view redraws them all from the shared state (probe: checked 1,1 -> 0,1, grid still in the pane). Red first: the pin in test/code-sessions.mjs drives the real command against a fake tron answering code.mounts with two candidates and fails at base with 'the dialog went to a float area' (1 !== 0); green after. Measured: test/code-sessions.mjs 37 passing, test/prompt-nest.mjs and test/prompt-nest-keys.mjs 12 more, npm run check clean. Merge gated files 3 inside the set, red at base, green after the rebase, suite ok at d0ca3438, one fast-forward of main to 07512067."
+      "note": "The 'Open session in ...?' dialog that Open Code Session opens had an under grid (the mount checkboxes) and no nest, so it opened in bred-float and the pane became Prompt2: the session list you clicked the row from disappeared behind the question. It now nests (Prompt.yn with nest: 1) and keeps its grid, because nestYn never appended spec.under -- ask already does, so the one prompt with an under list that could not nest was this confirm. nestYn now appends it, taking a node or a factory so a buf shown in several tab frames gets one grid each; the grid is rendered after yn has built the rows, and a click in any view redraws them all from the shared state (probe: checked 1,1 -> 0,1, grid still in the pane). Red first: the pin in test/code-sessions.mjs drives the real command against a fake tron answering code.mounts with two candidates and fails at base with 'the dialog went to a float area' (1 !== 0); green after. Measured: test/code-sessions.mjs 37 passing, test/prompt-nest.mjs and test/prompt-nest-keys.mjs 12 more, npm run check clean. Merge gated files 3 inside the set, red at base, green after the rebase, suite ok at d0ca3438, one fast-forward of main to 07512067.",
+      "doneHash": "d0ca3438",
+      "proof": "npx mocha --exit test/code-sessions.mjs --grep \"mounts dialog\""
     }
   ],
   "measures": {

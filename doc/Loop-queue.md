@@ -66,7 +66,6 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch255 | code | a1 | triage | when i restart sessions with Open Code Session the model is "undefined:high" | ext/code/sessions.mjs, ext/code/util.mjs, test/code-util.mjs, test/code-prompt-e2e.mjs |
-| ch257 | code | a2 | triage | the "Open session in" dialog from Open Code Session should open in a nested prompt | ext/code/sessions.mjs, js/prompt.mjs, test/code-sessions.mjs |
 
 ## Done
 
@@ -524,5 +523,6 @@ before.
 | ch252 | core | a1 | done:9a6de67f | the Extensions list asks whether an entry is a directory with stat.mode & (1 << 15), which is S_IFREG's own bit: a fifo, char device or block device is listed as an extension, and a symlink to a directory is not | js/main-ext.mjs, test/main-ext.mjs |
 | ch253 | core | a2 | done:6a008d36 | the v1→v2 history migration loses each url's visit count | js/main-hist-migrate.mjs, test/main-hist-migrate.mjs |
 | ch254 | code | a3 | done:ddafe633 | the query subtools test the wrong permission bit: a fifo, char or block device is read as a directory, and a real directory that is a symlink is read as a file | ext/query/query.mjs, test/query-subtool.mjs |
+| ch257 | code | a2 | done:d0ca3438 | the "Open session in" dialog from Open Code Session should open in a nested prompt | ext/code/sessions.mjs, js/prompt.mjs, test/code-sessions.mjs |
 
 <!-- /loop:queue -->

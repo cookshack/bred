@@ -877,7 +877,7 @@ function initCmds
                             if (p.buf)
                               if (p.buf.file && p.buf.modified)
                                 Prompt.yn('Save buffer before closing?',
-                                          { icon: 'save' },
+                                          { icon: 'save', nest: 1 },
                                           yes => {
                                             if (yes)
                                               Cmd.runMo('save', 'ed', 1, {}, err => {

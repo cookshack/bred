@@ -69,12 +69,6 @@ before.
 | ch283 | core | a2 | next | the vc confirms ask in the float area and replace the log behind them: vc reset and the hub's mark done call Prompt.yn with no nest | js/vc.mjs, test/prompt-nest.mjs |
 | ch286 | core | a1 | next | the welcome page's Home link is a dead click: it names 'home', which only the Dir mode registers, so Cmd.run warns and the page does not change | js/welcome.mjs, test/welcome.mjs |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch287 | core | a1 | triage | pressing ^ (up) in a Dir buffer at the filesystem root throws 'dir required' and leaves a backtrace in the message log: up() strips the root's only slash, then opens a Dir buf with no dir | js/dir.mjs, test/dir-up.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -556,5 +550,6 @@ before.
 | ch281 | core | a1 | done:e759cd04 | copying or moving a file over an existing one asks 'File exists. Overwrite?' in the float area, so the confirm replaces the Dir listing it is about | js/dir-ops.mjs, test/pane-dir-ops.mjs |
 | ch284 | core | a3 | done:9fcbce49 | the vc confirms ask in the float area and replace the log behind them: vc reset and the hub's mark done call Prompt.yn with no nest | js/vc.mjs, test/prompt-nest.mjs |
 | ch285 | core | a1 | done:1a818a47 | the close buffer save confirm asks in the float area and replaces the buffer it is asking about | js/bred.mjs, test/prompt-nest-close.mjs |
+| ch287 | core | a1 | done:66a0ec38 | pressing ^ (up) in a Dir buffer at the filesystem root throws 'dir required' and leaves a backtrace in the message log: up() strips the root's only slash, then opens a Dir buf with no dir | js/dir.mjs, test/dir-up.mjs |
 
 <!-- /loop:queue -->

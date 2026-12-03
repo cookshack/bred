@@ -8275,7 +8275,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "the dir listing's mode column never draws the sticky bit, and writes a lowercase setuid/setgid s with no execute bit",
       "files": [
@@ -8284,7 +8284,9 @@
       ],
       "repro": "a dir listing of /tmp (mode 1777) shows drwxrwxrwx; ls -l shows drwxrwxrwt. A file with mode 4644 shows -rwsr--r--; ls -l shows -rwSr--r--.",
       "notes": "printMode's frob handles bits 6/3 as x-or-s but never bit 9 (sticky) and returns the lowercase 's' whenever the special bit is set, even when the matching execute bit is clear (where ls prints 'S'). The comment above fileType says the mode view draws what ls -l would, so the code contradicts its own contract.",
-      "note": "Landed as a3014233 (carried commit from the previous a2 attempt, verified not rewritten). printMode in js/dir.mjs now draws each special permission bit in its own execute column: setuid 's'/'S' in the owner column, setgid 's'/'S' in the group column, sticky 't'/'T' in the other column, lowercase when the matching execute bit is set and capital when it is clear. Measured: before, a dir listing of /tmp (mode 1777) read drwxrwxrwx and a 4644 file read -rwsr--r--; after it reads drwxrwxrwt and -rwSr--r--, matching ls -l. Three tests added to test/dir-type.mjs (sticky t/T, setuid s/S, setgid s/S); all three fail at base and pass after, npx mocha test/dir-type.mjs is 12 passing. The first merge attempt parked on the suite: 'revert: stale peer push during a slow revert keeps content' in test/wode-view-e2e.mjs failed at that tip but passes 4/4 standalone, a load-sensitive timing test in code this row does not touch; the retry ran the full suite clean (3163+ passing) at 42f6c532."
+      "note": "Landed as a3014233 (carried commit from the previous a2 attempt, verified not rewritten). printMode in js/dir.mjs now draws each special permission bit in its own execute column: setuid 's'/'S' in the owner column, setgid 's'/'S' in the group column, sticky 't'/'T' in the other column, lowercase when the matching execute bit is set and capital when it is clear. Measured: before, a dir listing of /tmp (mode 1777) read drwxrwxrwx and a 4644 file read -rwsr--r--; after it reads drwxrwxrwt and -rwSr--r--, matching ls -l. Three tests added to test/dir-type.mjs (sticky t/T, setuid s/S, setgid s/S); all three fail at base and pass after, npx mocha test/dir-type.mjs is 12 passing. The first merge attempt parked on the suite: 'revert: stale peer push during a slow revert keeps content' in test/wode-view-e2e.mjs failed at that tip but passes 4/4 standalone, a load-sensitive timing test in code this row does not touch; the retry ran the full suite clean (3163+ passing) at 42f6c532.",
+      "doneHash": "095c3774",
+      "proof": "npx mocha test/dir-type.mjs"
     },
     {
       "id": "ch279",

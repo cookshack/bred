@@ -75,7 +75,6 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch289 | core | a2 | triage | four icon names in js/icon.mjs's `if (have)` block can never fire: the img/ returns above it answer assist, menu, shell and welcome first, so installing all-the-icons never upgrades them | js/icon.mjs, test/icon.mjs |
-| ch290 | core | a1 | triage | the Execute prompt's click runs the highlighted command, not the one clicked: Cmd.add('select', () => select()) drops the we that carries the click target | js/exec.mjs, test/exec.mjs |
 
 ## Done
 
@@ -559,5 +558,6 @@ before.
 | ch284 | core | a3 | done:9fcbce49 | the vc confirms ask in the float area and replace the log behind them: vc reset and the hub's mark done call Prompt.yn with no nest | js/vc.mjs, test/prompt-nest.mjs |
 | ch285 | core | a1 | done:1a818a47 | the close buffer save confirm asks in the float area and replaces the buffer it is asking about | js/bred.mjs, test/prompt-nest-close.mjs |
 | ch287 | core | a1 | done:66a0ec38 | pressing ^ (up) in a Dir buffer at the filesystem root throws 'dir required' and leaves a backtrace in the message log: up() strips the root's only slash, then opens a Dir buf with no dir | js/dir.mjs, test/dir-up.mjs |
+| ch290 | core | a1 | done:5e56d6be | the Execute prompt's click runs the highlighted command, not the one clicked: Cmd.add('select', () => select()) drops the we that carries the click target | js/exec.mjs, test/exec.mjs |
 
 <!-- /loop:queue -->

@@ -364,8 +364,12 @@ function copy
 
     function confirm
     (target) {
+      // A yes/no with nothing to show under the line nests in the pane, the
+      // rule the single-entry prompts above and Delete follow: the question is
+      // about the entry you picked from the listing, and a float replaced that
+      // listing with the question.
       Prompt.yn('File exists. Overwrite?',
-                { icon: 'warning' },
+                { icon: 'warning', nest: 1 },
                 yes => yes && ok(target))
     }
 
@@ -468,7 +472,7 @@ function rename
     function confirm
     (target) {
       Prompt.yn('File exists. Overwrite?',
-                { icon: 'warning' },
+                { icon: 'warning', nest: 1 },
                 yes => yes && mv(target, 1))
     }
 

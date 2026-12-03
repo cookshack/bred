@@ -12,7 +12,7 @@ import * as Mess from '../js/mess.mjs'
 import * as Pane from '../js/Pane.mjs'
 import * as Prompt from '../js/prompt.mjs'
 import * as Win from '../js/win.mjs'
-import { setupPanes, wait } from './pane-helpers.mjs'
+import { setupPanes, wait, waitFor } from './pane-helpers.mjs'
 
 let tests, repoRoot
 
@@ -573,6 +573,112 @@ test('rename', 'unmarked dir moves into the next pane dir',
        mv = calls.find(c => c.name == 'file.mv')
        equal(mv?.args[0], '/here/mydir/')
        equal(mv?.args[1], '/other/dir/mydir')
+     })
+
+// The overwrite confirm is a yes/no with nothing to show under the line, so it
+// nests in the pane like the single-entry prompts above it (ch187) and the
+// single-entry Delete confirm: the question is about the listing you picked the
+// entry from, and a float replaced that listing with the question. The two
+// marked-file variants list their files through `under` and stay in the float.
+//
+// `mockTron` answers `file.stat` with ENOENT unless the path is a listed dir, so
+// an existing *file* destination needs its own bridge: the same answer minus
+// the code, which is what "exists" is to `run`.
+function mockExistingDest
+() {
+  let calls
+
+  calls = []
+  globalThis.tron = { cmd: async (name, args) => {
+                        let ch
+
+                        ch = 'mock-' + calls.length
+                        calls.push({ ch, name, args })
+                        return ch
+                      },
+                      receive: (ch, cb) => {
+                                 let call
+
+                                 call = calls.find(c => c.ch == ch)
+                                 if (call.name == 'file.stat')
+                                   // a regular file: exists, not a dir
+                                   cb({ err: 0, data: { mode: 0o100644 } })
+                                 else
+                                   cb({ err: 0 })
+                               },
+                      acmd: async name => {
+                              if (name == 'peer.get')
+                                return { fresh: 1, text: '', version: 0 }
+                              return {}
+                            },
+                      send: () => {},
+                      on: () => () => {} }
+  return calls
+}
+
+// Run the copy/rename prompt's value path and wait for the confirm it raises.
+async function overwriteConfirm
+(before) {
+  let float, p
+
+  await waitFor(() => before.vars('prompt')?.nest?.promptBuf, 3000)
+  await wait(20)
+  before.vars('prompt').nest.cb('b.txt')
+  await waitFor(() => (Area.getByName(Win.current(), 'bred-float') ? 1 : 0)
+                     || before.vars('prompt')?.confirm, 3000)
+  await wait(100)
+  p = Pane.current()
+  float = Area.getByName(Win.current(), 'bred-float')
+  return { confirm: before.views.find(v => v.ele)?.ele?.querySelector('.bred-confirm-w'),
+           float,
+           p }
+}
+
+test('copy', 'asking to overwrite an existing file asks in the pane',
+     async () => {
+       let after, before, calls, panes
+
+       panes = setupPanes()
+       Object.defineProperty(panes.pB, 'dir', { value: '/here', configurable: 1 })
+       panes.pB.buf.vars('dir').hist = Hist.make('pane-dir-ops')
+       selectEntry('/here/a.txt', 'a.txt')
+       calls = mockExistingDest()
+
+       before = panes.pB.buf
+       DirOps.copy()
+       after = await overwriteConfirm(before)
+
+       equal(after.float ? 1 : 0, 0, 'the confirm went to a float area')
+       equal(after.p.buf == before, true,
+             'the pane kept its buffer: the confirm was ' + after.p.buf?.name)
+       equal(after.confirm ? 1 : 0, 1, 'the confirm row is not in the pane')
+       // answering it is what the confirm is for: yes copies over the file
+       Cmd.run('nested yes', before)
+       await wait(30)
+       equal(calls.some(c => (c.name == 'file.cp')
+                             && (c.args[0] == '/here/a.txt')
+                             && (c.args[1] == '/here/b.txt')), true)
+     })
+
+test('rename', 'asking to overwrite an existing file asks in the pane',
+     async () => {
+       let after, before, panes
+
+       panes = setupPanes()
+       Object.defineProperty(panes.pB, 'dir', { value: '/here', configurable: 1 })
+       panes.pB.buf.vars('dir').hist = Hist.make('pane-dir-ops')
+       selectEntry('/here/a.txt', 'a.txt')
+       mockExistingDest()
+
+       before = panes.pB.buf
+       DirOps.rename()
+       after = await overwriteConfirm(before)
+
+       equal(after.float ? 1 : 0, 0, 'the confirm went to a float area')
+       equal(after.p.buf == before, true,
+             'the pane kept its buffer: the confirm was ' + after.p.buf?.name)
+       equal(after.confirm ? 1 : 0, 1, 'the confirm row is not in the pane')
+       Cmd.run('nested cancel', before)
      })
 
 // set up marked entries in the current pane; opts = { files, dirs, nonEmpty }

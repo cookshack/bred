@@ -7516,7 +7516,8 @@
         "test/prompt-nest-pr.mjs"
       ],
       "repro": "run 'vc review' on a checked-out branch that has no cached PR: after the two git reads it opens 'PR Number:' as a float in the bred-float area and the pane's buffer becomes Prompt2, so the buffer you were reading disappears behind the question",
-      "notes": "Found by reading js/vc.mjs's review path for supply: it is the last Prompt.ask in js/ and ext/ that asks for one string with nothing under it and has no nest. The rule every other one now follows is in test/prompt-nest.mjs: a prompt with one string and nothing to show under the line nests in the pane and leaves the buffer alone."
+      "notes": "Found by reading js/vc.mjs's review path for supply: it is the last Prompt.ask in js/ and ext/ that asks for one string with nothing under it and has no nest. The rule every other one now follows is in test/prompt-nest.mjs: a prompt with one string and nothing to show under the line nests in the pane and leaves the buffer alone.",
+      "note": "The PR number prompt that `vc review` opens when the branch has no cached PR was the last Prompt.ask in js/ and ext/ that asks for one string with nothing under the line and had no nest, so it opened as a float in bred-float and took the pane's buffer (Prompt2). Added `nest: 1` and pinned it in test/prompt-nest-pr.mjs, which drives the review path's two git reads through a fake tron to reach the question: red at base ('the pane kept its buffer: the prompt was Prompt2'), green after; the neighbouring prompt-nest and vc tests are 21 passing, the merge suite and npm run check are clean."
     }
   ],
   "measures": {

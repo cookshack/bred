@@ -2008,6 +2008,21 @@ function initShared
   }
 }
 
+// Every renderer window reports an uncaught error to its own message log. This
+// runs for the first window and for each one opened with `new window`: they are
+// separate documents, and `initNewWindow` is a separate entry point, so an
+// assignment made only in `init` left a second window's throw in DevTools and
+// out of its Messages buffer.
+function initErrorHandler
+() {
+  globalThis.onerror = (e, source, lineno, colno, err) => {
+                         Mess.trace(source + ':' + lineno + ' ' + err?.message)
+                         Mess.yell(source + ':' + lineno + ' ' + err?.message)
+                         // cancel err
+                         return true
+                       }
+}
+
 export
 function init
 () {
@@ -2019,13 +2034,7 @@ function init
   Opt.load(() => {
              initFontSize()
 
-             if (1)
-               globalThis.onerror = (e, source, lineno, colno, err) => {
-                                      Mess.trace(source + ':' + lineno + ' ' + err?.message)
-                                      Mess.yell(source + ':' + lineno + ' ' + err?.message)
-                                      // cancel err
-                                      return true
-                                    }
+             initErrorHandler()
 
              initMouse()
 
@@ -2059,6 +2068,7 @@ function initNewWindow
   Opt.load(() => {
              initFontSize()
 
+             initErrorHandler()
              initMouse()
              start0()
            })

@@ -8194,7 +8194,8 @@
         "test/check-css-vars.mjs"
       ],
       "repro": "a custom property defined in css/bred.css's :root block that no var() in a loaded stylesheet reads, no getPropertyValue/setProperty names, and no js/ext string literal names: --z-menu-item and --z-below-selection have no reader at all, and --height-menu is read by nothing since ch136 deleted the bred-qr rule that used it. Rule: every --name in that block is read back.",
-      "notes": "found by inverting test/check-css-vars.mjs: it pins that every var read is defined, and nothing pins that every var defined is read. --z-indent-marker looks the same but is read by ext/highlight-indent's vendored file, which is why the check must count a reader outside css/."
+      "notes": "found by inverting test/check-css-vars.mjs: it pins that every var read is defined, and nothing pins that every var defined is read. --z-indent-marker looks the same but is read by ext/highlight-indent's vendored file, which is why the check must count a reader outside css/.",
+      "note": "Deleted three variables from css/bred.css's :root block that nothing read: --height-menu (its only reader, the bred-qr rule ch136 deleted), --z-menu-item (its last z-index use was in this same sheet), and --z-below-selection (never read). Added the inverse of the existing check to test/check-css-vars.mjs: every declaration in that block must be read back by a var(), a getPropertyValue/setProperty, or a '--name' literal in the code the app ships (js/, css/, ext/ including vendored lib/, the entry pages), excluding test/ so the pin's own prose cannot excuse a declaration. Red at base for exactly those three; green after; a planted --planted-dead-var is reported and a planted definition plus reader is not. --z-indent-marker stays because ext/highlight-indent's vendored markers read it. npm run check clean, npm test 3131 passing, 2 pending."
     }
   ],
   "measures": {

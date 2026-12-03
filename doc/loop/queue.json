@@ -7438,7 +7438,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "the C-h w word prompt asks in the float area and replaces the buffer you were reading: js/about.mjs calls Prompt.ask with no nest for a one-string prompt with nothing under it",
       "files": [
@@ -7446,7 +7446,9 @@
         "test/prompt-nest.mjs"
       ],
       "repro": "press C-h w in a text buffer: the pane's buffer becomes Prompt2 and a bred-float area opens, so the file you were reading is gone while you type the word; the prompt should nest in the pane and leave the buffer in place",
-      "notes": "Found by auditing every Prompt.ask call site against the rule test/prompt-nest.mjs states: a prompt that asks for one string and has nothing to show under it nests, wherever it is opened from. Dir, Make Dir, JS Expr, VC Log Search, Man Page, apt and the search prompts already nest; about.mjs's describe word (C-h w) is a remaining float one. Reproduced headless with the pane harness: setupPanes, About.initDescribeWord(), Cmd.run('describe word') -> pane buf Prompt2, bred-float area present, no nest vars."
+      "notes": "Found by auditing every Prompt.ask call site against the rule test/prompt-nest.mjs states: a prompt that asks for one string and has nothing to show under it nests, wherever it is opened from. Dir, Make Dir, JS Expr, VC Log Search, Man Page, apt and the search prompts already nest; about.mjs's describe word (C-h w) is a remaining float one. Reproduced headless with the pane harness: setupPanes, About.initDescribeWord(), Cmd.run('describe word') -> pane buf Prompt2, bred-float area present, no nest vars.",
+      "doneHash": "3e23144b",
+      "proof": "npx mocha --exit test/prompt-nest.mjs"
     }
   ],
   "measures": {

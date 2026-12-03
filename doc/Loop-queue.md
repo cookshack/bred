@@ -63,7 +63,6 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch232 | core | a1 | triage | when i select an item in a Vc Log One-line buf, so the item shows but the one-line buf is gone entirely | js/vc.mjs, test/vc-oneline.mjs |
-| ch233 | core | a2 | triage | the C-h w word prompt asks in the float area and replaces the buffer you were reading: js/about.mjs calls Prompt.ask with no nest for a one-string prompt with nothing under it | js/about.mjs, test/prompt-nest.mjs |
 
 ## Done
 
@@ -500,5 +499,6 @@ before.
 | ch230 | core | a1 | done:772fb74f | the VC log search prompt replaces the log instead of nesting in the pane | js/vc.mjs, test/prompt-nest.mjs |
 | th45 | tooling | a3 | done:31c9881e | status reports a queue of retired rows as stocked: 'next 22' and 'the next pick hands out a row' when pick refuses every row | bin/loop.mjs, test/loop.mjs |
 | ch231 | core | a1 | done:ec1b8e75 | on the rerun cmd dialog on g in an sc buf, the buttons are the same color as the bg | js/prompt.mjs, test/pane-shell.mjs |
+| ch233 | core | a2 | done:3e23144b | the C-h w word prompt asks in the float area and replaces the buffer you were reading: js/about.mjs calls Prompt.ask with no nest for a one-string prompt with nothing under it | js/about.mjs, test/prompt-nest.mjs |
 
 <!-- /loop:queue -->

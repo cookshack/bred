@@ -1405,8 +1405,11 @@ function initBindings
   Em.on('A-9', 'switch to tab 9')
   Em.on('A-<', 'buffer start')
   Em.on('A->', 'buffer end')
-  Em.on('A-%', 'query replace') // recommend using c-q in init.js instead.
-
+  // A-% names `query replace`, which is added on the Ed mode (js/ed.mjs's
+  // `initQr`), so it is bound there rather than here. A root binding is looked
+  // up for every buffer, and a div buffer (Dir, Welcome, Messages) has no Ed
+  // mode in its stack, so the key resolved to a name `Cmd.run` could not find
+  // and only warned -- ch272, and the same shape as ch265/ch267.
   Em.on('A-g d', 'goto definition')
   Em.on('A-g e', 'goto bred')
   Em.on('A-g h', 'goto home')

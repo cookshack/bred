@@ -1766,6 +1766,13 @@ function init
 
                    Em.on('A-g l', 'goto line', mo)
 
+                   // A-% is the binding Emacs uses for query-replace, and it used
+                   // to live in the root map (js/bred.mjs's `initBindings`). The
+                   // command is added on this mode only, so a div buffer -- which
+                   // has no Ed mode in its stack -- resolved the key to a name
+                   // `Cmd.run` could not find and just warned (ch272).
+                   Em.on('A-%', 'query replace', mo)
+
                    Em.on('C-c A-r', 'revert buffer', mo)
 
                    initComplete()

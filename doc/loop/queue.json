@@ -7738,6 +7738,21 @@
       ],
       "repro": "Open Code Sessions and search for a phrase: every hit with a snippet draws the list wider than its pane (a 720px pane renders a 906px grid, scrollWidth 906 vs clientWidth 720), so the snippet's ... never appears -- it is cut by the pane instead -- and the title column collapses to 77px, wrapping a normal session title into a 190px-tall 77px-wide column. A plain list (no snippets) measures 18/77/593 for the same pane, so the search list and the open list disagree.",
       "notes": "Measured in Chromium against this checkout's css/bred.css + ext/code/code.css. Mechanism: .code-sessions-snippet spans every column (grid-column: 1 / -1) and carries overflow: hidden, which removes its automatic minimum but not its max-content contribution; the grid's tracks are min-content / minmax(min-content, max-content) / auto, so the third track grows to the snippet's unclipped max-content and the whole grid overflows the pane. The ellipsis only clips inside the box the grid hands it, and the grid hands it the full text width. A bounded last track -- minmax(0, 1fr) -- brings the grid back to 720 (scrollWidth == clientWidth), gives del/id/title 18/77/593, identical to a plain list, and the snippet then measures 702x27 with its ellipsis. The vertical squash (ch248) is fixed; this is the remaining half."
+    },
+    {
+      "id": "ch250",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the Dir listing's date column uses a 12-hour hour with no AM/PM marker, so a file modified at 15:45 and one modified at 03:45 both read ' 3h45'",
+      "files": [
+        "js/dir.mjs",
+        "test/dir-date.mjs"
+      ],
+      "repro": "list a directory holding a file whose mtime is 15:45 local: its .dir-date cell reads 'Dec 03,  3h45', the same text as 03:45 and an hour's worth of other times; midnight reads '12h05' like noon. js/dir.mjs's formatDate calls Intl.DateTimeFormat with hour: 'numeric' and no hourCycle, so the hour comes back on the host locale's default clock (h12 in en-US) while the AM/PM part is discarded. On a 24-hour host locale the same cell reads '15h45', so the column's text depends on the host locale.",
+      "notes": "Found reading js/dir.mjs end to end with no ready item on a free lane. Rule: a column written in a fixed layout must not take its hour from the host locale's default clock. Measured with the real formatter in node: 15:45 -> ' 3h45', 03:45 -> ' 3h45', 00:05 -> '12h05', and hourCycle 'h23' gives 15h45/03h45/00h05. Same shape as ch29 (a formatted time that read the host clock) and ch37 (a date column that was off)."
     }
   ],
   "measures": {

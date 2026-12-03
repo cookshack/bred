@@ -71,12 +71,6 @@ before.
 | ch288 | core | a1 | next | four icon names in js/icon.mjs's `if (have)` block can never fire: the img/ returns above it answer assist, menu, shell and welcome first, so installing all-the-icons never upgrades them | js/icon.mjs, test/icon.mjs |
 | ch302 | code | a1 | next | Subagent.setPrompt is exported with a comment but nothing calls it | ext/code/subagent.mjs |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch310 | core | a1 | triage | js/Buf.mjs's exported clear() has no caller, and its only helper Pane.clearBuf exists only for it: the pair reads as a buffer-clearing API nothing can reach | js/Buf.mjs, js/Pane.mjs, test/buf-exports.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -579,5 +573,6 @@ before.
 | ch307 | core | a1 | done:ad91fe25 | test/em-attrs.mjs's writer population includes test/, so a planted fixture excuses a data-* read that no production code writes: data-afteraux is read by js/Em.mjs:279 and written nowhere in js/, ext/ or bin/ | test/em-attrs.mjs, js/Em.mjs |
 | ch308 | core | a2 | done:4de0f3b3 | js/tab.mjs's exported every() has no caller: Tab.forEach has 8 and Tab.every has none, so the promise-shaped sibling is dead code nothing can run | js/tab.mjs, test/tab-exports.mjs |
 | ch309 | core | a3 | done:6b51a140 | js/opt.mjs exports `inherit` and `missing`, two empty objects nothing names, with a comment that says only 'using undefined instead of these' | js/opt.mjs, test/opt-exports.mjs |
+| ch310 | core | a1 | done:10915d8c | js/Buf.mjs's exported clear() has no caller, and its only helper Pane.clearBuf exists only for it: the pair reads as a buffer-clearing API nothing can reach | js/Buf.mjs, js/Pane.mjs, test/buf-exports.mjs |
 
 <!-- /loop:queue -->

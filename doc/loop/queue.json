@@ -8005,6 +8005,21 @@
       ],
       "repro": "open Code Sessions (Cmd.run('code sessions')), click the ✗ on a row (Cmd.runMo('delete session', 'Code Sessions', 1, {mouse:1,e:{target:<row>,button:0}})): the pane's buffer becomes Prompt2, a bred-float area opens, and the list you clicked from is hidden behind the question. Answering yes then removes nothing, because the callback re-reads View.current().buf, which is the prompt's buffer, so the row you deleted stays listed until the next refresh. Reproduced headless at 401db9c0: float area open true, pane buf undefined, kept list buffer false.",
       "notes": "Same rule ch257/ch258 record: a confirm with nothing to show under the line belongs in the pane. ext/code/sessions.mjs's own mounts dialog was nested in ch257 (d0ca3438) while this delete confirm, in the same file and with only an icon and no under, was left as a float."
+    },
+    {
+      "id": "ch265",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "Markdown/Text buffers: Left and Right arrows do nothing because View mode binds 'forward character'/'backward character', which only Hex registers",
+      "files": [
+        "js/view-mode.mjs",
+        "test/view-mode-keys.mjs"
+      ],
+      "repro": "open any View-minor buffer (About, Welcome, Messages, a man page, Code Sessions, a VC log); press ArrowLeft/ArrowRight: Em.look resolves them to 'Forward Character'/'Backward Character' from the View minor map, Cmd.get returns undefined (only ext/hex/hex.mjs registers those names on its own Hex mode), so Cmd.run only warns 'run missing: Forward Character' and the point does not move. Em.seq('forward character', buf) still reports ArrowRight, so the binding is live and its command is not. The names the rest of the app uses for the same motion are 'Forward' and 'Backward' (js/bred.mjs's Div mode, js/ed.mjs's ed map).",
+      "notes": "found by diffing every Em.on(command) against the commands its own mode can reach (Cmd.get under that mode's stack): 30 hits, and this is the one with a user-visible symptom. The other hits are the same shape but on names that resolve elsewhere (dir-ops binds on 'Dir' mode but the commands are added on the Dir mode object, so that pair is fine)."
     }
   ],
   "measures": {

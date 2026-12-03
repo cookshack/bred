@@ -67,6 +67,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch264 | code | a1 | triage | the Code Sessions delete confirm opens in the float area, replacing the session list, and then removes no row because View.current() is the prompt | ext/code/sessions.mjs, test/code-sessions.mjs |
+| ch265 | core | a2 | triage | Markdown/Text buffers: Left and Right arrows do nothing because View mode binds 'forward character'/'backward character', which only Hex registers | js/view-mode.mjs, test/view-mode-keys.mjs |
 
 ## Done
 

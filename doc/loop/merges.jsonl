@@ -286,3 +286,4 @@
 {"ts":"2026-12-02T21:09:58.167Z","id":"ch229","lane":"a3","hash":"0368f0c1","tip":"0368f0c1728e775577ae10663eec016b20531796","proof":"npx mocha --exit test/apt-nest.mjs","already":1}
 {"ts":"2026-12-02T21:15:28.772Z","id":"th45","lane":"a3","hash":"31c9881e","tip":"31c9881e2db241974cedb18c3a2bd05ea19d1914","proof":"npx mocha --exit test/loop.mjs"}
 {"ts":"2026-12-03T08:44:16.212Z","id":"ch231","lane":"a1","hash":"ec1b8e75","tip":"ec1b8e757d93697373ebc22f41862d39c58d275d","proof":"npx mocha --exit test/pane-shell.mjs"}
+{"ts":"2026-12-03T09:09:25.002Z","id":"ch233","lane":"a2","hash":"3e23144b","tip":"3e23144b0e4f85cfb396e33d74a2d4dad8597e44","proof":"npx mocha --exit test/prompt-nest.mjs"}

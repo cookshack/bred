@@ -252,6 +252,31 @@ function namesLanes
 
 test('status', 'names the lanes and says there is no verified tip', withRepo(namesLanes))
 
+// `pick` refuses a lane whose worktree holds uncommitted work -- it says
+// `skip lane a2: dirty: ...` -- so `status` has to say so too. Without it a lane
+// that no worker can take prints the same `at main` line as a lane waiting for
+// one, and the `dirty` row is the main checkout only: the reader counts a lane
+// that is out of the rig. It is the same reason the lane line states unmerged
+// work rather than leaving it to a commit subject.
+function namesDirtyLane
+(dir) {
+  let out
+
+  loop(dir, [ 'lanes-up' ])
+  Fs.writeFileSync(Path.join(lane(dir, 2), 'dirty.txt'), 'work\n')
+  out = loop(dir, [ 'status' ])
+
+  equal(/bred-a2\s+at main\s+[0-9a-f]+.*dirty: \?\? dirty\.txt/.test(out), true,
+        'the dirty lane names its path: ' + out)
+  equal(/bred-a1\s+at main\s+[0-9a-f]+.*dirty:/.test(out), false,
+        'a clean lane is not called dirty: ' + out)
+  equal(out.includes('1 lane(s) out of pick'), true,
+        'and says the lane is out of pick: ' + out)
+}
+
+test('status', 'names a lane whose worktree is dirty, the way pick refuses it',
+     withRepo(namesDirtyLane))
+
 // The `verify` row is the other question a supervisor asks: not "did a round
 // record a tip" but "is this tree one the push gate ran the checks and the suite
 // on". The stamp is the gate's own file, so the test writes what the gate writes

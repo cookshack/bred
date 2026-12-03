@@ -473,7 +473,7 @@ function verifyRow
 
 function status
 () {
-  let t, budget, commit, ahead, parked, lanes, stale, dirty, unmerged
+  let t, budget, commit, ahead, parked, lanes, stale, dirty, unmerged, laneDirty
 
   if (flag('--json')) {
     console.log(JSON.stringify(statusJson(), null, 2))
@@ -507,23 +507,47 @@ function status
   console.log('clock      ' + (budget == 0 ? 'missing (arm one with `bin/hours N`)'
                                            : Clock.summary(budget)))
   console.log('lanes      ' + (lanes.length > 0 ? '' : 'none'))
+  // `pick` asks three questions of a lane -- claimed, dirty, ahead of main -- and
+  // a supervisor reading `status` has to get the same three answers. This line
+  // carried only the third: a lane whose worktree held uncommitted work printed
+  // the same `at main` as one waiting for a worker, so a lane that was out of the
+  // rig for the rest of the run counted as usable. The `dirty` row below is the
+  // main checkout, not the lanes.
+  laneDirty = {}
   lanes.forEach(p => {
-                  let count
+                  let count, dirt, note
 
                   // How much work is sitting here unmerged. A lane at `main`
                   // holds nothing; a lane ahead of it holds a fix nobody has
                   // landed, which is the one thing a reader must not have to
-                  // work out from a commit subject.
+                  // work out from a commit subject. The dirt is the other half
+                  // of the same question `pick` asks.
                   count = Number(tryGit(p, 'rev-list', '--count', 'main..HEAD') || 0)
+                  dirt = laneDirt(p)
+                  if (dirt.known == 0)
+                    note = 'unreadable'
+                  else if (dirt.paths.length > 0)
+                    note = dirt.paths.slice(0, 3).join(', ')
+                  else
+                    note = ''
+                  if (note.length > 0)
+                    laneDirty[ p ] = note
                   console.log('           ' + p + '  ' +
                                   (count > 0 ? count + ' unmerged  ' : 'at main  ') +
-                                  tryGit(p, 'log', '-1', '--format=%h %s'))
+                                  tryGit(p, 'log', '-1', '--format=%h %s') +
+                                  (note.length > 0 ? '  dirty: ' + note : ''))
                 })
   unmerged = lanes.reduce((sum, p) => sum + Number(tryGit(p, 'rev-list', '--count',
                                                           'main..HEAD') || 0), 0)
   if (unmerged > 0)
     console.log('           ' + unmerged + ' unmerged commit(s) across the lanes: ' +
                 'bin/loop.mjs carry records them for the next worker')
+  // The count and the reason, said once: a lane that is dirty is not merely
+  // untidy, it is out of `pick` until somebody carries it, and no worker will
+  // touch it however much work the queue holds.
+  if (Object.keys(laneDirty).length > 0)
+    console.log('           ' + Object.keys(laneDirty).length + ' lane(s) out of pick: ' +
+                'uncommitted work; `bin/loop.mjs carry` makes a lane usable again')
   console.log('stale      ' + stale.length + ' registration(s) not visible here' +
               (stale.length > 0 ? '  (`lanes-up --prune` clears them)' : ''))
   // The paths, not only the count: a registration is stale because its directory
@@ -544,7 +568,7 @@ function status
     console.log('items      ' + t.items.join(' '))
   if (t.rounds.length > 0)
     console.log('rounds     ' + t.rounds.join(' '))
-  console.log('dirty      ' + (dirty.length > 0 ? 'yes (uncommitted work; outside claims)' : 'no'))
+  console.log('dirty      ' + (dirty.length > 0 ? 'yes (uncommitted work in the main checkout; outside claims)' : 'no'))
   runLines()
 
   if (ahead > 0)

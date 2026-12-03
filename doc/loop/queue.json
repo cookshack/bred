@@ -7889,7 +7889,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "dir: the single-entry Delete confirm replaces the listing",
       "files": [
@@ -7898,7 +7898,8 @@
       ],
       "repro": "In a Dir buf, press d on one file: the yes/no question opens as a float and the listing disappears, while Make Dir, Chmod, Copy and Rename ask in the pane.",
       "notes": "The rule is already written in test/prompt-nest.mjs and in ch184: a prompt with nothing to show under the line nests in the pane; one that lists files through under stays a float. del()'s own confirm and its ENOTEMPTY recursive confirm have no under, yet both are bare Prompt.yn calls. The marked-files Delete keeps its float (it lists files).",
-      "note": "Delete asked with a bare Prompt.yn, so the yes/no question opened in bred-float and took the pane's buffer: pressing d on one entry hid the listing behind the question. It now passes nest: 1, like Make Dir, Chmod, Copy and Rename, which the rule already in test/prompt-nest.mjs covers (a prompt with nothing under the line nests; one that lists files through under stays a float). The ENOTEMPTY recursive confirm nests too; the marked-files delete keeps its float. Measured: the new pin fails at base with 'the prompt went to a float area' (1 !== 0), green after; test/prompt-nest.mjs 10 passing, test/pane-dir-ops.mjs 27, prompt-nest-keys 3, npm run check clean, suite ok at the gate."
+      "doneHash": "80118e81",
+      "proof": "npx mocha --exit test/prompt-nest.mjs --grep \"delete asks\""
     }
   ],
   "measures": {

@@ -318,3 +318,4 @@
 {"ts":"2026-12-03T15:20:17.089Z","id":"ch264","lane":"a1","hash":"8ec2902c","tip":"8ec2902c65a96f5b856d0b262e1600b1503234c0","proof":"npx mocha --exit test/code-sessions.mjs --grep \"delete confirm asks\""}
 {"ts":"2026-12-03T15:37:36.190Z","id":"th46","lane":"a1","hash":"6b26bc83","tip":"6b26bc83bc3988420dafe855dced03df2b48007d","proof":"npx mocha --exit test/search-files.mjs"}
 {"ts":"2026-12-03T15:45:03.300Z","id":"ch266","lane":"a1","hash":"21f19ee7","tip":"21f19ee709f81cdb6ca82d258abb5113414e2e0f","proof":"npx mocha --exit test/recent.mjs"}
+{"ts":"2026-12-03T15:49:37.456Z","id":"ch265","lane":"a2","hash":"f1837902","tip":"f18379022750fed177e06d7e8c20af6992007107","proof":"npx mocha --exit test/view-mode-keys.mjs"}

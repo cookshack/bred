@@ -3,6 +3,7 @@ import { equal } from 'node:assert/strict'
 import * as Claims from '../bin/loop-claims.mjs'
 import * as Clock from '../bin/loop-clock.mjs'
 import * as RunState from '../bin/loop-run-state.mjs'
+import * as Stamp from '../bin/loop-stamp.mjs'
 import * as Hunt from '../bin/css-hunt.mjs'
 import * as Measure from '../bin/loop-measure.mjs'
 import * as Prompt from '../bin/loop-prompt.mjs'
@@ -92,7 +93,7 @@ function repo
   git(dir, [ 'config', 'commit.gpgsign', 'false' ])
   Fs.mkdirSync(Path.join(dir, 'bin'))
   names = [ 'loop.mjs', 'loop-clock.mjs', 'loop-queue.mjs', 'loop-claims.mjs', 'loop-merge.mjs',
-            'loop-measure.mjs', 'loop-run-state.mjs', 'hours' ]
+            'loop-measure.mjs', 'loop-run-state.mjs', 'loop-stamp.mjs', 'hours' ]
   i = 0
 
   while (i < names.length) {
@@ -106,7 +107,8 @@ function repo
   // The clock and the supervisor records are untracked run state, as they are in
   // the real checkout, where `/out/` is ignored. A tracked one would make every
   // clock write dirty the tree, which is the coupling this design removes.
-  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'out/\n')
+  Fs.writeFileSync(Path.join(dir, '.gitignore'),
+                   'out/\nwt/\n.pre-push.stamp\n.pre-push.head\n')
   armClock(dir, liveRun())
   commit(dir, 'init', 'a.txt')
   git(dir, [ 'add', '.gitignore' ])
@@ -249,6 +251,39 @@ function namesLanes
 }
 
 test('status', 'names the lanes and says there is no verified tip', withRepo(namesLanes))
+
+// The `verify` row is the other question a supervisor asks: not "did a round
+// record a tip" but "is this tree one the push gate ran the checks and the suite
+// on". The stamp is the gate's own file, so the test writes what the gate writes
+// and then moves main past it -- the state a worker rebases into.
+function reportsVerify
+(dir) {
+  let out, head, stamp
+
+  out = loop(dir, [ 'status' ])
+  equal(out.includes('verify     never verified'), true, 'no stamp reads as never verified: ' + out)
+
+  head = git(dir, [ 'rev-parse', 'HEAD' ])
+  stamp = Stamp.key(dir)
+  Fs.writeFileSync(Path.join(dir, '.pre-push.stamp'), stamp)
+  Fs.writeFileSync(Path.join(dir, '.pre-push.head'), head + '\n')
+  out = loop(dir, [ 'status' ])
+  equal(out.includes('verify     green at ' + head.slice(0, 8)), true,
+        'the stamped tree reads green: ' + out)
+
+  // A doc-only edit is enough: the key covers the dirty set, not only HEAD.
+  Fs.appendFileSync(Path.join(dir, 'a.txt'), 'dirty\n')
+  out = loop(dir, [ 'status' ])
+  equal(out.includes('unverified: the working tree differs'), true, 'a dirty tree reads unverified: ' + out)
+
+  git(dir, [ 'checkout', '--', 'a.txt' ])
+  commit(dir, 'later', 'b.txt')
+  out = loop(dir, [ 'status' ])
+  equal(out.includes('unverified: 1 commit(s) since ' + head.slice(0, 8)), true,
+        'a commit after the stamp names how far main moved: ' + out)
+}
+
+test('status', 'says whether main is the tree the push gate verified', withRepo(reportsVerify))
 
 // `drain` is the graceful stop, and the rig is usually started with `setsid` from
 // a shell the person has since closed -- so it is a file request in `out/loop/`

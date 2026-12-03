@@ -56,13 +56,16 @@ function scratch
   git(dir, [ 'config', 'user.email', 'stamp@test' ])
   git(dir, [ 'config', 'user.name', 'stamp test' ])
   git(dir, [ 'config', 'commit.gpgsign', 'false' ])
-  Fs.writeFileSync(join(dir, '.gitignore'), '.pre-push.log\n.pre-push.stamp\n')
+  Fs.writeFileSync(join(dir, '.gitignore'), '.pre-push.log\n.pre-push.stamp\n.pre-push.head\n')
   Fs.writeFileSync(join(dir, 'a.txt'), 'a\n')
   Fs.mkdirSync(join(dir, 'doc'))
   Fs.writeFileSync(join(dir, 'doc', 'note.md'), 'note\n')
   Fs.mkdirSync(join(dir, 'bin'))
   Fs.mkdirSync(join(dir, '.husky'))
   Fs.copyFileSync(join(root, 'bin', 'pre-push-check'), join(dir, 'bin', 'pre-push-check'))
+  // The gate computes the stamp's key through this module, so the scratch repo
+  // needs it the way the real one does.
+  Fs.copyFileSync(join(root, 'bin', 'loop-stamp.mjs'), join(dir, 'bin', 'loop-stamp.mjs'))
   Fs.copyFileSync(join(root, '.husky', 'post-merge'), join(dir, '.husky', 'post-merge'))
   Fs.chmodSync(join(dir, 'bin', 'pre-push-check'), 0o755)
   git(dir, [ 'add', '-A' ])

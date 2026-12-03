@@ -25,17 +25,14 @@ tree=$(git rev-parse --show-toplevel)
 log="$root/.pre-push.log"
 stampFull="$root/.pre-push.stamp"
 stampE2e="$root/.pre-push-e2e.stamp"
+headFull="$root/.pre-push.head"
 
 cd "$tree" || exit 2
 
+# The key is `bin/loop-stamp.mjs`, because `bin/loop.mjs status` reports whether
+# main is the tree this gate verified and two copies of one key drift.
 key() {
-  {
-    git rev-parse HEAD
-    git status --porcelain
-    cat "$tree/.bred-module-hash" 2>/dev/null || echo no-module-hash
-    node -v | cut -d. -f1
-    echo checks-v1
-  } | sha256sum | cut -d' ' -f1
+  node "$tree/bin/loop-stamp.mjs"
 }
 
 runLogged() {
@@ -65,6 +62,7 @@ k=$(key)
 
 if [ "$mode" = stamp ]; then
   printf '%s' "$k" > "$stampFull"
+  git rev-parse HEAD > "$headFull"
   if [ "$quiet" = 1 ]; then
     echo "verify: stamped (loop land)"
   fi
@@ -94,6 +92,9 @@ fi
 if [ "$status" = 0 ]; then
   if [ "$mode" = full ]; then
     printf '%s' "$k" > "$stampFull"
+    # The head the stamp belongs to, so `status` can say how far ahead of the
+    # verified tree main has moved instead of only "not this tree".
+    git rev-parse HEAD > "$headFull"
   else
     printf '%s' "$k" > "$stampE2e"
   fi

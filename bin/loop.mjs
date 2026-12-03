@@ -34,6 +34,7 @@ import * as Measure from './loop-measure.mjs'
 import * as Merge from './loop-merge.mjs'
 import * as Queue from './loop-queue.mjs'
 import * as RunState from './loop-run-state.mjs'
+import * as Stamp from './loop-stamp.mjs'
 
 // Git's own output is small, but `git commit` inherits the pre-commit hook's,
 // and bred's hook runs the suite: about 1.3 MB of debug. execFileSync's 1 MB
@@ -434,6 +435,42 @@ function dirRow
   console.log(label.padEnd(11) + dir + (exists(dir) ? '' : '  (not created yet)'))
 }
 
+// Whether main is the tree the push gate last verified. The `verified` row below
+// is about round records and says nothing on a rig that lands by `merge`; this is
+// the stamp `bin/pre-push-check` writes, and every commit after it is a tree no
+// gate has seen -- which is what a worker rebasing onto main inherits.
+function verifyInfo
+() {
+  let dir, s, behind
+
+  // The canonical checkout, not the worktree `status` happens to run in: the
+  // stamp is written there, and a push sends that tree. Reading the caller's
+  // worktree would report every lane and every container as unverified.
+  dir = Stamp.primary(root)
+  s = Stamp.state(dir)
+  behind = 0
+  if ((s.head.length > 0) && (s.verified == 0))
+    behind = Number(tryGit(dir, 'rev-list', '--count', s.head + '..HEAD') || 0)
+  return { stamped: s.stamp.length > 0 ? 1 : 0, verified: s.verified, head: s.head.slice(0, 8), behind }
+}
+
+function verifyRow
+() {
+  let v
+
+  v = verifyInfo()
+  if (v.stamped == 0)
+    return console.log('verify     never verified (`bin/pre-push-check` writes the stamp)')
+  if (v.verified)
+    return console.log('verify     green' + (v.head.length > 0 ? ' at ' + v.head : '') +
+                       '  (this tree is what the gate verified)')
+  if (v.behind > 0)
+    return console.log('verify     unverified: ' + v.behind + ' commit(s) since ' + v.head +
+                       '  (run `npm run verify`)')
+  return console.log('verify     unverified: the working tree differs from the last green verify' +
+                     '  (run `npm run verify`)')
+}
+
 function status
 () {
   let t, budget, commit, ahead, parked, lanes, stale, dirty, unmerged
@@ -464,6 +501,7 @@ function status
     console.log('verified   ' + t.verified + '  (no lane commits since the last record)')
   else
     console.log('verified   ' + t.verified + '  (' + ahead + ' lane commit(s) since the last record)')
+  verifyRow()
   dirRow('state', RunState.dir(root))
   dirRow('scratch', loopDir)
   console.log('clock      ' + (budget == 0 ? 'missing (arm one with `bin/hours N`)'
@@ -829,6 +867,7 @@ function statusJson
            main: git(root, 'log', '-1', '--format=%h %s', 'main'),
            state: RunState.dir(root),
            scratch: loopDir,
+           verify: verifyInfo(),
            clock: clockJson(),
            queue: Queue.rows(q),
            // One place decides what counts as work, so the machine-readable

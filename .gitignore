@@ -4,6 +4,7 @@
 .pre-commit.log
 .pre-push.log
 .pre-push.stamp
+.pre-push.head
 .pre-push-e2e.stamp
 \#*\#
 *~

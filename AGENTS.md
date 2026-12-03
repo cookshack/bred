@@ -22,6 +22,16 @@ Portability is extremely low priority. Assume Debian-derived distro.
 
 Always commit changes once they're done and verified. Don't wait to be asked.
 
+Hooks are configured with an **absolute** `core.hooksPath` by `bin/set-hooks.mjs`
+(which `npm run prepare` runs after `husky`). A relative `.husky/_` does not
+exist in a linked worktree and git runs no hook there silently, which is where
+every loop lane and every agent branch commits. `bin/check-hooks.mjs` is part of
+`npm run check` and names the fix if the setting is missing or relative.
+
+A worktree therefore needs its `node_modules` (and `lib/`, `ext/*/lib`) before
+it can commit, because the hook runs `npm run check` there; `bin/loop.mjs
+lanes-up` provisions the lanes, and a session worktree needs the same links.
+
 ## opencode container (`docker/opencode/`)
 
 Built with `make oc` (image `opencode-bred`), run via `bin/code` / `bin/codesh`. It bakes a

@@ -1,7 +1,10 @@
 #!/bin/sh
 set +e
 
-root=$(dirname "$(cd "$(git rev-parse --git-common-dir)" && pwd)")
+# The tree the commit is made in, not the canonical checkout: hooks now run from
+# every worktree, and a lane's log must not be truncated by a peer committing in
+# another one at the same moment.
+root=$(git rev-parse --show-toplevel)
 log="$root/.pre-commit.log"
 
 printf '== %s %s %s\n' "$(date -Is)" "$(git rev-parse --abbrev-ref HEAD)" "$(git log -1 --format='%h %s')" > "$log"

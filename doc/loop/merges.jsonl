@@ -315,3 +315,4 @@
 {"ts":"2026-12-03T14:42:00.088Z","id":"ch261","lane":"a1","hash":"d2c385bc","tip":"d2c385bc0ca1321c17c58f247b9697d5cb67a002","proof":"npx mocha test/prompt-nest-query.mjs"}
 {"ts":"2026-12-03T14:45:43.742Z","id":"ch262","lane":"a2","hash":"f5d525b0","tip":"f5d525b0d1014b64a8bb2d57d46fa2acc8c1d20a","proof":"npx mocha --exit test/ext-load.mjs"}
 {"ts":"2026-12-03T15:05:57.193Z","id":"ch263","lane":"a1","hash":"de77feff","tip":"de77fefff332157af97e75dbd54937b35b329834","proof":"npx mocha --exit test/lint-log.mjs"}
+{"ts":"2026-12-03T15:20:17.089Z","id":"ch264","lane":"a1","hash":"8ec2902c","tip":"8ec2902c65a96f5b856d0b262e1600b1503234c0","proof":"npx mocha --exit test/code-sessions.mjs --grep \"delete confirm asks\""}

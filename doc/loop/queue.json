@@ -8445,7 +8445,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "next",
       "source": "human",
       "title": "four icon names in js/icon.mjs's `if (have)` block can never fire: the img/ returns above it answer assist, menu, shell and welcome first, so installing all-the-icons never upgrades them",
       "files": [
@@ -8453,7 +8453,8 @@
         "test/icon.mjs"
       ],
       "repro": "with the richer icon tree installed (setHave(1)), Icon.path answers img/* for exactly the four names the have block claims to upgrade: assist, menu, shell and welcome are answered by the top img/ returns before control reaches 'if (have)', so their lib/svg returns at lines 47, 137, 173 and 191 are dead. node -e \"import('./js/icon.mjs').then(I => { I.setHave(1); console.log(I.path('menu'), I.path('shell')) })\" prints img/menu.svg img/shell.svg, not the lib/svg paths the block names. The other 95 names in the block are reachable and do switch.",
-      "notes": "Found by audit of js/icon.mjs against its own structure: a return in the have block that a return above it shadows is a guard that cannot fire. 4 of 99 have-block entries are shadowed. a4027682 restored the block and stated the preferred list answers img/ 'either way'; that is the decision, but the four dead entries should not be left claiming a path nothing can answer, and nothing pins the property."
+      "notes": "Found by audit of js/icon.mjs against its own structure: a return in the have block that a return above it shadows is a guard that cannot fire. 4 of 99 have-block entries are shadowed. a4027682 restored the block and stated the preferred list answers img/ 'either way'; that is the decision, but the four dead entries should not be left claiming a path nothing can answer, and nothing pins the property. RETRACTED: filed onto lane a1, which ch287 (pid 400343) leases and is committing to, so pick cannot take it; the same symptom is refiled on the free lane a2",
+      "retracted": "filed onto lane a1, which ch287 (pid 400343) leases and is committing to, so pick cannot take it; the same symptom is refiled on the free lane a2"
     }
   ],
   "measures": {

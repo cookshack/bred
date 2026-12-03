@@ -65,12 +65,6 @@ before.
 | ch269 | code | a1 | next | a query chat whose message ends in ? gets Browse and External links for '??' | ext/query/query.mjs, test/query-path.mjs |
 | ch270 | code | a2 | next | a query chat whose message ends in a question mark gets Browse and External links for a doubled mark | ext/query/query.mjs, test/query-path.mjs |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch271 | code | a2 | triage | a query chat whose message ends in a question mark gets Browse and External links for a doubled mark | ext/query/query.mjs, test/query-question.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -539,5 +533,6 @@ before.
 | th46 | tooling | a1 | done:6b26bc83 | the file search (Cmd.run('search files')) silently skips every path with a space: bin/sr pipes find into xargs with no -0, so a directory or file name with a space is split into words and grep never sees it | bin/sr, ext/search-files/search-files.mjs, test/search-files.mjs |
 | ch266 | core | a1 | done:21f19ee7 | the welcome page reports a missing recently-used.xbel as a read failure: on a box with no desktop recents store the Recent sections say 'could not be read: ENOENT' instead of being empty | js/recent.mjs, js/welcome.mjs, test/recent.mjs |
 | ch267 | code | a1 | done:9ceb54f3 | in a Code Sessions buf, ArrowRight and ArrowLeft resolve to Hex-only commands, so both keys do nothing | ext/code/sessions.mjs, test/code-sessions.mjs |
+| ch271 | code | a2 | done:1a32c0ce | a query chat whose message ends in a question mark gets Browse and External links for a doubled mark | ext/query/query.mjs, test/query-question.mjs |
 
 <!-- /loop:queue -->

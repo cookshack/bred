@@ -62,7 +62,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| th45 | tooling | a3 | triage | status reports a queue of retired rows as stocked: 'next 22' and 'the next pick hands out a row' when pick refuses every row | bin/loop.mjs, test/loop.mjs |
 | ch231 | core | a1 | triage | on the rerun cmd dialog on g in an sc buf, the buttons are the same color as the bg | js/prompt.mjs, test/pane-shell.mjs |
 
 ## Done
@@ -498,5 +497,6 @@ before.
 | ch228 | core | a3 | done:6c1eb476 | flush lines asks in the float area and replaces the text buffer it is about to filter: js/ed.mjs calls Prompt.ask with no nest for a one-string prompt with nothing under it | js/ed.mjs, test/ed-log.mjs, test/prompt-nest-flush.mjs |
 | ch229 | core | a3 | done:165612be | apt search asks in the float area and replaces the results you were reading: js/apt.mjs calls Prompt.ask with no nest for a one-string prompt with nothing under it | js/apt.mjs, test/apt-nest.mjs |
 | ch230 | core | a1 | done:772fb74f | the VC log search prompt replaces the log instead of nesting in the pane | js/vc.mjs, test/prompt-nest.mjs |
+| th45 | tooling | a3 | done:31c9881e | status reports a queue of retired rows as stocked: 'next 22' and 'the next pick hands out a row' when pick refuses every row | bin/loop.mjs, test/loop.mjs |
 
 <!-- /loop:queue -->

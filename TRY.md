@@ -1,3 +1,5 @@
+in the REvert Buffer "Buffer is modified." dialog, the dialog is missing the bottom border. Compare the "Rerun command?"" dialog for sc bufs, which has a thin blue bottom border.
+
 on the rerun cmd dialog on g in an sc buf, the buttons are the same color as the bg
 
 when i select an item in a Vc Log One-line buf, so the item shows but the one-line buf is gone entirely

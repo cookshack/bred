@@ -7900,6 +7900,22 @@
       "notes": "The rule is already written in test/prompt-nest.mjs and in ch184: a prompt with nothing to show under the line nests in the pane; one that lists files through under stays a float. del()'s own confirm and its ENOTEMPTY recursive confirm have no under, yet both are bare Prompt.yn calls. The marked-files Delete keeps its float (it lists files).",
       "doneHash": "80118e81",
       "proof": "npx mocha --exit test/prompt-nest.mjs --grep \"delete asks\""
+    },
+    {
+      "id": "ch259",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "every start writes six lines of paths and a backend name to the message log",
+      "files": [
+        "js/bred.mjs",
+        "js/ed.mjs",
+        "test/bred-log.mjs"
+      ],
+      "repro": "headless boot of the real initialiser (the harness in test/bred-log.mjs): Mess.messages() holds 'backend: codemirror' (js/bred.mjs:1830), '   home: /tmp', '    app: ...', '   user: ...', '    cwd: ...', 'profile: Main' (js/bred.mjs:1842-1846) and 'Backend: CodeMirror' (js/ed.mjs:995) as type 'log' on an ordinary start, and 'ENOENT' (js/bred.mjs:1891) when lib/svg is absent. test/bred-log.mjs filters type == 'debug', so none of them is caught.",
+      "notes": "Found by an audit over the whole start's log rather than one file's debug lines: ch202 stubbed bred.mjs's d() and the pin it added filters type == 'debug', which leaves the five fixed paths values and the backend name, all written with Mess.log on the ordinary path, drawn in the Messages buffer at every boot. The icon probe's ENOENT is redundant too: the say on the next line already reports that lib/svg is absent. The rule the ch151-ch215 sweep applies is that a successful start leaves nothing informational in the log the user reads when something goes wrong."
     }
   ],
   "measures": {

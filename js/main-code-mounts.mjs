@@ -107,13 +107,12 @@ function candidateList
                  unticked: m.unticked || 0 }))
 }
 
-// The mounts a candidate list starts with. Unticked extras are shown on the
-// first prompt, but stay out of the container until they are ticked.
-export
-function defaultSelection
-(candidates) {
-  return candidates.filter(c => (c.unticked ? 0 : 1)).map(c => c.path)
-}
+// The mounts a candidate list starts with are chosen in the renderer, which is
+// where the grid is built: `Util.mountPaths` in ext/code/util.mjs states the
+// rule (drop the unticked) and ui.mjs, code.mjs and sessions.mjs all call it.
+// A copy lived here too, `defaultSelection`, and no production code called it;
+// a second copy of a rule is a place for the two to drift, so it is gone and
+// test/main-code-mounts.mjs counts the implementations.
 
 function picked
 (selected, m) {

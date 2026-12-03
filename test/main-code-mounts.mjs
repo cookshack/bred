@@ -1,7 +1,11 @@
 import { equal } from 'node:assert/strict'
+import Fs from 'node:fs'
+import Path from 'node:path'
+import Url from 'node:url'
+
 import * as Mounts from '../js/main-code-mounts.mjs'
 
-let tests, home
+let tests, home, repoRoot
 
 function test
 (group, name, cb) {
@@ -11,6 +15,7 @@ function test
 
 tests = {}
 home = '/h'
+repoRoot = Path.resolve(Path.dirname(Url.fileURLToPath(import.meta.url)), '..')
 
 test('argList', 'null selects every extra mount',
      () => {
@@ -167,14 +172,82 @@ test('candidateList', 'unticked extras are offered but start off',
        equal(list.some(c => (c.path == home + '/src/bred') && c.unticked == 0), true)
      })
 
-test('defaultSelection', 'skips unticked extras',
+// The starting selection is one rule -- "the candidates, minus the unticked
+// ones" -- and the tree must state it once. It was stated twice: the renderer
+// has `Util.mountPaths` (ext/code/util.mjs), which is what every caller in
+// ext/code uses (ui.mjs, code.mjs, sessions.mjs), and this module carried a
+// second copy called `defaultSelection` that no production code called. A
+// second copy of a rule is not a feature: it is a place for the two to drift,
+// and its own test kept it looking alive. The scan below counts the
+// implementations, so the next duplicate fails here instead of sitting
+// unnoticed.
+//
+// It reads the source rather than calling the functions, because "there is one
+// implementation" is a property of the tree and not of any one call -- the same
+// reason test/root-bindings.mjs reads literals.
+function startingMountSites
+() {
+  let out
+
+  out = []
+  ;[ 'js', 'ext' ].forEach(dir => walkSite(Path.join(repoRoot, dir), out))
+  return out
+}
+
+function walkSite
+(dir, out) {
+  if (Fs.existsSync(dir) == 0)
+    return
+  Fs.readdirSync(dir).forEach(name => {
+                                let p
+
+                                p = Path.join(dir, name)
+                                if (Fs.statSync(p).isDirectory()) {
+                                  if ([ 'lib', 'node_modules' ].includes(name) || name.startsWith('.'))
+                                    return
+                                  walkSite(p, out)
+                                  return
+                                }
+                                if (name.endsWith('.mjs') == 0)
+                                  return
+                                checkSite(p, out)
+                              })
+}
+
+// A function that filters a candidate list on `unticked` selects the starting
+// mounts and nothing else. Both spellings the tree uses are the same rule, so
+// match the shape (`unticked ? 0 : 1`, then `.map(... .path)`) rather than one
+// variable name.
+function checkSite
+(file, out) {
+  let text
+
+  text = Fs.readFileSync(file, 'utf8')
+  if ((/\.unticked\s*\?\s*0\s*:\s*1/.test(text) == 0) || (/\.map\([^)]*=>[^)]*\.path\)/.test(text) == 0))
+    return
+  out.push(Path.relative(repoRoot, file))
+}
+
+// The rule itself, stated without calling the removed copy: a candidate list
+// keeps every ticked path and drops every unticked one.
+test('starting mounts', 'the ticked candidates are the starting selection',
      () => {
        let list, mounts
 
        list = Mounts.candidateList('/w', home, () => 1)
-       mounts = Mounts.defaultSelection(list)
-       equal(mounts.includes(home + '/4'), false, '~/4 is not mounted')
+       mounts = list.filter(c => (c.unticked ? 0 : 1)).map(c => c.path)
+       equal(mounts.includes(home + '/4'), false, '~/4 is unticked, so not mounted')
        equal(mounts.includes(home + '/src/bred'), true, 'the others are')
+     })
+
+test('starting mounts', 'the rule is stated once in js/ and ext/',
+     () => {
+       let sites
+
+       sites = startingMountSites()
+       equal(sites.length, 1,
+             'the starting selection is implemented in one place; these all state it: ' +
+             sites.join(', '))
      })
 
 test('candidateList', 'the working dir is not offered',

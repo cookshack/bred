@@ -8042,6 +8042,21 @@
       "note": "The file search behind Cmd.run('search files') silently skipped every path holding a space. bin/sr piped find's list into xargs with no -0, and xargs splits its input on whitespace, so './a b.txt' reached grep as the two arguments 'a' and 'b.txt' -- both reported as unreadable files to /dev/null, so the only trace was a result list quietly missing a file. Both populations were hit: a spaced file name, and every file under a directory with a space in its name, since find prints each path whole. It held in both modes, because the fixed and regex branches share the pipeline. The list is now null-separated end to end (find -print0, sort -z, uniq -z, xargs -0) with xargs -r so an empty tree does not run grep with no file arguments; the recurse test also becomes the numeric -eq the regex branch already used, so an omitted argument no longer prints 'integer expression expected' before the search runs. Pinned by test/search-files.mjs, which builds a scratch tree with a spaced file name, a spaced directory name and a spaced name in regex mode and runs the real bin: red at base for all three (0 passing, 3 failing, each on the file it names) and green after (3 passing). npm run check clean, npm run test-fast 2934 passing and 2 pending. Filed as th46 while no ready item existed and the lane was free; the first merge parked because main advanced past the integration base with a code commit (the loop base was 10d75d2b and main had moved to 1651f83c), so the lane was rebased onto the new main, re-proved and merged, landing on main as 63b4a90d.",
       "doneHash": "6b26bc83",
       "proof": "npx mocha --exit test/search-files.mjs"
+    },
+    {
+      "id": "ch266",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the welcome page reports a missing recently-used.xbel as a read failure: on a box with no desktop recents store the Recent sections say 'could not be read: ENOENT' instead of being empty",
+      "files": [
+        "js/recent.mjs",
+        "js/welcome.mjs",
+        "test/recent.mjs"
+      ],
+      "notes": "Found reading js/recent.mjs end to end after the ready/triage list went empty. The xbel branch of Recent.get treats any file.get error as a failed read and calls cb(err), and js/welcome.mjs's two error branches then render 'Recent files/dirs/links could not be read: ENOENT' and log through Mess.log. But an absent ~/.local/share/recently-used.xbel is the ORDINARY state on a machine that has never used a desktop recents store (this container has none), not a failure: the answer is no recents. Reproduced headless: setupDom(), a fake tron whose file.get answers { err: ENOENT }, Recent.get(0, cb) calls back with err ENOENT and writes one Mess.log line 'path: /.local/share/recently-used.xbel' to the message log, which is the debris ch259 removed elsewhere. ls ~/.local/share/recently-used.xbel: No such file or directory."
     }
   ],
   "measures": {

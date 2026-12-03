@@ -8561,6 +8561,22 @@
       "note": "The Buffers list is one flat CSS grid: Buf.row returns a row's six cells as siblings, and css/buffers.css places them with grid-template-columns, so there is no row element. open()'s keyboard path walked previousElementSibling from the cell under the point looking for the nearest .buffers-id, which is a row's third cell -- from the row's first cell (the shell wave / code robot marker, the only first cell with text) it walked back into the row above and opened that buffer. The fix finds the row's own start, every row begins with .buffers-icon, and takes the id that follows it, so the opened buffer is the row the point is in whichever of its six cells holds the point. Pinned in test/buffers-open.mjs with three cases: name cell, id cell, and the marked row's marker cell. Measured red at base on the marker case (rows Buffers,gamma,beta,alpha; point over beta's marker opened gamma) and green after (3 passing); buffers-row, buf-ring and cmd stay green (44 passing), npm run check clean. Gate: red:red, green after rebase, suite ok at 14e4d7e8, landed by one fast-forward to e964246b.",
       "doneHash": "14e4d7e8",
       "proof": "npx mocha --exit test/buffers-open.mjs"
+    },
+    {
+      "id": "ch295",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "an ordinary language-server event fills the user's message log: js/lsp.mjs writes every id-less response (a publishDiagnostics push) and every main-side 'MAIN LSP edit/open' string into Messages, so one edit with clangd adds a line holding the whole diagnostics object",
+      "files": [
+        "js/lsp.mjs",
+        "js/main-lsp.mjs",
+        "test/lsp-log.mjs"
+      ],
+      "repro": "open a C file in an editor while clangd is installed and type: after the server's didOpen it pushes textDocument/publishDiagnostics, which main forwards as {response: <notification>} with no id, and js/lsp.mjs's handler hits the else branch, sets BRED on it and Mess.log's the whole object into the Messages buffer -- so the log the user opens when something is wrong records ordinary server traffic. The same handler logs the other direction: js/main-lsp.mjs's onEdit sends two 'MAIN LSP edit: ...' strings and open() sends 'MAIN LSP <lang>: open file ...', and Mess.log puts all three in Messages too. Measured with the fake bridge test/lsp-log.mjs uses: three {log} messages add three 'log' entries, and one publishDiagnostics notification adds one 'log' entry holding the object.",
+      "notes": "Found by reading js/lsp.mjs end to end after the ch259/ch262/ch263 log-debris sweep: this is the same rule (the message log is what the user reads when something is wrong, so an ordinary path adds nothing) at the one remaining LSP call site. The debug lines belong in the main process's own log (js/main-log.mjs's log, which js/main-lsp.mjs already imports and uses for LSP STDERR), not in the renderer's Messages buffer."
     }
   ],
   "measures": {

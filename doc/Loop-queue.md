@@ -70,6 +70,12 @@ before.
 | ch286 | core | a1 | next | the welcome page's Home link is a dead click: it names 'home', which only the Dir mode registers, so Cmd.run warns and the page does not change | js/welcome.mjs, test/welcome.mjs |
 | ch288 | core | a1 | next | four icon names in js/icon.mjs's `if (have)` block can never fire: the img/ returns above it answer assist, menu, shell and welcome first, so installing all-the-icons never upgrades them | js/icon.mjs, test/icon.mjs |
 
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch295 | core | a1 | triage | an ordinary language-server event fills the user's message log: js/lsp.mjs writes every id-less response (a publishDiagnostics push) and every main-side 'MAIN LSP edit/open' string into Messages, so one edit with clangd adds a line holding the whole diagnostics object | js/lsp.mjs, js/main-lsp.mjs, test/lsp-log.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

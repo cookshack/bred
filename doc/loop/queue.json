@@ -8249,6 +8249,21 @@
       ],
       "repro": "a div buffer whose pane holds two block lines: with the point at the last char of the first, C-e moves it to the last char of the second, and C-a at offset 0 of the second moves it to the start of the first; a line 'alpha <b>bold</b> omega' in one <p> ends C-e at the end of 'alpha ' rather than after 'omega'",
       "notes": "found by reading js/point.mjs end to end (17k, no test) for the untested surface"
+    },
+    {
+      "id": "ch277",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "try",
+      "title": "Looks like hunk is already applied. Reverse it? should be a nested prompt",
+      "files": [
+        "js/vc.mjs",
+        "test/prompt-nest-reverse.mjs"
+      ],
+      "repro": "try: Looks like hunk is already applied. Reverse it? should be a nested prompt",
+      "notes": "found js/vc.mjs:1921: Prompt.yn('Looks like hunk is already applied. Reverse it?', {}, ...) has no nest, so the confirm opens in bred-float and replaces the vc equal buffer. Sibling confirms (dir-ops, shell rerun) pass { nest: 1 }."
     }
   ],
   "measures": {

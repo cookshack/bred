@@ -8785,6 +8785,21 @@
         "js/Em.mjs"
       ],
       "repro": "test/em-attrs.mjs writers() returns js/, ext/, bin/ AND test/, so the tree gate's rule is 'every data-* read in js/ or ext/ is written somewhere including test/'. A read whose only writer is a planted fixture therefore passes the real-tree test. Live instance: js/Em.mjs:279 reads target.dataset.afteraux and Cmd.run's it after the data-runaux command, and git grep afteraux over js/, ext/, bin/, test/ and the entry pages finds only that read plus the planted strings in test/check-dispatch.mjs and test/check-cmd-names.mjs -- no production element carries it. Narrow writers() to js/, ext/ and bin/ (test/ stays for the units that pass explicit texts) and the tree gate reports exactly data-afteraux at js/Em.mjs:279."
+    },
+    {
+      "id": "ch308",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "js/tab.mjs's exported every() has no caller: Tab.forEach has 8 and Tab.every has none, so the promise-shaped sibling is dead code nothing can run",
+      "files": [
+        "js/tab.mjs",
+        "test/tab-exports.mjs"
+      ],
+      "repro": "A rule -- every export of js/tab.mjs must be named by a Tab.<name> use outside the module, the same rule test/panel.mjs states for js/panel.mjs -- fails at base naming exactly 'every', and passes once it goes. Measured over js/, ext/, bin/ and test/: Tab.add 17, Tab.current 25, Tab.forEach 8, Tab.init 4, Tab.get 3, Tab.getByIndex 1, Tab.every 0; git log --all -S'Tab.every' finds no commit that ever added a caller.",
+      "notes": "found by a mechanical export hunt after pick exit 2: every export of a js/ or ext/ module whose only occurrence outside its declaration is inside its own file. Restricted to js/tab.mjs only every() survives; its sibling forEach() directly above it has eight call sites, so the pair reads as a feature while one half is unreachable. Same shape as ch299 (Panel.end), ch302/ch303 (Subagent.setPrompt) and ch74 (three Ed exports with no caller)."
     }
   ],
   "measures": {

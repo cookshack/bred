@@ -76,6 +76,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch307 | core | a1 | triage | test/em-attrs.mjs's writer population includes test/, so a planted fixture excuses a data-* read that no production code writes: data-afteraux is read by js/Em.mjs:279 and written nowhere in js/, ext/ or bin/ | test/em-attrs.mjs, js/Em.mjs |
+| ch308 | core | a2 | triage | js/tab.mjs's exported every() has no caller: Tab.forEach has 8 and Tab.every has none, so the promise-shaped sibling is dead code nothing can run | js/tab.mjs, test/tab-exports.mjs |
 
 ## Done
 

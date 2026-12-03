@@ -7792,6 +7792,20 @@
       ],
       "repro": "put a fifo, a char device or a block device in ext/ and open the Extensions buffer (Cmd.run('extensions')): Ext.onAll's isDir tests stat.mode & (1 << 15), which is S_IFREG's own bit, not S_IFMT's directory value, so a fifo (0o010000), a char device (0o020000) and a block device (0o060000) all lack that bit and are listed as extensions with an Add/Remove button while a socket (0o140000) and a regular file (0o100000) have it and are skipped -- the test is 'is a regular file', inverted. A symlink to a directory (0o120000) is skipped too, so an extension dir that is a symlink never appears. js/common-util.mjs's modeType documents exactly this mask error ('mode & (1 << 15) for a directory is a test of S_IFREG's own bit, not of not-a-directory'), js/main-ext.mjs is the only remaining caller that spells it the wrong way, and js/main-dir.mjs already uses U.modeType for the same question. Measured with the raw modes: dir 0o040000 -> 1 (right by luck), reg/sock/lnk -> 0 (right), fifo/chr/blk -> 1 (wrong: they are not directories).",
       "notes": "Found with no ready item on a free lane, reading a module the queue has never named (js/main-ext.mjs). The filed repro first had the polarity inverted (it said a socket is listed and a fifo is not); this corrects it against the raw mode bits, which is the diagnosis the fix and the test are built on. The same file also throws out of a spawn error handler (\"if (res.error) throw res.error\", where spawn reports failure through an 'error' event and has no .error, so a missing npm leaves the Add button spinning forever) -- a second row if this one lands."
+    },
+    {
+      "id": "ch253",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the v1→v2 history migration loses each url's visit count",
+      "files": [
+        "js/main-hist-migrate.mjs",
+        "test/main-hist-migrate.mjs"
+      ],
+      "repro": "Migrate a v1 hist.db where one url has three visits in visits; the urls row gets count=1, so profile suggest's frequency ranking treats a thrice-visited url\n\nand a once-visited one as equally frequent. Run: node a script that builds a v1 db (meta db_version=1, urls+visits tables), inserts three visits for http://a and one for http://b, calls migrate, then SELECT count FROM urls WHERE href='http://a' -- it answers 1, not 3."
     }
   ],
   "measures": {

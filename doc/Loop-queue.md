@@ -65,6 +65,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch252 | core | a1 | triage | the Extensions list asks whether an entry is a directory with stat.mode & (1 << 15), which is S_IFREG's own bit: a fifo, char device or block device is listed as an extension, and a symlink to a directory is not | js/main-ext.mjs, test/main-ext.mjs |
+| ch253 | core | a2 | triage | the v1→v2 history migration loses each url's visit count | js/main-hist-migrate.mjs, test/main-hist-migrate.mjs |
 
 ## Done
 

@@ -139,6 +139,23 @@ function makeUrl
   return Opt.get('query.search.url.prefix') + globalThis.encodeURIComponent(query)
 }
 
+// The search URL for a query buffer's prompt. The prompt is a question, so the
+// search text wants a '?' on the end -- but only one, and a message the user
+// already wrote as a question has it. This is the decision `divMl` used to try
+// to make with `if (query.endsWith('?')) question = query` on one line and
+// `question = query + '?'` on the next, which overwrote the check, so a
+// question became `what is bred??` in the Browse and External links.
+// Exported because it is the whole rule, and the behaviour is worth a pin
+// rather than a scan of `divMl`'s source alone.
+export
+function searchQuestion
+(query) {
+  query = query.trim()
+  if (query.endsWith('?'))
+    return query
+  return query + '?'
+}
+
 function divW
 (query) {
   return divCl('query-ww',
@@ -1634,10 +1651,10 @@ function init
   (model, type, query) {
     let question
 
-    query = query.trim()
-    if (query.endsWith('?'))
-      question = query
-    question = query + '?'
+    // One mark whether or not the message already asked a question; the rule
+    // lives in `searchQuestion`, which is what the links below were reaching for
+    // when they checked `endsWith('?')` and then overwrote the answer.
+    question = searchQuestion(query)
     return divCl('ml edMl',
                  [ divCl('query-ml-icon',
                          img(Icon.path('chat'), 'Chat', 'filter-clr-text'),

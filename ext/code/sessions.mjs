@@ -924,20 +924,38 @@ function init
 
     function showMounts
     (candidates) {
-      let el, state, render
+      let state
 
-      el = divCl('code-prompt-mounts')
+      // One grid per view: the pane can show a buf in several tab frames, and
+      // they all have to answer the same `state`, so a click in any of them
+      // redraws the rest.
+      function draw
+      () {
+        Pane.current().buf.views.forEach(view => {
+                                           let el
+
+                                           el = view.ele?.querySelector('.code-prompt-mounts')
+                                           if (el)
+                                             Ui.renderMounts(el, state, draw)
+                                         })
+      }
+
       state = { candidates,
                 mounts: Util.mountPaths(candidates),
                 locked: 0 }
-      render = () => Ui.renderMounts(el, state, render)
-      render()
+
+      // The dialog names the session and asks about its mounts, so the grid is
+      // what the question is about and belongs with it in the pane. A float
+      // replaced the session list you clicked from, which is the one thing you
+      // need to see while choosing where that session mounts.
       Prompt.yn('Open session in ' + sessionDir + '?',
-                { under: el },
+                { nest: 1, under: () => divCl('code-prompt-mounts') },
                 yes => {
                   if (yes)
                     open(state.mounts)
                 })
+      // `yn` built the rows synchronously, so the containers are in the view now.
+      draw()
     }
 
     function chooseMounts

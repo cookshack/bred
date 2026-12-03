@@ -335,6 +335,14 @@ function pickedSuggestion
 
 // a yes/no confirm shown as a row inside the pane (no text entry) instead of
 // a float; the parent buf gets a minor mode so y/n/c work from the keyboard
+//
+// `spec.under` is appended below the row, the way the float prompt appends it
+// (`demand`/`ask`), so a confirm that has something to show -- the mounts grid
+// the session dialog asks about -- can nest without losing it. Ignoring it left
+// that dialog the one prompt with an `under` list that could not nest.
+//
+// It may be a node or a function returning a fresh one per view: the parent can
+// have several views, and one node cannot be in two panes at once.
 function nestYn
 (content,
  spec,
@@ -356,7 +364,8 @@ function nestYn
                                                 [ divCl('bred-confirm-text', content),
                                                   button([ span('y', 'key'), 'es' ], 'onfill', { 'data-run': 'nested yes' }),
                                                   button([ span('n', 'key'), 'o' ], 'onfill', { 'data-run': 'nested no' }),
-                                                  button([ span('c', 'key'), 'ancel' ], 'onfill', { 'data-run': 'nested cancel' }) ]))
+                                                  button([ span('c', 'key'), 'ancel' ], 'onfill', { 'data-run': 'nested cancel' }),
+                                                  (typeof spec.under == 'function') ? spec.under() : spec.under ]))
                        })
   p.focus()
   if (spec.onReady)

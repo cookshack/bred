@@ -667,6 +667,69 @@ test('searchSessions', 'asks in the pane instead of replacing the session list',
          Cmd.run('cancel', after.promptBuf)
      })
 
+// The mounts dialog asks a yes/no question about the session you clicked, and it
+// has an `under` list to show (the checkbox grid). It went through
+// `Prompt.yn` with no `nest`, so it opened in the `bred-float` area and the pane
+// became `Prompt2`: the session list you picked from disappeared behind the
+// question. The grid is part of the question -- it is where you choose what that
+// session mounts -- so both belong in the pane, and `nestYn` has to append
+// `spec.under` for that to be possible at all.
+test('openCodeSession', 'the mounts dialog asks in the pane and shows its grid there',
+     async () => {
+       let before, clicked, float, nest, p, under, we, w
+
+       if (Mode.get('Code Sessions')?.cmds?.[ 'Open Code Session' ] == null)
+         Sessions.init([], {})
+       setupPanes()
+       // The reopen path asks main for the mounts before it opens the buffer.
+       // Two candidates, so the dialog has a grid to show.
+       globalThis.tron.acmd = async name => (name == 'code.mounts')
+         ? [ { path: '/a', label: '~/a', ro: 0 }, { path: '/b', label: '~/b', ro: 0 } ]
+         : {}
+       globalThis.tron.cmd = async () => 'code-spawn-ch'
+       globalThis.tron.receive = (ch, cb) => cb({ err: 0 })
+       clicked = globalThis.document.createElement('div')
+       clicked.dataset.sessionId = 'ses_nest'
+       clicked.dataset.sessionDir = '/tmp'
+       we = { mouse: 1,
+              e: { target: clicked,
+                   button: 0 } }
+
+       // The pane has to hold the list the click came from.
+       Cmd.run('code sessions')
+       await waitFor(() => (Pane.current()?.buf?.mode?.key == 'code sessions'), 2000)
+       before = Pane.current().buf
+
+       Cmd.runMo('open code session', 'Code Sessions', 1, we)
+       // Either shape counts as "the dialog opened": the fixed one puts a confirm
+       // row in the pane, the base one puts a float in `bred-float`. Waiting on
+       // only the nested shape timed out instead of naming the reason.
+       await waitFor(() => {
+                       let cur
+
+                       cur = Pane.current()
+                       return ((cur?.view?.ele?.querySelector('.bred-confirm-w') ? 1 : 0)
+                               || (Area.getByName(Win.current(), 'bred-float') ? 1 : 0))
+                     }, 3000)
+       await wait(150)
+
+       p = Pane.current()
+       nest = p?.buf?.vars('prompt')?.nest
+       float = Area.getByName(Win.current(), 'bred-float')
+       // The list's own view, not the pane's: a float prompt takes the pane's
+       // buffer, so Pane.current() no longer holds the list on the buggy path.
+       w = before.views.find(v => v.ele)?.ele?.querySelector('.bred-confirm-w')
+       under = before.views.find(v => v.ele)?.ele?.querySelector('.code-prompt-mounts')
+
+       equal(float ? 1 : 0, 0, 'the dialog went to a float area')
+       equal(w ? 1 : 0, 1, 'the dialog has no confirm row in the pane')
+       equal(under ? 1 : 0, 1, 'the grid the question is about was not drawn in the pane')
+       equal(under?.querySelectorAll('input').length || 0, 2, 'the grid lost its checkboxes')
+
+       if (nest?.promptBuf)
+         Cmd.run('cancel', nest.promptBuf)
+     })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,
                                                                                                      t.cb))))

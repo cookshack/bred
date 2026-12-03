@@ -43,10 +43,14 @@ function path
   // place: lib/svg -> all-the-icons.el/svg. js/bred.mjs probes this at
   // startup and calls setHave(0) when it is missing, which falls through
   // to the img/* icons the repository ships.
+  //
+  // The block lists only names the returns above do not already answer. A name
+  // listed in both places never reaches its entry here, so that entry is a path
+  // nothing can answer -- `assist`, `menu`, `shell` and `welcome` used to be
+  // listed here too, and installing the richer tree never changed them. They
+  // are this repository's own icons and answer img/ either way, which is what
+  // the returns above say.
   if (have) {
-    if (name == 'assist')
-      return 'lib/svg/file-icons/Manpage.svg'
-
     if (name == 'arrow-down')
       return 'lib/svg/octicons/arrow-down-24.svg'
 
@@ -134,9 +138,6 @@ function path
     if (name == 'markdown')
       return 'lib/svg/devopicons/markdown.svg'
 
-    if (name == 'menu')
-      return 'lib/svg/material-icons/menu/materialicons/24px.svg'
-
     if (name == 'browse')
       return 'lib/svg/material-icons/open_in_browser/materialicons/24px.svg'
 
@@ -170,9 +171,6 @@ function path
     if (name == 'sh')
       return 'lib/svg/mfixx/shell.svg'
 
-    if (name == 'shell')
-      return 'lib/svg/file-icons/Terminal.svg'
-
     if (name == 'stop')
       return 'lib/svg/material-icons/stop_circle/materialicons/24px.svg'
 
@@ -187,9 +185,6 @@ function path
 
     if (name == 'tree')
       return 'lib/svg/material-icons/account_tree/materialiconsoutlined/24px.svg'
-
-    if (name == 'welcome')
-      return 'lib/svg/fluentui-system-icons/ic_fluent_hand_wave_24_regular.svg'
 
     if (name == 'x')
       return 'lib/svg/vscode-codicons/close.svg'

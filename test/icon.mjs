@@ -260,6 +260,72 @@ test('path', 'preferred img names',
        equal(Icon.path('assist'), 'img/assist.svg')
      })
 
+// Every `lib/svg/*` return inside `if (have)` must be reachable. A `return`
+// above the block answers some names first, and for those the branch inside the
+// block can never fire: the path it names is unreachable dead code that claims
+// to be what installing the richer tree gives you, which it never does.
+//
+// a4027682 restored the block after 38c5371e removed it as dead, and said the
+// preferred names (`bred`, `menu`, `thinking.active`, ...) answer `img/` "either
+// way". That is the decision; the leftover `if (name == ...)` entries inside the
+// block for those names are not, and nothing pinned them. `assist`, `menu`,
+// `shell` and `welcome` each had one.
+//
+// The test reads the block's own claims from the source -- every `if (name ==
+// 'x')` between `if (have) {` and the end of the block -- and then asks Icon
+// what that name answers with `have` set. A name the earlier `img/` returns
+// answer does not switch, and its claim in the block is the defect. Reading the
+// source is what lets the assertion be about the claim rather than a hardcoded
+// list: deleting the four entries is exactly what removes them from the scan.
+function haveBlockClaims
+(root) {
+  let text, start, depth, at, end, claims
+
+  text = Fs.readFileSync(Path.join(root, 'js/icon.mjs'), 'utf8')
+  start = text.indexOf('if (have) {')
+  if (start < 0)
+    return []
+  depth = 0
+  end = start
+  for (at = start; at < text.length; at++)
+    if (text[at] == '{')
+      depth++
+    else if (text[at] == '}') {
+      depth--
+      if (depth == 0) {
+        end = at
+        break
+      }
+    }
+  claims = []
+  for (let m of text.slice(start, end).matchAll(/if \(name == '([^']+)'\)/g))
+    claims.push(m[ 1 ])
+  return claims
+}
+
+test('path', 'every name the richer tree block claims actually switches to it',
+     () => {
+       let root, stuck
+
+       function stays
+       (name) {
+         let plain, rich
+
+         Icon.setHave(0)
+         plain = Icon.path(name)
+         Icon.setHave(1)
+         rich = Icon.path(name)
+         return plain == rich
+       }
+
+       root = Path.resolve(Path.dirname(Url.fileURLToPath(import.meta.url)), '..')
+       stuck = haveBlockClaims(root).filter(stays)
+       Icon.setHave(0)
+       equal(stuck.length, 0,
+             'these names are answered before `if (have)`, so the lib/svg path their ' +
+             'entry claims can never be reached: ' + stuck.join(', '))
+     })
+
 test('path', 'special names',
      () => {
        equal(Icon.path('bred'), 'img/bred.svg')

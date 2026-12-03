@@ -8800,6 +8800,20 @@
       ],
       "repro": "A rule -- every export of js/tab.mjs must be named by a Tab.<name> use outside the module, the same rule test/panel.mjs states for js/panel.mjs -- fails at base naming exactly 'every', and passes once it goes. Measured over js/, ext/, bin/ and test/: Tab.add 17, Tab.current 25, Tab.forEach 8, Tab.init 4, Tab.get 3, Tab.getByIndex 1, Tab.every 0; git log --all -S'Tab.every' finds no commit that ever added a caller.",
       "notes": "found by a mechanical export hunt after pick exit 2: every export of a js/ or ext/ module whose only occurrence outside its declaration is inside its own file. Restricted to js/tab.mjs only every() survives; its sibling forEach() directly above it has eight call sites, so the pair reads as a feature while one half is unreachable. Same shape as ch299 (Panel.end), ch302/ch303 (Subagent.setPrompt) and ch74 (three Ed exports with no caller)."
+    },
+    {
+      "id": "ch309",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "js/opt.mjs exports `inherit` and `missing`, two empty objects nothing names, with a comment that says only 'using undefined instead of these'",
+      "files": [
+        "js/opt.mjs",
+        "test/opt-exports.mjs"
+      ],
+      "repro": "git grep -n 'Opt\\.inherit\\|Opt\\.missing' over js/, ext/, bin/, test/ and the entry pages finds nothing; the two names are exported and assigned {} at js/opt.mjs:10-14 and named by no code, no test and no dynamic member access. Every other export of the module is named as Opt.<name>."
     }
   ],
   "measures": {

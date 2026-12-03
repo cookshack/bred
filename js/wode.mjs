@@ -2146,7 +2146,7 @@ function vgoXY
   let bep
 
   bep = view.ed.posAtCoords({ x, y })
-  if (bep)
+  if (U.isPresent(bep))
     vsetBep(view, bep)
 }
 

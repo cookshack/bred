@@ -30,25 +30,20 @@ div.code-thought:hover {
   background-color: var(--clr-bg);
 }
 
-/* The stop control uses the same small square as a stopped lane, and a plus
-   when there is nothing to stop. One is a text glyph and the other an image, so
-   the control centres both itself. */
+/* The stop control is the stopped-lane square while there is work to stop, and
+   a plus when there is not. Both are images, so the padding is what keeps the
+   icon off the thinking control beside it. */
 .code-stop {
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 0.1rem;
 }
 
-/* The mark is a solid glyph, so the generic `[data-run]` emphasis made it read
-   as bold next to the thinking icon. Give it the header's text colour. */
-.code-stop[data-run] {
-  color: var(--clr-text);
-}
-
-.code-stop-mark {
-  font-size: 1.1rem;
-  line-height: 1;
-  pointer-events: none;
+/* The first stop press is a confirm step, and the second press stops. Say so in
+   the error colour until the second press or the timeout. */
+.code-stop.code-stop-warn > img {
+  filter: var(--filter-clr-nb3);
 }
 
 /* A buffer that has never been used has no prompt to continue and no work to

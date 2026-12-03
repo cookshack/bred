@@ -249,6 +249,13 @@ test('lane', 'the lane word is dressed only when it opens the lane',
              'the lane word that opens a tab is not emphasised as the link it is')
      })
 
+test('stop', 'the armed stop control turns the error colour',
+     () => {
+       equal(value(css, '.code-stop.code-stop-warn > img', 'filter'),
+             'var(--filter-clr-nb3)',
+             'the first stop press does not mark the control as a confirm step')
+     })
+
 test('rules', 'every class a selector names is written by a source',
      () => {
        // A rule whose class no source writes dresses nothing, and a rename

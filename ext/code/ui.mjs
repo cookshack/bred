@@ -337,6 +337,7 @@ function updateStop
     return
   if (stopVisible(view) == 0) {
     Css.add(el, 'code-stop-hidden')
+    Css.remove(el, 'code-stop-warn')
     return
   }
   Css.remove(el, 'code-stop-hidden')
@@ -345,14 +346,33 @@ function updateStop
     if (el.dataset.run == 'skip question or stop')
       return
     el.dataset.run = 'skip question or stop'
-    el.replaceChildren(span(Util.subagentMark('stopped'), 'code-stop-mark'))
+    el.replaceChildren(img('img/stop-square.svg', 'Stop', 'filter-clr-text'))
   }
   else {
+    Css.remove(el, 'code-stop-warn')
     if (el.dataset.run == 'respond')
       return
     el.dataset.run = 'respond'
     el.replaceChildren(img('img/plus.svg', 'New prompt', 'filter-clr-text'))
   }
+}
+
+// The first stop press arms the confirm step; paint the control in the error
+// colour until the second press or the timeout, whichever comes first.
+export
+function setStopWarn
+(buf, on) {
+  buf.views?.forEach(view => {
+                       let el
+
+                       el = view.eleOrReserved?.querySelector('.code-stop')
+                       if (el == null)
+                         return
+                       if (on == 0)
+                         Css.remove(el, 'code-stop-warn')
+                       else if (el.dataset.run == 'skip question or stop')
+                         Css.add(el, 'code-stop-warn')
+                     })
 }
 
 // Move the emphasis to the row whose transcript is showing, in a list that is

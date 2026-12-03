@@ -763,8 +763,8 @@ test('nav', 'the header control is stop while working and a plus when idle',
        Ui.updateStop(view)
        equal(stop.dataset.run, 'skip question or stop',
              'a live main turn turns it into the stop control')
-       equal(stop.querySelector('.code-stop-mark')?.textContent, '▪',
-             'the stop control uses the stopped-lane mark')
+       equal(stop.querySelector('img')?.getAttribute('src').includes('stop-square.svg'), true,
+             'the stop control is the square image, like the plus')
 
        buf.vars('code').turnActive = 0
        view.vars('code').tab = 'ses-live'
@@ -2210,7 +2210,7 @@ test('subagent', 's s in a lane tab stops the lane, not main',
                          }
 
        try {
-         let box, calls, main, note, order, w
+         let box, calls, main, note, order, stopEl, w
 
          Cmd.run('code', panes.pB.buf, 0, 0, 'hi')
          await waitFor(() => created?.views[0]?.ele)
@@ -2224,12 +2224,17 @@ test('subagent', 's s in a lane tab stops the lane, not main',
          // The lane's tab is the one showing, the way a reader leaves it after
          // clicking its line.
          Ui.setTab(created, created.views[0], 'ses-sub')
+         stopEl = created.views[0].ele.querySelector('.code-stop')
 
          Cmd.run('stop with caution', created)
          equal(fake._calls.some(c => c.name == 'session.interrupt'), false,
                'the first s only warns, as it does in Main')
+         equal(Css.has(stopEl, 'code-stop-warn'), true,
+               'the first s arms the control in the error colour')
          Cmd.run('stop with caution', created)
          await waitFor(() => fake._calls.some(c => c.name == 'session.interrupt'))
+         equal(Css.has(stopEl, 'code-stop-warn'), false,
+               'the second s clears the warning')
 
          calls = fake._calls.filter(c => c.name == 'session.interrupt')
          equal(calls.length, 1, 'one interrupt')

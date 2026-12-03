@@ -2135,8 +2135,10 @@ function stopWithCaution
     stopTimeout = 0
     pending = stopPending
     stopPending = 0
-    if (pending)
+    if (pending) {
+      Ui.setStopWarn(pending.buf, 0)
       stopAgent(pending.buf, pending.sessionID)
+    }
     return
   }
   pending = { buf: Pane.current().buf, sessionID: 0 }
@@ -2148,10 +2150,12 @@ function stopWithCaution
   // The second `s` has to mean what the first named: a lane can finish, or the
   // reader can switch tabs, in between.
   stopPending = pending
+  Ui.setStopWarn(pending.buf, 1)
   Mess.yell('Again to stop agent')
   stopTimeout = setTimeout(() => {
                              stopTimeout = 0
                              stopPending = 0
+                             Ui.setStopWarn(pending.buf, 0)
                              Mess.yell('stop timed out')
                            }, 5000)
 }
@@ -3872,5 +3876,7 @@ function free
     clearTimeout(stopTimeout)
     stopTimeout = 0
   }
+  if (stopPending)
+    Ui.setStopWarn(stopPending.buf, 0)
   stopPending = 0
 }

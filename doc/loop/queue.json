@@ -8305,7 +8305,7 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "Save as over an existing file opens the Overwrite? confirm in the float area, replacing the buffer being saved",
       "files": [
@@ -8314,7 +8314,8 @@
       ],
       "repro": "C-x C-w (save as) a buffer, name an existing file: the nested Save as prompt then raises 'Overwrite <file>?' in bred-float, so the buffer you are saving leaves the pane",
       "notes": "Found by the supply step after pick --claim exited 2 (every ready/next row retracted; ch277 leased on a1; the row I filed for the same defect in js/ed.mjs, ch279, went to a2 and was leased by ch278). Reproduced headless at base: setupPanes, fileBuf('a.txt') set in pB, Cmd.runMo('save as','ed') -> the Save as prompt nests (floats 0, nest 1, pane keeps a.txt), its cb('/tmp/other.txt') -> the fake file.stat answers success, and the Overwrite? confirm opens with Area.getByName(Win.current(),'bred-float') 1 and no .bred-confirm-w in the buffer view. Same rule as ch258/ch264: a confirm with nothing under the line nests. Filed separately from ch279 (js/ed.mjs) so the two do not share a file set.",
-      "note": "Save as over an existing file raised 'Overwrite <file>?' through Prompt.yn with only an icon, so the question opened as a float in bred-float and the buffer being saved left the pane; adding nest: 1 puts it in the pane as a confirm row, which is the rule test/prompt-nest.mjs states and ch258/ch264 already applied to the Dir and Code Sessions delete confirms. Found by the supply step after pick --claim exited 2 (every ready/next row retracted, ch277 leased on a1, and the same defect's row for js/ed.mjs, ch279, taken by a peer on a2): reproduced headless at base with the suite harness -- setupPanes, fileBuf('a.txt') in pB, Cmd.runMo('save as','ed') nests its own prompt, then naming an existing file (the fake file.stat answers success) gave float 1 and no .bred-confirm-w. Pin test/prompt-nest-saveas.mjs red at base for exactly that reason ('the confirm went to a float area', 1 !== 0) and green after (1 passing), with the five neighbouring prompt-nest suites 17 passing and npm run check clean; merge gate files 2 inside the set, red at base, green after rebase, suite ok at 8837d735, landed main -> 1f68abbf."
+      "doneHash": "8837d735",
+      "proof": "npx mocha --exit test/prompt-nest-saveas.mjs"
     }
   ],
   "measures": {

@@ -8598,6 +8598,21 @@
       "note": "js/vc.mjs's 'vc annotate' (C-x v g) declared its own 'let ... buf ...', so the module-level buffer the reuse check read was a fresh undefined on every call: 'if (buf)' could never be true and each run added another 'Annotate: <path>' buffer while the one before it stayed in the list. It now reuses by name through bufListed, the same reuse 'vc log' and 'vc log one-line' already have, and the module local is annBuf because refresh in that function has its own buf and no-shadow refused the shadow. Pinned in test/vc-annotate.mjs: two runs from one file, going back to the file between them, keep one annotate buffer and the same one. Measured: red at base on 'the second run keeps the same annotate buffer', green after; the vc suite (vc, vc-log, vc-oneline, vc-common, prompt-nest-reverse) is 37 passing, npm run check clean, and the merge gate reported red: red, green after rebase, suite ok.",
       "doneHash": "3b6e9dc0",
       "proof": "npx mocha --exit test/vc-annotate.mjs"
+    },
+    {
+      "id": "ch297",
+      "area": "code",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "Mounts.defaultSelection is dead code: the renderer has its own Util.mountPaths, so the only caller of the main-process copy is its own test",
+      "files": [
+        "js/main-code-mounts.mjs",
+        "test/main-code-mounts.mjs"
+      ],
+      "repro": "grep -rn defaultSelection js ext bin --include=*.mjs prints only js/main-code-mounts.mjs:113, the definition; the only call is test/main-code-mounts.mjs:173. The renderer never asks the main process for a starting selection: ext/code/util.mjs:705 has its own mountPaths(candidates) with the identical body (filter unticked, map path), and that is what ui.mjs:851, code.mjs:315 and sessions.mjs:948 call. So Mounts.defaultSelection is a second copy of the rule with no production caller, kept green by a test that would pass whatever the app does.",
+      "notes": "found reading js/main-code-mounts.mjs after the queue went dry: every other export there (candidateList, references, argList, infra, worktreeRoot) is called from js/main-code.mjs or js/main-code-server.mjs, and defaultSelection is the only one with no caller. It is a real duplicate, not a re-export: the two bodies are character-for-character the same filter. The pin must assert the observable -- that the tree has one implementation of the rule -- rather than call the function, so it fails at base for the reason this row states."
     }
   ],
   "measures": {

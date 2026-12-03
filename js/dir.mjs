@@ -142,7 +142,16 @@ function formatDate
 (date) {
   let p, parts
 
-  p = Intl.DateTimeFormat('UTC', { month: 'short', day: '2-digit', hour: 'numeric', minute: '2-digit' })
+  // The column is a fixed `Mon DD, HHhMM` layout, so the hour must be the
+  // 24-hour hour whatever clock the host locale defaults to. `hour: 'numeric'`
+  // alone took the locale's clock and dropped the dayPeriod: on an h12 host
+  // 15:45 and 03:45 both read ' 3h45', and midnight read '12h05' like noon.
+  // `hourCycle: 'h23'` pins the clock, as js/common-util.mjs's formatTime does.
+  p = Intl.DateTimeFormat('UTC', { month: 'short',
+                                   day: '2-digit',
+                                   hour: '2-digit',
+                                   hourCycle: 'h23',
+                                   minute: '2-digit' })
     .formatToParts(date)
   parts = {}
   p.forEach(e => parts[e.type] = e.value)

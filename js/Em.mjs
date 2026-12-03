@@ -276,8 +276,6 @@ function originalHandle
         Css.remove(target.parentNode?.parentNode, 'bred-open')
 
         Cmd.run(run, buf, Cmd.universal(run), we)
-        if (target.dataset.afteraux)
-          Cmd.run(target.dataset.afteraux, buf, 1, we)
         return
       }
     }

@@ -17,7 +17,7 @@ import Url from 'node:url'
 // "this element uses that event map" seam it documented was unreachable.
 //
 // The rule is one sentence: **every `data-*` attribute read in js/ or ext/ is
-// written somewhere in js/, ext/, bin/ or test/.** It is the read-side sibling of
+// written somewhere in js/, ext/ or bin/.** It is the read-side sibling of
 // test/assist-attrs.mjs and test/code-question-attrs.mjs, which ask whether a
 // written attribute is read. A read with no writer is the same dead surface in
 // the other direction: a promise about markup that no markup keeps.
@@ -35,15 +35,20 @@ self = 'test/em-attrs.mjs'
 
 // The trees whose reads are the subject: the code the app runs. `test/` is not
 // one, because a test that reads an attribute in order to assert on it is not a
-// consumer; it may still *write* one, which is why it is in the writer population.
+// consumer.
 function readers
 () {
   return [ ...files('js'), ...files('ext') ]
 }
 
+// The same population, for the same reason: a writer is a promise the *app*
+// keeps. Counting `test/` made a planted fixture excuse a read that no
+// production code writes, so the tree gate passed on `data-afteraux` while
+// `js/Em.mjs` was reading it and nothing in js/, ext/ or bin/ ever set it. The
+// units below pass their texts explicitly, so they need no tree at all.
 function writers
 () {
-  return [ ...files('js'), ...files('ext'), ...files('bin'), ...files('test') ]
+  return [ ...files('js'), ...files('ext'), ...files('bin') ]
 }
 
 function files
@@ -160,16 +165,20 @@ function written
   return out
 }
 
-// The attribute names a text reads. The `dataset.x =` form is masked first: it
-// writes the attribute, and counting it as a read would let a writer hide its
-// own orphan read.
+// The attribute names a text reads. A `dataset.x =` assignment is masked first:
+// it writes the attribute, and counting it as a read would let a writer hide its
+// own orphan read. The mask is spaces, not a placeholder like `dataset.__x__`:
+// the placeholder is itself a dataset property, so it read back as an attribute
+// nobody writes (`data-__write__`) in every file that assigns one -- and, being
+// a `dataset.y =` form, it also *wrote* that name, which excused the very read
+// this function exists to report. Spaces keep every offset and match nothing.
 export
 function readNames
 (text) {
   let out, body
 
   out = new Set()
-  body = uncommented(text).replace(/dataset\??\.[A-Za-z_$][\w$]*\s*=(?!=)/g, 'dataset.__write__ =')
+  body = uncommented(text).replace(/dataset\??\.[A-Za-z_$][\w$]*\s*=(?!=)/g, m => ' '.repeat(m.length))
   addAll(out, body,
          [ [ /dataset\??\.([A-Za-z_$][\w$]*)/g, m => kebab(m[ 1 ]) ],
            [ /dataset\[\s*['"`]([A-Za-z_$][\w$]*)['"`]/g, m => kebab(m[ 1 ]) ],
@@ -237,6 +246,32 @@ test('attrs', 'the scan reads the written and read forms',
        equal(readNames("el.querySelector('[data-name]')").has('data-name'), true, 'a selector read is seen')
        equal(readNames("el.getAttribute('data-name')").has('data-name'), true, 'a getAttribute read is seen')
        equal(readNames('el.dataset.qid = 1').has('data-qid'), false, 'a dataset write is not a read')
+     })
+
+// The mask that hides a `dataset.x =` from the read scan must not leave a name
+// behind that reads as an attribute. It was `dataset.__write__ =`, and since the
+// scan then walked its own placeholder, every file that assigns a dataset
+// property reported `data-__write__` as read and nothing else -- and, being a
+// `dataset.y =` form, it also wrote that name, which excused the real orphan.
+test('attrs', 'masking a dataset assignment leaves no attribute behind',
+     () => {
+       equal([ ...readNames('el.dataset.qid = 1') ].length, 0,
+             'the write yields no read at all: ' + [ ...readNames('el.dataset.qid = 1') ].join(', '))
+       equal([ ...readNames('el.dataset?.qid = 1') ].length, 0,
+             'nor does the optional-chained form: ' + [ ...readNames('el.dataset?.qid = 1') ].join(', '))
+     })
+
+// The writer population is the app's, not the tests': a fixture that names an
+// attribute in order to assert on it must not stand in for a writer, or the tree
+// gate passes on a read no element can satisfy.
+test('attrs', 'the writer population excludes test/',
+     () => {
+       let bad
+
+       bad = writers().filter(f => f.startsWith('test/') || f.startsWith('test\\'))
+       equal(bad.length, 0,
+             'a fixture would excuse the read it is meant to catch: ' + bad.join(', '))
+       equal(writers().some(f => f.startsWith('js/')), true, 'js/ is still a writer population')
      })
 
 // The planted copy of the defect: one reader that names two attributes and one

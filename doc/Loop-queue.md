@@ -75,6 +75,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch300 | core | a2 | triage | focusing a pane leaves the editor you left focused: the blur guard reads pane.ed, which no pane has | js/pane.mjs, test/pane-focus-blur.mjs |
+| ch301 | code | a1 | triage | seventeen session.* event types in the vendored client are dropped by translate with no reason in the ignored table, so an unhandled event and a decided one look the same | ext/code/event.mjs, bin/check-oc-events.mjs, test/check-oc-events.mjs, test/code-conformance.mjs, package.json |
 
 ## Done
 

@@ -2504,7 +2504,7 @@ function initLogOneLine
 
 function initAnnotate
 () {
-  let mo, decorInfoJoin
+  let mo, annBuf, decorInfoJoin
 
   function refresh
   (view, pos) {
@@ -2746,31 +2746,38 @@ function initAnnotate
   Cmd.add('show', (u, we) => show(u, we), mo)
 
   Cmd.add('vc annotate', () => {
-                           let p, pos, buf, name
+                           let p, pos, name
 
                            p = Pane.current()
                            p.buf.path || Mess.toss('buffer path missing')
                            name = 'Annotate: ' + p.buf.path
-                           if (buf)
-                             buf.dir = p.dir
+                           // A second run on the same file reuses the annotate
+                           // buffer, the way `vc log` and `vc log one-line` do.
+                           // The command used to declare its own `let buf`, which
+                           // shadowed the module-level one this check reads, so
+                           // `if (buf)` was always false and every run added
+                           // another `Annotate: <path>` buffer while the one
+                           // before it stayed in the list.
+                           if (bufListed(annBuf) && (annBuf.name == name))
+                             annBuf.dir = p.dir
                            else {
-                             buf = Buf.add(name,
-                                           'VC Annotate',
-                                           Ed.divW(0, 0, { hideMl: 1 }),
-                                           p.dir)
-                             buf.icon = 'log'
+                             annBuf = Buf.add(name,
+                                              'VC Annotate',
+                                              Ed.divW(0, 0, { hideMl: 1 }),
+                                              p.dir)
+                             annBuf.icon = 'log'
                              //buf.addMode("view") // overrides n,p
                            }
-                           buf.opts.set('core.lint.enabled', 0)
-                           buf.opts.set('minimap.enabled', 0)
-                           buf.opts.set('core.highlight.trailingWhitespace.enabled', 0)
+                           annBuf.opts.set('core.lint.enabled', 0)
+                           annBuf.opts.set('minimap.enabled', 0)
+                           annBuf.opts.set('core.highlight.trailingWhitespace.enabled', 0)
                            //buf.opts.set('core.lang', 'git log')
-                           buf.vars('vc').file = p.buf.path
+                           annBuf.vars('vc').file = p.buf.path
                            pos = p.view.pos
-                           p.setBuf(buf, {}, view => {
-                                               buf.clear()
-                                               refresh(view, pos)
-                                             })
+                           p.setBuf(annBuf, {}, view => {
+                                                  annBuf.clear()
+                                                  refresh(view, pos)
+                                                })
                          })
 
   // should use view mode but want n,p

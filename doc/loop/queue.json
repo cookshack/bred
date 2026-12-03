@@ -7759,6 +7759,21 @@
       "doneHash": "90b3361f",
       "proof": "npx mocha --exit test/dir-date.mjs",
       "note": "js/dir.mjs's formatDate built the listing's date cell from Intl.DateTimeFormat with hour: 'numeric' and no hourCycle, so it took the host locale's default clock (h12 in en-US) and dropped the dayPeriod: a 15:45 file read 'Dec 03,  3h45' exactly like 03:45, midnight read '12h05' like noon, and an h24 host read '15h45', so the text depended on the host. Pinned by test/dir-date.mjs, which fills the real listing through the pane harness with two mtimes and reads the .dir-date cell -- red at base ('Dec 03,  3h45' for a 15:45 file, 'Dec 03, 12h05' for midnight) and green after with hourCycle 'h23' (the same pin js/common-util.mjs's formatTime already uses). Landed on main as 90b3361f; npx mocha --exit test/dir-date.mjs is 2 passing. The merge parked twice while main moved under the lock (a code commit and the two hooks commits landed from other branches during the gate); the fix rebased cleanly each time and landed on the third attempt."
+    },
+    {
+      "id": "ch251",
+      "area": "code",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the Code Sessions search sessions prompt opens in the float area and replaces the session list instead of nesting in the pane",
+      "files": [
+        "ext/code/sessions.mjs",
+        "test/code-sessions.mjs"
+      ],
+      "repro": "open Code Sessions (Cmd.run('code sessions')) and press the search icon (Cmd.run('search sessions')): the pane's buffer becomes Prompt2 and a bred-float area opens, so the session list you were about to search is gone while you type. Measured headless in the pane harness: after search sessions, Pane.current().buf.name is 'Prompt2', Area.getByName(win,'bred-float') is present, the pane view has no .bred-prompt-ask-nest-w container and no nested prompt view. ext/code/sessions.mjs's searchSessions calls ask({ text, hist }) with no nest, while the one-string prompts in dir-ops, ed, open, apt, scib, vc, query and spell now nest (the rule test/prompt-nest.mjs states).",
+      "notes": "TRY.md entry 2, reproduced after its earlier row (ch245) was retracted for a filing race against TRY.md rather than for the symptom -- so the nesting was never fixed. Found with no ready item on a free lane."
     }
   ],
   "measures": {

@@ -8470,6 +8470,20 @@
       ],
       "repro": "with the richer icon tree installed (setHave(1)), Icon.path answers img/* for exactly the four names the have block claims to upgrade: assist, menu, shell and welcome are answered by the top img/ returns before control reaches 'if (have)', so their lib/svg returns at lines 47, 137, 173 and 191 are dead. node -e \"import('./js/icon.mjs').then(I => { I.setHave(1); console.log(I.path('menu'), I.path('shell')) })\" prints img/menu.svg img/shell.svg, not the lib/svg paths the block names. The other 95 names in the block are reachable and do switch.",
       "notes": "Found by audit of js/icon.mjs against its own structure: a return in the have block that a return above it shadows is a guard that cannot fire. 4 of 99 have-block entries are shadowed. a4027682 restored the block and stated the preferred list answers img/ 'either way'; that is the decision, but the four dead entries should not be left claiming a path nothing can answer, and nothing pins the property. Refiled from ch288 (wrong lane)."
+    },
+    {
+      "id": "ch290",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the Execute prompt's click runs the highlighted command, not the one clicked: Cmd.add('select', () => select()) drops the we that carries the click target",
+      "files": [
+        "js/exec.mjs",
+        "test/exec.mjs"
+      ],
+      "repro": "open the Execute prompt (M-x), type a needle that leaves several results, and click the third: Em.originalHandle passes (universal, we) to the command, but js/exec.mjs registers 'select' as Cmd.add('select', () => select(), mo), so we is dropped and select(we) sees undefined. It then takes the else branch, reads the .execute-cmd-current row and runs the first/highlighted command. Measured headless with three commands registered: results 'Alpha One | Beta Two | Gamma Three', current Alpha One, clicking Gamma Three runs Alpha One. Clicking the first result hides the bug because highlighted and clicked agree"
     }
   ],
   "measures": {

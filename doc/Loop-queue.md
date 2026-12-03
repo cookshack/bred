@@ -75,6 +75,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch289 | core | a2 | triage | four icon names in js/icon.mjs's `if (have)` block can never fire: the img/ returns above it answer assist, menu, shell and welcome first, so installing all-the-icons never upgrades them | js/icon.mjs, test/icon.mjs |
+| ch290 | core | a1 | triage | the Execute prompt's click runs the highlighted command, not the one clicked: Cmd.add('select', () => select()) drops the we that carries the click target | js/exec.mjs, test/exec.mjs |
 
 ## Done
 

@@ -1,3 +1,5 @@
+Looks like hunk is already applied. Reverse it? should be a nested prompt
+
 when i restart sessions with Open Code Session the model is "undefined:high"
 
 the "Open session in" dialog from Open Code Session should open in a nested prompt

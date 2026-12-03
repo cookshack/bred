@@ -11,7 +11,7 @@ import * as Sessions from '../ext/code/sessions.mjs'
 import * as Ui from '../ext/code/ui.mjs'
 import * as Win from '../js/win.mjs'
 import { setupDom } from './dom-help.mjs'
-import { setBuf, setupPanes, wait, waitFor } from './pane-helpers.mjs'
+import { injectClient, setBuf, setupPanes, wait, waitFor } from './pane-helpers.mjs'
 
 let tests
 
@@ -728,6 +728,68 @@ test('openCodeSession', 'the mounts dialog asks in the pane and shows its grid t
 
        if (nest?.promptBuf)
          Cmd.run('cancel', nest.promptBuf)
+     })
+
+// The ✗ on a session row asks a yes/no question with nothing to show under the
+// line, so it nests in the pane for the reason Chmod, Delete, Make Dir and the
+// mounts dialog above do: its float replaced the list with `Prompt2`, so the row
+// you were deleting vanished behind the question about it. The confirm then
+// re-read `View.current().buf` to find the rows to remove, and that was the
+// prompt's buffer on the float path, so answering yes removed nothing at all.
+test('deleteSession', 'the delete confirm asks in the pane and removes the row',
+     async () => {
+       let before, clicked, confirm, float, removed, rows, server, we, w
+
+       if (Mode.get('Code Sessions')?.cmds?.[ 'Delete Session' ] == null)
+         Sessions.init([], {})
+       setupPanes()
+       rows = [ { id: 'ses_del_one', title: 'one', time: { created: 1 } },
+                { id: 'ses_del_two', title: 'two', time: { created: 2 } } ]
+       removed = []
+       server = { session: { list: async () => ({ data: rows, cursor: {} }),
+                             remove: async params => {
+                               removed.push(params.sessionID)
+                               return {}
+                             } } }
+
+       // The pane has to hold the list the ✗ was clicked on.
+       Cmd.run('code sessions')
+       await waitFor(() => (Pane.current()?.buf?.mode?.key == 'code sessions'), 2000)
+       before = Pane.current().buf
+       injectClient(before, server)
+       Cmd.run('refresh', before)
+       await waitFor(() => before.anyView(1)?.eleOrReserved?.querySelectorAll('.code-sessions-id').length == 2, 3000)
+
+       clicked = before.anyView(1).eleOrReserved.querySelector('[data-run="delete session"]')
+       we = { mouse: 1,
+              e: { target: clicked,
+                   button: 0 } }
+       Cmd.runMo('delete session', 'Code Sessions', 1, we)
+       // Either shape counts as "the question opened": the fixed one puts a
+       // confirm row in the pane, the base one a float in `bred-float`.
+       await waitFor(() => {
+                       let cur
+
+                       cur = Pane.current()
+                       return ((cur?.view?.ele?.querySelector('.bred-confirm-w') ? 1 : 0)
+                               || (Area.getByName(Win.current(), 'bred-float') ? 1 : 0))
+                     }, 3000)
+       await wait(150)
+
+       float = Area.getByName(Win.current(), 'bred-float')
+       // The list's own view, not the pane's: a float prompt takes the pane's
+       // buffer, so Pane.current() no longer holds the list on the buggy path.
+       w = before.views.find(v => v.ele)?.ele
+       confirm = w?.querySelector('.bred-confirm-w')
+
+       equal(float ? 1 : 0, 0, 'the question went to a float area')
+       equal(confirm ? 1 : 0, 1, 'the question has no confirm row in the pane')
+
+       Cmd.run('nested yes', before)
+       await waitFor(() => removed.length > 0, 3000)
+       await waitFor(() => w.querySelectorAll('.code-sessions-id').length == 1, 3000)
+       equal(removed.join(), 'ses_del_one', 'the row that was clicked was not the one removed')
+       equal(w.querySelectorAll('.code-sessions-id').length, 1, 'the deleted row is still listed')
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

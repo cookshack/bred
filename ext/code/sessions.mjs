@@ -999,30 +999,41 @@ function init
 
   function deleteSession
   (u, we) {
-    let sessionID
+    let buf, sessionID
 
     sessionID = we.e.target.dataset.sessionId
 
+    // The list the ✗ was clicked on. It has to be read here, not from
+    // `View.current()` inside the callback: nesting the confirm leaves the list
+    // as the pane's buffer, but that is a fact about this prompt's shape and the
+    // rows to remove are the ones this click came from either way. The float
+    // form made `View.current().buf` the prompt's own buffer, so the callback
+    // searched `Prompt2` for the row and removed nothing.
+    buf = Pane.current().buf
+
+    // A yes/no question with nothing under the line belongs in the pane
+    // (`test/prompt-nest.mjs`): its float replaced the session list with
+    // `Prompt2`, so the row being deleted disappeared behind the question.
     Prompt.yn('Delete session ' + sessionID.replace(/^sess_/, '') + '?',
-              { icon: 'trash' },
+              { icon: 'trash', nest: 1 },
               yes => {
                 if (yes)
-                  Comm.ensureClient(View.current().buf)
+                  Comm.ensureClient(buf)
                     .then(c => c.session.remove({ sessionID }))
                     .then(() => {
-                            View.current().buf.views.forEach(view => {
-                                                               let w, el
+                            buf.views.forEach(view => {
+                                                let w, el
 
-                                                               w = view.eleOrReserved?.querySelector('.code-sessions-w')
-                                                               el = w?.querySelector('[data-session-id="' + sessionID + '"]')
-                                                               if (el) {
-                                                                 let n
+                                                w = view.eleOrReserved?.querySelector('.code-sessions-w')
+                                                el = w?.querySelector('[data-session-id="' + sessionID + '"]')
+                                                if (el) {
+                                                  let n
 
-                                                                 rowElements(w, el).forEach(rowEl => rowEl.remove())
-                                                                 n = w.querySelectorAll('.code-sessions-id').length
-                                                                 updateCount(view, n)
-                                                               }
-                                                             })
+                                                  rowElements(w, el).forEach(rowEl => rowEl.remove())
+                                                  n = w.querySelectorAll('.code-sessions-id').length
+                                                  updateCount(view, n)
+                                                }
+                                              })
                           })
               })
   }

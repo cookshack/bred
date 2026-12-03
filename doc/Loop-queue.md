@@ -67,7 +67,6 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch265 | core | a2 | triage | Markdown/Text buffers: Left and Right arrows do nothing because View mode binds 'forward character'/'backward character', which only Hex registers | js/view-mode.mjs, test/view-mode-keys.mjs |
-| ch266 | core | a1 | triage | the welcome page reports a missing recently-used.xbel as a read failure: on a box with no desktop recents store the Recent sections say 'could not be read: ENOENT' instead of being empty | js/recent.mjs, js/welcome.mjs, test/recent.mjs |
 
 ## Done
 
@@ -534,5 +533,6 @@ before.
 | ch263 | core | a1 | done:de77feff | a successful eslint load writes a log line to the message log on every start | ext/core/lint.mjs, test/lint-log.mjs |
 | ch264 | code | a1 | done:8ec2902c | the Code Sessions delete confirm opens in the float area, replacing the session list, and then removes no row because View.current() is the prompt | ext/code/sessions.mjs, test/code-sessions.mjs |
 | th46 | tooling | a1 | done:6b26bc83 | the file search (Cmd.run('search files')) silently skips every path with a space: bin/sr pipes find into xargs with no -0, so a directory or file name with a space is split into words and grep never sees it | bin/sr, ext/search-files/search-files.mjs, test/search-files.mjs |
+| ch266 | core | a1 | done:21f19ee7 | the welcome page reports a missing recently-used.xbel as a read failure: on a box with no desktop recents store the Recent sections say 'could not be read: ENOENT' instead of being empty | js/recent.mjs, js/welcome.mjs, test/recent.mjs |
 
 <!-- /loop:queue -->

@@ -733,17 +733,39 @@ function add
   watch(b.path)
 }
 
+// The parent of the dir a pane is showing, or 0 at the filesystem root, which
+// has none.
+//
+// The strip is for `/tmp/`, which `Loc.dirname` would otherwise read as `/` --
+// the root, where up does nothing -- because it answers the dir itself for a
+// path that ends in '/'. It must not run on the root, which has the one slash
+// that makes it a path at all: removing it leaves '', and both `dirname` and
+// `filename` of '' are '' too, so `add` was handed no dir and `prepDir` tossed
+// 'dir required' at the user (ch287). `add` guards the same shape for its own
+// path with `if (dir.path.length > 1)`, and this is the same rule one caller up.
+function parentOf
+(dirPath) {
+  let dir
+
+  dir = Loc.make(dirPath)
+  if (dir.path.length > 1)
+    dir.removeSlash()
+  if (dir.path.length <= 1)
+    return 0
+  return { dir: dir.dirname, file: dir.filename }
+}
+
 function up
 () {
   let p
 
   p = Pane.current()
   if (p.dir) {
-    let dir
+    let parent
 
-    dir = Loc.make(p.dir)
-    dir.removeSlash()
-    add(p, dir.dirname, dir.filename)
+    parent = parentOf(p.dir)
+    if (parent)
+      add(p, parent.dir, parent.file)
   }
   else
     Mess.yell('Missing dir')

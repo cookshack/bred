@@ -8771,6 +8771,20 @@
       "note": "Deleted js/Em.mjs's data-em read, its 'em is missing' warning and the targetEm argument it fed to getActive. No element in the tree ever carried the attribute, so targetEm was always undefined and the warning was unreachable code shaped like a live guard; the click's data-run/data-after path is the real contract with the markup and is untouched. The rule is pinned by test/em-attrs.mjs, the read-side sibling of test/assist-attrs.mjs and test/code-question-attrs.mjs: every data-* read in js/ or ext/ must be written somewhere in js/, ext/, bin/ or test/, with a scan that writes are attrs keys, computed ['data-x'] =, setAttribute or dataset assignment, and that reads cover dataset.x, dataset?.x, dataset['x'], get/hasAttribute and [data-x] selectors. Red at base naming exactly js/Em.mjs's data-em, green after; measured 4 passing in test/em-attrs.mjs, 108 passing across the em/cmd/root-binding/view-mode-keys suites, 84 across code-events/prompt-nest-keys/ed-revert, npm run check clean, and the merge gate's suite ok at 5743ad94. The lane's carry was a stale stash that reverted already-landed ch303 and ch305, so it was dropped.",
       "doneHash": "5743ad94",
       "proof": "npx mocha --exit test/em-attrs.mjs"
+    },
+    {
+      "id": "ch307",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "test/em-attrs.mjs's writer population includes test/, so a planted fixture excuses a data-* read that no production code writes: data-afteraux is read by js/Em.mjs:279 and written nowhere in js/, ext/ or bin/",
+      "files": [
+        "test/em-attrs.mjs",
+        "js/Em.mjs"
+      ],
+      "repro": "test/em-attrs.mjs writers() returns js/, ext/, bin/ AND test/, so the tree gate's rule is 'every data-* read in js/ or ext/ is written somewhere including test/'. A read whose only writer is a planted fixture therefore passes the real-tree test. Live instance: js/Em.mjs:279 reads target.dataset.afteraux and Cmd.run's it after the data-runaux command, and git grep afteraux over js/, ext/, bin/, test/ and the entry pages finds only that read plus the planted strings in test/check-dispatch.mjs and test/check-cmd-names.mjs -- no production element carries it. Narrow writers() to js/, ext/ and bin/ (test/ stays for the units that pass explicit texts) and the tree gate reports exactly data-afteraux at js/Em.mjs:279."
     }
   ],
   "measures": {

@@ -71,6 +71,12 @@ before.
 | ch288 | core | a1 | next | four icon names in js/icon.mjs's `if (have)` block can never fire: the img/ returns above it answer assist, menu, shell and welcome first, so installing all-the-icons never upgrades them | js/icon.mjs, test/icon.mjs |
 | ch302 | code | a1 | next | Subagent.setPrompt is exported with a comment but nothing calls it | ext/code/subagent.mjs |
 
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch307 | core | a1 | triage | test/em-attrs.mjs's writer population includes test/, so a planted fixture excuses a data-* read that no production code writes: data-afteraux is read by js/Em.mjs:279 and written nowhere in js/, ext/ or bin/ | test/em-attrs.mjs, js/Em.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

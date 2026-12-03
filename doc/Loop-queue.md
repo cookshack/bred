@@ -63,6 +63,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch232 | core | a1 | triage | when i select an item in a Vc Log One-line buf, so the item shows but the one-line buf is gone entirely | js/vc.mjs, test/vc-oneline.mjs |
+| ch234 | core | a2 | triage | the query extension's one-string prompts ask in the float area and replace the buffer you were reading | ext/query/query.mjs, test/prompt-nest.mjs |
 
 ## Done
 

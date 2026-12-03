@@ -66,7 +66,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch264 | code | a1 | triage | the Code Sessions delete confirm opens in the float area, replacing the session list, and then removes no row because View.current() is the prompt | ext/code/sessions.mjs, test/code-sessions.mjs |
 | ch265 | core | a2 | triage | Markdown/Text buffers: Left and Right arrows do nothing because View mode binds 'forward character'/'backward character', which only Hex registers | js/view-mode.mjs, test/view-mode-keys.mjs |
 
 ## Done
@@ -532,5 +531,6 @@ before.
 | ch261 | core | a1 | done:d2c385bc | the query extension's 'go' (web search) prompt opens as a float in bred-float and replaces the buffer you were reading instead of nesting in the pane | ext/query/query.mjs, test/prompt-nest-query.mjs |
 | ch262 | core | a2 | done:f5d525b0 | every boot writes two 'Loading extension ...' log lines per extension to the message log: js/ext.mjs logs the start and the end of each extension's load | js/ext.mjs, test/ext-load.mjs |
 | ch263 | core | a1 | done:de77feff | a successful eslint load writes a log line to the message log on every start | ext/core/lint.mjs, test/lint-log.mjs |
+| ch264 | code | a1 | done:8ec2902c | the Code Sessions delete confirm opens in the float area, replacing the session list, and then removes no row because View.current() is the prompt | ext/code/sessions.mjs, test/code-sessions.mjs |
 
 <!-- /loop:queue -->

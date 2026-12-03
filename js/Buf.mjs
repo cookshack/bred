@@ -153,9 +153,38 @@ function init
     return divCl('buffers-ww', divCl('buffers-w bred-surface', ''))
   }
 
+  // The id cell of the row the point is in.
+  //
+  // The list is one flat grid: `row` returns a row's six cells as *siblings*
+  // and css/buffers.css places them with `grid-template-columns`, so there is
+  // no row element to ask. Walking back from the cell under the point for the
+  // nearest `.buffers-id` therefore crosses into the row above from any cell
+  // before the id -- from a shell or code buffer's marker cell (the wave or the
+  // robot, the only first cell that has text) Enter opened the buffer above.
+  // Every row begins with `.buffers-icon`, so stop there and take the id that
+  // follows it.
+  function rowId
+  (el) {
+    let w, cell
+
+    w = el?.closest?.('.buffers-w')
+    if (w == undefined)
+      return 0
+    // the point can sit on a node inside a cell (an icon's img): climb to the
+    // cell, which is the grid's direct child
+    cell = el
+    while (cell && ((cell.parentNode == w) == 0))
+      cell = cell.parentNode
+    while (cell && (Css.has(cell, 'buffers-icon') == 0))
+      cell = cell.previousElementSibling
+    if ((cell == undefined) || (Css.has(cell.nextElementSibling, 'buffers-id') == 0))
+      return 0
+    return cell.nextElementSibling.innerText.trim()
+  }
+
   function open
   (u, we) {
-    let p, el
+    let p, rowid
 
     function go
     (id) {
@@ -175,15 +204,11 @@ function init
       return
     }
 
-    el = p.view?.point?.over()
-    while (el) {
-      if (Css.has(el, 'buffers-id')) {
-        go(el.innerText.trim())
-        return
-      }
-      el = el.previousElementSibling
-    }
-    Mess.say('Move to buffer line')
+    rowid = rowId(p.view?.point?.over())
+    if (rowid)
+      go(rowid)
+    else
+      Mess.say('Move to buffer line')
   }
 
   function viewInit

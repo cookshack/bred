@@ -7523,6 +7523,21 @@
       "note": "The PR number prompt that `vc review` opens when the branch has no cached PR was the last Prompt.ask in js/ and ext/ that asks for one string with nothing under the line and had no nest, so it opened as a float in bred-float and took the pane's buffer (Prompt2). Added `nest: 1` and pinned it in test/prompt-nest-pr.mjs, which drives the review path's two git reads through a fake tron to reach the question: red at base ('the pane kept its buffer: the prompt was Prompt2'), green after; the neighbouring prompt-nest and vc tests are 21 passing, the merge suite and npm run check are clean.",
       "doneHash": "f25d2603",
       "proof": "npx mocha --exit test/prompt-nest-pr.mjs"
+    },
+    {
+      "id": "ch238",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "y or n at a choose prompt answers the previous yes/no prompt instead: the chooser's map binds y/n to the float YN commands, which run the module-level ynCb",
+      "files": [
+        "js/prompt.mjs",
+        "test/prompt-choose.mjs"
+      ],
+      "repro": "open a confirm, press y, then open any choice list (Agent/model chooser) and press y: the list closes with no choice and the earlier confirm's callback runs a second time (headless, real Em.handle: answers [1,1], choices []); n does the same with 0. js/prompt.mjs's init binds chooseEm's y/n to 'yes'/'no', the commands that run the module-global ynCb, which nothing clears after it answers.",
+      "notes": "Found reading js/prompt.mjs end to end after the prompt-nesting sweep: chooseEm is a copy of ynEm, including the y/n bindings and c->'close yes/no', so the chooser inherits the yes/no answers. ynCb also survives after 'yes'/'no' fire, so the stale callback is still armed when the next prompt opens. Fix: a chooser answers nothing with y/n, and a fired callback stops being pending."
     }
   ],
   "measures": {

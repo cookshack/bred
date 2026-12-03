@@ -59,6 +59,12 @@ before.
 | ch227 | core | a3 | next | flush lines asks in the float area and replaces the text buffer it is about to filter: js/ed.mjs calls Prompt.ask with no nest for a one-string prompt with nothing under it | js/ed.mjs, test/prompt-nest-flush.mjs |
 | ch234 | core | a2 | next | the query extension's one-string prompts ask in the float area and replace the buffer you were reading | ext/query/query.mjs, test/prompt-nest.mjs |
 
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch238 | core | a2 | triage | y or n at a choose prompt answers the previous yes/no prompt instead: the chooser's map binds y/n to the float YN commands, which run the module-level ynCb | js/prompt.mjs, test/prompt-choose.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

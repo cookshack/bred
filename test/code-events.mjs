@@ -1623,6 +1623,30 @@ testDom('sleep', 'a finished call states the wait without a countdown',
           equal(Ui.toolMarkSpan('stopped'), '', 'a stopped call carries no end mark')
         })
 
+// A skill the model loads is a transcript event, not state: the reference
+// client inserts a skill item naming it, because that is how the reader knows
+// why the turn suddenly behaves differently. v2 names it
+// `session.skill.activated`, and translate() had no case for it, so it fell
+// through the `default` and the transcript said nothing -- while the ignore
+// table said nothing either, so the conformance measure counted it as an
+// unhandled drop rather than a decision. It is a drop with a reason or a
+// translation; this pins the translation.
+test('translate', 'a loaded skill is named in the transcript',
+     () => {
+       let leg
+
+       leg = Ev.translate(makeBuf(),
+                          Fake.event('session.skill.activated',
+                                     { sessionID: 's1', id: 'sk_1', name: 'pdf', text: 'loaded the pdf skill' }))
+       equal(leg.length, 1, 'the event translates to one legacy event')
+       equal(leg[ 0 ].type, 'session.skill', 'a skill line, not a drop')
+       equal(leg[ 0 ].properties.sessionID, 's1')
+       equal(leg[ 0 ].properties.name, 'pdf', 'it names the skill')
+       equal(leg[ 0 ].properties.text, 'loaded the pdf skill', 'and carries its text')
+       equal(Ev.ignoredReason('session.skill.activated'), undefined,
+             'a translated type is not also a named drop')
+     })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,
                                                                                                      t.cb))))

@@ -3503,6 +3503,24 @@ function init
                                           Ui.appendMsg(buf, 0, text, undefined, undefined, { log: 1 })
                                       }
                                     } },
+             'session.skill': { onArrive
+                                (buf, event) {
+                                  let p
+
+                                  p = event.properties
+                                  if (p.sessionID == buf.vars('code').sessionID) {
+                                    let text
+
+                                    // One log line naming the skill, the way the
+                                    // compaction and instruction notes are drawn: a
+                                    // marker, not a chat turn. The server's `text` is
+                                    // the skill's own blurb and can be long, so it is
+                                    // cut like those, and dropped when empty.
+                                    text = '🧩 skill: ' + (p.name || '?') +
+                                           (p.text ? ' -- ' + String(p.text).replace(/\s+/g, ' ').slice(0, 200) : '')
+                                    Ui.appendMsg(buf, 0, text, undefined, undefined, { log: 1 })
+                                  }
+                                } },
              'session.instructions': { onArrive
                                        (buf, event) {
                                          let p

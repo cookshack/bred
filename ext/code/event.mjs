@@ -116,6 +116,17 @@ function translate
                                            text: data.text,
                                            description: data.description }))
     break
+  case 'session.skill.activated':
+    // The model loaded a skill. The reference client inserts a skill item
+    // naming it, because it is how the reader knows why the turn suddenly
+    // behaves differently; without it the transcript silently changes
+    // behaviour. This fell through the `default` and read as an unhandled
+    // drop to the measure, which is the worst of both: no line and no reason.
+    out.push(legacy('session.skill', { sessionID: data.sessionID,
+                                       id: data.id,
+                                       name: data.name,
+                                       text: data.text }))
+    break
   case 'session.instructions.updated':
     // The reference inserts a system item naming the files whose hash moved
     // (`Instructions updated: AGENTS.md`). A long turn can change them mid-way,

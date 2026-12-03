@@ -2098,6 +2098,84 @@ test('subagent', 'a stopped turn stops the quiet lanes, and leaves the running o
        }
      })
 
+// `s s` used to stop the main session whatever tab was showing. A subsession
+// can outlive the turn that made it, so the tab has to name the target: in a
+// lane's tab the second `s` interrupts that lane, and the lane ends as stopped
+// rather than waiting for an idle the stream may never deliver.
+test('subagent', 's s in a lane tab stops the lane, not main',
+     async () => {
+       let created, fake, orig, panes
+
+       ({ panes } = await setupStart())
+       fake = Fake.make({ responses: { 'session.create': { id: 'ses-main', time: { created: 1 } },
+                                       'session.switchAgent': {},
+                                       'session.switchModel': {},
+                                       'session.prompt': {},
+                                       'session.interrupt': { interrupted: true } } })
+       orig = panes.pB.setBuf.bind(panes.pB)
+       panes.pB.setBuf = (b, spec, cb) => {
+                           if (b?.mode?.key == 'code') {
+                             b.vars('code').client = fake
+                             created = b
+                           }
+                           return orig(b, spec, cb)
+                         }
+
+       try {
+         let box, calls, main, w
+
+         Cmd.run('code', panes.pB.buf, 0, 0, 'hi')
+         await waitFor(() => created?.views[0]?.ele)
+         await waitFor(() => created.vars('code').sessionID)
+         w = created.views[0].ele.querySelector('.code-w')
+         fake.push(Fake.event('session.created', { sessionID: 'ses-sub',
+                                                   parentID: created.vars('code').sessionID,
+                                                   title: 'a worker',
+                                                   agent: 'build' }))
+         await waitFor(() => w.querySelector('.code-out[data-sessionid="ses-sub"]'))
+         // The lane's tab is the one showing, the way a reader leaves it after
+         // clicking its line.
+         Ui.setTab(created, created.views[0], 'ses-sub')
+
+         Cmd.run('stop with caution', created)
+         equal(fake._calls.some(c => c.name == 'session.interrupt'), false,
+               'the first s only warns, as it does in Main')
+         Cmd.run('stop with caution', created)
+         await waitFor(() => fake._calls.some(c => c.name == 'session.interrupt'))
+
+         calls = fake._calls.filter(c => c.name == 'session.interrupt')
+         equal(calls.length, 1, 'one interrupt')
+         equal(calls[ 0 ].input.sessionID, 'ses-sub',
+               'the lane the tab shows is the one stopped')
+         await waitFor(() => created.vars('code').subagents.get('ses-sub').status == 'stopped')
+
+         box = w.querySelector('.code-out[data-sessionid="ses-sub"]')
+         equal(box.querySelector('.code-out-head-text').textContent.includes('▪'), true,
+               'the lane says stopped, not running')
+         equal(box.querySelector('.code-out-head-text').textContent.includes('◌'), false,
+               'and no longer says running')
+         equal(created.vars('code').agentStopped == 0, true,
+               'the main turn is not marked as stopped')
+         main = w.querySelector('.code-out-main')
+         equal(main.textContent.includes('...stopped'), false,
+               'and Main records no stop of its own')
+
+         // Main still stops Main: the tab is what changes the target, not the
+         // buffer.
+         await waitFor(() => created.vars('code').turnActive)
+         Ui.setTab(created, created.views[0], 0)
+         Cmd.run('stop with caution', created)
+         Cmd.run('stop with caution', created)
+         await waitFor(() => fake._calls.filter(c => c.name == 'session.interrupt').length == 2)
+         calls = fake._calls.filter(c => c.name == 'session.interrupt')
+         equal(calls[ 1 ].input.sessionID, created.vars('code').sessionID,
+               'Main stops its own session')
+       }
+       finally {
+         panes.pB.setBuf = orig
+       }
+     })
+
 test('subagent', 'the sidebar switches which transcript is shown',
      async () => {
        let created, fake, orig, panes, rows, sections, sidebar

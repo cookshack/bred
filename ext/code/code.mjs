@@ -32,7 +32,7 @@ import { blockPaste } from './md.mjs'
 
 import VopenCode from './lib/opencode/version.json' with { type: 'json' }
 
-let agentCycle, hist, chatHist, stopTimeout, tools, events, mostRecentAgents, usageCache, usageAt, usagePending, netWatchStarted, netWatchOff
+let agentCycle, hist, chatHist, stopTimeout, stopPending, tools, events, mostRecentAgents, usageCache, usageAt, usagePending, netWatchStarted, netWatchOff
 
 function getSubagentIds
 (buf) {
@@ -2004,11 +2004,53 @@ function cancelSend
   Mess.yell('Send cancelled')
 }
 
+function stopLane
+(buf, sub) {
+  let sessionID
+
+  // A lane that has already ended has nothing to interrupt, and its mark must
+  // not be repainted as a stop because someone pressed `s s` on its tab.
+  if (Util.isSubagentActive(sub) == 0) {
+    Mess.yell('That lane is not running')
+    return
+  }
+  sessionID = sub.sessionID
+  // The idle that follows the interrupt ends the lane as stopped rather than
+  // done. It is the same flag a stopped turn's reconcile sets.
+  sub.stopped = 1
+  Comm.ensureClient(buf).then(async client => {
+                                try {
+                                  let res
+
+                                  res = await Stop.cancel(client, sessionID, { signal: AbortSignal.timeout(10000) })
+                                  // A dropped stream can lose the idle that ends a
+                                  // lane, so once the server has accepted the stop
+                                  // say it ended here rather than leave it on ◌.
+                                  if (res?.interrupted == 0)
+                                    sub.stopped = 0
+                                  Subagent.childStatus(buf, sessionID, 'idle')
+                                  Mess.yell('Stopped lane')
+                                }
+                                catch (err) {
+                                  sub.stopped = 0
+                                  Mess.yell('Stop failed: ' + err.message)
+                                }
+                              }).catch(err => {
+                                         sub.stopped = 0
+                                         Mess.yell('Stop failed: ' + err.message)
+                                       })
+}
+
 function stopAgent
 (buf, sessionID) {
-  let state
+  let state, sub
 
   state = buf.vars('code')
+  sub = state.subagents?.get(sessionID)
+  if (sub) {
+    stopLane(buf, sub)
+    return
+  }
   if (state.promptSent == 0) {
     if (state.busy)
       cancelSend(buf)
@@ -2030,41 +2072,66 @@ function stopAgent
                                        })
 }
 
+// The session `s s` acts on: the lane whose tab is showing, or the main turn
+// when Main is showing or that lane has already ended. A subsession outlives
+// the turn that made it, so the tab, not the buffer's own session, says what
+// the reader is looking at.
+function stopTarget
+(buf) {
+  let state, sub, tab, view
+
+  state = buf.vars('code')
+  if (state == null)
+    return
+  view = paneView(buf)
+  tab = view?.vars('code')?.tab
+  sub = tab ? state.subagents?.get(tab) : 0
+  if (sub && Util.isSubagentActive(sub))
+    return sub.sessionID
+  return state.sessionID
+}
+
 function stop
 () {
-  let p, sessionID
+  let buf, sessionID
 
-  p = Pane.current()
-  sessionID = p.buf.vars('code')?.sessionID
+  buf = Pane.current().buf
+  sessionID = stopTarget(buf)
 
   if (sessionID)
-    stopAgent(p.buf, sessionID)
+    stopAgent(buf, sessionID)
   else
     Mess.yell('missing sessionID')
 }
 
 function stopWithCaution
 () {
-  let p, sessionID
+  let pending
 
-  p = Pane.current()
-  sessionID = p.buf.vars('code')?.sessionID
-
-  if (sessionID)
-    if (stopTimeout) {
-      clearTimeout(stopTimeout)
-      stopTimeout = 0
-      stopAgent(p.buf, sessionID)
-    }
-    else {
-      Mess.yell('Again to stop agent')
-      stopTimeout = setTimeout(() => {
-                                 stopTimeout = 0
-                                 Mess.yell('stop timed out')
-                               }, 5000)
-    }
-  else
+  if (stopTimeout) {
+    clearTimeout(stopTimeout)
+    stopTimeout = 0
+    pending = stopPending
+    stopPending = 0
+    if (pending)
+      stopAgent(pending.buf, pending.sessionID)
+    return
+  }
+  pending = { buf: Pane.current().buf, sessionID: 0 }
+  pending.sessionID = stopTarget(pending.buf)
+  if (pending.sessionID == null) {
     Mess.yell('missing sessionID')
+    return
+  }
+  // The second `s` has to mean what the first named: a lane can finish, or the
+  // reader can switch tabs, in between.
+  stopPending = pending
+  Mess.yell('Again to stop agent')
+  stopTimeout = setTimeout(() => {
+                             stopTimeout = 0
+                             stopPending = 0
+                             Mess.yell('stop timed out')
+                           }, 5000)
 }
 
 // The Assist sidebar lists the tabs; a click there switches the code view the
@@ -3757,4 +3824,5 @@ function free
     clearTimeout(stopTimeout)
     stopTimeout = 0
   }
+  stopPending = 0
 }

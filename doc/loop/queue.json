@@ -7806,6 +7806,21 @@
         "test/main-hist-migrate.mjs"
       ],
       "repro": "Migrate a v1 hist.db where one url has three visits in visits; the urls row gets count=1, so profile suggest's frequency ranking treats a thrice-visited url\n\nand a once-visited one as equally frequent. Run: node a script that builds a v1 db (meta db_version=1, urls+visits tables), inserts three visits for http://a and one for http://b, calls migrate, then SELECT count FROM urls WHERE href='http://a' -- it answers 1, not 3."
+    },
+    {
+      "id": "ch254",
+      "area": "code",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the query subtools test the wrong permission bit: a fifo, char or block device is read as a directory, and a real directory that is a symlink is read as a file",
+      "files": [
+        "ext/query/query.mjs",
+        "test/query-subtool.mjs"
+      ],
+      "repro": "ext/query/query.mjs's readFileOrDir (line 239) and readDir (line 307) decide 'is a directory' with stat.data.mode & (1 << 15), which is S_IFREG's own bit, not S_IFMT's directory value. Measure with the raw modes: dir 0o040000, reg 0o100000, lnk 0o120000, sock 0o140000 all set that bit (so readFileOrDir sends a fifo to dir.get and a char/block device to dir.get, where the read either lists nothing or fails), while fifo 0o010000, chr 0o020000 and blk 0o060000 lack it (so readDir answers 'path is a file' for them). js/common-util.mjs's modeType documents exactly this mask error and js/main-ext.mjs has the same bug as ch252. The pin is readFileOrDir/readDir driven with a fake tron answering file.stat with each raw mode, asserting which channel it asks next (file.get vs dir.get) and readDir's error verdict.",
+      "notes": "Found while reading ext/query/query.mjs for the same mis-mask as ch252 (js/main-ext.mjs), which the queue has as a triage row: this is a second module and a second symptom, so it is its own row. The test file test/query-subtool.mjs already imports the module and drives subtools against a fake tron, so the pin belongs there."
     }
   ],
   "measures": {

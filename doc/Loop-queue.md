@@ -75,7 +75,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch307 | core | a1 | triage | test/em-attrs.mjs's writer population includes test/, so a planted fixture excuses a data-* read that no production code writes: data-afteraux is read by js/Em.mjs:279 and written nowhere in js/, ext/ or bin/ | test/em-attrs.mjs, js/Em.mjs |
 | ch308 | core | a2 | triage | js/tab.mjs's exported every() has no caller: Tab.forEach has 8 and Tab.every has none, so the promise-shaped sibling is dead code nothing can run | js/tab.mjs, test/tab-exports.mjs |
 | ch309 | core | a3 | triage | js/opt.mjs exports `inherit` and `missing`, two empty objects nothing names, with a comment that says only 'using undefined instead of these' | js/opt.mjs, test/opt-exports.mjs |
 
@@ -578,5 +577,6 @@ before.
 | ch304 | code | a1 | done:ba251c61 | the question markup writes data-qid and data-qi on every option and nothing reads either: the answer comes from the DOM order, so both are dead hooks | ext/code/code.mjs, test/code-question-attrs.mjs |
 | ch305 | code | a2 | done:2599a720 | ext/assist writes data-col on every caller location and nothing reads it | ext/assist/assist.mjs, test/assist-attrs.mjs |
 | ch306 | core | a1 | done:5743ad94 | js/Em.mjs reads a data-em attribute nothing ever writes, so targetEm is always undefined and its 'em is missing' warn can never fire | js/Em.mjs, test/em-attrs.mjs |
+| ch307 | core | a1 | done:ad91fe25 | test/em-attrs.mjs's writer population includes test/, so a planted fixture excuses a data-* read that no production code writes: data-afteraux is read by js/Em.mjs:279 and written nowhere in js/, ext/ or bin/ | test/em-attrs.mjs, js/Em.mjs |
 
 <!-- /loop:queue -->

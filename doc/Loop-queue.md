@@ -72,6 +72,7 @@ before.
 |----|------|------|--------|-------|-------|
 | ch277 | core | a1 | triage | Looks like hunk is already applied. Reverse it? should be a nested prompt | js/vc.mjs, test/prompt-nest-reverse.mjs |
 | ch278 | core | a2 | triage | the dir listing's mode column never draws the sticky bit, and writes a lowercase setuid/setgid s with no execute bit | js/dir.mjs, test/dir-type.mjs |
+| ch279 | core | a2 | triage | File has changed on disk. Overwrite? asks in the float area, so saving replaces the buffer you are deciding about | js/ed.mjs, test/prompt-nest-save.mjs |
 
 ## Done
 

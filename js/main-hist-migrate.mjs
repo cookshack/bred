@@ -41,11 +41,17 @@ function migrate
                    // first, so a migrated url's `last` was its FIRST visit --
                    // and Recent, which sorts on `last`, put a url you opened
                    // this morning behind one you had not touched in a year.
+                   //
+                   // `count` is the number of visits, not a literal 1. It is
+                   // what profile suggest ranks on, so a hardcoded 1 made every
+                   // url from a migrated database equally frequent and dropped
+                   // frequency from the ranking entirely.
                      db.prepare(`WITH ranked_table AS (SELECT *,
-                                      ROW_NUMBER() OVER (PARTITION BY href ORDER BY time DESC, id DESC) AS rn
+                                      ROW_NUMBER() OVER (PARTITION BY href ORDER BY time DESC, id DESC) AS rn,
+                                      COUNT(*) OVER (PARTITION BY href) AS visits
                                       FROM visits)
                                 INSERT INTO urls (type, href, title, hostname, port, pathname, search, hash, last, count)
-                                SELECT type, href, title, hostname, port, pathname, search, hash, time, 1
+                                SELECT type, href, title, hostname, port, pathname, search, hash, time, visits
                                 FROM ranked_table
                                 WHERE rn = 1`)
                        .run()

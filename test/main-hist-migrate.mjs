@@ -161,6 +161,26 @@ test('v1', 'populates urls from visits',
        equal(version(d), 2)
      })
 
+// `count` is how often a url was opened, and profile suggest ranks on it: a
+// url visited three times should outweigh one visited once. The migration used
+// to insert a literal 1 per href, so every url from a migrated database looked
+// equally frequent and frequency contributed nothing to the ranking.
+test('v1', 'counts every visit of a url',
+     () => {
+       let d, row
+
+       d = db()
+       makeV1(d)
+       d.prepare('INSERT INTO visits (type, href, title, time) VALUES (?, ?, ?, ?)').run('url', 'http://a', 'A', 100)
+       d.prepare('INSERT INTO visits (type, href, title, time) VALUES (?, ?, ?, ?)').run('url', 'http://a', 'A', 200)
+       d.prepare('INSERT INTO visits (type, href, title, time) VALUES (?, ?, ?, ?)').run('url', 'http://a', 'A', 300)
+       d.prepare('INSERT INTO visits (type, href, title, time) VALUES (?, ?, ?, ?)').run('url', 'http://b', 'B', 400)
+       migrate(d)
+       row = d.prepare("SELECT count FROM urls WHERE href = 'http://a'").get()
+       equal(row.count, 3)
+       equal(d.prepare("SELECT count FROM urls WHERE href = 'http://b'").get().count, 1)
+     })
+
 test('v1', 'keeps the latest visit, not the first, per url',
      () => {
        let d, row

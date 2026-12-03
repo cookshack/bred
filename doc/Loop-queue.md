@@ -66,6 +66,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch255 | code | a1 | triage | when i restart sessions with Open Code Session the model is "undefined:high" | ext/code/sessions.mjs, ext/code/util.mjs, test/code-util.mjs, test/code-prompt-e2e.mjs |
+| ch258 | core | a2 | triage | dir: the single-entry Delete confirm replaces the listing | js/dir-ops.mjs, test/prompt-nest.mjs |
 
 ## Done
 

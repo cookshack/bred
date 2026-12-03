@@ -7883,6 +7883,21 @@
       "note": "The 'Open session in ...?' dialog that Open Code Session opens had an under grid (the mount checkboxes) and no nest, so it opened in bred-float and the pane became Prompt2: the session list you clicked the row from disappeared behind the question. It now nests (Prompt.yn with nest: 1) and keeps its grid, because nestYn never appended spec.under -- ask already does, so the one prompt with an under list that could not nest was this confirm. nestYn now appends it, taking a node or a factory so a buf shown in several tab frames gets one grid each; the grid is rendered after yn has built the rows, and a click in any view redraws them all from the shared state (probe: checked 1,1 -> 0,1, grid still in the pane). Red first: the pin in test/code-sessions.mjs drives the real command against a fake tron answering code.mounts with two candidates and fails at base with 'the dialog went to a float area' (1 !== 0); green after. Measured: test/code-sessions.mjs 37 passing, test/prompt-nest.mjs and test/prompt-nest-keys.mjs 12 more, npm run check clean. Merge gated files 3 inside the set, red at base, green after the rebase, suite ok at d0ca3438, one fast-forward of main to 07512067.",
       "doneHash": "d0ca3438",
       "proof": "npx mocha --exit test/code-sessions.mjs --grep \"mounts dialog\""
+    },
+    {
+      "id": "ch258",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "dir: the single-entry Delete confirm replaces the listing",
+      "files": [
+        "js/dir-ops.mjs",
+        "test/prompt-nest.mjs"
+      ],
+      "repro": "In a Dir buf, press d on one file: the yes/no question opens as a float and the listing disappears, while Make Dir, Chmod, Copy and Rename ask in the pane.",
+      "notes": "The rule is already written in test/prompt-nest.mjs and in ch184: a prompt with nothing to show under the line nests in the pane; one that lists files through under stays a float. del()'s own confirm and its ENOTEMPTY recursive confirm have no under, yet both are bare Prompt.yn calls. The marked-files Delete keeps its float (it lists files)."
     }
   ],
   "measures": {

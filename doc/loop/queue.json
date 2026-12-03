@@ -7944,7 +7944,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "the query extension's 'go' (web search) prompt opens as a float in bred-float and replaces the buffer you were reading instead of nesting in the pane",
       "files": [
@@ -7952,7 +7952,9 @@
         "test/prompt-nest-query.mjs"
       ],
       "repro": "Cmd.run('go') from an ordinary buffer: the prompt opens in bred-float and the pane's buffer becomes Prompt2, where every other query prompt (agent, chat, llm, llm insert, fim, google) nests since ch224/ch233 and test/prompt-nest-query.mjs's own comment says they were the last module with no nest",
-      "note": "Added nest: 1 to Cmd.add('go') in ext/query/query.mjs and pinned it in test/prompt-nest-query.mjs with the same expectNested helper the agent/google cases use. At base the new test failed with 'the pane kept its buffer: the prompt was Prompt2' -- the float replaced the buffer -- and passes after; test/prompt-nest-query.mjs + prompt-nest.mjs + prompt-nest-keys.mjs + prompt-history.mjs are 18 passing at d2c385bc, npm run check clean, suite ok at the integrated tip. Also verified headless that go's suggestion list still renders in the nested shape (under has .bred-prompt-sug0) and that Enter delivers the typed text to the go callback, since this is the first nested prompt to carry suggest. Found by the supply step after pick exited 2: an audit of every Prompt.ask call site for the rule test/prompt-nest.mjs states (one string, nothing under the line => nest) showed go as the lone straggler the ch224/ch233 sweep missed."
+      "note": "Added nest: 1 to Cmd.add('go') in ext/query/query.mjs and pinned it in test/prompt-nest-query.mjs with the same expectNested helper the agent/google cases use. At base the new test failed with 'the pane kept its buffer: the prompt was Prompt2' -- the float replaced the buffer -- and passes after; test/prompt-nest-query.mjs + prompt-nest.mjs + prompt-nest-keys.mjs + prompt-history.mjs are 18 passing at d2c385bc, npm run check clean, suite ok at the integrated tip. Also verified headless that go's suggestion list still renders in the nested shape (under has .bred-prompt-sug0) and that Enter delivers the typed text to the go callback, since this is the first nested prompt to carry suggest. Found by the supply step after pick exited 2: an audit of every Prompt.ask call site for the rule test/prompt-nest.mjs states (one string, nothing under the line => nest) showed go as the lone straggler the ch224/ch233 sweep missed.",
+      "doneHash": "d2c385bc",
+      "proof": "npx mocha test/prompt-nest-query.mjs"
     },
     {
       "id": "ch262",

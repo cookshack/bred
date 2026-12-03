@@ -7423,7 +7423,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "try",
       "title": "when i select an item in a Vc Log One-line buf, so the item shows but the one-line buf is gone entirely",
       "files": [
@@ -7432,7 +7432,9 @@
       ],
       "repro": "try: when i select an item in a Vc Log One-line buf, so the item shows but the one-line buf is gone entirely",
       "notes": "Reproduced headless with the pane harness: setupPanes, Cmd.run('vc log one-line'), put two hashes in the buffer, Cmd.runMo('show commit', 'vc log one-line'). Before the fix the pane's buffer becomes 'SC: bin/git-show --no-prefix abc1234' and the one-line view is held by no pane at all (Pane.holdingView is undefined), so the list the user was picking from is gone and only the commit remains. With the existing 'show commit in other pane' path (Pane.nextOrSplit) the one-line stays in its pane and the commit opens in the other, which is the behaviour the entry asks for: the item shows AND the one-line buf stays.",
-      "note": "Picking a commit in the one-line log now opens it beside the list instead of over it. js/vc.mjs's one-line showCommit reads the hash under point, then calls Pane.nextOrSplit() before showHash, so the git-show patch lands in the other pane and the one-line buffer keeps its own; the clickable hash (show) and Enter/=/e/o all go through that one function, and the separate 'show' duplicate is gone. The pin, test/vc-oneline.mjs, drives the real VC Log One-Line mode in the pane harness with two hashes, runs 'show commit', and asserts the log's view is still held by a pane and the git-show buffer by a different one; it failed at base on 'the one-line log keeps its pane' (0 !== 1) and passes after (1 passing); test/vc.mjs test/vc-log.mjs test/vc-common.mjs test/vc-css.mjs test/prompt-nest.mjs are 43 passing and npm run check is clean. The first merge gate's full suite failed on the known load-sensitive wode-view-e2e stale-push race ('v1' !== 'v1X'), which passes alone at the integrated tip (69 passing), and the retried gate was suite-ok at 1de18d61 before landing main at 123a8c0e."
+      "note": "Picking a commit in the one-line log now opens it beside the list instead of over it. js/vc.mjs's one-line showCommit reads the hash under point, then calls Pane.nextOrSplit() before showHash, so the git-show patch lands in the other pane and the one-line buffer keeps its own; the clickable hash (show) and Enter/=/e/o all go through that one function, and the separate 'show' duplicate is gone. The pin, test/vc-oneline.mjs, drives the real VC Log One-Line mode in the pane harness with two hashes, runs 'show commit', and asserts the log's view is still held by a pane and the git-show buffer by a different one; it failed at base on 'the one-line log keeps its pane' (0 !== 1) and passes after (1 passing); test/vc.mjs test/vc-log.mjs test/vc-common.mjs test/vc-css.mjs test/prompt-nest.mjs are 43 passing and npm run check is clean. The first merge gate's full suite failed on the known load-sensitive wode-view-e2e stale-push race ('v1' !== 'v1X'), which passes alone at the integrated tip (69 passing), and the retried gate was suite-ok at 1de18d61 before landing main at 123a8c0e.",
+      "doneHash": "65b170cf",
+      "proof": "npx mocha --exit test/vc-oneline.mjs"
     },
     {
       "id": "ch233",

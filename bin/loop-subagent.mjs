@@ -186,16 +186,16 @@ function watch
                        // apart, which is why a slow model with a short timeout
                        // loses work it was still making progress on.
                        bump = () => {
-                               if ((opts.stallMs || 0) <= 0)
-                                 return
-                               clearTimeout(idle)
-                               idle = setTimeout(() => {
-                                                  c.session.interrupt({ sessionID })
-                                                    .catch(() => {})
-                                                    .finally(() => end('stalled'))
-                                                },
-                                                opts.stallMs)
-                             }
+                                if ((opts.stallMs || 0) <= 0)
+                                  return
+                                clearTimeout(idle)
+                                idle = setTimeout(() => {
+                                                    c.session.interrupt({ sessionID })
+                                                      .catch(() => {})
+                                                      .finally(() => end('stalled'))
+                                                  },
+                                                  opts.stallMs)
+                              }
                        bump()
                        read(iter, sessionID, end, opts.onText, bump).catch(err => end('stream error: ' + err.message))
                      })

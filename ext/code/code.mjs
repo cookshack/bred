@@ -2167,8 +2167,9 @@ function toggleSubagentFilter
   if (buf == null)
     return
   state = buf.vars('code')
-  // Unset means the initial state: only the running lanes.
-  state.subagentsActive = (state.subagentsActive == undefined ? 1 : state.subagentsActive) ? 0 : 1
+  // Unset means the initial state: every lane is listed. The first click
+  // narrows the list to the running ones.
+  state.subagentsActive = state.subagentsActive ? 0 : 1
   if (state.subagentsActive)
     reconcileLanes(buf, 0)
   // `refreshFor` resolves the view from each sidebar's own tab. Passing a view

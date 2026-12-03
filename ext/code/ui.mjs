@@ -42,6 +42,9 @@ function divW
                                          span('', 'code-docker-name') ],
                                        { 'data-run': 'docker details', 'data-id': '' }),
                                  divCl('code-agent', Util.iconAgent() + (agent || ''), { 'data-run': 'Set Agent' }),
+                                 divCl('code-stop code-icon',
+                                       img(Icon.path('stop'), 'Stop', 'filter-clr-text'),
+                                       { 'data-run': 'skip question or stop' }),
                                  divCl('code-thought code-icon',
                                        img(Icon.path('thinking.active'), 'Thinking', 'filter-clr-text'),
                                        { 'data-run': 'toggle thinking' }),
@@ -468,7 +471,7 @@ function subagentFilter
   let active
 
   active = view?.buf?.vars('code')?.subagentsActive == undefined
-           ? 1
+           ? 0
            : (view.buf.vars('code').subagentsActive ? 1 : 0)
   return span(active ? '▽' : '≡',
               'assist-mode-subagents-filter' + (active ? ' assist-mode-subagents-filter-on' : ''),
@@ -532,7 +535,7 @@ function subagentsList
   }
   else
     Util.subagentsShown(state.subagents,
-                        state.subagentsActive == undefined ? 1 : state.subagentsActive,
+                        state.subagentsActive == undefined ? 0 : state.subagentsActive,
                         kind).forEach(sub => append(frag, subagentRow(view, sub)))
   return frag
 }

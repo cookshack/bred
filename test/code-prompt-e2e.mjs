@@ -738,6 +738,20 @@ test('nav', 'header has one message nav pair and no inline arrows',
        Cmd.run('message next', buf, 0, { e: { target: down } })
      })
 
+test('nav', 'the stop control sits left of the thinking control and runs s',
+     async () => {
+       let panes, right, stop, thought
+
+       ({ panes } = await setup())
+       right = panes.pB.view.ele.querySelector('.code-h-right')
+       stop = right.querySelector('.code-stop')
+       thought = right.querySelector('.code-thought')
+       equal(stop?.dataset.run, 'skip question or stop',
+             'the stop control runs the command s runs')
+       equal(stop.nextElementSibling == thought, true,
+             'the stop control is immediately left of the thinking control')
+     })
+
 test('order', 'model line comes after the assistant response',
      async () => {
        let created, fake, orig, panes
@@ -2376,11 +2390,10 @@ test('subagent', 'the sidebar switches which transcript is shown',
          equal(created.vars('code').subagents.get('ses-child').status, 'done',
                'a child idle ends the lane')
 
-         // The initial state is running-only; show all to check the list.
-         created.vars('code').subagentsActive = 0
+         // The default lists every lane, including the one that has finished.
          equal(Ui.subagentsList(created.views[0]).querySelectorAll('.assist-subagent:not(.assist-subagent-filter)').length,
                2,
-               'the sidebar lists main and the subagent')
+               'the default lists main and the finished subagent')
 
          // The filter row hides lanes that are no longer running.
          created.vars('code').subagents.get('ses-child').status = 'done'

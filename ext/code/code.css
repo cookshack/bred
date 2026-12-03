@@ -25,6 +25,7 @@
   height: 1rem;
 }
 
+div.code-stop:hover,
 div.code-thought:hover {
   background-color: var(--clr-bg);
 }

@@ -8793,7 +8793,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "js/tab.mjs's exported every() has no caller: Tab.forEach has 8 and Tab.every has none, so the promise-shaped sibling is dead code nothing can run",
       "files": [
@@ -8802,7 +8802,9 @@
       ],
       "repro": "A rule -- every export of js/tab.mjs must be named by a Tab.<name> use outside the module, the same rule test/panel.mjs states for js/panel.mjs -- fails at base naming exactly 'every', and passes once it goes. Measured over js/, ext/, bin/ and test/: Tab.add 17, Tab.current 25, Tab.forEach 8, Tab.init 4, Tab.get 3, Tab.getByIndex 1, Tab.every 0; git log --all -S'Tab.every' finds no commit that ever added a caller.",
       "notes": "found by a mechanical export hunt after pick exit 2: every export of a js/ or ext/ module whose only occurrence outside its declaration is inside its own file. Restricted to js/tab.mjs only every() survives; its sibling forEach() directly above it has eight call sites, so the pair reads as a feature while one half is unreachable. Same shape as ch299 (Panel.end), ch302/ch303 (Subagent.setPrompt) and ch74 (three Ed exports with no caller).",
-      "note": "js/tab.mjs exported every(area, cb), the promise-shaped sibling of forEach(area, cb): forEach has eight call sites in the tree and every had none, and git log --all -S'Tab.every' shows no commit that ever added a caller, so the pair read as a complete walk API while half of it was unreachable. Deleted it. The pin is test/tab-exports.mjs, which states the one-sentence rule every export of js/tab.mjs must be named by a Tab.<name> use outside the module, masking comments so a mention in prose is not a use -- the sibling of test/panel.mjs and test/subagent-exports.mjs. Measured: the rule is red at base naming exactly 'every' and green after; re-adding the function makes it fail again, so the planted-break half can fail rather than only pass. Neighbours green (test/tab.mjs test/tab-close.mjs test/area-close.mjs test/frame.mjs, 16 passing), full suite 3218 passing 2 pending 0 failing, npm run check clean. Landed 303835f7 via loop/ich308. Found by a mechanical hunt after pick exited 2: every export of a js/ or ext/ module named only inside its own file. js/tab.mjs was the only js/ module where the dead export's live sibling sat directly above it."
+      "note": "js/tab.mjs exported every(area, cb), the promise-shaped sibling of forEach(area, cb): forEach has eight call sites in the tree and every had none, and git log --all -S'Tab.every' shows no commit that ever added a caller, so the pair read as a complete walk API while half of it was unreachable. Deleted it. The pin is test/tab-exports.mjs, which states the one-sentence rule every export of js/tab.mjs must be named by a Tab.<name> use outside the module, masking comments so a mention in prose is not a use -- the sibling of test/panel.mjs and test/subagent-exports.mjs. Measured: the rule is red at base naming exactly 'every' and green after; re-adding the function makes it fail again, so the planted-break half can fail rather than only pass. Neighbours green (test/tab.mjs test/tab-close.mjs test/area-close.mjs test/frame.mjs, 16 passing), full suite 3218 passing 2 pending 0 failing, npm run check clean. Landed 303835f7 via loop/ich308. Found by a mechanical hunt after pick exited 2: every export of a js/ or ext/ module named only inside its own file. js/tab.mjs was the only js/ module where the dead export's live sibling sat directly above it.",
+      "doneHash": "4de0f3b3",
+      "proof": "npx mocha --exit test/tab-exports.mjs"
     },
     {
       "id": "ch309",

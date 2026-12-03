@@ -8504,7 +8504,8 @@
         "ext/code/code.mjs",
         "test/code-events.mjs"
       ],
-      "repro": "open a Code buffer, start a turn whose agent loads a skill; the server sends session.skill.activated and the transcript shows no line for it, while the reference client inserts a skill item. Ev.translate returns [] and Ev.ignoredReason returns undefined."
+      "repro": "open a Code buffer, start a turn whose agent loads a skill; the server sends session.skill.activated and the transcript shows no line for it, while the reference client inserts a skill item. Ev.translate returns [] and Ev.ignoredReason returns undefined.",
+      "note": "Translated the v2 event `session.skill.activated` and drew it in the transcript. The event is the server saying the model loaded a skill; the reference client inserts a skill item for it, which is how the reader knows why a turn suddenly behaves differently. bred had no case for it, so it fell through translate's default and said nothing -- and with no entry in the ignore table the conformance measure counted it as an unhandled drop, so 'oc-conformance' had it in the dropped column with nothing watching that column. Now one legacy `session.skill` event carrying the skill's name and text, consumed by an onArrive handler that draws it as one log line ('🧩 skill: <name> -- <text>'), the way the compaction and instruction notes are drawn. Found by diffing the vendored client's 100-type event union against the 41 translated plus 7 named-ignore types: 55 had neither, and the reachable session ones were the file's business -- this was the first that the reference clearly renders. Pin in test/code-events.mjs fails at base for exactly the stated reason (translate returned 0 events, expected 1); proof 'npx mocha --exit test/code-events.mjs'. Gate: files 3 inside the set, red at base, green after rebase, suite ok at c6b386cf, landed 88b825ae."
     }
   ],
   "measures": {

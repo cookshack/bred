@@ -72,6 +72,7 @@ before.
 |----|------|------|--------|-------|-------|
 | ch278 | core | a2 | triage | the dir listing's mode column never draws the sticky bit, and writes a lowercase setuid/setgid s with no execute bit | js/dir.mjs, test/dir-type.mjs |
 | ch279 | core | a2 | triage | File has changed on disk. Overwrite? asks in the float area, so saving replaces the buffer you are deciding about | js/ed.mjs, test/prompt-nest-save.mjs |
+| ch281 | core | a1 | triage | copying or moving a file over an existing one asks 'File exists. Overwrite?' in the float area, so the confirm replaces the Dir listing it is about | js/dir-ops.mjs, test/pane-dir-ops.mjs |
 
 ## Done
 

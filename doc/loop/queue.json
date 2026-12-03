@@ -8317,6 +8317,21 @@
       "notes": "Found by the supply step after pick --claim exited 2 (every ready/next row retracted; ch277 leased on a1; the row I filed for the same defect in js/ed.mjs, ch279, went to a2 and was leased by ch278). Reproduced headless at base: setupPanes, fileBuf('a.txt') set in pB, Cmd.runMo('save as','ed') -> the Save as prompt nests (floats 0, nest 1, pane keeps a.txt), its cb('/tmp/other.txt') -> the fake file.stat answers success, and the Overwrite? confirm opens with Area.getByName(Win.current(),'bred-float') 1 and no .bred-confirm-w in the buffer view. Same rule as ch258/ch264: a confirm with nothing under the line nests. Filed separately from ch279 (js/ed.mjs) so the two do not share a file set.",
       "doneHash": "8837d735",
       "proof": "npx mocha --exit test/prompt-nest-saveas.mjs"
+    },
+    {
+      "id": "ch281",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "copying or moving a file over an existing one asks 'File exists. Overwrite?' in the float area, so the confirm replaces the Dir listing it is about",
+      "files": [
+        "js/dir-ops.mjs",
+        "test/pane-dir-ops.mjs"
+      ],
+      "repro": "in a Dir buffer with a file under the cursor, copy it (c) to a name that already exists as a file: the copy-to prompt nests since ch187, then the overwrite confirm opens in bred-float and the listing leaves the pane. Same path for rename (move) over an existing file. Measured headless in the pane harness at 499da587: Cmd.run('copy file') -> nested prompt -> nest.cb('b.txt') -> file.stat answers a regular file -> Area.getByName(Win.current(), 'bred-float') is 1 and the pane's buffer is the float's, with no .bred-confirm-w in the listing's view. js/dir-ops.mjs:367 and :470 call Prompt.yn('File exists. Overwrite?', { icon: 'warning' }) with no nest.",
+      "notes": "found by auditing every Prompt.yn call site for the rule test/prompt-nest.mjs states -- a yes/no with nothing under the line nests -- after ch279/ch280/ch277 fixed the same float confirms on the save paths. The marked-file variants list their files through 'under' and stay floats; these two single-entry confirms have nothing to show. Both call sites are in js/dir-ops.mjs, and the pin belongs beside its siblings in test/pane-dir-ops.mjs, where the copy/rename prompts are already driven."
     }
   ],
   "measures": {

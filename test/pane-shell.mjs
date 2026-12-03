@@ -75,6 +75,34 @@ function shellDebug
   return texts.filter(t => /^(SHELL |SC exit:|sending to ch )/.test(t))
 }
 
+// The last value the sheet gives `prop` for `selector`, so a test can ask what
+// colour a control is drawn in without a browser. Comments are stripped first
+// and only whole selectors match, as the CSS tests do.
+function cssValue
+(css, selector, prop) {
+  let re, m, val
+
+  re = /([^{}]+)\{([^{}]*)\}/g
+  css = css.replace(/\/\*[\s\S]*?\*\//g, '')
+  while ((m = re.exec(css)))
+    if (m[ 1 ].split(',').map(s => s.replace(/\s+/g, ' ').trim()).includes(selector)) {
+      let decls, i
+
+      decls = m[ 2 ].split(';')
+      i = 0
+      while (i < decls.length) {
+        let d, colon
+
+        d = decls[ i ]
+        colon = d.indexOf(':')
+        if ((colon > 0) && (d.slice(0, colon).trim() == prop))
+          val = d.slice(colon + 1).trim()
+        i += 1
+      }
+    }
+  return val
+}
+
 function rand
 (state) {
   state.n = ((state.n * 1103515245) + 12345) % 2147483648
@@ -256,6 +284,38 @@ test('rerun', 'rerunning via g resets the exit bar to busy',
 
        equal(buf.vars('shell').code, null)
        equal(busy(buf), 1, 'exit bar should be busy during the rerun')
+     })
+
+// The nested confirm is a bar filled with --clr-fill, and a plain button is
+// filled the same colour, so the signs the user is asked to press blend into
+// the bar. `onfill` is the app's class for a control that sits on a filled
+// background: it draws the page colour and fills on hover.
+test('confirm', 'the rerun buttons are not the same colour as the bar they sit on',
+     async () => {
+       let buf, ch, panes, view, btns, css, bar, blind
+
+       css = Fs.readFileSync(new URL('../css/bred.css', import.meta.url), 'utf8')
+       panes = setupPanes()
+       buf = await run('echo hi')
+       ch = buf.vars('Shell').ch
+       view = buf.views[ 0 ]
+
+       await emit(panes, ch, { close: 1, code: 0 })
+       Cmd.runMo('self insert', 'Shell', 1, { e: { key: 'g' } })
+       await wait(20)
+
+       btns = [ ...view.ele.querySelectorAll('.bred-confirm-w > button') ]
+       equal(btns.length, 3, 'the rerun confirm shows its three buttons')
+
+       bar = cssValue(css, '.bred-confirm-w', 'background')
+       equal(bar, 'var(--clr-fill)', 'the confirm bar is drawn in the fill colour')
+
+       blind = btns.filter(btn => (Css.has(btn, 'onfill')
+                                   ? cssValue(css, 'button.onfill', 'background')
+                                   : cssValue(css, 'button', 'background')) == bar)
+       equal(blind.length, 0,
+             blind.length + ' of ' + btns.length
+             + ' confirm buttons draw the colour of the bar under them')
      })
 
 test('rerun', 'context menu offers rerun only after the command exits',

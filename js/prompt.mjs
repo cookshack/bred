@@ -354,9 +354,9 @@ function nestYn
                            w.remove()
                          view.ele.prepend(divCl('bred-confirm-w',
                                                 [ divCl('bred-confirm-text', content),
-                                                  button([ span('y', 'key'), 'es' ], '', { 'data-run': 'nested yes' }),
-                                                  button([ span('n', 'key'), 'o' ], '', { 'data-run': 'nested no' }),
-                                                  button([ span('c', 'key'), 'ancel' ], '', { 'data-run': 'nested cancel' }) ]))
+                                                  button([ span('y', 'key'), 'es' ], 'onfill', { 'data-run': 'nested yes' }),
+                                                  button([ span('n', 'key'), 'o' ], 'onfill', { 'data-run': 'nested no' }),
+                                                  button([ span('c', 'key'), 'ancel' ], 'onfill', { 'data-run': 'nested cancel' }) ]))
                        })
   p.focus()
   if (spec.onReady)

@@ -2023,6 +2023,25 @@ function initErrorHandler
                        }
 }
 
+// The frame sizes and the positions of the buffers are saved when the window is
+// hidden, which is the closest thing the renderer gets to a close. It is a
+// per-document handler, so it has to be installed by both entry points: a
+// window opened with `new window` is its own document, and an assignment made
+// only in `init` left the second window never saving its layout or the
+// positions of its buffers.
+function initVisibilityHandler
+() {
+  globalThis.document.onvisibilitychange = () => {
+                                             let tab
+
+                                             tab = Tab.current(Win.current().main)
+                                             tab.frameLeft.save()
+                                             tab.frameRight.save()
+                                             tab.framesRight[1]?.save()
+                                             Buf.savePoss()
+                                           }
+}
+
 export
 function init
 () {
@@ -2035,20 +2054,11 @@ function init
              initFontSize()
 
              initErrorHandler()
+             initVisibilityHandler()
 
              initMouse()
 
              // closest to onclose/onexit
-             globalThis.document.onvisibilitychange = () => {
-                                                        let tab
-
-                                                        tab = Tab.current(Win.current().main)
-                                                        tab.frameLeft.save()
-                                                        tab.frameRight.save()
-                                                        tab.framesRight[1]?.save()
-                                                        Buf.savePoss()
-                                                      }
-
              start0()
            })
   Timing.stop('bred.init')
@@ -2069,6 +2079,7 @@ function initNewWindow
              initFontSize()
 
              initErrorHandler()
+             initVisibilityHandler()
              initMouse()
              start0()
            })

@@ -13,6 +13,11 @@
 // two entry points install the same handlers, and a pin on `initNewWindow`
 // alone is what catches the next one that only `init` gets.
 //
+// The third pin is that same divergence again: `init()` also installs
+// `document.onvisibilitychange`, the handler that saves the frame sizes and the
+// positions of the buffers when a window is hidden. It is per document, so the
+// second window never saved its layout or its positions.
+//
 // The pin runs in a child process rather than in-process because `js/bred.mjs`
 // registers modes, commands and options at import time: loading it into the
 // suite's one process would leave that state behind for every other file. A
@@ -83,8 +88,9 @@ script = `
   // Opt.load defers its callback, so the rest of the initialiser runs a tick
   // later; \`opt.load\` is the first Timing.start under it, which is the call
   // that threw before the fix. The marker also carries what the initialiser
-  // installed, so one child answers both pins below.
-  setTimeout(() => console.log('ok:new window started onerror:' + typeof globalThis.onerror), 50)
+  // installed, so one child answers all three pins below.
+  setTimeout(() => console.log('ok:new window started onerror:' + typeof globalThis.onerror
+                               + ' visibility:' + typeof globalThis.document.onvisibilitychange), 50)
 `
 
 // Run the child and return its last marker line. The child also prints Timing's
@@ -132,8 +138,23 @@ test('initNewWindow', 'installs the renderer error handler',
 
        res = runEntry()
        equal(res.status, 0, res.err)
-       equal(res.marker.endsWith('onerror:function'), true,
+       equal(res.marker.includes('onerror:function'), true,
              'a new window routes uncaught renderer errors to its message log: ' + res.out)
+     })
+
+// `init()` also installs `document.onvisibilitychange`, the handler that saves
+// the frame sizes and the positions of the buffers when a window is hidden --
+// the closest thing a renderer gets to a close. It is a per-document handler,
+// and the second entry point did not install it, so a window opened with `new
+// window` never saved its layout or its positions.
+test('initNewWindow', 'installs the visibility handler that saves layout',
+     () => {
+       let res
+
+       res = runEntry()
+       equal(res.status, 0, res.err)
+       equal(res.marker.endsWith('visibility:function'), true,
+             'a new window saves its frame layout and buffer positions when hidden: ' + res.out)
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

@@ -241,6 +241,32 @@ test('prompt list', 'C-p on the second result comes back to the first',
              'C-p came back to the first result')
      })
 
+// A click names the row it landed on in `we`, which `Em.originalHandle` passes
+// to `Cmd.run`. The prompt's `select` used to be `() => select()`, so that
+// argument was dropped and the click fell through to the highlighted row: a
+// click on any result but the first ran the first. Clicking the first result
+// hid it, because the clicked row and the highlight agreed.
+test('prompt list', 'clicking a result runs the command clicked, not the highlighted one',
+     async () => {
+       let buf, clicked, ran, p, rows
+
+       ({ p, buf } = await executeView())
+       rows = listOf(p).querySelectorAll('.execute-cmd')
+       equal(rows.length > 1, true, 'the list has more than the first result')
+
+       ran = []
+       buf.vars('execute').cb = name => ran.push(name)
+
+       clicked = rows[ 1 ]
+       equal(clicked == currentOf(p), false, 'the clicked row is not the highlighted one')
+
+       Cmd.run('select', buf, 1, { e: { button: 0, target: clicked } })
+
+       equal(ran.length, 1)
+       equal(ran[ 0 ], clicked.dataset.name,
+             'the command clicked ran, not ' + currentOf(p)?.dataset.name)
+     })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,
                                                                                                      t.cb))))

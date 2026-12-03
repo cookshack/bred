@@ -317,7 +317,10 @@ function init
 
   Cmd.add('next line', () => next(), mo)
   Cmd.add('previous line', () => previous(), mo)
-  Cmd.add('select', () => select(), mo)
+  // `we` is the event that named the row: `Em.originalHandle` passes it to
+  // every `data-run` command, and dropping it made a click on any result but
+  // the highlighted one run the highlighted one instead.
+  Cmd.add('select', (u, we) => select(u, we), mo)
 
   Cmd.add('self insert', selfIns, mo)
   Cmd.add('delete previous char', delPrev, mo)

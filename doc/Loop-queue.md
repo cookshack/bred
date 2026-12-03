@@ -67,6 +67,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch267 | code | a1 | triage | in a Code Sessions buf, ArrowRight and ArrowLeft resolve to Hex-only commands, so both keys do nothing | ext/code/sessions.mjs, test/code-sessions.mjs |
+| ch268 | code | a1 | triage | left and right arrows do nothing in a Code Sessions buffer | ext/code/sessions.mjs |
 
 ## Done
 

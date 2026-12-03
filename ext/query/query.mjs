@@ -1774,7 +1774,8 @@ function init
   function prompt
   (type, model) {
     Prompt.ask({ text: (type == 'Agent' ? emoAgent : emo) + ' ' + model,
-                 hist },
+                 hist,
+                 nest: 1 },
                message => runPrompt(message, type, model))
   }
 
@@ -1984,7 +1985,8 @@ User →
   Cmd.add('llm', (u, we, model) => {
                    model = model || Opt.get('query.model.local')
                    Prompt.ask({ text: 'Prompt',
-                                hist },
+                                hist,
+                                nest: 1 },
                               message => {
                                 hist.add(message)
                                 Shell.spawn1('llm', [ model, prompt ], { end: 1 }, buf => {
@@ -2012,7 +2014,8 @@ User →
 
   Cmd.add('llm insert', () => {
                           Prompt.ask({ text: 'Describe what should be inserted',
-                                       hist },
+                                       hist,
+                                       nest: 1 },
                                      message => {
                                        let p
 
@@ -2026,7 +2029,8 @@ User →
 
   Cmd.add('fim', () => {
                    Prompt.ask({ text: 'Describe what should be inserted',
-                                hist },
+                                hist,
+                                nest: 1 },
                               message => {
                                 let p
 
@@ -2059,7 +2063,8 @@ User →
 
   Cmd.add('google', () => {
                       Prompt.ask({ text: 'Query',
-                                   hist },
+                                   hist,
+                                   nest: 1 },
                                  query => {
                                    query = query.trim()
                                    search(query, { hist })

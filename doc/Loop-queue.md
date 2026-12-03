@@ -63,6 +63,12 @@ before.
 | ch260 | core | a2 | next | the query extension's 'go' (web search) prompt opens as a float in bred-float and replaces the buffer you were reading instead of nesting in the pane | ext/query/query.mjs, test/prompt-nest-query.mjs |
 | ch268 | code | a1 | next | left and right arrows do nothing in a Code Sessions buffer | ext/code/sessions.mjs |
 
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch269 | code | a1 | triage | a query chat whose message ends in ? gets Browse and External links for '??' | ext/query/query.mjs, test/query-path.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

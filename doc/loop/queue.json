@@ -8095,6 +8095,21 @@
       "repro": "open a Code Sessions buffer and press Left or Right: the point does not move and the log warns 'run missing: Forward Character'. The mode binds ArrowRight/ArrowLeft to 'forward character'/'backward character', which only ext/hex/hex.mjs registers on its own Hex mode; a div buffer never reaches them, and unlike every other div buffer the Code Sessions buffer does not add View mode, so nothing shadows the dead binding with the working one.",
       "notes": "found by the ch265 follow-up: the same pair of names View mode was just fixed for RETRACTED: duplicate of ch267, filed by a peer worker in this same run against the same defect within a minute: a Code Sessions buf binds ArrowRight/ArrowLeft to 'forward character'/'backward character', which only ext/hex registers on Hex's own mode, and that row's file set (ext/code/sessions.mjs plus test/code-sessions.mjs) is the one the fix and its pin need. ch268 was filed with only ext/code/sessions.mjs. Do not do both -- ch267 owns this work on lane a1.",
       "retracted": "duplicate of ch267, filed by a peer worker in this same run against the same defect within a minute: a Code Sessions buf binds ArrowRight/ArrowLeft to 'forward character'/'backward character', which only ext/hex registers on Hex's own mode, and that row's file set (ext/code/sessions.mjs plus test/code-sessions.mjs) is the one the fix and its pin need. ch268 was filed with only ext/code/sessions.mjs. Do not do both -- ch267 owns this work on lane a1."
+    },
+    {
+      "id": "ch269",
+      "area": "code",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a query chat whose message ends in ? gets Browse and External links for '??'",
+      "files": [
+        "ext/query/query.mjs",
+        "test/query-path.mjs"
+      ],
+      "repro": "run 'chat' (or any query Agent/Chat buffer) and send a message ending in a question mark, e.g. 'what is bred?'. Hist the Browse or External control in the buffer's header: the URL is the search prefix plus the prompt with a doubled mark ('...what%20is%20bred%3F%3F'), so the search engine is asked for a phrase ending '??'. divMl trims the message and has a guard 'if (query.endsWith(chr39)?chr39)) question = query', but the very next line is unconditionally 'question = query + chr39)?chr39', which overwrites it, so the guard cannot fire and question always gets the mark appended. Every caller passes the message through this one place.",
+      "notes": "found by reading ext/query/query.mjs for a guard that cannot fire; the branch is dead code as written"
     }
   ],
   "measures": {

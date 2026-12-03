@@ -7777,6 +7777,21 @@
       "note": "The Code Sessions list's search icon asked for one string with nothing under it, but ext/code/sessions.mjs's searchSessions called ask({ text, hist }) with no nest, so the prompt opened in the bred-float area and replaced the session list with Prompt2 while you typed -- the list you were about to search was hidden behind the question. Reproduced headless in the pane harness first: after Cmd.run('search sessions') Pane.current().buf.name was 'Prompt2', a bred-float area was open, and the pane view had no .bred-prompt-ask-nest-w container and no nested prompt view; it now keeps the Code Sessions buffer, opens no float, and the prompt is a nested view. The fix is nest: 1 on that one call site, the rule test/prompt-nest.mjs states and that dir-ops, ed, open, apt, scib, vc, query and spell already follow. Pinned by a new test in test/code-sessions.mjs that drives the real 'code sessions' buffer rather than a stand-in: red at base (36 passing, 1 failing, failing on exactly the named assertion) and green after (36 passing), the neighbouring prompt-nest and code suites 100 passing, npm run check clean, the merge gate's suite ok at the integrated tip. This is TRY.md entry 2; its earlier row ch245 was retracted for a race against TRY.md when it was filed, not for the symptom, so the nesting was never actually fixed until now.",
       "doneHash": "0d01886f",
       "proof": "npx mocha --exit test/code-sessions.mjs"
+    },
+    {
+      "id": "ch252",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the Extensions list asks whether an entry is a directory with stat.mode & (1 << 15), which is S_IFREG's own bit: a socket, char device or block device is listed as an extension, and a fifo is not",
+      "files": [
+        "js/main-ext.mjs",
+        "test/main-ext.mjs"
+      ],
+      "repro": "put a socket, fifo or device node in ext/ and open the Extensions buffer (Cmd.run('extensions')): Ext.onAll's isDir tests stat.mode & (1 << 15) instead of U.modeType(stat.mode) == 'd', so a socket (0o140000) and both devices (0o060000, 0o020000) have that bit and are listed as extensions with an Add/Remove button, while a fifo (0o010000) lacks it and is skipped; a symlink to a directory (0o120000) lacks it too. js/common-util.mjs's modeType documents exactly this mask error ('mode & (1 << 15) for a directory is a test of S_IFREG's own bit'), and js/main-ext.mjs is the only remaining caller that spells it the wrong way.",
+      "notes": "Found with no ready item on a free lane, reading a module the queue has never named (js/main-ext.mjs). The same file also throws out of a spawn error handler (`if (res.error) throw res.error` where spawn reports failure through an 'error' event and has no .error, so a missing npm leaves the Add button spinning forever) -- a second row if this one lands."
     }
   ],
   "measures": {

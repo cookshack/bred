@@ -90,8 +90,25 @@ function get
                                    let parser, xml, byType
 
                                    if (err) {
-                                     Mess.log('path: ' + path)
-                                     //Mess.toss(err.message)
+                                     // An absent store is not a failed read. The
+                                     // xbel file is the desktop's recents
+                                     // database, and a machine that has never
+                                     // used one simply has none -- this
+                                     // container has none, and so does any
+                                     // desktop that does not implement the
+                                     // spec. Answering `cb(err)` made the
+                                     // welcome page's three Recent sections
+                                     // render 'could not be read: ENOENT' where
+                                     // the truth is "no recents", and logged the
+                                     // path in the user's Messages log. Every
+                                     // other error is still reported: a section
+                                     // that cannot say why it is empty is worse
+                                     // than one that says so (ch98).
+                                     if (err.code == 'ENOENT') {
+                                       if (cb)
+                                         cb(null, recents)
+                                       return
+                                     }
                                      if (cb)
                                        cb(err)
                                      return

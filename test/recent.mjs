@@ -1,4 +1,5 @@
 import { equal } from 'node:assert/strict'
+import * as Mess from '../js/mess.mjs'
 import * as Recent from '../js/recent.mjs'
 
 let tests
@@ -166,6 +167,77 @@ test('add', 'a failed dir save is reported, not left as an unhandled rejection',
        equal(g.caught.length, 0, 'the save raised an unhandled rejection: ' + g.caught.join(', '))
        equal(g.warns.length, 1)
        equal(g.warns[0], 'Error saving recent: hist.db cannot be written')
+     })
+
+// The xbel branch, which reads the desktop's recent-files store. It answers
+// through `file.get`, so the fake below is the `cmd`/`receive` pair the real
+// bridge uses rather than the `acmd` one the dirs branch takes.
+function getFiles
+(err, data) {
+  return new Promise(resolve => {
+                       let prev, payloads
+
+                       payloads = {}
+                       prev = globalThis.tron
+                       globalThis.tron = { cmd: () => {
+                                                  let ch
+
+                                                  ch = 'ch-' + Math.random()
+                                                  setTimeout(() => payloads[ch] = err ? { err } : { data }, 0)
+                                                  return Promise.resolve(ch)
+                                                },
+                                           receive: (ch, cb) => {
+                                                      let poll
+
+                                                      poll = setInterval(() => {
+                                                                           if (payloads[ch]) {
+                                                                             clearInterval(poll)
+                                                                             cb(payloads[ch])
+                                                                           }
+                                                                         }, 5)
+                                                    } }
+                       Recent.get(0, (e, recents) => {
+                                       globalThis.tron = prev
+                                       resolve({ err: e, recents })
+                                     })
+                     })
+}
+
+function recentDebris
+(before) {
+  return Mess.messages()
+    .slice(before)
+    .map(m => m.type + ' ' + String(m.file).replace(/^.*\/js\//, 'js/') + ': ' + m.text)
+}
+
+// An absent ~/.local/share/recently-used.xbel is the ordinary state of a machine
+// that has never used a desktop recents store -- not every desktop keeps one and
+// a fresh container has none, which is where this was seen. The branch answered
+// every `file.get` error with `cb(err)`, so the welcome page's three Recent
+// sections rendered 'could not be read: ENOENT' on a box where the correct answer
+// is "no recents", and logged the path through Mess.log, which js/about.mjs draws
+// in the user's Messages log.
+test('get', 'a missing recent-files store is no recents, not a failed read',
+     async () => {
+       let got, before, debris
+
+       before = Mess.messages().length
+       got = await getFiles({ message: 'ENOENT: no such file or directory', code: 'ENOENT' })
+       debris = recentDebris(before)
+       equal(got.err, null, 'a missing store was reported as an error: ' + got.err?.message)
+       equal(Array.isArray(got.recents), true, 'the answer was not a list: ' + got.recents)
+       equal(got.recents.length, 0)
+       equal(debris.length, 0, 'reading the store wrote: ' + debris.join(' | '))
+     })
+
+// Any other failure is a real one and still has to reach the caller, or the
+// section says 'Loading...' forever (ch98).
+test('get', 'a store that cannot be read for another reason is still an error',
+     async () => {
+       let got
+
+       got = await getFiles({ message: 'EACCES: permission denied', code: 'EACCES' })
+       equal(got.err?.message, 'EACCES: permission denied')
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

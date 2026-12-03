@@ -6,7 +6,6 @@ import * as Cmd from './cmd.mjs'
 import * as Css from './css.mjs'
 import * as Icon from './icon.mjs'
 import * as Loc from './loc.mjs'
-import * as Mess from './mess.mjs'
 import * as Opt from './opt.mjs'
 import * as Pane from './Pane.mjs'
 import * as Recent from './recent.mjs'
@@ -214,7 +213,10 @@ function init
                     let count
 
                     if (err) {
-                      Mess.log('Recent: ' + err.message)
+                      // The section body is where the user reads this, and
+                      // `recentFailed` writes it there in words; a Mess.log on
+                      // the same path only added a line to the Messages log
+                      // (ch259's rule, applied to the Recent reads).
                       recentFailed('.bred-welcome-recent-files', rfs, 'Recent files', err)
                       return
                     }
@@ -247,7 +249,6 @@ function init
                     let sections
 
                     if (err) {
-                      Mess.log('Recent: ' + err.message)
                       recentFailed('.bred-welcome-recent-dirs', rds, 'Recent dirs', err)
                       recentFailed('.bred-welcome-recent-links', rls, 'Recent links', err)
                       return

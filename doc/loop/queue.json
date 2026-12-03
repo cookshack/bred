@@ -8708,7 +8708,7 @@
       "area": "code",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "Subagent.setPrompt is exported with a comment but nothing calls it",
       "files": [
@@ -8717,7 +8717,9 @@
       ],
       "repro": "git grep -n \"setPrompt\" over js/, ext/, bin/ and test/ finds only the definition in ext/code/subagent.mjs: no Subagent.setPrompt use, no dynamic Subagent[...], and test/code-events.mjs never names it. Every other export of the module is reached as Subagent.<name> by code.mjs, sessions.mjs or a test. Rule: every export of ext/code/subagent.mjs is named by a Subagent.<name> use outside the module.",
       "notes": "Found reading ext/code/subagent.mjs end to end after pick exited 2, TRY.md had no new entries and css-hunt reported dead 0. setPrompt came in with 6a229159 alongside notePrompt, but live prompts route to notePrompt (code.mjs message.user) and stored ones replay through notePrompt too (sessions.mjs renderHistory), so its body was the first two statements of notePrompt with no caller. The same rule also catches ended, which is exported but only read inside the module. Re-files ch302, which named only the source file.",
-      "note": "Deleted Subagent.setPrompt, an exported function with a paragraph of comment and no caller anywhere: live prompts reach notePrompt (ext/code/code.mjs message.user), stored ones replay through notePrompt too (ext/code/sessions.mjs renderHistory), and there is no dynamic Subagent[...] in the tree, so its body was a duplicate of notePrompt's first two statements that nothing could run. Also dropped the export on ended, a predicate whose only reader is childStatus in the same module. Pinned the rule with test/subagent-exports.mjs (every export of ext/code/subagent.mjs must be named by a Subagent.<name> use outside it, the sibling of test/panel.mjs for js/panel.mjs): it fails at base naming \"ended, setPrompt\" and passes after. Measured npx mocha --exit test/subagent-exports.mjs 3 passing, code-events + panel + check-orphans 93 passing, npm run check clean."
+      "note": "Deleted Subagent.setPrompt, an exported function with a paragraph of comment and no caller anywhere: live prompts reach notePrompt (ext/code/code.mjs message.user), stored ones replay through notePrompt too (ext/code/sessions.mjs renderHistory), and there is no dynamic Subagent[...] in the tree, so its body was a duplicate of notePrompt's first two statements that nothing could run. Also dropped the export on ended, a predicate whose only reader is childStatus in the same module. Pinned the rule with test/subagent-exports.mjs (every export of ext/code/subagent.mjs must be named by a Subagent.<name> use outside it, the sibling of test/panel.mjs for js/panel.mjs): it fails at base naming \"ended, setPrompt\" and passes after. Measured npx mocha --exit test/subagent-exports.mjs 3 passing, code-events + panel + check-orphans 93 passing, npm run check clean.",
+      "doneHash": "d4bb6c72",
+      "proof": "npx mocha --exit test/subagent-exports.mjs"
     },
     {
       "id": "ch304",

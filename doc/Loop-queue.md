@@ -65,6 +65,12 @@ before.
 | ch269 | code | a1 | next | a query chat whose message ends in ? gets Browse and External links for '??' | ext/query/query.mjs, test/query-path.mjs |
 | ch270 | code | a2 | next | a query chat whose message ends in a question mark gets Browse and External links for a doubled mark | ext/query/query.mjs, test/query-path.mjs |
 
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch272 | core | a1 | triage | A-% is bound in the root map to 'query replace', which only Ed mode registers, so in every div buffer it resolves to a command Cmd.get cannot find | js/bred.mjs, test/root-bindings.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

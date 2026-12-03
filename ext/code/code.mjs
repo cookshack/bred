@@ -536,6 +536,10 @@ function updateIdle
   buf.vars('code').netHinted = 0
   reconcileQuestions(buf)
   reconcileLanes(buf, stopped)
+  // The turn's own state is clear now, so the header control can go back to the
+  // plus. It cannot be left to `updateStatus` above: that ran while the turn was
+  // still marked active.
+  buf.views.forEach(view => Ui.updateStop(view))
   Mess.yell('')
 }
 

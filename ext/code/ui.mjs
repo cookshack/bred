@@ -293,19 +293,34 @@ function applyTab
   updateStop(view)
 }
 
-// Whether the current tab has anything for `s` to stop. It mirrors stopTarget
-// in code.mjs: the lane whose tab is showing while it is still running, or the
-// main turn. A finished lane tab falls back to Main there, so the control stays
-// live when the main turn is running.
+// Whether the control belongs in the header at all. A blank buffer has nothing
+// to stop and no prompt to continue, so the control is not shown until the
+// buffer has been used: a prompt sent, a lane, or an active turn.
+function stopVisible
+(view) {
+  let state
+
+  state = view.buf.vars('code')
+  return (state.firstPromptSent || state.turnActive || state.busy || state.promptSent
+          || (state.subagents?.size || 0) > 0) ? 1 : 0
+}
+
+// Whether the tab showing has an agent to stop. The lane's own state is the
+// answer in a lane tab: a stopped lane shows the plus even when Main is still
+// running, because the control describes the tab, not the fallback target `s`
+// would use.
 function stopEnabled
 (view) {
-  let state, sub, tab
+  let state, tab
 
   state = view.buf.vars('code')
   tab = view.vars('code').tab
-  sub = tab ? state.subagents?.get(tab) : 0
-  if (sub && Util.isSubagentActive(sub))
-    return 1
+  if (tab) {
+    let sub
+
+    sub = state.subagents?.get(tab)
+    return Util.isSubagentActive(sub) ? 1 : 0
+  }
   return (state.turnActive || state.busy || state.promptSent) ? 1 : 0
 }
 
@@ -320,6 +335,11 @@ function updateStop
   el = view.eleOrReserved?.querySelector('.code-stop')
   if (el == null)
     return
+  if (stopVisible(view) == 0) {
+    Css.add(el, 'code-stop-hidden')
+    return
+  }
+  Css.remove(el, 'code-stop-hidden')
   active = stopEnabled(view)
   if (active) {
     if (el.dataset.run == 'skip question or stop')

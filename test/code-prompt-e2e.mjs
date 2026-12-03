@@ -749,6 +749,12 @@ test('nav', 'the header control is stop while working and a plus when idle',
        thought = right.querySelector('.code-thought')
        equal(stop.nextElementSibling == thought, true,
              'the control is immediately left of the thinking control')
+       equal(Css.has(stop, 'code-stop-hidden'), true,
+             'a blank buffer hides the control')
+       buf.vars('code').firstPromptSent = 1
+       Ui.updateStop(view)
+       equal(Css.has(stop, 'code-stop-hidden'), false,
+             'a used buffer shows the control')
        equal(stop?.dataset.run, 'respond', 'an idle tab offers the plus')
        equal(stop.querySelector('img')?.getAttribute('src').includes('plus.svg'), true,
              'the idle control is the plus icon')
@@ -772,6 +778,52 @@ test('nav', 'the header control is stop while working and a plus when idle',
              'a stopped lane tab goes back to the plus')
        equal(stop.querySelector('img')?.getAttribute('src').includes('plus.svg'), true,
              'and the plus is an image again')
+
+       // A stopped lane does not borrow Main's live turn: the control describes
+       // the tab that is showing.
+       buf.vars('code').turnActive = 1
+       Ui.updateStop(view)
+       equal(stop.dataset.run, 'respond',
+             'the stopped lane stays on the plus while Main runs')
+     })
+
+test('nav', 'the header control returns to the plus when the turn ends',
+     async () => {
+       let created, fake, orig, panes
+
+       ({ panes } = await setupStart())
+       fake = Fake.make({ responses: { 'session.create': { id: 'ses-stop-icon', time: { created: 1 } },
+                                       'session.switchAgent': {},
+                                       'session.switchModel': {},
+                                       'session.prompt': {} } })
+       orig = panes.pB.setBuf.bind(panes.pB)
+       panes.pB.setBuf = (b, spec, cb) => {
+                           if (b?.mode?.key == 'code') {
+                             b.vars('code').client = fake
+                             created = b
+                           }
+                           return orig(b, spec, cb)
+                         }
+
+       try {
+         let stop
+
+         Cmd.run('code', panes.pB.buf, 0, 0, 'hi')
+         await waitFor(() => created?.views[0]?.ele)
+         await waitFor(() => created.vars('code').turnActive)
+         await waitFor(() => created.vars('code').streamActive)
+         stop = created.views[0].ele.querySelector('.code-stop')
+         equal(stop.dataset.run, 'skip question or stop',
+               'a sent prompt turns the control into stop')
+
+         fake.push(Fake.event('session.execution.succeeded', { sessionID: created.vars('code').sessionID }))
+         await waitFor(() => created.vars('code').turnActive == 0)
+         equal(stop.dataset.run, 'respond',
+               'the finished turn returns the control to the plus')
+       }
+       finally {
+         panes.pB.setBuf = orig
+       }
      })
 
 test('order', 'model line comes after the assistant response',

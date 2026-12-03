@@ -51,6 +51,12 @@ div.code-thought:hover {
   pointer-events: none;
 }
 
+/* A buffer that has never been used has no prompt to continue and no work to
+   stop. Keep the slot so the other header icons do not jump when it appears. */
+.code-stop.code-stop-hidden {
+  visibility: hidden;
+}
+
 .code-icon > img {
   pointer-events: none;
   width: 100%;

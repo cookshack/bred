@@ -31,7 +31,12 @@
 //   parent(opts)  -> this chat's session id, or 0
 //   childPrefix   -> the line a new child's prompt starts with
 //
-// `opts`: { title, prompt, agent, model, timeoutMs, url, parent, dir, onText }
+// `opts`: { title, prompt, agent, model, timeoutMs, stallMs, url, parent, dir,
+//           onText, onSession }
+//
+// `timeoutMs` is the turn's absolute cap. `stallMs` (off when absent or 0) ends
+// a turn that has sent no event at all for that long, which is what separates a
+// wedged turn from a slow one.
 
 import { OpenCode } from '../ext/code/lib/opencode/promise/index.js'
 
@@ -145,17 +150,18 @@ async function start
 export
 function watch
 (c, sessionID, opts) {
-  let controller, iter, done, timer
+  let controller, iter, done, timer, idle
 
   opts = opts || {}
   controller = new AbortController()
   iter = c.event.subscribe({ signal: controller.signal })[Symbol.asyncIterator]()
 
   done = new Promise(resolve => {
-                       let end
+                       let bump, end
 
                        end = why => {
                                clearTimeout(timer)
+                               clearTimeout(idle)
                                controller.abort()
                                resolve(why)
                              }
@@ -171,14 +177,34 @@ function watch
                                               .finally(() => end('timeout'))
                                           },
                                            opts.timeoutMs == undefined ? 600000 : opts.timeoutMs)
-                       read(iter, sessionID, end, opts.onText).catch(err => end('stream error: ' + err.message))
+                       // A stalled child is one that has stopped sending anything
+                       // at all. A turn on a slow model still streams reasoning
+                       // and tool events between messages, so silence for
+                       // `stallMs` means the turn is wedged -- a request that
+                       // never returns, a tool that hangs -- and not merely
+                       // slow. The wall clock at `timeoutMs` cannot tell the two
+                       // apart, which is why a slow model with a short timeout
+                       // loses work it was still making progress on.
+                       bump = () => {
+                               if ((opts.stallMs || 0) <= 0)
+                                 return
+                               clearTimeout(idle)
+                               idle = setTimeout(() => {
+                                                  c.session.interrupt({ sessionID })
+                                                    .catch(() => {})
+                                                    .finally(() => end('stalled'))
+                                                },
+                                                opts.stallMs)
+                             }
+                       bump()
+                       read(iter, sessionID, end, opts.onText, bump).catch(err => end('stream error: ' + err.message))
                      })
 
   return done
 }
 
 async function read
-(iter, sessionID, end, onText) {
+(iter, sessionID, end, onText, bump) {
   while (true) {
     let d, ev, r
 
@@ -189,6 +215,10 @@ async function read
     d = ev.data || {}
     if ((d.sessionID == sessionID) == 0)
       continue
+    // Any event for this child is proof of life, not just its text: reasoning
+    // deltas, tool input and step events all mean the turn is advancing.
+    if (bump)
+      bump()
     if (ev.type == 'session.text.delta') {
       if (onText)
         onText(d.delta || '')
@@ -233,6 +263,7 @@ async function spawn
   // Subscribe before prompting: a subscription started afterwards misses the
   // events a fast child has already sent.
   ended = watch(c, s.id, { timeoutMs: opts.timeoutMs,
+                           stallMs: opts.stallMs,
                            onText: chunk => {
                                     text += chunk
                                     if (opts.onText)

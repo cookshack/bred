@@ -68,7 +68,7 @@ async function main
   args = argv || process.argv.slice(2)
   if (flag('--help') || args.length == 0) {
     console.log('usage: subsession [--agent NAME] [--model ID] [--title TEXT] ' +
-                '[--timeout SEC] [--dir DIR] [--parent ID] "<prompt>"')
+                '[--timeout SEC] [--stall SEC] [--dir DIR] [--parent ID] "<prompt>"')
     return (args.length == 0) ? 2 : 0
   }
 
@@ -85,6 +85,7 @@ async function main
                             dir: option('--dir'),
                             parent: option('--parent'),
                             timeoutMs: Number(option('--timeout', 600)) * 1000,
+                            stallMs: Number(option('--stall', 0)) * 1000,
                             onText: chunk => process.stdout.write(chunk) })
 
   if (res.sessionID == 0) {

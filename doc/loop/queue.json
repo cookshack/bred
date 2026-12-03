@@ -8687,6 +8687,20 @@
       "note": "Compared the vendored v2 event union (106 types read out of ext/code/lib/opencode/promise/generated/types.d.ts, a declaration whose body has id: EventID) against ext/code/event.mjs and found 18 session.* types in neither translate's switch nor the ignored table, so oc-conformance counted them as dropped exactly like an unknown type and a client upgrade adding a session event changed nothing anybody runs. Fixed by giving each of the 18 a reason in the ignored table (agent/moved/metadata/viewed/archived/unarchived/deleted/forked/inbox.delivery.changed/shell.started/shell.ended/step.first-token/revert.staged/revert.cleared/revert.committed/usage.recorded/permissions/message.content.updated -- session-less surfaces, echoes of work bred does itself, or state no view draws) and by turning the rule into a guard: bin/check-oc-events.mjs is one sentence, a session.* type in the generated types must be a case in translate or a key in the ignored table, and it is in npm run check so the next upgrade fails at the gate and names the type. Only session.* is judged on purpose; pty/tui/config events have no session for this UI to draw. Measured: the new union case in test/code-conformance.mjs and the new test/check-oc-events.mjs fail at base (18 undecided types named; the check's real-tree case 18 !== 0) and are green after (17 passing in the two files, 97 with test/code-events.mjs), npm run check clean. The merge gate gated red at base and green after the rebase, suite ok, and fast-forwarded main to f734f12a.",
       "doneHash": "4a30f5ed",
       "proof": "npx mocha test/check-oc-events.mjs test/code-conformance.mjs"
+    },
+    {
+      "id": "ch302",
+      "area": "code",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "Subagent.setPrompt is exported with a comment but nothing calls it",
+      "files": [
+        "ext/code/subagent.mjs"
+      ],
+      "repro": "git grep -n 'setPrompt' over js/, ext/, bin/ and test/ finds only the definition in ext/code/subagent.mjs; no `Subagent.setPrompt` use, no dynamic `Subagent[...]`, and test/code-events.mjs never names it. The same shape as ch299 (Panel.end): a documented export whose only reader is the comment.",
+      "notes": "Found reading ext/code/subagent.mjs end to end after the ready queue was dry (pick exit 2), TRY.md had no new entries and css-hunt reported dead 0. setPrompt was added by 6a229159 alongside notePrompt, but code.mjs routes live prompts to notePrompt and sessions.mjs replays stored ones to notePrompt too, so setPrompt's body is a duplicate of notePrompt's first two statements with no caller."
     }
   ],
   "measures": {

@@ -2373,28 +2373,23 @@ function initLogOneLine
     Cmd.run('line start')
   }
 
-  function show
+  // The one-line log is an index to pick commits from, so picking one opens the
+  // patch beside it rather than over it. Opening in the current pane replaced
+  // the list: the commit showed and the log was gone from the tab, leaving
+  // nothing to pick the next commit from. `showHash` opens in `Pane.current1()`,
+  // so moving focus to the other pane first is what puts the patch there. Split
+  // only once a hash is found, so a stray Enter on a message line opens nothing.
+  function showCommit
   () {
     let p, l, hash
 
     p = Pane.current()
     l = p.line()
     hash = /^([0-9a-f]+)/.exec(l)?.[1]
-    if (hash)
-      showHash(hash)
-  }
-
-  function showCommit
-  (other) {
-    let p, l, hash
-
-    p = Pane.current()
-    if (other)
+    if (hash) {
       Pane.nextOrSplit()
-    l = p.line()
-    hash = /^([0-9a-f]+)/.exec(l)?.[1]
-    if (hash)
       showHash(hash)
+    }
   }
 
   Cmd.add('vc log one-line', u => {
@@ -2472,9 +2467,9 @@ function initLogOneLine
   Cmd.add('refresh', () => refresh(Pane.current()), mo)
   Cmd.add('next commit', () => next(1), mo)
   Cmd.add('previous commit', () => next(-1), mo)
-  Cmd.add('show', () => show(), mo)
+  Cmd.add('show', () => showCommit(), mo)
   Cmd.add('show commit', () => showCommit(), mo)
-  Cmd.add('show commit in other pane', () => showCommit(1), mo)
+  Cmd.add('show commit in other pane', () => showCommit(), mo)
 
   Em.on('q', 'bury', mo)
   Em.on('Backspace', 'scroll up', mo)

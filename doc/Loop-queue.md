@@ -64,6 +64,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch241 | core | a1 | triage | a window opened with new window never saves its frame layout or buffer positions: init installs document.onvisibilitychange and initNewWindow does not | js/bred.mjs, test/bred-new-window.mjs |
+| ch242 | core | a2 | triage | C-c C-c submits a float prompt but not a nested one: initNest binds no key for it, so every prompt the nesting sweep moved into the pane ignores it | js/prompt.mjs, test/prompt-nest-keys.mjs |
 
 ## Done
 

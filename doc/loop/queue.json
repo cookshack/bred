@@ -7591,6 +7591,21 @@
         "test/bred-new-window.mjs"
       ],
       "repro": "run initNewWindow's deferred body in the child harness test/bred-new-window.mjs with a plain fake document: after Opt.load's callback, typeof globalThis.onerror is 'function' (ch240's fix) but typeof document.onvisibilitychange is 'undefined', so the handler that calls Tab.current(Win.current().main).frameLeft.save(), frameRight.save(), framesRight[1]?.save() and Buf.savePoss() is only on the first window's document; a second window is a separate document and never saves its layout or the positions of its buffers."
+    },
+    {
+      "id": "ch242",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "C-c C-c submits a float prompt but not a nested one: initNest binds no key for it, so every prompt the nesting sweep moved into the pane ignores it",
+      "files": [
+        "js/prompt.mjs",
+        "test/prompt-nest-keys.mjs"
+      ],
+      "repro": "open a nested prompt that has a callback (commit message, flush lines, goto line, save as, js expr) and press C-c C-c: nothing happens and the prompt stays open, while the same key on the float prompt (initPrompt2's 'ok') submits it. Measured in the pane harness: after Em.handle on the nested view with 'typed' in the prompt, the prompt is still open and the callback has not run; the float prompt's C-c C-c closes it and calls back with 'typed'.",
+      "notes": "Found by diffing initNest's key map against initPrompt2's after ch239 fixed the history keys: the float prompt binds C-c C-c to 'ok' as the Emacs submit key, and the nested prompt binds Enter, C-g, Escape, A-p/A-n, ArrowUp/Down and C-n/C-p but not C-c C-c. Diffs: files js/prompt.mjs (one binding) and the pin in test/prompt-nest-keys.mjs."
     }
   ],
   "measures": {

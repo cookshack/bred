@@ -65,13 +65,13 @@ before.
 | ch269 | code | a1 | next | a query chat whose message ends in ? gets Browse and External links for '??' | ext/query/query.mjs, test/query-path.mjs |
 | ch270 | code | a2 | next | a query chat whose message ends in a question mark gets Browse and External links for a doubled mark | ext/query/query.mjs, test/query-path.mjs |
 | ch272 | core | a1 | next | A-% is bound in the root map to 'query replace', which only Ed mode registers, so in every div buffer it resolves to a command Cmd.get cannot find | js/bred.mjs, test/root-bindings.mjs |
+| ch282 | core | a2 | next | vc reset asks 'Reset Git dir?' in the float area, so the confirm replaces the VC buffer you are reading | js/vc.mjs, test/prompt-nest-reset.mjs |
 | ch283 | core | a2 | next | the vc confirms ask in the float area and replace the log behind them: vc reset and the hub's mark done call Prompt.yn with no nest | js/vc.mjs, test/prompt-nest.mjs |
 
 ## Triage
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch282 | core | a2 | triage | vc reset asks 'Reset Git dir?' in the float area, so the confirm replaces the VC buffer you are reading | js/vc.mjs, test/prompt-nest-reset.mjs |
 | ch285 | core | a1 | triage | the close buffer save confirm asks in the float area and replaces the buffer it is asking about | js/bred.mjs, test/prompt-nest-close.mjs |
 
 ## Done

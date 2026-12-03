@@ -8336,6 +8336,21 @@
       ],
       "repro": "in a Dir buffer with a file under the cursor, copy it (c) to a name that already exists as a file: the copy-to prompt nests since ch187, then the overwrite confirm opens in bred-float and the listing leaves the pane. Same path for rename (move) over an existing file. Measured headless in the pane harness at 499da587: Cmd.run('copy file') -> nested prompt -> nest.cb('b.txt') -> file.stat answers a regular file -> Area.getByName(Win.current(), 'bred-float') is 1 and the pane's buffer is the float's, with no .bred-confirm-w in the listing's view. js/dir-ops.mjs:367 and :470 call Prompt.yn('File exists. Overwrite?', { icon: 'warning' }) with no nest.",
       "notes": "found by auditing every Prompt.yn call site for the rule test/prompt-nest.mjs states -- a yes/no with nothing under the line nests -- after ch279/ch280/ch277 fixed the same float confirms on the save paths. The marked-file variants list their files through 'under' and stay floats; these two single-entry confirms have nothing to show. Both call sites are in js/dir-ops.mjs, and the pin belongs beside its siblings in test/pane-dir-ops.mjs, where the copy/rename prompts are already driven."
+    },
+    {
+      "id": "ch282",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "vc reset asks 'Reset Git dir?' in the float area, so the confirm replaces the VC buffer you are reading",
+      "files": [
+        "js/vc.mjs",
+        "test/prompt-nest-reset.mjs"
+      ],
+      "repro": "in a VC buffer, C-x v r runs 'vc reset': js/vc.mjs's reset() calls Prompt.yn with no nest, so the yes/no question opens as a float in the bred-float area and the pane's VC buffer is replaced by the question. The hub's mark-done confirm ('You sure? Done and read look the same in the API') is the same shape in the same file",
+      "notes": "found by auditing every Prompt.yn call site for the rule test/prompt-nest.mjs states: a yes/no with nothing to show under the line nests in the pane. ch277 fixed the already-applied-hunk confirm, ch279 the changed-on-disk save, ch281 the copy/rename overwrite; these two in js/vc.mjs are the remaining ones on an ordinary path."
     }
   ],
   "measures": {

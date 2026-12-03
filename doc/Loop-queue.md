@@ -65,6 +65,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch247 | code | a1 | triage | in Code bufs started from Code Session, the .code-nav-up,down icons are missing | ext/code/sessions.mjs, test/code-sessions.mjs |
+| ch249 | code | a2 | triage | in Code Sessions search output, a hit with a snippet makes the list overflow the pane and squash the title column | ext/code/code.css, test/code-css.mjs |
 
 ## Done
 

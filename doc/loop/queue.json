@@ -7720,6 +7720,21 @@
       "doneHash": "37658694",
       "proof": "npx mocha test/code-css.mjs",
       "note": "In Code Sessions search output the snippet a hit carries (`.code-sessions-snippet`) was clipped with `overflow: hidden` so the row showed the top of one line and nothing else. The cause is grid row sizing, not the snippet: the list's rows are implicit `auto`, and an `auto` row's automatic minimum is its content's min-content height except for an item with `overflow` other than `visible`, which has no automatic minimum at all -- so the snippet's row was the one free to shrink into whatever the title rows left over. Measured in Chromium against the real css/bred.css + ext/code/code.css and the markup showSearchResults writes, at 800x480 with eight hits: every snippet rendered 8px of a 27px line before, and 27px after adding `grid-auto-rows: min-content` to `.code-sessions-w`; the title heights and the row count are unchanged. The same measurement on a plain eight-row session list (no snippets, so no clipped item) is identical before and after, so the fix does not move rows that were already right. Proof is `npx mocha test/code-css.mjs`, a new 'snippet' case that asserts both halves -- the snippet still clips, and the list names a row height -- written first and watched fail at base on the second assertion, green after. npm run check clean in the lane. The first merge attempt parked on a red suite; the two failures were wode-view-e2e's 'stale peer push' pair, which doc/loop/round-16.md already records as a flake under instrumentation and which pass in isolation at base and at the tip, and the retry's suite was green at 37658694."
+    },
+    {
+      "id": "ch249",
+      "area": "code",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "in Code Sessions search output, a hit with a snippet makes the list overflow the pane and squash the title column",
+      "files": [
+        "ext/code/code.css",
+        "test/code-css.mjs"
+      ],
+      "repro": "Open Code Sessions and search for a phrase: every hit with a snippet draws the list wider than its pane (a 720px pane renders a 906px grid, scrollWidth 906 vs clientWidth 720), so the snippet's ... never appears -- it is cut by the pane instead -- and the title column collapses to 77px, wrapping a normal session title into a 190px-tall 77px-wide column. A plain list (no snippets) measures 18/77/593 for the same pane, so the search list and the open list disagree.",
+      "notes": "Measured in Chromium against this checkout's css/bred.css + ext/code/code.css. Mechanism: .code-sessions-snippet spans every column (grid-column: 1 / -1) and carries overflow: hidden, which removes its automatic minimum but not its max-content contribution; the grid's tracks are min-content / minmax(min-content, max-content) / auto, so the third track grows to the snippet's unclipped max-content and the whole grid overflows the pane. The ellipsis only clips inside the box the grid hands it, and the grid hands it the full text width. A bounded last track -- minmax(0, 1fr) -- brings the grid back to 720 (scrollWidth == clientWidth), gives del/id/title 18/77/593, identical to a plain list, and the snippet then measures 702x27 with its ellipsis. The vertical squash (ch248) is fixed; this is the remaining half."
     }
   ],
   "measures": {

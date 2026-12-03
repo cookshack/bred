@@ -3222,6 +3222,44 @@ test('question', 'a permission still goes before the status strip',
        equal(perm.nextElementSibling, under, 'the permission sits just before it')
      })
 
+// The first two polls see the empty inventory a cold location answers with
+// before its activation pass has run; the third sees the pass has finished.
+function coldPlugins
+(input, calls) {
+  let n
+
+  n = calls.filter(c => c.name == 'plugin.list').length
+  return n < 3 ? { data: [] } : { data: [ { id: 'p', state: { status: 'active' } } ] }
+}
+
+// opencode 2.4 registers providers in a forked activation pass, so a cold
+// server answers model.list with an empty catalog. Building the picker from
+// that one answer left it empty until the first prompt had warmed the server.
+test('models', 'a cold catalog still offers the models after activation',
+     async () => {
+       let area, buf, choices, fake, pluginCalls, w
+
+       ({ buf } = await setupPrompt())
+       fake = Fake.make({ responses: { 'plugin.list': coldPlugins,
+                                       'model.list': { data: [ { providerID: 'goat', modelID: 'test-model' } ] } } })
+       buf.vars('code').provider = 'goat'
+       buf.vars('code').model = ''
+       buf.vars('code').client = fake
+
+       Cmd.run('set code model', buf)
+       await waitFor(() => {
+                       area = Area.getByName(globalThis.bredWin, 'bred-float')
+                       return area?.el.querySelector('.float-choice')
+                     })
+       w = area.el
+       choices = [ ...w.querySelectorAll('.float-choice') ]
+       pluginCalls = fake._calls.filter(c => c.name == 'plugin.list').length
+       equal(pluginCalls, 3, 'the picker waited for activation')
+       equal(choices.length, 1, 'the model is offered')
+       equal(choices[0].textContent.includes('goat/test-model'), true,
+             'by its provider/model id')
+     })
+
 function mochaIt
 (cb) {
   return function

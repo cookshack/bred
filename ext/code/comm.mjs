@@ -1,7 +1,50 @@
+import * as U from '../../js/common-util.mjs'
 import * as Tron from '../../js/tron.mjs'
 
 import { OpenCode } from './lib/opencode/promise/index.js'
 import * as Ui from './ui.mjs'
+import * as Util from './util.mjs'
+
+let pluginsTimeout, pluginsInterval
+
+pluginsTimeout = 15000
+pluginsInterval = 150
+
+// opencode 2.4 activates a cold location's plugins in a forked fiber, so the
+// health check that spawn waits on can pass before the plugins that register
+// providers and models have run. The inventory is published only after an
+// activation pass, so an empty list means "still starting" and a non-empty one
+// means the model catalog is safe to read. One-shot callers cannot refresh on
+// model.updated the way a long-lived client does, so they wait here instead.
+export
+async function waitForPlugins
+(c, buf, opts) {
+  let start, timeout, interval
+
+  opts = opts || {}
+  timeout = opts.timeout ?? pluginsTimeout
+  interval = opts.interval ?? pluginsInterval
+  // An older server without the route is not a wait; the caller's own request
+  // will say whether it has a catalog.
+  if (c.plugin?.list == null)
+    return
+  start = Date.now()
+  for (;;) {
+    try {
+      let res
+
+      res = await c.plugin.list({ location: { directory: Util.apiDir(buf) } })
+      if ((res.data || []).length > 0)
+        return
+    }
+    catch {
+      return
+    }
+    if ((Date.now() - start) >= timeout)
+      return
+    await U.cede(interval)
+  }
+}
 
 export
 async function ensureClient

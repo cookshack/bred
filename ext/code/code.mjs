@@ -2415,8 +2415,15 @@ function listModels
                                   byChoice = new Map(entries.map(e => [ e.fullId, e ]))
                                 }
 
+                                Mess.yell('Loading models...')
+                                await Comm.waitForPlugins(c, buf)
                                 res = await c.model.list({ location: { directory: Util.apiDir(buf) } })
+                                Mess.yell('')
                                 providers = res.data || []
+                                if (providers.length == 0) {
+                                  Mess.yell('No models available yet')
+                                  return
+                                }
 
                                 choices = []
                                 byChoice = new Map()

@@ -130,6 +130,51 @@ async function statusLog
   equal(debris.length, 0, 'a server status line wrote: ' + debris.join(' | '))
 }
 
+// A cold location answers plugin.list empty until its activation pass has run
+// and registered the providers and models. A one-shot caller such as the model
+// picker has to wait for that pass; taking the empty answer as the catalog left
+// the picker empty until the first prompt had warmed the server.
+async function pluginsAppear
+() {
+  let calls, seen, c, buf
+
+  calls = 0
+  seen = []
+  c = { plugin: { list: async input => {
+                                seen.push(input)
+                                calls++
+                                return calls < 3
+                                  ? { data: [] }
+                                  : { data: [ { id: 'p', state: { status: 'active' } } ] }
+                              } } }
+  buf = { dir: '/tmp/here' }
+  await Comm.waitForPlugins(c, buf, { timeout: 1000, interval: 5 })
+  equal(calls, 3, 'it stopped as soon as the inventory appeared')
+  equal(seen[0].location.directory, '/tmp/here', 'it asks for the buffer\'s location')
+}
+
+async function pluginsNeverAppear
+() {
+  let calls, c, buf, start
+
+  calls = 0
+  c = { plugin: { list: async () => {
+                                calls++
+                                return { data: [] }
+                              } } }
+  buf = { dir: '/tmp/here' }
+  start = Date.now()
+  await Comm.waitForPlugins(c, buf, { timeout: 25, interval: 5 })
+  equal(calls > 1 ? 1 : 0, 1, 'it polled before giving up')
+  equal((Date.now() - start) >= 25 ? 1 : 0, 1, 'it waited until the deadline')
+}
+
+test('plugins', 'waitForPlugins waits for the inventory instead of taking an empty one',
+     pluginsAppear)
+
+test('plugins', 'waitForPlugins gives up at its deadline',
+     pluginsNeverAppear)
+
 test('log', 'opening a Code buffer writes no COMM debug lines',
      () => withGlobals(spawnLog))
 

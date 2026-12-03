@@ -101,6 +101,8 @@ function make
   client.session = sessionGroup
   client.message = { list: input => respond('message.list', input) }
   client.provider = { list: input => respond('provider.list', input) }
+  client.model = { list: input => respond('model.list', input) }
+  client.plugin = { list: input => respond('plugin.list', input) }
   client.permission = { reply: input => respond('permission.reply', input) }
   client.event = { subscribe }
 

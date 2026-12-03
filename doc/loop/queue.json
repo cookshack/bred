@@ -8376,7 +8376,7 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "the vc confirms ask in the float area and replace the log behind them: vc reset and the hub's mark done call Prompt.yn with no nest",
       "files": [
@@ -8384,7 +8384,8 @@
         "test/prompt-nest.mjs"
       ],
       "repro": "Cmd.run('vc reset') (C-x v r): the 'Reset Git dir?' confirm opens in bred-float, so Area.getByName(Win.current(),'bred-float') is 1 and Pane.current() is undefined -- the log you were reading is gone while you answer. The hub's mark done (d on a Vc Hub buffer with a notification row) does the same. Measured headless in the pane harness at a616ab13: both leave float 1 with the pane's buffer replaced; js/vc.mjs:849 and :2098 pass Prompt.yn only { icon }, while the sibling confirms (dir-ops delete, shell rerun) pass { nest: 1 }.",
-      "note": "js/vc.mjs's two remaining Prompt.yn confirms -- 'Reset Git dir?' (C-x v r) and the hub's mark done (d) -- now pass nest: 1 like dir-ops delete and shell rerun, so they ask in the pane and leave the log or hub list visible; before, both opened in bred-float and took the whole pane (Pane.current() was gone). Pinned with two tests in test/prompt-nest.mjs that measure the before-buffer: red at base for 'the prompt went to a float area' (1 !== 0), green after. Measured: npx mocha --exit test/prompt-nest.mjs is 12 passing; test/vc.mjs + test/pane-dir-ops.mjs with it is 49 passing; npm run check clean."
+      "doneHash": "9fcbce49",
+      "proof": "npx mocha --exit test/prompt-nest.mjs"
     },
     {
       "id": "ch285",

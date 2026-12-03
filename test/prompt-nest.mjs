@@ -1,5 +1,6 @@
 import { equal } from 'node:assert/strict'
 
+import * as About from '../js/about.mjs'
 import * as Area from '../js/Area.mjs'
 import * as Cmd from '../js/cmd.mjs'
 import * as DirOps from '../js/dir-ops.mjs'
@@ -210,6 +211,22 @@ test('nest', 'js expr asks in the pane instead of replacing its buffer',
        setupPanes()
        before = Pane.current().buf
        Cmd.run('js')
+       after = await expectNested(before)
+
+       Cmd.run('cancel', after.nest.promptBuf)
+     })
+
+// C-h w is that shape too: one word, nothing under the line. It is pressed while
+// reading a file, and its float prompt used to replace the file with the
+// question.
+test('nest', 'describe word asks in the pane instead of replacing its buffer',
+     async () => {
+       let after, before
+
+       setupPanes()
+       About.initDescribeWord()
+       before = Pane.current().buf
+       Cmd.run('describe word')
        after = await expectNested(before)
 
        Cmd.run('cancel', after.nest.promptBuf)

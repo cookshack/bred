@@ -612,7 +612,8 @@ function initDescribeWord
   function describeWord
   () {
     Prompt.ask({ text: 'Describe word',
-                 hist },
+                 hist,
+                 nest: 1 },
                run)
   }
   hist = Hist.ensure('describe word')

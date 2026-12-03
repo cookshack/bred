@@ -740,16 +740,36 @@ test('nav', 'header has one message nav pair and no inline arrows',
 
 test('nav', 'the stop control sits left of the thinking control and runs s',
      async () => {
-       let panes, right, stop, thought
+       let buf, panes, right, stop, thought
 
-       ({ panes } = await setup())
+       ({ panes, buf } = await setup())
        right = panes.pB.view.ele.querySelector('.code-h-right')
        stop = right.querySelector('.code-stop')
        thought = right.querySelector('.code-thought')
        equal(stop?.dataset.run, 'skip question or stop',
              'the stop control runs the command s runs')
+       equal(stop.querySelector('.code-stop-mark')?.textContent, '▪',
+             'the control uses the stopped-lane mark')
        equal(stop.nextElementSibling == thought, true,
              'the stop control is immediately left of the thinking control')
+       equal(Css.has(stop, 'code-stop-idle'), true,
+             'an idle tab greys the control')
+
+       buf.vars('code').turnActive = 1
+       Ui.updateStop(panes.pB.view)
+       equal(Css.has(stop, 'code-stop-idle'), false,
+             'a live main turn ungreys it')
+
+       buf.vars('code').turnActive = 0
+       panes.pB.view.vars('code').tab = 'ses-live'
+       buf.vars('code').subagents = new Map([ [ 'ses-live', { sessionID: 'ses-live', status: 'running', idle: 0 } ] ])
+       Ui.updateStop(panes.pB.view)
+       equal(Css.has(stop, 'code-stop-idle'), false,
+             'a running lane tab ungreys it')
+       buf.vars('code').subagents.get('ses-live').status = 'stopped'
+       Ui.updateStop(panes.pB.view)
+       equal(Css.has(stop, 'code-stop-idle'), true,
+             'a stopped lane tab greys it again')
      })
 
 test('order', 'model line comes after the assistant response',

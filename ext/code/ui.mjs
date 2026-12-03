@@ -43,7 +43,7 @@ function divW
                                        { 'data-run': 'docker details', 'data-id': '' }),
                                  divCl('code-agent', Util.iconAgent() + (agent || ''), { 'data-run': 'Set Agent' }),
                                  divCl('code-stop code-icon',
-                                       img(Icon.path('stop'), 'Stop', 'filter-clr-text'),
+                                       span(Util.subagentMark('stopped'), 'code-stop-mark'),
                                        { 'data-run': 'skip question or stop' }),
                                  divCl('code-thought code-icon',
                                        img(Icon.path('thinking.active'), 'Thinking', 'filter-clr-text'),
@@ -290,6 +290,39 @@ function applyTab
       Css.add(w, 'code-lane-tab')
     else
       Css.remove(w, 'code-lane-tab')
+  updateStop(view)
+}
+
+// Whether the current tab has anything for `s` to stop. It mirrors stopTarget
+// in code.mjs: the lane whose tab is showing while it is still running, or the
+// main turn. A finished lane tab falls back to Main there, so the control stays
+// live when the main turn is running.
+function stopEnabled
+(view) {
+  let state, sub, tab
+
+  state = view.buf.vars('code')
+  tab = view.vars('code').tab
+  sub = tab ? state.subagents?.get(tab) : 0
+  if (sub && Util.isSubagentActive(sub))
+    return 1
+  return (state.turnActive || state.busy || state.promptSent) ? 1 : 0
+}
+
+// Grey the header's stop control when it has nothing to stop. The header is
+// built once, so every state that changes the target has to call this.
+export
+function updateStop
+(view) {
+  let el
+
+  el = view.eleOrReserved?.querySelector('.code-stop')
+  if (el == null)
+    return
+  if (stopEnabled(view))
+    Css.remove(el, 'code-stop-idle')
+  else
+    Css.add(el, 'code-stop-idle')
 }
 
 // Move the emphasis to the row whose transcript is showing, in a list that is
@@ -420,6 +453,7 @@ function updateOut
                             if ((statusEl.innerText == text) == 0)
                               statusEl.innerText = text
                           }
+                          updateStop(view)
                         })
 }
 
@@ -635,6 +669,7 @@ function updateStatus
                             else
                               versionEl.innerText = ''
                         }
+                        updateStop(view)
                       }
                     })
   updateTokens(buf, tokenInfo)

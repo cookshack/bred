@@ -30,6 +30,26 @@ div.code-thought:hover {
   background-color: var(--clr-bg);
 }
 
+/* The stop control uses the same small square as a stopped lane. It is a text
+   glyph, so it needs its own centring rather than the image rule below. */
+.code-stop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.code-stop-mark {
+  font-size: 1.1rem;
+  line-height: 1;
+  pointer-events: none;
+}
+
+/* Nothing for the control to stop. It stays clickable -- running `s` still
+   answers a pending question -- but it should not read as an active control. */
+.code-stop.code-stop-idle {
+  opacity: 0.35;
+}
+
 .code-icon > img {
   pointer-events: none;
   width: 100%;

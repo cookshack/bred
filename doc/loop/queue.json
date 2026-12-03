@@ -7919,6 +7919,20 @@
       ],
       "repro": "headless boot of the real initialiser (the harness in test/bred-log.mjs): Mess.messages() holds 'backend: codemirror' (js/bred.mjs:1830), '   home: /tmp', '    app: ...', '   user: ...', '    cwd: ...', 'profile: Main' (js/bred.mjs:1842-1846) and 'Backend: CodeMirror' (js/ed.mjs:995) as type 'log' on an ordinary start, and 'ENOENT' (js/bred.mjs:1891) when lib/svg is absent. test/bred-log.mjs filters type == 'debug', so none of them is caught.",
       "notes": "Found by an audit over the whole start's log rather than one file's debug lines: ch202 stubbed bred.mjs's d() and the pin it added filters type == 'debug', which leaves the five fixed paths values and the backend name, all written with Mess.log on the ordinary path, drawn in the Messages buffer at every boot. The icon probe's ENOENT is redundant too: the say on the next line already reports that lib/svg is absent. The rule the ch151-ch215 sweep applies is that a successful start leaves nothing informational in the log the user reads when something goes wrong."
+    },
+    {
+      "id": "ch260",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the query extension's 'go' (web search) prompt opens as a float in bred-float and replaces the buffer you were reading instead of nesting in the pane",
+      "files": [
+        "ext/query/query.mjs",
+        "test/prompt-nest-query.mjs"
+      ],
+      "repro": "Cmd.run('go') from an ordinary buffer: the prompt opens in bred-float and the pane's buffer becomes Prompt2, where every other query prompt (agent, chat, llm, llm insert, fim, google) nests since ch224/ch233 and test/prompt-nest-query.mjs's own comment says they were the last module with no nest"
     }
   ],
   "measures": {

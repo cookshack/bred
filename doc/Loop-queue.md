@@ -64,6 +64,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch239 | core | a1 | triage | Up and Down in a nested prompt move the cursor instead of recalling history, though the float prompt's do | js/prompt.mjs, test/prompt-nest-keys.mjs |
+| ch240 | core | a2 | triage | a new window never installs the renderer error handler, so an uncaught error in it is silent | js/bred.mjs, test/bred-new-window.mjs |
 
 ## Done
 

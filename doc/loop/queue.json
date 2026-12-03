@@ -7556,6 +7556,21 @@
       ],
       "repro": "open a nested prompt with history (flush lines, goto line, copy file, rename, link, save as, js expr, commit message, describe word) and press Up: the line you typed stays as it is instead of showing the previous entry; only A-p works. Measured in the pane harness: a nested Prompt.ask with one history item and 'typed' in its buffer, after Em.handle ArrowUp still reads 'typed', while Cmd.run('previous history item', promptBuf) reads 'older' and the float prompt's ArrowUp also reads 'older'.",
       "notes": "Found by checking test/prompt-history.mjs's own contract after the prompt-nesting sweep: 'Up and Down in a prompt move through the prompt history' and 'the two prompts disagreed about the same keys'. initNest binds A-p/A-n for history but not ArrowUp/ArrowDown, which the float prompt (initPrompt2) binds; so every prompt the sweep moved into the pane -- dir-ops copy/rename/link/chmod, ed flush lines and goto line, wode save as, js expr, compile, scib, vc commit message, about describe word and the query prompts -- lost the ordinary Up/Down history keys. Files: js/prompt.mjs (the two bindings in initNest) and a new test/prompt-nest-keys.mjs pin. Filed on a1 because js/prompt.mjs is named by ch238's in-flight row on a2; the hunks are disjoint (initNest vs init's chooseEm) and the gate re-runs this row's proof after rebasing."
+    },
+    {
+      "id": "ch240",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a new window never installs the renderer error handler, so an uncaught error in it is silent",
+      "files": [
+        "js/bred.mjs",
+        "test/bred-new-window.mjs"
+      ],
+      "repro": "open a second window with the 'new window' command and throw in its renderer: nothing reaches that window's message log. Measured in the child harness that test/bred-new-window.mjs already uses: after Bred.initNewWindow() reaches its Opt.load callback, typeof globalThis.onerror is 'undefined', while Bred.init() sets it there (js/bred.mjs:2023). The same omission leaves document.onvisibilitychange unset, but whether a second window should save the shared frame/buffer layout is a judgement, so the pin here is the error handler alone.",
+      "notes": "Found reading js/bred.mjs's two initialisers after ch31 fixed the Timing.init omission: init() installs globalThis.onerror and document.onvisibilitychange in its Opt.load callback, and initNewWindow() -- the entry point bred-new-window.html loads -- installs neither. A second window therefore reports no uncaught renderer error at all: js/bred.mjs's handler is what routes one to Mess.trace/Mess.yell, and a new window has its own Messages buffer and document. The fix is to move the onerror assignment into a small function called from both Opt.load callbacks, and extend the existing child-process harness in test/bred-new-window.mjs to assert typeof globalThis.onerror == 'function' after initNewWindow."
     }
   ],
   "measures": {

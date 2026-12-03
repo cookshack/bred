@@ -7541,6 +7541,21 @@
       "note": "A chooser no longer answers a yes/no question: chooseEm binds only its own cancel keys (c/C-g/Escape -> close choice), so y and n at a Prompt.choose list no longer reach the float YN commands, and 'yes'/'no'/'choose' clear their module-level callback before running it so a fired answer is not left armed for the next prompt. Measured with the new pin test/prompt-choose.mjs: red at base through the real Em.handle (pressing y at a chooser after a confirm answered it again, answers [1,1], choices []), 3 passing after; test/prompt-*.mjs 38 passing, test/pane-dir-ops.mjs + test/pane-e2e.mjs 55 passing, npm run check clean.",
       "doneHash": "af9a76a5",
       "proof": "npx mocha --exit test/prompt-choose.mjs"
+    },
+    {
+      "id": "ch239",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "Up and Down in a nested prompt move the cursor instead of recalling history, though the float prompt's do",
+      "files": [
+        "js/prompt.mjs",
+        "test/prompt-nest-keys.mjs"
+      ],
+      "repro": "open a nested prompt with history (flush lines, goto line, copy file, rename, link, save as, js expr, commit message, describe word) and press Up: the line you typed stays as it is instead of showing the previous entry; only A-p works. Measured in the pane harness: a nested Prompt.ask with one history item and 'typed' in its buffer, after Em.handle ArrowUp still reads 'typed', while Cmd.run('previous history item', promptBuf) reads 'older' and the float prompt's ArrowUp also reads 'older'.",
+      "notes": "Found by checking test/prompt-history.mjs's own contract after the prompt-nesting sweep: 'Up and Down in a prompt move through the prompt history' and 'the two prompts disagreed about the same keys'. initNest binds A-p/A-n for history but not ArrowUp/ArrowDown, which the float prompt (initPrompt2) binds; so every prompt the sweep moved into the pane -- dir-ops copy/rename/link/chmod, ed flush lines and goto line, wode save as, js expr, compile, scib, vc commit message, about describe word and the query prompts -- lost the ordinary Up/Down history keys. Files: js/prompt.mjs (the two bindings in initNest) and a new test/prompt-nest-keys.mjs pin. Filed on a1 because js/prompt.mjs is named by ch238's in-flight row on a2; the hunks are disjoint (initNest vs init's chooseEm) and the gate re-runs this row's proof after rebasing."
     }
   ],
   "measures": {

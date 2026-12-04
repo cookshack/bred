@@ -32,7 +32,7 @@ import { blockPaste } from './md.mjs'
 
 import VopenCode from './lib/opencode/version.json' with { type: 'json' }
 
-let agentCycle, hist, chatHist, stopTimeout, stopPending, tools, events, mostRecentAgents, usageCache, usageAt, usagePending, netWatchStarted, netWatchOff
+let agentCycle, hist, chatHist, stopTimeout, stopPending, tools, events, mostRecentAgents, usageCache, usageAt, usagePending, netWatchStarted, netWatchOff, onSetBuf
 
 function getSubagentIds
 (buf) {
@@ -3876,16 +3876,19 @@ function init
 
   Cmd.add('most recent agent', mostRecentAgent)
 
-  Pane.onSetBuf(view => {
-                  if (view.buf.mode.key == 'code') {
-                    let i
+  // `Pane.onSetBufs` is a module-level Set, so this registration outlives the
+  // extension unless `free()` deletes it (`Ext.unload` runs `free()` and
+  // `Cmd.removeOwned`, and neither walks that Set). Keep the handle for that.
+  onSetBuf = Pane.onSetBuf(view => {
+                             if (view.buf.mode.key == 'code') {
+                               let i
 
-                    i = mostRecentAgents.indexOf(view.buf)
-                    if (i >= 0)
-                      mostRecentAgents.splice(i, 1)
-                    mostRecentAgents.unshift(view.buf)
-                  }
-                })
+                               i = mostRecentAgents.indexOf(view.buf)
+                               if (i >= 0)
+                                 mostRecentAgents.splice(i, 1)
+                               mostRecentAgents.unshift(view.buf)
+                             }
+                           })
 
   moCodePrompt = Mode.add('Code Prompt', { minor: 1 })
 
@@ -3931,6 +3934,13 @@ function free
   if (netWatchOff) {
     netWatchOff()
     netWatchOff = 0
+  }
+  // The Set outlives this module, so the callback has to come out with it: a
+  // registration left behind runs on every buffer shown and pushes into
+  // `mostRecentAgents` for a mode that is no longer registered.
+  if (onSetBuf) {
+    onSetBuf.free()
+    onSetBuf = 0
   }
   netWatchStarted = 0
   if (stopTimeout) {

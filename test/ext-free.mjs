@@ -500,6 +500,89 @@ function hasFree
   return /function\s+free\s*\(\s*\)/.test(text)
 }
 
+// Every `Pane.onSetBuf(cb)` an extension's modules register, and every
+// `Pane.onSetBufs.delete(...)` in its `free()`. `js/pane-on.mjs` keeps a
+// module-level Set, not a per-buffer list, so a registration outlives the
+// module and runs for every buffer shown afterwards -- and nothing else takes it
+// back: `Ext.unload` runs `free()` and `Cmd.removeOwned`, and neither walks that
+// Set. `Pane.onSetBuf` answers a handle whose `free()` is a delete, so a free()
+// that keeps the handle (`onSetBuf = Pane.onSetBuf(...)` then `onSetBuf.free()`)
+// is the ordinary shape, and this rule reads both spellings.
+function paneRegisters
+(text) {
+  let out
+
+  out = []
+  for (let c of calls(text, 'onSetBuf', 'Pane'))
+    out.push(c.line)
+  return out
+}
+
+// The identifiers a module binds a `Pane.onSetBuf` handle to, so the two-step
+// free (`onSetBuf = Pane.onSetBuf(...)` ... `onSetBuf.free()`) can be told from
+// a registration nobody kept.
+function paneHandles
+(text) {
+  let out
+
+  out = []
+  for (let m of text.matchAll(/([A-Za-z_$][\w$]*)\s*=\s*Pane\.onSetBuf\s*\(/g))
+    out.push(m[ 1 ])
+  return out
+}
+
+// Every handle whose `free()` is called inside the module's own `free()` body.
+function paneFreed
+(text) {
+  let body, out
+
+  body = freeBody(text)
+  out = []
+  for (let m of body.matchAll(/([A-Za-z_$][\w$]*)\s*\.\s*free\s*\(\s*\)/g))
+    out.push(m[ 1 ])
+  return out
+}
+
+// A `Pane.onSetBuf` whose handle is never freed. `Pane.onSetBuf` answers a
+// handle with a `free()`, so a module that registers N callbacks must name N
+// handles and free each in its `free()` body. Counting is the rule: assisted by
+// nothing, a registration bound to no name (ext/code's
+// `Pane.onSetBuf(view => ...)`) cannot be taken back at all, and one bound to a
+// name but not freed in `free()` outlives the unload the same way.
+function paneLeftovers
+(name) {
+  let bad
+
+  bad = []
+  extTexts(name).forEach(text => {
+                           let regs, handles, freed, unnamed, unfreed
+
+                           regs = paneRegisters(text)
+                           handles = paneHandles(text)
+                           freed = paneFreed(text)
+                           // Registrations the module bound to no variable: each
+                           // one is a callback nothing can delete.
+                           unnamed = Math.max(0, regs.length - handles.length)
+                           // Handles it bound but did not free.
+                           unfreed = handles.filter(h => freed.includes(h)).length == 0 ? handles.length : 0
+                           if (unnamed || unfreed)
+                             bad.push('ext/' + name + '/' + name + '.mjs:' + regs[ 0 ] +
+                                      ' (registered ' + regs.length + ', unnamed ' + unnamed +
+                                      ', unfreed ' + unfreed + ')')
+                         })
+  return bad
+}
+
+test('free', 'a Pane.onSetBuf left registered after free',
+     () => {
+       let bad
+
+       bad = []
+       for (let name of exts)
+         bad = bad.concat(paneLeftovers(name))
+       deepEqual(bad, [], 'free() does not take back: ' + bad.join('; '))
+     })
+
 function modesAdded
 (text) {
   let out
@@ -839,6 +922,23 @@ test('scan', 'every extension is found where the test looks for it',
        // Not a literal: a hardcoded list of seven names left eighteen of the
        // twenty-five directories unscanned and asserted that the gap was right.
        deepEqual(exts, dirs)
+     })
+
+// The runtime half: the Set `js/pane-on.mjs` keeps is module-level, so its
+// membership is the observable state a free() has to change. Asserting the Set
+// is what the command claims -- "the callback is taken back" -- rather than
+// asserting that a `free()` exists, which would pass with the handle freed and
+// the callback still registered.
+test('Pane.onSetBuf', 'a freed handle comes out of the set',
+     async () => {
+       let PaneOn, before, h
+
+       PaneOn = await import('../js/pane-on.mjs')
+       before = PaneOn.onSetBufs.size
+       h = PaneOn.onSetBuf(() => {})
+       equal(PaneOn.onSetBufs.size, before + 1, 'the callback registers')
+       h.free()
+       equal(PaneOn.onSetBufs.size, before, 'and the handle takes it back')
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[ 0 ], () => group[ 1 ].forEach(t => globalThis.it(t.name, t.cb))))

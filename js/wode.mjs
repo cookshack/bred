@@ -38,7 +38,6 @@ import * as CMLint from '../lib/@codemirror/lint.js'
 import * as CMState from '../lib/@codemirror/state.js'
 import * as CMView from '../lib/@codemirror/view.js'
 import * as Wrap from '../lib/fast-word-wrap.js'
-import Vode from '../lib/@codemirror/version.json' with { type: 'json' }
 
 export { bepCol, bepRow, bepToPos, vgetBep, vgetBepEnd } from './wode-bep.mjs'
 export { init as initComplete } from './wode-complete.mjs'
@@ -48,7 +47,7 @@ export { langs } from './wode-lang.mjs'
 export { modeFor } from './wode-mode.mjs'
 export { make as makePsn } from './wode-psn.mjs'
 export { make as makeRange } from './wode-range.mjs'
-export { themeExtension, themeExtensionPart, Theme } from './wode-theme.mjs'
+export { themeExtension, Theme } from './wode-theme.mjs'
 export { init as viewInit, copy as viewCopy, reopen as viewReopen, revertV } from './wode-view.mjs'
 
 let completionNextLine, completionPreviousLine, spRe
@@ -58,12 +57,6 @@ let wextIds, registeredOpts, tokenParseMs
 // catch-up, not a whole-document parse: the background parser usually covers the
 // viewport already, and this only pays when a click beats it.
 tokenParseMs = 500
-
-export
-function version
-() {
-  return Vode.version
-}
 
 export
 function viewFromState
@@ -223,7 +216,6 @@ function lineFullyVisible
   return rect && lineRect && containsVertically(rect, lineRect)
 }
 
-export
 function bepVisible
 (view, bep) {
   if (view?.ed) {

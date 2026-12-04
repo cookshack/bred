@@ -360,6 +360,59 @@ test('inventory', 'the macro class is exposed',
        equal(Roff.macroClass('nope'), undefined)
      })
 
+// A table keyed by a name taken from the page has to keep the page's names
+// apart from Object.prototype: `\*[constructor]` is a string the page did not
+// define, exactly like `\*[NOPE]`. js/man-parse.mjs builds its tables the same
+// way for this reason (mh8); the audit's tables are the same kind of table, and
+// an inherited name there is worse than a wrong glyph, because bin/man-audit
+// then counts a page as renderable that the viewer refuses.
+test('scan', 'a string named after an Object.prototype property is unresolved',
+     () => {
+       let scan
+
+       scan = Roff.scan('.TH LS 1\n.SH NAME\n\\*[constructor]\n')
+       equal(scan.ok, 0)
+       equal(unresolvedNames(scan).join(','), 'string constructor')
+     })
+
+test('scan', 'a register named after an Object.prototype property is unresolved',
+     () => {
+       let scan
+
+       scan = Roff.scan('.TH LS 1\n.SH NAME\n\\n[toString]\n')
+       equal(scan.ok, 0)
+       equal(unresolvedNames(scan).join(','), 'register toString')
+     })
+
+test('scan', 'a page that defines such a name still resolves it',
+     () => {
+       equal(Roff.scan('.TH LS 1\n.ds constructor OK\n.SH NAME\n\\*[constructor]\n').ok, 1)
+       equal(Roff.scan('.TH LS 1\n.nr constructor 7\n.SH NAME\n\\n[constructor]\n').ok, 1)
+     })
+
+test('inventory', 'an inherited name is not a macro class',
+     () => {
+       equal(Roff.macroClass('constructor'), undefined)
+       equal(Roff.macroClass('toString'), undefined)
+     })
+
+test('inventory', 'an inherited name is not an escape class',
+     () => {
+       equal(Roff.escapeClass('nope'), 0)
+       equal(Roff.escapeClass('constructor'), 0)
+     })
+
+// The audit is the predictor for the viewer, so the two have to agree on the
+// same page. They disagreed here: the parser refused it and the scan did not.
+test('scan', 'the scan and the parser agree on an inherited name',
+     () => {
+       let page
+
+       page = '.TH LS 1\n.SH NAME\ntext \\*[constructor] here\n'
+       equal(Roff.scan(page).ok, 0)
+       equal(ManParse.parse(page).ok, 0)
+     })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,
                                                                                                      t.cb))))

@@ -109,6 +109,18 @@ predefinedRegisters = nameList('% x y .g .H .V .l .i .j .T .t .c .d .f .k .p .s 
                                '.ss .fam .w .u .C .Y .y .z .A .P .R .L .M .cd .ne ' +
                                '.ps .sr .n .o .Hp .Vp .in F dn mH')
 
+// Every table above is keyed by a name taken from the page, so a lookup has to
+// answer a miss for a name the table does not define. A plain `{}` inherits
+// Object.prototype, so `\*[constructor]` was a known string, `\n[toString]` a
+// known register and `.valueOf` a macro with a class -- and the audit then
+// counted a page as renderable that the interpreter refuses. js/man-parse.mjs
+// builds its tables the same way for the same reason (mh8); the audit and the
+// viewer have to agree on the same page, so both halves need the same answer.
+Object.setPrototypeOf(names, null)
+Object.setPrototypeOf(escapes, null)
+Object.setPrototypeOf(predefinedStrings, null)
+Object.setPrototypeOf(predefinedRegisters, null)
+
 function addCount
 (counts, name) {
   counts[name] = (counts[name] || 0) + 1
@@ -395,10 +407,17 @@ function scan
 
   text = String(text)
   lines = text.split('\n')
-  defines = { macros: {}, strings: {}, registers: {} }
-  seenFail = {}
-  seenTolerate = {}
-  seenUnresolved = {}
+  defines = { macros: Object.create(null),
+              strings: Object.create(null),
+              registers: Object.create(null) }
+  // The seen maps and the counts are keyed by a name taken from the page too,
+  // so they need the same answer to a name Object.prototype owns. A plain `{}`
+  // made `.constructor` count as `function Object() { [native code] }1` and made
+  // `use('macro', 'constructor')` read its class out of the prototype, which is
+  // how the audit agreed with the page about a macro the page never defined.
+  seenFail = Object.create(null)
+  seenTolerate = Object.create(null)
+  seenUnresolved = Object.create(null)
   ig = 0
   kinds = kindOf(lines)
   result = { kind: kinds,
@@ -407,7 +426,7 @@ function scan
              fails: [],
              tolerated: [],
              unresolved: [],
-             counts: { macros: {}, escapes: {} },
+             counts: { macros: Object.create(null), escapes: Object.create(null) },
              defines }
 
   for (let i = 0; i < lines.length; i++) {

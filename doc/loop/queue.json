@@ -9038,6 +9038,21 @@
       "note": "Pick exited 2 (queue dry, every 'next' row a retracted verdict, try has nothing new, css-hunt dead 0, and the export/command/option/data-attribute hunts I ran all measured nil), so this came from reading js/point.mjs end to end against its own comment. scrollerOf says 'nearest scrollable container between the text and the pane' but the walk assigned sc on every match while climbing to elePane, so the outermost match won. That is reachable, not theoretical: the Code buffer (a div mode, so its point walks the pane) puts the transcript in .code-w with overflow-y:auto and a fenced block inside it in a read-only CodeMirror .cm-editor with overflow:auto, so a point inside a code block computed its delta against the transcript and the block's own scroller never moved. Reproduced in happy-dom before filing: pane > outer(auto) > inner(auto) > text, sync scrolls 'outer', never 'inner'. The fix stops at the first scrollable ancestor. Pin test/point.mjs 'scrolls the nearest scrollable ancestor, not the outermost' builds that DOM and asserts which one sync moves: base is 5 passing / 1 failing naming [outer], after is 6 passing, and the test file copied onto base alone is red for the stated reason. Check clean; point/man-viewer/scrollbar/scroll leave 213 passing; full test-fast 3082 passing, 2 pending. Gate: files 2 inside the set, red, green after rebase, suite ok, landed 5a41821c.",
       "doneHash": "0e29dbd8",
       "proof": "npx mocha --exit test/point.mjs"
+    },
+    {
+      "id": "ch322",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "Loc.make's needsDotExpand() has no caller: prepDir's guard was deleted with normalize, so the method is a surface nothing can reach",
+      "files": [
+        "js/loc.mjs",
+        "test/loc.mjs"
+      ],
+      "repro": "git grep -n 'needsDotExpand' over js/, ext/, bin/ and test/ finds only js/loc.mjs's declaration and export plus test/loc.mjs's four cases; no production caller. b1bc7946 added normalize() and deleted prepDir's `if (dir.needsDotExpand()) Mess.toss('. expansion is hard')` in the same commit, so the method has had no caller since it was written. Its four tests pass but pin a function the app never calls: the same shape as ch299 (Panel.end), ch312 (Tab.every) and ch303 (Subagent.setPrompt).",
+      "notes": "Found by auditing every method of the object Loc.make returns against the places that name it (js/, ext/, bin/), after pick exited 2 with the queue dry, TRY.md all landed or verdicted, css-hunt dead 0 and the option/cmd/export hunts nil. needsDotExpand is the only one of the ten methods named nowhere in production code; the other nine are all called. Both its introduction (456ddf1b / fa8e7cc5) and the commit that made it dead (b1bc7946) are in git history, so this is a vacancy, not a caller that may still arrive."
     }
   ],
   "measures": {

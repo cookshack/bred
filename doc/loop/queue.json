@@ -9754,6 +9754,21 @@
       "note": "A name whose every reference sits in a branch that cannot run reads as used to no-unused-vars, and the branch reads as a decision somebody may switch on. test/dead-branch-exports.mjs already stated that rule for a namespace import; the fix applies it one level over, to functions, and widens deadRanges to the '0 && <expr>' shorthand beside the if (0) forms it read. Three instances were live and all are gone. ext/core/lang.mjs's autocompleteTags was reached only by '0 && (autocomplete = autocompleteTags)', so the ctags completion was not merely off, its body was unreachable; the ctags path is phase 7 of js/wode-complete.mjs so nothing is lost. js/wode-view.mjs's ensureCursorVisible was called only under 'if (0)', and that one was worse than unused: its body is CodeMirror 5 (ed.getCursorPosition, ed.renderer.lineHeight, ed.setPosition) left from the wode split while the module now builds a CodeMirror 6 EditorView, so flipping the zero would have thrown rather than scrolled. js/main-browse.mjs imported U for a single '0 && U.arrRm1(...)', the module's only use of the namespace, and the import goes with the call. The rule deliberately does not report a function with no reference at all (the linter's question) or one named in another file (test/module-exports.mjs's). Measured at 023ff711: the new rule named js/wode-view.mjs:786: ensureCursorVisible, ext/core/lang.mjs:80: autocompleteTags and js/main-browse.mjs:36: U, and names none at the merge tip; the test is red at base for exactly those and green after; npm run check clean; npm run test-fast 3150 passing, 2 pending. Found after pick --claim exited 2 with every ready/next row retracted, TRY.md had no new entry, css-hunt reported dead 0 and the options hunt (Opt.declare vs Opt.get) was clean.",
       "doneHash": "f120337d",
       "proof": "npx mocha --exit test/dead-branch-exports.mjs"
+    },
+    {
+      "id": "ch358",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "js/wode-decor.mjs exports markFromDec and makeDecorator, which nothing outside the module names; ch350 excused makeDecorator with a re-export that does not exist",
+      "files": [
+        "js/wode-decor.mjs",
+        "test/wode-decor-exports.mjs"
+      ],
+      "repro": "git grep -n 'WodeDecor\\.\\(markFromDec\\|makeDecorator\\)' over js/, ext/, bin/ and test/ finds nothing: the only outside uses of the module are WodeDecor.decorate (js/wode-mode.mjs:26, js/wode-view.mjs:416 and :454), and js/wode.mjs:44 re-exports only makeDecor, so the claim in ch350's notes that makeDecorator 'is reached through js/wode.mjs's re-export' is false. markFromDec is called twice inside js/wode-decor.mjs (makeDecor at :29 and makeDecorator's own marks map at :103) and makeDecorator once (decorate at :113), so both functions stay and only the export words are dead.",
+      "notes": "Found after pick --claim exited 2 with every ready/next row retracted, TRY.md had no new entry, and css-hunt reported dead 0. The rule is test/module-exports.mjs's -- every export must be named by a <alias>.<name> use outside the module -- applied to js/wode-decor.mjs, one of the wode-* modules the pinned list has not reached. It also corrects ch350's note: makeDecorator is not live through js/wode.mjs, because that re-export line lists makeDecor only, and markFromDec was never proposed there at all."
     }
   ],
   "measures": {

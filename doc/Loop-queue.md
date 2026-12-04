@@ -71,12 +71,6 @@ before.
 | ch288 | core | a1 | next | four icon names in js/icon.mjs's `if (have)` block can never fire: the img/ returns above it answer assist, menu, shell and welcome first, so installing all-the-icons never upgrades them | js/icon.mjs, test/icon.mjs |
 | ch302 | code | a1 | next | Subagent.setPrompt is exported with a comment but nothing calls it | ext/code/subagent.mjs |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch321 | core | a1 | triage | js/point.mjs's scrollerOf returns the outermost scrollable ancestor, not the nearest, so sync scrolls the wrong containing pane | js/point.mjs, test/point.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -590,5 +584,6 @@ before.
 | ch318 | core | a3 | done:111127d2 | js/main-file.mjs's decompress has a .tgz arm that cannot fire: U.compressedExt only matches .gz, so onGet never takes the compressed branch for a .tgz and reads its gzip bytes as UTF-8 text | js/main-file.mjs, test/main-file.mjs |
 | ch319 | core | a1 | done:8e42bfdf | js/common-util.mjs's compressedExt still names only .gz, so after ch318 a .tgz decompresses on read but the renderer routes it as an unknown suffix: a .md.tgz opens as plain text instead of markdown | js/common-util.mjs, js/main-file.mjs, test/common-util.mjs, test/main-file.mjs |
 | ch320 | core | a1 | done:f34377d9 | an extension's key bound into a mode it does not own survives unload: A-q still resolves to 'fill to ruler' after Cmd.removeOwned has deleted that command | ext/ruler/ruler.mjs, ext/query/query.mjs, test/ext-free.mjs |
+| ch321 | core | a1 | done:0e29dbd8 | js/point.mjs's scrollerOf returns the outermost scrollable ancestor, not the nearest, so sync scrolls the wrong containing pane | js/point.mjs, test/point.mjs |
 
 <!-- /loop:queue -->

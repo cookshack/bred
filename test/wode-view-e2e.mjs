@@ -1008,6 +1008,31 @@ test('peer plugin', 'destroy stops retries',
        equal(pushes.length, 1)
      })
 
+// `_viewInit` registers the callbacks its editor needs, and the focus one was
+// written as `view.ev_onFocus = vonFocus(onFocus)` -- without the view. `vonFocus`
+// takes (view, cb), so `view` was the callback (which has no `.ed`) and `cb` was
+// undefined: the body's `if (view.ed)` was false, nothing was pushed onto
+// `view.onFocuss`, and `vonFocus` returned undefined. So the per-view focus list
+// stayed empty and the updateListener's `focusChanged` branch never had a
+// callback to run. `vonChange(view, onChange)` two lines above is the shape.
+//
+// The test asserts what the setup claims: after the editor is built, the view
+// holds the focus callback, and calling it moves the pane's focus (the reason
+// the callback exists -- clicking into an editor makes its pane current).
+test('focus', 'the view registers its focus callback and it focuses the pane',
+     async () => {
+       let focused, pane
+
+       await openDoc('v1')
+       equal(view.onFocuss.length, 1, 'the focus callback is in the view list')
+       equal(view.ev_onFocus, view.onFocuss[ 0 ].cb, 'ev_onFocus is the registered callback')
+       focused = 0
+       pane = globalThis.bredWin.currentArea.tabs[ 0 ].frames[ 0 ].panes[ 0 ]
+       pane.focus = () => focused++
+       view.onFocuss[ 0 ].cb()
+       equal(focused, 1, 'running the callback focuses the pane holding the view')
+     })
+
 test('editing', 'selfInsert types char',
      async () => {
        await openDoc('v1')

@@ -806,7 +806,7 @@ function _viewInit
 
   if (view.ev_onFocus)
     voffFocus(view, view.ev_onFocus)
-  view.ev_onFocus = vonFocus(onFocus)
+  view.ev_onFocus = vonFocus(view, onFocus)
 
   if (view.ev_onRemove) {
     // This view has been initialized before.

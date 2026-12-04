@@ -9502,7 +9502,8 @@
       ],
       "repro": "eslint's no-dupe-keys reports js/man-parse.mjs:83 \"Duplicate key 'Aq'\" (first at line 36): the predefined-strings table names 'Aq' twice, both mapped to the right single quote, so the entry at line 83 can never be read. Nothing warns -- an object literal just keeps the last value, and here both values happen to be identical, so the dead half is invisible in the rendered output too. ch343's shape one language over: a declaration the reader can see and the program never uses.",
       "doneHash": "c27a6c03",
-      "proof": "npx mocha --exit test/js-dup-keys.mjs"
+      "proof": "npx mocha --exit test/js-dup-keys.mjs",
+      "note": "Removed the dead 'Aq' entry from js/man-parse.mjs's predefinedStrings: the table named it twice (line 36 among the other quote names, again at line 83 after 'Sq'), and an object literal keeps the last value, so the first entry could never be read. Both spellings mapped to the same right single quote, so the duplicate was invisible in rendered output too, which is what let it sit. The pin is test/js-dup-keys.mjs, applying ch343's rule one language over -- no object literal in js/ or ext/ names the same data key twice -- with a get/set pair, shorthand members and nested literals shown to stay outside the rule. Measured: the tree gate parses 2010 object literals across 174 files and reports the one this removes; the test fails at base naming js/man-parse.mjs:83 'Aq' (first at line 36) and passes after; test/man-parse.mjs's 425 tests all pass, so 'Aq' still resolves from the surviving entry; npm run check clean. Merged at 65fa9fc0."
     },
     {
       "id": "ch346",

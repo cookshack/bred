@@ -9790,6 +9790,20 @@
       "note": "Dropped the ini getter in js/wode-lang-ini.mjs and pinned the rule that found it. The claim in the row held exactly: git grep for the bare word names only the definition, the 'ini' grammar-name string and the extensions list, and the module's one outside caller is WodeLangIni.makeFromParser(parser) at js/wode-lang.mjs:252. Its twin js/wode-lang-patch.mjs exports patch(), the same getter for the same module-level lang, and ext/code/ui.mjs imports that one by name to build the read-only patch editor, which is what made the dead one read as live API. Because makeFromParser returns the same lang it assigns, the function was uncalled even inside its own module, so the fix deletes it rather than dropping only the export word -- the shape mh11's d took, where an unexported but unused helper fails the linter next and the scope check then demanded the module-level let move into the function. Measured: test/wode-lang-ini-exports.mjs is 3 passing after the fix and was 1 failing naming exactly 'ini' before it (the row's proof, npx mocha --exit test/wode-lang-ini-exports.mjs); the gate reports red at base and green after the rebase; test/wode-lang-ini.mjs stays 19 passing, so the language itself is untouched; npm run check is clean after running the repo formatter on the new file. Supply note for the next worker: pick exited 2 while TRY.md had no new entry and css-hunt reported dead 0, so this came from a scan of every module's exports against the spellings the tree can reach it by (namespace alias, named import, dot/optional-dot/bracket member, with Ext's loader ABI init/free/make/divW excluded). It proposed about a dozen; the uncalled ones still open are ext/code/util.mjs outBox, ext/code/code.mjs laneTab, ext/query/query.mjs search, bin/loop-queue.mjs mark and bin/loop-run-state.mjs put/del -- each needs a call-site check before filing, since a re-export or a dynamic read would make it live.",
       "doneHash": "58076aeb",
       "proof": "npx mocha --exit test/wode-lang-ini-exports.mjs"
+    },
+    {
+      "id": "ch360",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "js/ext.mjs exports unload, which nothing outside the module names: the test/module-exports.mjs rule has never covered js/ext.mjs",
+      "files": [
+        "js/ext.mjs",
+        "test/module-exports.mjs"
+      ],
+      "repro": "apply test/module-exports.mjs's rule to js/ext.mjs ({ file: 'js/ext.mjs', alias: 'Ext' }): it reports 'unload' as dead, because every caller is inside js/ext.mjs (onFail and the 'remove extension' command both call it unqualified) and no Ext.unload exists in js/, ext/, bin/ or test/. The rule is one sentence -- every export of a module must be named by an <alias>.<name> use outside it -- and its fix is to drop the export word, the shape ch342/ch346/ch348 took."
     }
   ],
   "measures": {

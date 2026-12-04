@@ -105,6 +105,88 @@ test('image', 'renders an image with source and alt text',
        equal(img.className, 'rich-img')
      })
 
+// The parser takes six heading depths (`marked`'s `/^(#{1,6})/`), and the
+// renderer spells the class from the depth (`'rich-h' + token.depth`), so the
+// view can ask for `rich-h5` and `rich-h6`. The sheet's ladder stopped at h4:
+// those two matched only `.rich-h`, which sets a colour, and drew at the 16px
+// body size -- the same size as a paragraph, so `##### Five` and `###### Six`
+// were indistinguishable from text and nothing said so.
+//
+// This reads the sheet rather than a rendered box because the suite has no
+// style engine (test/bred-css.mjs, test/code-css.mjs and test/vc-css.mjs pin
+// their sheets the same way). The renderer is the source of the classes, so the
+// test takes them from it: a depth the parser can emit is a class the sheet has
+// to size.
+function cssRule
+(sheet, selector) {
+  let blocks, re, m
+
+  blocks = []
+  re = /([^{}]+)\{([^{}]*)\}/g
+  sheet = sheet.replace(/\/\*[\s\S]*?\*\//g, '')
+  while ((m = re.exec(sheet)))
+    if (m[ 1 ].split(',').map(s => s.replace(/\s+/g, ' ').trim()).includes(selector))
+      blocks.push(m[ 2 ])
+  // Last declaration wins, the way the browser resolves the cascade.
+  return blocks.join(';')
+}
+
+function cssValue
+(sheet, selector, prop) {
+  let decls, i
+
+  decls = cssRule(sheet, selector).split(';')
+  i = decls.length - 1
+  while (i >= 0) {
+    let one, colon
+
+    one = decls[ i ].trim()
+    colon = one.indexOf(':')
+    if ((colon > 0) && (one.slice(0, colon).trim() == prop))
+      return one.slice(colon + 1).trim()
+    i -= 1
+  }
+  return undefined
+}
+
+// The classes the renderer gives one heading per depth, in order.
+function headingClasses
+(md) {
+  return [ ...renderMd(md).querySelectorAll('.rich-h') ].map(el => el.className)
+}
+
+// The size the sheet gives a heading depth, or undefined when it has no rule.
+function headingSize
+(sheet, cls) {
+  let depth
+
+  depth = cls.slice('rich-h rich-h'.length)
+  return cssValue(sheet, '.rich-h' + depth, 'font-size')
+}
+
+test('heading', 'every depth the parser accepts has its own size',
+     () => {
+       let sheet, classes, sizes, md, missing
+
+       sheet = readFileSync(new URL('../ext/rich/rich.css', import.meta.url), 'utf8')
+       md = '# one\n## two\n### three\n#### four\n##### five\n###### six\n'
+       classes = headingClasses(md)
+       equal(classes.length, 6, 'the parser takes six heading depths')
+       equal(classes.join(' '),
+             'rich-h rich-h1 rich-h rich-h2 rich-h rich-h3 rich-h rich-h4 ' +
+             'rich-h rich-h5 rich-h rich-h6',
+             'the renderer names the class from the depth: ' + classes.join(' | '))
+
+       sizes = classes.map(cls => headingSize(sheet, cls))
+       missing = classes.filter((cls, i) => sizes[i] == undefined)
+       equal(missing.length, 0,
+             'no rule sizes these depths, so they draw at body size and read as ' +
+             'paragraphs: ' + missing.join(', '))
+       equal(new Set(sizes).size, 6,
+             'the six levels must be six sizes, or two depths read as one: ' +
+             sizes.join(', '))
+     })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,
                                                                                                      t.cb))))

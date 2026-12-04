@@ -78,6 +78,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch350 | core | a1 | triage | js/Em.mjs, js/cut.mjs and js/mode.mjs each export one name nothing outside the module can reach: reset, shared and checkKey | js/Em.mjs, js/cut.mjs, js/mode.mjs, test/module-exports.mjs |
+| ch351 | core | a2 | triage | js/main-code-search.mjs exports openStore, which nothing outside the module can reach: its only caller is search in the same file | js/main-code-search.mjs, test/main-code-search-exports.mjs |
 
 ## Done
 

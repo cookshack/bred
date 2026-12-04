@@ -216,25 +216,6 @@ test('onSetBuf', 'unnamed registers all',
        equal(_shared.opt.onSetBufAlls.length, 1)
      })
 
-test('forEach', 'visits all values',
-     () => {
-       let seen
-
-       Opt.set('opt.fx', 7)
-       seen = []
-       Opt.forEach((name, value) => seen.push(name + '=' + value))
-       equal(seen.includes('opt.fx=7'), true)
-     })
-
-test('map', 'maps values',
-     () => {
-       let got
-
-       Opt.set('opt.mx', 3)
-       got = Opt.map((name, value) => value)
-       equal(got.includes(3), true)
-     })
-
 test('sort', 'sorted by name',
      () => {
        let got

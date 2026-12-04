@@ -159,18 +159,6 @@ function onSetBuf
 }
 
 export
-function forEach
-(cb) { // (name, value)
-  Object.entries(OptUtil.shared().values).forEach(kv => cb(kv[0], kv[1]))
-}
-
-export
-function map
-(cb) { // (name, value)
-  return Object.entries(OptUtil.shared().values).map(kv => cb(kv[0], kv[1]))
-}
-
-export
 function sort
 () {
   return Object.entries(OptUtil.shared().values).sort((kv1, kv2) => kv1[0].localeCompare(kv2[0]))

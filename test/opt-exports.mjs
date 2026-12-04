@@ -6,28 +6,28 @@ import Path from 'node:path'
 // that reads as a live feature.
 //
 // js/opt.mjs is the option store: `declare` registers a name and a type, `get`
-// and `set` move values, `onSet`/`onSetBuf` register reactions, and `load`,
-// `sort`, `map` and `forEach` are the store's own readers. Two names sit beside
-// them with no caller and no meaning:
+// and `set` move values, `onSet`/`onSetBuf` register reactions, and `sort` and
+// `load` are the store's own readers. This rule was written for `inherit` and
+// `missing`, two empty objects nothing named, and they went. Its next finding is
+// `forEach` and `map`: the same `Object.entries(values)` walk that `sort` does,
+// with a callback instead of the pairs, so a reader reaches for them when they
+// want every option. Nothing in the app names either one -- the only callers
+// were the two cases in test/opt.mjs written for them -- because `sort()` already
+// hands back the whole list and every caller maps that.
 //
-//     export let inherit, missing
-//
-//     // using undefined instead of these
-//     inherit = {}
-//     missing = {}
-//
-// The comment is the whole explanation, and it names no convention anywhere in
-// the tree: nothing passes `Opt.inherit`, nothing compares against
-// `Opt.missing`, and no dynamic member access (`Opt[ 'inherit' ]`) reaches them
-// either. `undefined` is how a missing value is spelled everywhere else in this
-// module -- `declare` starts from `undefined`, `OptUtil.clean` hands it back --
-// so the pair reads as a second vocabulary for "absent" that no caller adopted.
+// That is why `test/` is not one of the populations read here, for the reason
+// ch331 gave when it tightened test/buf-exports.mjs the same way: a unit test
+// that calls an export is not a consumer of it, it is the pin written for it.
+// Counting test/ made every `test('x', ...)` that drives a function excuse that
+// function from ever having a caller, so the rule reported 0 dead exports while
+// `forEach` and `map` were unreachable.
 //
 // The rule is one sentence -- **every export of js/opt.mjs must be named by an
-// `Opt.<name>` use outside the module** -- and it is the sibling of
-// test/panel.mjs and test/subagent-exports.mjs, which ask the same question of
-// one module each. It is a test rather than a `bin/` check because the answer is
-// about this tree's exports, not a surface a hunt would enumerate.
+// `Opt.<name>` use in the code the app runs (js/, ext/, bin/), or called inside
+// the module itself** -- and it is the sibling of test/buf-exports.mjs's rule for
+// js/Buf.mjs, test/panel.mjs's for js/panel.mjs and test/subagent-exports.mjs's
+// for ext/code/subagent.mjs. It is a test rather than a `bin/` check because the
+// answer is about this tree's exports, not a surface a hunt would enumerate.
 //
 // The test reads the tree's source rather than importing the module: importing
 // `js/opt.mjs` reaches `js/tron.mjs`, which needs Electron. Reading the literals
@@ -46,13 +46,14 @@ function test
   tests[group].push({ name, cb })
 }
 
-// Every .mjs under js/, ext/, bin/ and test/, as repository-relative paths.
+// Every .mjs under js/, ext/ and bin/ -- the code the app runs -- as
+// repository-relative paths. `test/` is not here: see the note at the top.
 function files
 () {
   let out
 
   out = []
-  ;[ 'js', 'ext', 'bin', 'test' ].forEach(dir => walk(Path.join(root, dir), out))
+  ;[ 'js', 'ext', 'bin' ].forEach(dir => walk(Path.join(root, dir), out))
   return out.map(f => Path.relative(root, f)).sort()
 }
 
@@ -191,16 +192,36 @@ function dynamic
   return out
 }
 
-// The exports nothing outside the module names.
-export
+// Whether `name` is called from inside js/opt.mjs, other than by its own
+// declaration. The second half of the rule is not decoration: `check` validates
+// a name for `declare` and `set`, and `onSet1` is what `onSet` calls for one
+// name, so a rule that only counted `Opt.<name>` uses would call both dead and
+// be wrong. An export is live when it is reached by name from outside, or called
+// by name from inside.
+//
+// The declaration is masked first, so its `function name (` cannot match, and a
+// call is required (a parenthesis, comma or close paren after the name) so a
+// bare declaration is not read as a use.
+function calledInside
+(src,
+ name) {
+  let body, re
+
+  body = uncommented(src).replace(new RegExp('export\\s*\\nfunction\\s+' + name + '\\b[^(]*'), '')
+  re = new RegExp('(?<![\\w.$])' + name + '\\s*[\\(,)]')
+  return re.test(body) ? 1 : 0
+}
+
+// The exports nothing outside the module names and nothing inside it calls.
 function unused
 () {
-  let used
+  let src, used
 
+  src = Fs.readFileSync(Path.join(root, 'js/opt.mjs'), 'utf8')
   used = uses()
   dynamic().forEach(n => used.add(n))
-  return exportsOf(Fs.readFileSync(Path.join(root, 'js/opt.mjs'), 'utf8'))
-    .filter(name => used.has(name) == 0)
+  return exportsOf(src)
+    .filter(name => (used.has(name) == 0) && (calledInside(src, name) == 0))
     .sort()
 }
 
@@ -215,10 +236,28 @@ function scanSeesTheTree
   equal(exportsOf('export\nfunction declare\n() {}\nexport\nlet name\n').includes('declare'), true,
         'an export is read')
   equal(used.has('declare'), true, 'the importers are read')
-  equal(used.has('inherit'), false, 'the module itself is not a use of its own export')
+  equal(used.has('check'), false, 'the module itself is not a use of its own export')
+  equal(calledInside('export\nfunction check\n() {}\nfunction other\n() {\n  check(1)\n}\n', 'check'), 1,
+        'a call inside the module is a use')
+  equal(calledInside('export\nfunction unusedOne\n() {}\n', 'unusedOne'), 0,
+        'a declaration alone is not a call')
 }
 
 test('opt exports', 'the scan reads exports and their uses', scanSeesTheTree)
+
+// The population is the app's code, not the tests'. A test that calls an export
+// is the pin written for it, so counting test/ lets every export whose only use
+// is its own unit test read as live -- which is exactly what happened to
+// `forEach` and `map` in test/opt.mjs.
+function testFilesAreNotCallers
+() {
+  let named
+
+  named = files().filter(f => f.startsWith('test/'))
+  equal(named.length, 0, 'test/ must not be a caller population, but it named: ' + named.join(', '))
+}
+
+test('opt exports', 'test/ is not counted as a caller population', testFilesAreNotCallers)
 
 function realTreeIsUsed
 () {
@@ -238,14 +277,14 @@ function plantedIsCaught
 () {
   let bad
 
-  bad = exportsOf('export let inherit, missing\n' +
+  bad = exportsOf('export let alpha, beta\n' +
                   'export\nfunction declare\n() {}\n' +
                   'export\nfunction get\n() {}\n' +
                   'export { buf } from \'./opt-buf.mjs\'')
     .filter(name => [ 'declare', 'get', 'buf' ].includes(name) == 0)
   equal(bad.length, 2, 'the exports nothing names are caught: ' + bad.join(', '))
-  equal(bad.includes('inherit'), true, 'the `export let` list is read')
-  equal(bad.includes('missing'), true, 'every name of the pair is read')
+  equal(bad.includes('alpha'), true, 'the `export let` list is read')
+  equal(bad.includes('beta'), true, 'every name of the pair is read')
 }
 
 test('opt exports', 'a planted unused export is caught', plantedIsCaught)

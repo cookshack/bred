@@ -76,23 +76,6 @@ function voffFocus
   }
 }
 
-function ensureCursorVisible
-(ed, scrollTop) {
-  let pos, first, last
-
-  pos = ed.getCursorPosition()
-  first = Math.floor(scrollTop / ed.renderer.lineHeight) - 1
-  last = Math.floor((scrollTop + ed.renderer.$size.scrollerHeight) / ed.renderer.lineHeight) - 3
-  if (pos.row < first) {
-    pos.row = Math.max(0, first)
-    ed.setPosition(pos)
-  }
-  else if (pos.row > last) {
-    pos.row = Math.max(0, last)
-    ed.setPosition(pos)
-  }
-}
-
 function diagnose
 (win, diag) {
   function covers
@@ -784,8 +767,6 @@ function _viewInit
   view.ed = ed
 
   //ed.setOption('autoScrollEditorIntoView', 1) // seems broken
-  if (0)
-    ed.session.on('changeScrollTop', scrollTop => ensureCursorVisible(ed, scrollTop))
 
   U.isDefined(buf.vars('ed').fillParent) || (buf.vars('ed').fillParent = 1)
   if (buf.vars('ed').fillParent)

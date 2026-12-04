@@ -14,31 +14,6 @@ function makeAutocomplete
 (view) {
   let autocomplete, coreLang
 
-  function autocompleteTags
-  (context) {
-    let word, options, p
-
-    word = context.matchBefore(/\w*/)
-    if (context.explicit ? 0 : (word.from == word.to))
-      return null
-
-    options = []
-
-    p = Pane.current()
-    word.view = p.view
-
-    return new Promise(resolve => {
-                         for (let count = 0, i = 0; i < Ed.ctags.length; i++)
-                           if (Ed.ctags[i].name.startsWith(word.text)) {
-                             options.push({ label: Ed.ctags[i].name, type: Ed.ctags[i].kind })
-                             if (count++ > 10)
-                               break
-                           }
-                         resolve({ from: word.from,
-                                   options: options || [] })
-                       })
-  }
-
   function autocompleteLsp
   (lang, context) {
     let word, options, p
@@ -77,7 +52,6 @@ function makeAutocomplete
                        })
   }
 
-  0 && (autocomplete = autocompleteTags)
   coreLang = view.buf.opt('core.lang')
   if ([ 'javascript', 'typescript' ].includes(coreLang))
     autocomplete = ctx => autocompleteLsp('javascript', ctx)

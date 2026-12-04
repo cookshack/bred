@@ -1,6 +1,5 @@
 import { BrowserWindow, ipcMain, WebContentsView } from 'electron'
 import * as Profile from './main-profile.mjs'
-import * as U from './common-util.mjs'
 
 let views, Hist
 
@@ -32,10 +31,8 @@ function onOpen
                                                 let event
 
                                                 // HACK flag from onPass
-                                                if (input.modifiers.includes('leftbuttondown')) {
-                                                  0 && U.arrRm1(input.modifiers, m => m == 'leftbuttondown')
+                                                if (input.modifiers.includes('leftbuttondown'))
                                                   return
-                                                }
 
                                                 event = makeEventFromInput(input)
 

@@ -23,6 +23,26 @@ import Url from 'node:url'
 // `0`, a feature flag, a `while (1)` guard -- because those are decisions with
 // a reason and this rule is only about a branch that cannot ever run.
 //
+// ch356 found the same shape one level over, and it is the sharper half: a
+// **function** declared in a module whose every reference sits in a dead range
+// has no caller at all, and the disabled branch is the only thing that stops
+// the linter from saying so. Two were live. `ext/core/lang.mjs` defined
+// `autocompleteTags` and reached it only through `0 && (autocomplete =
+// autocompleteTags)`, the shorthand that disables an assignment without a block
+// -- so the ctags completion the module once offered was not merely off, its
+// body was unreachable and unread. `js/wode-view.mjs` defined
+// `ensureCursorVisible` and called it only under `if (0)`, and that one is
+// worse than unused: its body is CodeMirror 5 (`ed.getCursorPosition`,
+// `ed.renderer.lineHeight`, `ed.setPosition`) left over from the wode split,
+// while the module now builds a CodeMirror 6 `EditorView` -- flipping the zero
+// would throw, not scroll.
+//
+// So the dead ranges cover both spellings, and the same scan answers both
+// questions: which namespace imports are left, and which functions are. A
+// function with **no** reference anywhere is not this rule's answer -- that is
+// what the linter already reports -- and a function named in another file is
+// that module's surface, which test/module-exports.mjs owns.
+//
 // It reads the tree's source rather than importing the modules: js/vc.mjs pulls
 // in the whole app, and the answer is about the text anyway, which is the same
 // comparison the importer makes.
@@ -143,11 +163,12 @@ function scan
   return out
 }
 
-// The ranges of `if (0) { ... }` and `else if (0) <one statement>`, as
-// `[ start, end )` offsets into the stripped text. A braced body runs to its
-// matching brace; a braceless one is the rest of the line, which is how this
-// tree writes the arm that prompted the rule (`else if (0)` newline
-// `Browse.browse(url)`).
+// The ranges of `if (0) { ... }`, `else if (0) <one statement>`, and the
+// `0 && <expression>` shorthand, as `[ start, end )` offsets into the stripped
+// text. A braced body runs to its matching brace; a braceless one is the rest
+// of the line, which is how this tree writes the arm that prompted the rule
+// (`else if (0)` newline `Browse.browse(url)`) and how ext/core/lang.mjs writes
+// its `0 && (autocomplete = autocompleteTags)`.
 function deadRanges
 (text) {
   let out, m, re
@@ -174,6 +195,18 @@ function deadRanges
   re = /(?:else\s+)?if\s*\(\s*0\s*\)[ \t]*\n[ \t]*([^\n]*)/g
   while ((m = re.exec(text)))
     out.push([ m.index, m.index + m[ 0 ].length ])
+  // `0 && ...` disables a call or an assignment with no block at all. The zero
+  // must not be the tail of a longer number or a member name, or `10 && x` and
+  // `a.0` would read as dead.
+  re = /(?<![A-Za-z0-9_$.])0\s*&&\s*/g
+  while ((m = re.exec(text))) {
+    let i
+
+    i = m.index + m[ 0 ].length
+    while ((i < text.length) && (text[ i ] == '\n' ? 0 : 1))
+      i += 1
+    out.push([ m.index, i ])
+  }
   return out
 }
 
@@ -235,6 +268,103 @@ function wordBefore
 function wordAfter
 (text, i) {
   return (i < text.length) && isWordChar(text[ i ]) ? 1 : 0
+}
+
+// Every mention of `name` in `text` at an offset where it is a whole word, so
+// `tags` is not read inside `autocompleteTags` and a prefix is not a use.
+function mentions
+(text, name) {
+  let out, at
+
+  out = []
+  at = 0
+  while (at < text.length) {
+    let i
+
+    i = text.indexOf(name, at)
+    if (i < 0)
+      break
+    at = i + name.length
+    if ((wordBefore(text, i) == 0) && (wordAfter(text, i + name.length) == 0))
+      out.push(i)
+  }
+  return out
+}
+
+// The functions declared in one file whose every reference -- in any file of
+// the surface -- lands in a dead range of its own module.
+//
+// It reads the same `deadRanges` the import half does, because it is the same
+// defect: a name that reads as used while the only use cannot run. What it
+// deliberately does not report is a function with no reference anywhere -- the
+// linter already names that -- and a function named in another file, which is
+// that module's surface and test/module-exports.mjs's question.
+//
+// `texts` is the whole surface as `Map(path -> stripped text)`, so a call from
+// another module counts as live. It answers `{ file, name, line }` for each
+// dead one, `line` being where the disabled use is.
+export
+function deadFunctions
+(texts) {
+  let out
+
+  out = []
+  texts.forEach((text, file) => {
+                  let ranges, names, m, re
+
+                  ranges = deadRanges(text)
+                  if (ranges.length == 0)
+                    return
+                  names = new Set()
+                  re = /function\s+([A-Za-z_$][\w$]*)\s*\(/g
+                  while ((m = re.exec(text)))
+                    names.add(m[ 1 ])
+                  names.forEach(name => {
+                                  let live, dead, deadAt
+
+                                  live = 0
+                                  dead = 0
+                                  deadAt = 0
+                                  texts.forEach((other, otherFile) => {
+                                                  mentions(other, name).forEach(at => {
+                                                                                  // the declaration is not a use
+                                                                                  if ((otherFile == file)
+                                                                                                                           && /function\s+$/.test(other.slice(Math.max(0, at - 9), at)))
+                                                                                    return
+                                                                                  if ((otherFile == file)
+                                                                                                                           && ranges.some(r => (at >= r[ 0 ]) && (at < r[ 1 ]))) {
+                                                                                    dead += 1
+                                                                                    if (deadAt == 0)
+                                                                                      deadAt = at
+                                                                                  }
+                                                                                  else
+                                                                                    live += 1
+                                                                                })
+                                                })
+                                  if ((live == 0) && (dead > 0))
+                                    out.push({ file,
+                                               name,
+                                               line: text.slice(0, deadAt).split('\n').length })
+                                })
+                })
+  return out
+}
+
+// The whole surface as `Map(relative path -> stripped text)`. The function half
+// needs every file at once, unlike `deadImports`, which answers per file.
+function surfaceTexts
+(top, files) {
+  let texts
+
+  texts = new Map()
+  files.forEach(f => texts.set(Path.relative(top, f), scan(Fs.readFileSync(f, 'utf8'), 0)))
+  return texts
+}
+
+// The function question for the whole tree, as `file:line: name` lines.
+function treeDeadFunctions
+(top, files) {
+  return deadFunctions(surfaceTexts(top, files)).map(d => d.file + ':' + d.line + ': ' + d.name)
 }
 
 // Every .mjs under js/ and ext/, as repository-relative paths, skipping the
@@ -419,6 +549,128 @@ function realTree
 }
 
 test('dead branch', 'the real tree has no import used only inside if (0)', realTree)
+
+// The defect, planted: the function is named once, inside the disabled branch,
+// so no-unused-vars counts a reference and nothing reports the body.
+function bracedDeadFunction
+() {
+  let texts, found
+
+  texts = new Map([ [ 'a.mjs',
+                      scan('function used\n() {}\n' +
+                           'function gone\n() {}\n' +
+                           'used()\n' +
+                           'if (0) {\n' +
+                           '  gone()\n' +
+                           '}\n',
+                           0) ] ])
+  found = deadFunctions(texts)
+  equal(found.length, 1, 'one dead function')
+  equal(found[ 0 ].name, 'gone', 'names it')
+  equal(found[ 0 ].line, 7, 'names the line of the disabled use')
+}
+
+test('dead function', 'a function used only inside if (0) { } is dead', bracedDeadFunction)
+
+// The ext/core/lang.mjs spelling: no block at all, just `0 && ...`.
+function shorthandDeadFunction
+() {
+  let texts, found
+
+  texts = new Map([ [ 'b.mjs',
+                      scan('function tags\n() {}\n' +
+                           'let ac\n' +
+                           '0 && (ac = tags)\n',
+                           0) ] ])
+  found = deadFunctions(texts)
+  equal(found.length, 1, 'the 0 && shorthand is a dead branch')
+  equal(found[ 0 ].name, 'tags', 'names it')
+  equal(found[ 0 ].line, 4, 'names the line of the disabled use')
+}
+
+test('dead function', 'a function used only behind 0 && is dead', shorthandDeadFunction)
+
+// js/wode-view.mjs's spelling: the `if (0)` line, then the call on the next.
+function bracelessDeadFunction
+() {
+  let texts, found
+
+  texts = new Map([ [ 'c.mjs',
+                      scan('function visible\n() {}\n' +
+                           'let ed\n' +
+                           'if (0)\n' +
+                           '  visible(ed)\n',
+                           0) ] ])
+  found = deadFunctions(texts)
+  equal(found.length, 1, 'a braceless if (0) arm is a dead branch')
+  equal(found[ 0 ].name, 'visible', 'names it')
+  equal(found[ 0 ].line, 5, 'names the line of the disabled use')
+}
+
+test('dead function', 'a function used only in a braceless if (0) arm is dead', bracelessDeadFunction)
+
+// One use where the code runs is enough to keep it, and this is the case that
+// keeps the rule from reporting every module with a disabled experiment.
+function functionWithLiveUse
+() {
+  let texts
+
+  texts = new Map([ [ 'd.mjs',
+                      scan('function f\n() {}\n' +
+                           'if (0) {\n' +
+                           '  f()\n' +
+                           '}\n' +
+                           'f()\n',
+                           0) ] ])
+  equal(deadFunctions(texts).length, 0, 'a live use keeps the function')
+}
+
+test('dead function', 'one live use keeps the function', functionWithLiveUse)
+
+// A use in another file is a live use: the function is that module's surface,
+// and this rule is not the export-surface rule.
+function functionUsedElsewhere
+() {
+  let texts
+
+  texts = new Map([ [ 'e.mjs',
+                      scan('export\nfunction shared\n() {}\n', 0) ],
+                    [ 'f.mjs',
+                      scan("import { shared } from './e.mjs'\nshared()\n", 0) ] ])
+  equal(deadFunctions(texts).length, 0, 'a use in another file is live')
+}
+
+test('dead function', 'a use in another file keeps the function', functionUsedElsewhere)
+
+// A commented-out use is not a use, and a string is not code. Neither function
+// is reported here: `onlyCommented` has no reference at all, which is the
+// linter's question, and the other's only mention is inside a quote.
+function functionOnlyCommented
+() {
+  let texts
+
+  texts = new Map([ [ 'g.mjs',
+                      scan('function onlyCommented\n() {}\n' +
+                           'function quoted\n() {}\n' +
+                           "let s = 'quoted()'\n" +
+                           '// onlyCommented()\n',
+                           0) ] ])
+  equal(deadFunctions(texts).length, 0, 'a comment or a string is not a use')
+}
+
+test('dead function', 'a commented or quoted use is not a use', functionOnlyCommented)
+
+// The tree itself, and that is the half that would have caught both real ones.
+function realTreeFunctions
+() {
+  let errors
+
+  errors = treeDeadFunctions(root, [ ...sources(Path.join(root, 'js')), ...sources(Path.join(root, 'ext')) ])
+  equal(errors.length, 0,
+        'these functions are referenced only from a branch that cannot run: ' + errors.join(' | '))
+}
+
+test('dead function', 'no function in js/ or ext/ is used only in a dead branch', realTreeFunctions)
 
 Object.entries(tests).forEach(oneGroup)
 

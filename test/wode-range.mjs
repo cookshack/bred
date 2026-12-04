@@ -56,9 +56,11 @@ test('make', 'order swaps from and to',
        let r
 
        r = WodeRange.make(viewFor('a\nbb\nccc'), 4, 2)
-       equal(r.text, 'bb')
+       // Read the ends before `.text`: that getter calls order(), so a test that
+       // slices first passes whether or not the range was ever normalised.
        equal(r.from, 2)
        equal(r.to, 4)
+       equal(r.text, 'bb')
      })
 
 test('make', 'start and end are positions',
@@ -102,6 +104,36 @@ test('make', 'remove dispatches ordered change',
        equal(got.changes.insert, '')
      })
 
+// A range built with its ends the other way round still names the same stretch
+// of text, so every accessor has to report the same stretch. `order()` was
+// called only by the `text` getter and by `remove()`, so the other accessors
+// read the raw ends and disagreed with those two -- and with themselves, since
+// reading `.text` mutated the range under the other reads. `makeSearcher`
+// (js/wode-complete.mjs) asks `opts.range.contains(range.start)` on a range
+// built by `fromPoints`, so a reversed one answered false for a position it
+// held.
+test('make', 'reversed range reports ordered ends on a fresh read',
+     () => {
+       let r
+
+       r = WodeRange.make(viewFor('a\nbb\nccc'), 4, 2)
+       equal(r.from, 2)
+       equal(r.to, 4)
+       equal(r.startBep, 2)
+       equal(r.endBep, 4)
+       equal(r.start.column, 0)
+       equal(r.end.column, 2)
+     })
+
+test('make', 'contains does not depend on reading text first',
+     () => {
+       let r
+
+       r = WodeRange.make(viewFor('a\nbb\nccc'), 4, 2)
+       equal(r.contains({ row: 1, column: 1 }), true)
+       equal(r.contains({ row: 0, column: 0 }), false)
+     })
+
 test('fromPoints', 'converts both positions',
      () => {
        let r
@@ -109,6 +141,19 @@ test('fromPoints', 'converts both positions',
        r = WodeRange.fromPoints(viewFor('a\nbb\nccc'), { row: 0, column: 0 }, { row: 1, column: 0 })
        equal(r.from, 0)
        equal(r.to, 2)
+     })
+
+// The shape `makeSearcher` builds for a backwards search: the two points are
+// handed over in the order they were read, so a selection made upwards gives a
+// reversed range. `contains` is what that caller asks of it.
+test('fromPoints', 'reversed points still contain a position between them',
+     () => {
+       let r
+
+       r = WodeRange.fromPoints(viewFor('a\nbb\nccc'), { row: 1, column: 2 }, { row: 1, column: 0 })
+       equal(r.from, 2)
+       equal(r.to, 4)
+       equal(r.contains({ row: 1, column: 1 }), true)
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

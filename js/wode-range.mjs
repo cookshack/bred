@@ -5,6 +5,18 @@ function make
 (view, from, to) {
   let r
 
+  // A range names the stretch between two points, and which end was given first
+  // does not change the stretch. `order()` used to be called only by the `text`
+  // getter and by `remove()`, so those two read an ordered pair while `start`,
+  // `end`, `startBep`, `endBep` and `contains` read the raw arguments -- and
+  // reading `.text` silently swapped the ends under the other reads, so one
+  // range answered two different questions depending on the order it was asked.
+  // `makeSearcher` (js/wode-complete.mjs) asks `opts.range.contains(range.start)`
+  // on a range built by `fromPoints`, and a reversed one answered false for a
+  // position it held. Normalise once, at construction, so a fresh range is
+  // ordered whatever it is asked. The setters stay raw: a caller that adjusts an
+  // end mid-computation (js/wode.mjs `flushTrailing`, ext/query/query.mjs)
+  // assigns both ends in its own order and must not have each one swap the pair.
   function order
   () {
     if (from > to) {
@@ -27,7 +39,6 @@ function make
         },
         get text
         () {
-          order()
           return view.ed.state.sliceDoc(from, to)
         },
         get empty
@@ -73,6 +84,8 @@ function make
           order()
           view?.ed?.dispatch({ changes: { from, to, insert: '' } })
         } }
+
+  order()
 
   return r
 }

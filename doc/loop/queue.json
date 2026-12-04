@@ -8958,6 +8958,20 @@
         "test/menu-exports.mjs"
       ],
       "repro": "grep -nE '\\bMenu\\.(item|line|menu0)\\b' over js/, ext/, bin/ and test/ finds no hit, and git log --all -S'Menu.item' finds no commit that ever had one; every caller of those three helpers spells it MenuCommon.item, MenuCommon.line, MenuCommon.menu0 in js/menu.mjs, while js/Menu.mjs's own line 4 advertises them as the Menu surface"
+    },
+    {
+      "id": "ch318",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "js/main-file.mjs's decompress has a .tgz arm that cannot fire: U.compressedExt only matches .gz, so onGet never takes the compressed branch for a .tgz and reads its gzip bytes as UTF-8 text",
+      "files": [
+        "js/main-file.mjs",
+        "test/main-file.mjs"
+      ],
+      "repro": "U.compressedExt('x.tgz') returns undefined (its exts list is ['.gz'] only), and it is the sole gate on onGet's compressed branch, so decompress's second test for '.tgz' is unreachable. Reading a .tgz through file.get therefore takes the plain utf8 read: every gzip byte in 0x80..0xff becomes U+FFFD and the opened buffer shows garbage instead of a miss. Confirmed: node -e with U.compressedExt('a.tgz') === undefined while decompress('a.tgz') would gunzip it."
     }
   ],
   "measures": {

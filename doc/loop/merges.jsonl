@@ -361,3 +361,4 @@
 {"ts":"2026-12-04T00:43:30.577Z","id":"ch311","lane":"a1","hash":"a9b80abc","tip":"a9b80abc9741df9b5ac25e8c696dff83d18a6fd9","proof":"npx mocha --exit test/ext-free.mjs"}
 {"ts":"2026-12-04T00:49:47.076Z","id":"ch314","lane":"a2","hash":"793f9b50","tip":"793f9b50bb8462e714c3a79da583a3bd7aa32df7","proof":"npx mocha --exit test/em-dup-bindings.mjs"}
 {"ts":"2026-12-04T01:00:54.526Z","id":"ch315","lane":"a1","hash":"548e688d","tip":"548e688d42278707d9aee46466b5670670d39869","proof":"npx mocha --exit test/ext-free.mjs test/wode-view-e2e.mjs"}
+{"ts":"2026-12-04T01:19:42.545Z","id":"ch317","lane":"a2","hash":"fbbfa928","tip":"fbbfa928381464947eda36689d04bcc1862a7a6b","proof":"npx mocha --exit test/menu-exports.mjs"}

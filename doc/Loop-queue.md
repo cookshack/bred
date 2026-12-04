@@ -78,6 +78,7 @@ before.
 |----|------|------|--------|-------|-------|
 | ch348 | core | a1 | triage | js/dir-ops.mjs exports three names nothing outside the module names: edit, editIfSupported and touch are each registered with Cmd.add from its own init | js/dir-ops.mjs, test/module-exports.mjs |
 | mh10 | man | a1 | triage | js/man-char.mjs exports charByNumber and js/opt-util.mjs exports d, and neither is named anywhere outside its own file | js/man-char.mjs, js/opt-util.mjs, test/module-exports.mjs |
+| ch349 | core | a3 | triage | js/wode.mjs exports two names nothing outside the module names: 'version' returns the vendored CodeMirror version and no reader exists, and 'bepVisible' is used only inside the module | js/wode.mjs, test/wode-exports.mjs |
 
 ## Done
 

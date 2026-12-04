@@ -9044,7 +9044,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "Loc.make's needsDotExpand() has no caller: prepDir's guard was deleted with normalize, so the method is a surface nothing can reach",
       "files": [
@@ -9053,7 +9053,8 @@
       ],
       "repro": "git grep -n 'needsDotExpand' over js/, ext/, bin/ and test/ finds only js/loc.mjs's declaration and export plus test/loc.mjs's four cases; no production caller. b1bc7946 added normalize() and deleted prepDir's `if (dir.needsDotExpand()) Mess.toss('. expansion is hard')` in the same commit, so the method has had no caller since it was written. Its four tests pass but pin a function the app never calls: the same shape as ch299 (Panel.end), ch312 (Tab.every) and ch303 (Subagent.setPrompt).",
       "notes": "Found by auditing every method of the object Loc.make returns against the places that name it (js/, ext/, bin/), after pick exited 2 with the queue dry, TRY.md all landed or verdicted, css-hunt dead 0 and the option/cmd/export hunts nil. needsDotExpand is the only one of the ten methods named nowhere in production code; the other nine are all called. Both its introduction (456ddf1b / fa8e7cc5) and the commit that made it dead (b1bc7946) are in git history, so this is a vacancy, not a caller that may still arrive.",
-      "note": "Loc.make's needsDotExpand() had no caller: b1bc7946 added normalize() and deleted prepDir's '. expansion is hard' guard in the same commit, so the method was unreachable from the moment it was written, and its four test/loc.mjs cases passed the whole time -- a test pinning a function no path can reach. Deleted the method and its cases, and pinned the rule in test/loc.mjs: every method Loc.make returns must be named by a .name use under js/, ext/ or bin/, or be gone (test/panel.mjs's export rule one level in; the sibling of ch299 Panel.end, ch303 Subagent.setPrompt, ch312 Tab.every). The scan is deliberately generous -- any .<word> in production code -- so it can overcount, the direction the rule must err in. Measured: npx mocha --exit test/loc.mjs 76 passing / 1 failing at base naming needsDotExpand, 77 passing after; a planted needsDotExpand back fails the new case by name, so the pin fires; npm run check clean; npm test 3271 passing, 0 failing; merge gated red at base, green after, suite ok, landed 768d253e."
+      "doneHash": "519cf4b5",
+      "proof": "npx mocha --exit test/loc.mjs"
     },
     {
       "id": "ch323",

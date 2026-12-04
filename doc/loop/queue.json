@@ -9859,6 +9859,21 @@
       "note": "ext/code/code.mjs exported laneTab, the handler the module's own init registers as the 'code lane tab' command: declared at 2245, wrapped by the Cmd.add at 3824, named again in the Cmd.remove at 3927. Nothing outside names Code.laneTab, so the fix drops the export word and leaves the function and its command as they were. Found after pick --claim exited 2 (queue ready 0, ch362 in triage on a1), bin/loop.mjs try had no new entry, and node bin/css-hunt.mjs reported dead 0: applied the rule test/module-exports.mjs states across the whole tree, resolving each import by specifier rather than by alias. That resolution is the reason this rule can own the module at all -- Code is also the alias js/main.mjs gives js/main-code.mjs, so a bare-alias scan would read that module's eight exports as uses of this one and call laneTab's neighbours live by accident. The new pin test/code-code-exports.mjs states the rule, the namesake-alias trap, and the extension lifecycle exception (js/ext.mjs names init/free on the namespace object from import(loc.path)); measured red at base with exactly 'these are dead, so nothing can run them: laneTab', green after. npm run check clean; test/code-code-exports.mjs 3 passing, the four sibling export tests 20 passing, test/code-events.mjs 80, test/code-sessions.mjs + test/code-stream.mjs 50; suite ok at the integrated tip (b4548ebc).",
       "doneHash": "b4548ebc",
       "proof": "npx mocha --exit test/code-code-exports.mjs"
+    },
+    {
+      "id": "ch364",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "ext/assist/assist.mjs exports make, which nothing in the tree names: it is a dead helper with no caller",
+      "files": [
+        "ext/assist/assist.mjs",
+        "test/assist-exports.mjs"
+      ],
+      "repro": "the rule test/module-exports.mjs states, applied to a module it does not list: every export of a module must be named by a use outside it. grep -rn 'Assist\\.' over js/ ext/ bin/ test/ finds only divW (5 uses), free (1), init (2) and refreshFor (1); no Assist.make exists anywhere, no dynamic Assist['make'], and the module's own body never calls make either -- the only 'make(' in the file is Ed.make( on line 44, inside make itself. So the export word says a caller may reach in and run the editor-opening helper on its own while nothing does, and unlike its siblings the function has no caller at all, so the fix deletes it rather than only dropping the word.",
+      "notes": "Found after bin/loop.mjs pick --claim exited 2 (queue ready 0, every next row retracted), bin/loop.mjs try had no new entry and node bin/css-hunt.mjs reported dead 0. Applied the per-module export rule that test/{module,wode-view,code-ui}-exports.mjs state across every module with a namespace import: resolved each import by specifier, then checked every export against a '<alias>.<name>' use outside the module, and separated the ext lifecycle hooks (init/free, which js/ext.mjs calls off the namespace object as ext.init()/ext.free()) so they do not read as dead. ext/assist/assist.mjs's make is the only dead one in ext/, and the only one whose function no caller reaches at all."
     }
   ],
   "measures": {

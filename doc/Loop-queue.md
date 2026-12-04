@@ -80,6 +80,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch362 | core | a1 | triage | removing an extension leaves the menu entries its init() added: Menu.add appends to Menu.make's spec and nothing removes it, so a removed extension keeps a dead Help row and a re-add duplicates it | js/menu.mjs, js/Menu.mjs, ext/samples/samples.mjs, test/menu-remove.mjs |
+| ch364 | core | a2 | triage | ext/assist/assist.mjs exports make, which nothing in the tree names: it is a dead helper with no caller | ext/assist/assist.mjs, test/assist-exports.mjs |
 
 ## Done
 

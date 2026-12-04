@@ -9714,6 +9714,22 @@
       ],
       "repro": "open a Step buffer (Cmd 'stepper'), and the webview's preload attribute is file://<app>/preload.js, which does not exist: Loc.appDir() is the repo root (js/main.mjs passes app.getAppPath()), and f41faafb moved preload.js to js/preload.js, while js/main.mjs still builds its own path with import.meta.dirname (js/). The rule: every Loc.appDir().join('<rel>') literal in js/ or ext/ must name a file that exists (lib/ is provisioned by postinstall, so it is out of scope). A scan over js/ and ext/ finds exactly one offender, ext/step/step.mjs:674, and preload.js is absent from the tree while js/preload.js is tracked",
       "notes": "found after pick --claim exited 2: TRY.md has no new entry (all 16 are landed or verdicted), css-hunt reports dead 0, and the export hunts ch352/ch354 already hold a1/a2. Ran the mechanical 'path literal names a file that exists' rule over Loc.appDir().join(...) and got one real row"
+    },
+    {
+      "id": "ch356",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "two functions are referenced only from a branch that cannot run: ext/core/lang.mjs's autocompleteTags sits behind '0 && (autocomplete = autocompleteTags)', and js/wode-view.mjs's ensureCursorVisible behind 'if (0)'",
+      "files": [
+        "ext/core/lang.mjs",
+        "js/wode-view.mjs",
+        "test/dead-branch-exports.mjs"
+      ],
+      "repro": "git grep -n 'autocompleteTags' over js/, ext/, bin/ and test/ answers two lines, both in ext/core/lang.mjs: the definition at 17 and '0 && (autocomplete = autocompleteTags)' at 80. git grep -n 'ensureCursorVisible' answers the definition at js/wode-view.mjs:79 and 'ed.session.on(changeScrollTop, ...)' at 788, which is the single statement under 'if (0)'. Neither name is read where the code runs, so both functions are unreachable and no test or check reports it: no-unused-vars counts the reference inside the disabled branch, and that branch reads as a decision somebody may switch on. ensureCursorVisible is worse than unused: it is CodeMirror 5 API (ed.getCursorPosition, ed.renderer.lineHeight, ed.setPosition) left over from the wode split, and js/wode-view.mjs creates a CodeMirror 6 EditorView, so flipping the if (0) would throw rather than scroll.",
+      "notes": "Found after pick --claim exited 2 with every ready/next row retracted, TRY.md had no new entry, css-hunt reported dead 0 and the options hunt (Opt.declare vs Opt.get) was clean. The rule is the one test/dead-branch-exports.mjs already states, applied to a function declared in the file instead of a namespace import: a function whose every reference lands inside an if (0) body or a '0 &&' shorthand is dead, and the scanner and deadRanges it already has answer it."
     }
   ],
   "measures": {

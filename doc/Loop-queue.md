@@ -79,6 +79,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch355 | core | a1 | triage | ext/step/step.mjs builds the webview preload from a root preload.js that has not existed since f41faafb moved it to js/preload.js | ext/step/step.mjs, test/step-dom.mjs |
+| ch356 | core | a2 | triage | two functions are referenced only from a branch that cannot run: ext/core/lang.mjs's autocompleteTags sits behind '0 && (autocomplete = autocompleteTags)', and js/wode-view.mjs's ensureCursorVisible behind 'if (0)' | ext/core/lang.mjs, js/wode-view.mjs, test/dead-branch-exports.mjs |
 
 ## Done
 

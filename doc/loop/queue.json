@@ -9678,6 +9678,21 @@
       "repro": "git grep -n 'WodeView\\.\\(von\\|voff\\)Focus' over js/, ext/, bin/ and test/ finds nothing, and a scan of every 'WodeView.<name>' use outside js/wode-view.mjs leaves vonFocus and voffFocus as the only two of its ten exports unnamed; both are called from the module's own handler block (js/wode-view.mjs:807-809, 'if (view.ev_onFocus) voffFocus(view, view.ev_onFocus)' then 'view.ev_onFocus = vonFocus(view, onFocus)'), so the functions stay and only the export word is dead -- the same shape as ch342, ch346 and ch350",
       "notes": "found by the mechanical export hunt after pick exit 2: TRY.md has no new entry (all 16 landed or verdicted) and css-hunt reports dead 0. js/wode-view.mjs is already named in test/module-exports.mjs's header as the module the rule deliberately excluded; the reason given there is that voffFocus is live through the module's own init, which is true of the function and not of the export. RETRACTED: filed on test/module-exports.mjs, which ch352 is already changing on lane a1, so pick skipped it for overlap and the row could not be taken. Re-filed with its own pin, test/wode-view-exports.mjs, on lane a2, which is the sibling of test/wode-exports.mjs (the same rule for js/wode.mjs, including its two-alias subtlety). The work stands: vonFocus and voffFocus are exported and named only inside js/wode-view.mjs.",
       "retracted": "filed on test/module-exports.mjs, which ch352 is already changing on lane a1, so pick skipped it for overlap and the row could not be taken. Re-filed with its own pin, test/wode-view-exports.mjs, on lane a2, which is the sibling of test/wode-exports.mjs (the same rule for js/wode.mjs, including its two-alias subtlety). The work stands: vonFocus and voffFocus are exported and named only inside js/wode-view.mjs."
+    },
+    {
+      "id": "ch354",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "js/wode-view.mjs exports vonFocus and voffFocus, which nothing outside the module names: both are called only from the module's own init",
+      "files": [
+        "js/wode-view.mjs",
+        "test/wode-view-exports.mjs"
+      ],
+      "repro": "git grep -n 'WodeView\\.v\\(on\\|off\\)Focus' over js/, ext/, bin/ and test/ finds nothing; both are called from the module's own handler block at js/wode-view.mjs:807-809 ('if (view.ev_onFocus) voffFocus(view, view.ev_onFocus)' then 'view.ev_onFocus = vonFocus(view, onFocus)'), so the functions stay and only the export word is dead. The pin is test/wode-view-exports.mjs, the sibling of test/wode-exports.mjs: the rule is every export of js/wode-view.mjs must be named by a 'WodeView.<name>' use outside the module, and it is red at base naming exactly vonFocus and voffFocus",
+      "notes": "found by the mechanical export hunt after pick exit 2: TRY.md has no new entry (all 16 landed or verdicted) and css-hunt reports dead 0. js/wode-view.mjs is named in test/module-exports.mjs's header as the module the rule deliberately left out; the reason given there is that voffFocus is live through the module's own init, which is true of the function and not of the export. Filed first as ch353 on test/module-exports.mjs, which ch352 is changing on lane a1, so pick skipped it for overlap; this one carries its own pin on lane a2."
     }
   ],
   "measures": {

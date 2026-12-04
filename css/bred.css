@@ -2137,9 +2137,10 @@ div.cm-line.cm-activeLine::after,
   content: " ";
   position: absolute;
   top: 0;
-  /* match left pad of .cm-line (and should be of codemirror-indentation-markers) */
-  left: 6px;
-  /* FIX keep codemirror-indentation-markers happy for now */
+  /* .cm-line's left pad is 6px, but codemirror-indentation-markers draws the
+     indent guides from 2px, so the active line starts there until they agree
+     (FIX). One declaration, because a second one here only ever described a
+     value the browser never used. */
   left: 2px;
   right: 0;
   height: 100%;

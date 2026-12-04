@@ -9598,7 +9598,7 @@
       "area": "man",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "js/man-char.mjs exports charByNumber and js/opt-util.mjs exports d, and neither is named anywhere outside its own file",
       "files": [
@@ -9606,7 +9606,9 @@
         "js/opt-util.mjs",
         "test/module-exports.mjs"
       ],
-      "repro": "Append { file: Path.join('js', 'man-char.mjs'), alias: 'Char' } and { file: Path.join('js', 'opt-util.mjs'), alias: 'OptUtil' } to test/module-exports.mjs's modules list, then run npx mocha --exit test/module-exports.mjs: it fails naming charByNumber and d. Measured with that file's own exportsOf/uses logic: Char.* in the tree is only charOf, charOfBracket and charNumber (js/man-parse.mjs), so charByNumber -- called four times from inside man-char.mjs itself -- has no reader outside; OptUtil.* is only clean and shared (js/opt.mjs, js/opt-buf.mjs, js/opt-mode.mjs), so d -- whose whole body is a self-assignment inside if (0) -- has none. Both modules are imported only as import * as, so no named import breaks."
+      "repro": "Append { file: Path.join('js', 'man-char.mjs'), alias: 'Char' } and { file: Path.join('js', 'opt-util.mjs'), alias: 'OptUtil' } to test/module-exports.mjs's modules list, then run npx mocha --exit test/module-exports.mjs: it fails naming charByNumber and d. Measured with that file's own exportsOf/uses logic: Char.* in the tree is only charOf, charOfBracket and charNumber (js/man-parse.mjs), so charByNumber -- called four times from inside man-char.mjs itself -- has no reader outside; OptUtil.* is only clean and shared (js/opt.mjs, js/opt-buf.mjs, js/opt-mode.mjs), so d -- whose whole body is a self-assignment inside if (0) -- has none. Both modules are imported only as import * as, so no named import breaks.",
+      "doneHash": "bb8bd207",
+      "proof": "npx mocha --exit test/module-exports.mjs"
     }
   ],
   "measures": {

@@ -9020,6 +9020,21 @@
       "note": "An Em key map hangs off the mode object, so neither Ext.unload's Cmd.removeOwned (which walks command maps and no event map) nor an extension's own free() can take back a binding written into ANOTHER module's mode. Before this, unloading ext/ruler left 'A-q -> fill to ruler' live on 'ed' and unloading ext/query left 'C-x i -> llm insert' live on 'ed'; the keys still resolved through the mode stack while the commands they named were already deleted, so pressing one warned 'run missing'. Both frees now call Em.remove(seq, 'ed'), the only thing that reaches a map the module did not make. test/ext-free.mjs gains the scan rule its root-map rule already stated, one layer out: a three-argument Em.on whose mode the module does not add must have its (seq, mode) pair handed to Em.remove in a free(); it reports an unresolvable third argument as unnamed instead of guessing. Measured with a probe against js/Em.mjs: base answers 'fill to ruler' after removeOwned('ruler') and undefined once Em.remove('A-q','ed') runs. Red at base on that one test naming both call sites, green after; check clean, test/ext-free.mjs 23 passing (em+mode 114 together), full suite 3271 passing.",
       "doneHash": "f34377d9",
       "proof": "npx mocha --exit test/ext-free.mjs"
+    },
+    {
+      "id": "ch321",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "js/point.mjs's scrollerOf returns the outermost scrollable ancestor, not the nearest, so sync scrolls the wrong containing pane",
+      "files": [
+        "js/point.mjs",
+        "test/point.mjs"
+      ],
+      "repro": "scrollerOf's own comment says 'nearest scrollable container between the text and the pane', but the walk assigns sc = n on every match while climbing to elePane, so the last (outermost) match wins. Reachable because a nested prompt is a pane with overflow-y:auto inside a pane with overflow-y:auto (js/prompt.mjs nests .bred-nested-pane-w, css/bred.css .paneW is overflow-y:auto): a point in the nested prompt computes its delta against the OUTER scroller, so sync scrolls the outer pane and the point stays off-screen. Reproduced in happy-dom: pane > outer(auto) > inner(auto) > text, point.sync() scrolls 'outer', not 'inner'.",
+      "notes": "Found by reading js/point.mjs end to end after pick exited 2 (queue dry, TRY all landed/verdicted, css-hunt dead 0, export/cmd/opt/attr hunts nil). Reproduced with a two-scroller DOM before filing."
     }
   ],
   "measures": {

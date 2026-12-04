@@ -14,12 +14,18 @@ exits. It does not schedule, does not dispatch, and **does not wait on anyone** 
 if it is waiting, something is wrong, because nothing is supposed to be waiting
 on it.
 
-**The exit code is the supervisor's only signal**, so it is part of the contract:
+**Report the outcome; the process exit cannot carry it.** The supervisor spawns
+`opencode run`, which exits 0 whenever a turn finishes, so a turn that took no
+item and a turn that landed one look identical to it. Before you exit, say what
+you did:
 
-- **0** — took an item and finished with it (landed, or parked with a reason).
-- **2** — nothing available. Not an error: the supervisor should stop or retry
-  later.
-- **1** — something is broken. The supervisor should look.
+    bin/loop.mjs outcome 0    # took an item and finished with it (landed, or parked with a reason)
+    bin/loop.mjs outcome 2    # nothing available; not an error, the rig backs off and retries
+    bin/loop.mjs outcome 1    # something is broken; the supervisor should look
+
+The supervisor reads that file instead of the process status and deletes it, so
+the answer is about this turn and no other. A worker that dies before reporting
+keeps its process status, which is the one thing that status reports well.
 
 ## The block
 
@@ -60,8 +66,9 @@ on it.
     **Never wait.** Not for a lane to free, not for another worker's merge, not
     for a lease to expire. Waiting is how a turn is lost: the run had workers
     spend their whole turn checking a peer's progress and timing out with nothing
-    to show. If the lane you want is taken, take a different one or exit 2. If an
-    operation refuses because somebody else is mid-merge, do something else.
+    to show. If the lane you want is taken, take a different one or report
+    `bin/loop.mjs outcome 2` and exit. If an operation refuses because somebody
+    else is mid-merge, do something else.
 
     **Read `out/loop/` logs as history, never as state.** They are from earlier
     workers, possibly from earlier runs, and the bugs they describe are usually
@@ -98,6 +105,12 @@ on it.
        no rule defines it, nothing reads it back" rule turned 231 candidates into
        47 real rows. A rule you cannot state in one sentence is the one that files
        false rows, so state it in the row's `--repro`.
+
+       Write a scan as a file under `/tmp/opencode` and run it under a timeout:
+       `timeout 120 node /tmp/opencode/scan.mjs`. A throwaway with an endless
+       loop outlives the turn that wrote it -- one `while (re.exec(...))` on a
+       non-global regex spun at 100% CPU for 43 minutes after its worker exited,
+       and nothing was watching it.
     3. There is a laws harness (`bin/law-hunt.mjs hunt <suite> --seeds N`) for
        invariants that hold over a sequence of operations, but it has found
        nothing on two toy suites and is parked: use it only with a real invariant,
@@ -114,9 +127,10 @@ on it.
        It is on some lane, and that lane may be the busy one: do not wait for it.
        Take whatever `pick` offers now, and leave your row for whoever gets it.
 
-    If reading finds nothing worth filing, say what you read and exit 2 -- the
-    supervisor backs off and tries again. Do not invent work to avoid exiting 2: a
-    false row costs the next worker more than an idle minute.
+    If reading finds nothing worth filing, say what you read, run
+    `bin/loop.mjs outcome 2`, and exit: the supervisor backs off and tries again.
+    Do not invent work to avoid an empty answer -- a false row costs the next
+    worker more than an idle minute.
 
     Do the item. Write the failing test first and watch it fail for the stated
     reason; then make it pass. Run the proof the row names. Commit once, with:
@@ -143,7 +157,7 @@ on it.
 
         bin/loop.mjs note <id> "what changed and what you measured"
 
-    Then exit 0. Do not start a second item. Do not run `round`, `land`,
+    Then `bin/loop.mjs outcome 0`, and exit. Do not start a second item. Do not run `round`, `land`,
     `measure`, `mark`, `apply` or `loop-run` -- those belong to the supervisor.
 
     Do not run `settle` either, and do not be worried by what you see without it:
@@ -157,8 +171,9 @@ on it.
     cause.
 
     If you cannot finish, park honestly: leave the branch with your commit, note
-    what blocked you, release your claim, and exit 1. A parked item is recorded
-    work; a false "landed" is the failure this rig exists to remove.
+    what blocked you, release your claim, run `bin/loop.mjs outcome 1`, and exit.
+    A parked item is recorded work; a false "landed" is the failure this rig
+    exists to remove.
 
 ## What changed from the scheduler prompt
 

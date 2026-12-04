@@ -273,8 +273,17 @@ function spawnWorker
 
   file = workerLog(n)
   truncate(file)
+  // A slot outlives the turn in it: last turn's report must not answer for this
+  // one if this worker crashes before it can write its own.
+  Fs.rmSync(Path.join(RunState.dir(root), 'worker-' + n + '.outcome.json'), { force: true })
   out = Fs.openSync(file, 'a')
-  env = Object.assign({}, process.env, { LOOP_WORKER: String(n) })
+  env = Object.assign({}, process.env,
+                      { LOOP_WORKER: String(n),
+                        // Where `bin/loop.mjs outcome` writes the turn's answer.
+                        // The worker's shell resolves it from the checkout too,
+                        // but a `--cmd` fixture runs from a scratch repo and must
+                        // not write into the real run's state.
+                        LOOP_STATE: RunState.dir(root) })
   cmd = option('--cmd')
   argv = (cmd == undefined)
            ? [ 'opencode',
@@ -348,7 +357,7 @@ function runOne
   let started, finish
 
   finish = (code, how) => {
-             let sessionID
+             let reported, sessionID
 
              if (state.running[ n ] == undefined)
                return
@@ -358,12 +367,22 @@ function runOne
              // nothing to check it against until the slot is reused.
              sessionID = state.running[ n ].sessionID
              delete state.running[ n ]
+             // The worker's own account outranks its process status: a turn that
+             // took nothing exits 0, same as a turn that landed an item.
+             reported = reportedOutcome(n)
              RunState.beat(root, 'worker-' + n,
                            { step: 'exited ' + how,
-                             exit: code,
+                             exit: (reported == undefined ? code : reported.code),
+                             process: code,
+                             reported: (reported == undefined ? 0 : 1),
                              ms: Date.now() - started,
                              sessionID: sessionID || undefined })
-             state.exits.push({ n, code, ms: Date.now() - started })
+             state.exits.push({ n,
+                                code: (reported == undefined ? code : reported.code),
+                                process: code,
+                                reported: (reported == undefined ? 0 : 1),
+                                why: (reported == undefined ? undefined : reported.why),
+                                ms: Date.now() - started })
              drainWaiters()
            }
 
@@ -449,9 +468,10 @@ function drainWaiters
 function afterExit
 (r) {
   state.rounds += 1
-  RunState.log(root, { event: 'exit', worker: r.n, code: r.code, ms: r.ms })
+  RunState.log(root, { event: 'exit', worker: r.n, code: r.code, process: r.process, ms: r.ms })
   say('worker ' + r.n + '  exit ' + r.code + '  ' + Clock.duration(r.ms) + '  (' +
-      (r.code == 0 ? 'did work' : (r.code == 2 ? 'nothing available' : 'failed')) + ')')
+      (r.code == 0 ? 'did work' : (r.code == 2 ? 'nothing available' : 'failed')) + ')' +
+      (r.reported ? '  [reported; process ' + r.process + ']' : ''))
 
   if (r.code == 0) {
     state.idle = 0
@@ -525,6 +545,36 @@ function afterExit
 // place that survives the exit. The exit code alone cannot carry this: a worker
 // that lands an item and then runs `check` may exit 1 for a reason that has
 // nothing to do with failing, and a park and a crash are both 1.
+// What the worker said it did, before it exited.
+//
+// The supervisor used to classify a turn by the exit status of the command it
+// spawned, and that cannot carry the answer: the command is `opencode run`,
+// which exits 0 whenever the turn finished, so a turn that took no item and a
+// turn that landed one looked identical. Across `out/loop/log.jsonl` there were
+// 322 zeros and no twos, `--idle-limit` never tripped, and `settle` ran after
+// turns with nothing to settle. The worker writes `bin/loop.mjs outcome
+// <0|1|2>` before it exits; a turn that crashed before reporting has no file,
+// and that is the case the process status does report correctly.
+//
+// The file is read once and deleted, so a slot reused by the next turn starts
+// clean even if the previous worker wrote it and then hung.
+function reportedOutcome
+(n) {
+  let file, rec
+
+  file = Path.join(RunState.dir(root), 'worker-' + n + '.outcome.json')
+  try {
+    rec = JSON.parse(Fs.readFileSync(file, 'utf8'))
+  }
+  catch {
+    return undefined
+  }
+  Fs.rmSync(file, { force: true })
+  if ([ 0, 1, 2 ].includes(rec.code) == 0)
+    return undefined
+  return { code: rec.code, why: rec.why || '' }
+}
+
 function parked
 (n) {
   let text

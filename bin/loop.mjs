@@ -146,6 +146,8 @@ function main
     return mergeCmd()
   case 'note':
     return noteCmd()
+  case 'outcome':
+    return outcomeCmd()
   case 'retract':
     return retractCmd()
   case 'settle':
@@ -177,7 +179,7 @@ function main
 
 function usage
 () {
-  console.log('usage: bin/loop.mjs [status|lanes-up|carry|pick|claim|release|reap|check|round|merge|land|measure|mark|note|retract|settle|apply|file|try|report|help]')
+  console.log('usage: bin/loop.mjs [status|lanes-up|carry|pick|claim|release|reap|check|round|merge|land|measure|mark|note|outcome|retract|settle|apply|file|try|report|help]')
   return 2
 }
 
@@ -228,6 +230,9 @@ function help
   console.log('              --wait waits for another merge\'s lock instead of refusing:')
   console.log('              the losing lane of a race otherwise ends its round unmerged')
   console.log('  note <id> <text>  one paragraph about what the item did and what it measured')
+  console.log('  outcome <0|1|2>  a worker\'s own account of its turn (landed, nothing')
+  console.log('              available, failed); the supervisor reads it because a turn\'s')
+  console.log('              process exit is 0 whenever the turn finished at all')
   console.log('  retract <id> --why "..."  retire a row this session holds the claim on')
   console.log('              (or --force): status next plus the reason, so pick stops')
   console.log('              offering it and its stranded commit parks the lane')
@@ -644,17 +649,29 @@ function lanesUp
 // over; 1 when the lane is here.
 function laneUp
 (n) {
-  let br, known, registered, wt
+  let br, claim, known, registered, wt
 
   wt = Path.join(laneRoot(), 'bred-a' + n)
   br = 'agent/bred-' + workspace() + '-a' + n
   known = revParse(root, br)
   registered = worktreePaths().includes(wt)
+  claim = registered ? liveLaneClaim('a' + n) : 0
 
-  // A registration whose directory this container cannot see may be a live
-  // worktree in another namespace. Never prune it and never add over it.
+  // A registered worktree this container cannot see may be a live worktree in
+  // another namespace. Never prune it and never add over it.
   if (registered && (exists(wt) == 0))
     return 0
+
+  // A lane with a live claim is somebody's item. `bringUp` only resets a clean
+  // tree, but "clean" is a moment: a worker that has not written its test yet is
+  // handed a lane it expects to stay at main, and a reset under it either loses
+  // that edit or puts the lane behind the commit it is about to make. A read is
+  // much cheaper than a lost turn, so the operator's command leaves it alone and
+  // says why.
+  if (claim) {
+    console.log('a' + n + '  kept     ' + br + '  (live claim on ' + claim.id + ')')
+    return 1
+  }
 
   if ((known == 0) || (registered == 0))
     addLaneWorktree(br, known, wt)
@@ -1484,6 +1501,13 @@ function pickClaim
       console.log('skip  ' + item.id + '  lane ' + lane + ': ' + free.why)
       continue
     }
+    // A free lane that is behind main measures an old tree. ch342's first red
+    // run reported five dead names because the lane predated the rule fix that
+    // found the other two, and only fast-forwarding it before writing the pin
+    // showed the truth. Bring the lane to main first; `bringUp` only resets a
+    // merged, clean lane, so a lane holding unmerged work is left for its owner.
+    if (free.free)
+      bringUp(free.wt, free.branch, revParse(root, free.branch), Number(String(lane).replace(/^a/, '')))
     // A worker started by `bin/loop-run.mjs` has a supervisor that knows its
     // pid, and passes it in `LOOP_WORKER_PID`. Naming it makes the lease end
     // when the worker does: without it, a killed worker keeps its lane and its
@@ -2476,9 +2500,24 @@ function carryNote
   return lines(text).filter(l => l.startsWith('== ') == 0).slice(-3).join(' / ').slice(0, 400)
 }
 
+// A live claim is a worker's own lane, not spare work. `carry` stashes every
+// lane whose tree is dirty, and a worker's lane is dirty by definition while it
+// writes its failing test -- that is the state `pick` hands out. Running it took
+// a live peer's edits into a stash twice in one run, and the second time its
+// untracked test file was dropped outright. `lanes-up` has the same rule for the
+// same reason: a reset is harmless only when nobody is working in the lane.
+function liveLaneClaim
+(lane) {
+  let hit
+
+  hit = Claims.list(loopDir).filter(c => (c.lane == lane) &&
+                                         Claims.live(c, { pidFor: rec => pidForSession(rec.sessionID) }))
+  return hit.length > 0 ? hit[ 0 ] : 0
+}
+
 function carryCmd
 () {
-  let all, lane, n, res
+  let all, i, lane, n, res
 
   lane = option('--lane')
   n = option('--worker')
@@ -2489,8 +2528,18 @@ function carryCmd
     console.log('carry      nothing to carry')
     return 0
   }
-  res.forEach(r => console.log('carry      ' + r.lane + '  ' + r.kind + '  ' + r.item +
-                              (r.tip ? '  ' + r.tip.slice(0, 8) : '')))
+  i = 0
+  while (i < res.length) {
+    let r
+
+    r = res[ i ]
+    if (r.kind == 'claim')
+      console.log('carry      ' + r.lane + '  kept     (live claim on ' + r.item + ')')
+    else
+      console.log('carry      ' + r.lane + '  ' + r.kind + '  ' + r.item +
+                  (r.tip ? '  ' + r.tip.slice(0, 8) : ''))
+    i += 1
+  }
   return 0
 }
 
@@ -2511,7 +2560,7 @@ function carryLane
 
 function carryOne
 (n, worker, all, out) {
-  let ahead, branch, dirt, item, tip, wt
+  let ahead, branch, claim, dirt, item, tip, wt
 
   wt = Path.join(laneRoot(), 'bred-a' + n)
   branch = 'agent/bred-' + workspace() + '-a' + n
@@ -2520,6 +2569,12 @@ function carryOne
   dirt = laneDirt(wt)
   if (dirt.known == 0)
     return
+  // Look before touching anything: the lane may be mid-item.
+  claim = liveLaneClaim('a' + n)
+  if (claim) {
+    out.push({ lane: 'a' + n, kind: 'claim', item: claim.id })
+    return
+  }
   if (dirt.paths.length > 0) {
     // Keep the work on a branch of its own and leave the tree clean, because `pick`
     // refuses a dirty lane: the point of a carry is that the lane is usable again.
@@ -2697,9 +2752,25 @@ function runRound
 // agent has no pid — see the lease fix), so a "does the caller hold it" test
 // could never fail. What is checkable is that *somebody* live holds the claim
 // for this lane, which is the fact that matters before touching its worktree.
+// A row `doc/loop/merges.jsonl` records as landed has nothing left to merge. The
+// log is the record of what `merge` actually landed, so a stray commit that
+// happens to carry the trailer is still gated -- and the gate is what catches a
+// hash that touches none of the row's files. ch346 was landed twice because the
+// first worker's merge parked and a peer carried the row: its landing is in the
+// log, so the replay stops here instead of writing a second note.
+function landedOnMain
+(id) {
+  let hit
+
+  hit = readMerges().filter(r => r.id == id).map(r => r.hash || r.tip).filter(h => h)[ 0 ]
+  if (hit == undefined)
+    return 0
+  return ok(root, 'merge-base', '--is-ancestor', hit, 'main') ? hit : 0
+}
+
 function mergeCmd
 () {
-  let id, item, lane, live
+  let id, item, lane, landed, live
 
   // The guard `round` already has, and the reason is not symmetry: `root` is
   // resolved from the script, so a worker running this from its lane worktree
@@ -2730,6 +2801,19 @@ function mergeCmd
   if ((live[0].lane == lane.lane) == 0) {
     console.error('loop: ' + id + ' is claimed on lane ' + live[0].lane + ', but the row says ' + lane.lane)
     return 1
+  }
+
+  // A row whose commit is already on main has nothing to gate. Working it twice
+  // is how ch346 got two landings and two notes: the first worker's merge parked
+  // on a doc/ conflict, a peer picked the row up as a carry and landed it, and
+  // the first worker then landed its replay. Once main carries the trailer the
+  // work is there; `settle` marks the row, and a second merge can only duplicate
+  // the note. Say so and succeed: the worker did what it could.
+  landed = landedOnMain(id)
+  if (landed) {
+    console.log('landed   ' + id + ' is already on main at ' + landed.slice(0, 8) +
+                '; nothing to merge (settle marks the row)')
+    return 0
   }
 
   if (acquireMergeLock() == 0) {
@@ -2977,6 +3061,96 @@ function noteCmd
   return 0
 }
 
+// A worker's account of its own turn, which the process exit cannot carry.
+//
+// The supervisor classifies a finished worker by the exit status of the command
+// it spawned. That command is `opencode run`, and it exits 0 whenever the turn
+// completed -- an agent that took no item cannot make it 2 by saying so. Across
+// three runs of the worker rig the log held 322 zeros, 17 ones and no twos, so
+// every empty turn counted as "did work": `--idle-limit` never tripped, and the
+// supervisor settled after turns with nothing to settle (which is what raced
+// another worker's commit and took a settle down with an uncaught exception).
+//
+// The worker writes the answer where the supervisor can read it, before it
+// exits. The process status stays the fallback for a worker that never got that
+// far, which is exactly the crash case it is good at reporting.
+function outcomeCmd
+() {
+  let code, dir, file, n, record, word
+
+  // Where the supervisor keeps the run, not where this checkout keeps its
+  // scratch: the worker runs `bin/loop.mjs` from the main checkout (or a lane,
+  // where `canonicalRoot` still finds main), and the supervisor beats to
+  // `<checkout>/out/loop`. `LOOP_STATE` is the supervisor's answer, set when it
+  // spawns the worker, and it is what makes a lane worker and a --cmd fixture
+  // agree with it.
+  dir = process.env.LOOP_STATE || Path.join(canonicalRoot(), 'out', 'loop')
+  n = workerSlot(dir)
+  if (n == 0) {
+    // The subsession rig (`bin/loop-prompt.mjs`) has no supervisor to report to,
+    // and neither has a person running the prompt by hand. That is not an error.
+    console.log('outcome  (no supervisor slot for this session; nothing to report)')
+    return 0
+  }
+  code = Number(args[ 1 ])
+  // `Number('')` is 0, so the argument has to be present as well as one of the
+  // three answers. Anything else would be recorded as "did work" by accident,
+  // which is the failure this command exists to remove.
+  if ((args[ 1 ] == undefined) || ([ 0, 1, 2 ].includes(code) == 0)) {
+    console.error('loop: outcome wants 0 (landed), 2 (nothing available) or 1 (failed)')
+    return 2
+  }
+  word = (code == 0) ? 'did work' : ((code == 2) ? 'nothing available' : 'failed')
+  record = { worker: n, code, why: option('--why') || '', at: new Date().toISOString() }
+  file = Path.join(dir, 'worker-' + n + '.outcome.json')
+  Fs.writeFileSync(file, JSON.stringify(record) + '\n')
+  console.log('outcome  ' + code + '  (' + word + ')' + (record.why ? '  ' + record.why : ''))
+  return 0
+}
+
+// The slot this turn runs in. `LOOP_WORKER` is set by the supervisor for its
+// direct child, but the server runs every agent in one process, so a tool call
+// does not inherit it -- the same reason `pick` resolves a lease by session.
+// The session it does inherit names the slot in that slot's heartbeat, and the
+// `LOOP_WORKER` road is kept for the `--cmd` fixture and a worker run outside
+// the server.
+function workerSlot
+(dir) {
+  let i, names, session, slot
+
+  session = process.env.OPENCODE_SESSION_ID
+  slot = process.env.LOOP_WORKER
+  names = []
+  try {
+    names = Fs.readdirSync(dir).filter(name => /^worker-\d+\.json$/.test(name))
+  }
+  catch {
+    return 0
+  }
+  // The fixture road: the supervisor exports the slot, and a `--cmd` worker has
+  // no session at all. Trust it rather than re-reading the heartbeat: the slot's
+  // record is written just after the child starts, and a fast stand-in can report
+  // before it lands.
+  if ((slot == undefined) == 0)
+    return Number.isInteger(Number(slot)) ? Number(slot) : 0
+  i = 0
+  while (i < names.length) {
+    let n, rec
+
+    n = Number(names[ i ].replace(/^worker-/, '').replace(/\.json$/, ''))
+    try {
+      rec = JSON.parse(Fs.readFileSync(Path.join(dir, names[ i ]), 'utf8'))
+    }
+    catch {
+      rec = undefined
+    }
+    if ((rec == undefined) == 0 && (rec.sessionID == undefined) == 0 && (rec.sessionID == session))
+      return n
+    i += 1
+  }
+  return 0
+}
+
 // A row can be repudiated by its own note -- superseded by work that landed
 // first, or already fixed by another row -- and then no worker should be handed
 // it. The queue had no way to say so: the row stayed `triage`, `pick --triage`
@@ -3083,7 +3257,15 @@ function commitQueue
   git(root, 'add', 'doc/loop/queue.json')
   if (exists(Path.join(root, 'doc', 'Loop-queue.md')))
     git(root, 'add', 'doc/Loop-queue.md')
+  // Nothing staged means another settle (or a peer's note) already committed
+  // this state, so there is nothing to say. `git commit` exits 1 there, and
+  // before this guard that took a whole supervisor settle down with an uncaught
+  // exception -- twice in one run, once as an `index.lock` crash and once as a
+  // double settle. A write that changed nothing is not a failure.
+  if (ok(root, 'diff', '--cached', '--quiet'))
+    return 0
   git(root, 'commit', '-q', '--no-verify', '-m', message)
+  return 1
 }
 
 // TRY.md is the user's own list of things noticed while using bred -- the

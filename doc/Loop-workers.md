@@ -79,7 +79,7 @@ does not schedule, and nothing waits on it:
 4. `bin/loop.mjs merge <id>` — the gate, then one fast-forward of main.
 5. `bin/loop.mjs note <id> "<one paragraph>"` — what it did and what it
    measured, appended to the run log.
-6. Releases the claim and exits.
+6. `bin/loop.mjs outcome <0|1|2>`, releases the claim and exits.
 
 Short-lived. If a worker dies at step 2 or 3, its lease expires, `reap` returns
 the row to `ready`, and the next worker takes it. Nobody is waiting, so nobody
@@ -106,9 +106,30 @@ more *attempts* are harmless, because a worker with no free lane exits at once
 `merge <id>` checks that the caller holds the item's claim, so a worker cannot
 land somebody else's lane.
 
-The worker's exit code is the supervisor's only signal, so it is part of the
-contract and belongs in the prompt as well as here: **0** did work, **2**
-nothing available, **1** failed.
+The worker **reports its own outcome**, because the process exit cannot carry
+it: the supervisor spawns `opencode run`, which exits 0 whenever a turn finished,
+so a turn that took no item and a turn that landed one were indistinguishable.
+Across three runs the log held 322 zero exits and no twos, `--idle-limit` never
+tripped, and every empty turn triggered a `settle` that had nothing to settle --
+which is what raced a peer's commit and took a settle down with an uncaught
+exception. So step 6 writes `out/loop/worker-<n>.outcome.json` through
+`bin/loop.mjs outcome <0|1|2>`; the supervisor reads it once and deletes it, and
+a worker that dies before reporting still keeps its process status. The answers
+are the same three the prompt uses: **0** did work, **2** nothing available,
+**1** failed.
+
+Two lane commands only touch a lane nobody is working in. `carry` stashes a
+dirty lane, and a worker's lane is dirty by definition while it writes its
+failing test: running it took live peers' edits into stashes twice in one run,
+dropping an untracked test file once. `lanes-up` resets a clean lane, and
+"clean" is a moment -- a worker between `pick` and its first write is reset out
+from under it. Both now read `claims/` and leave a lane with a live claim alone,
+saying which claim kept it.
+
+`pick --claim` fast-forwards a free lane to main before it hands it out, for the
+same reason: a lane behind main measures an old tree. ch342's first red run
+reported five dead names because the lane predated the rule fix that found the
+other two.
 
 The supervisor is then either the user opening three chats, or a dozen lines of
 shell:

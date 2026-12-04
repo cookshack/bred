@@ -4556,6 +4556,172 @@ function statusRetiredIsNotWork
 test('status', 'counts a retired row as retired, not as dispatchable work',
      withRepo(statusRetiredIsNotWork))
 
+// A turn's report lives where the supervisor reads it, not where the worker's
+// shell happens to stand: `LOOP_STATE` is the supervisor's answer at spawn, and
+// without it a lane worker's `bin/loop.mjs` resolves its own checkout.
+function outcomeWritesTheRunState
+(dir) {
+  let file, out
+
+  Fs.mkdirSync(Path.join(dir, 'out', 'loop'), { recursive: true })
+  Fs.writeFileSync(Path.join(dir, 'out', 'loop', 'worker-1.json'),
+                   JSON.stringify({ job: 'worker-1', sessionID: 'ses_x' }) + '\n')
+  out = loopRaw(dir, [ 'outcome', '2', '--why', 'no row' ],
+                { LOOP_WORKER: '1', LOOP_STATE: Path.join(dir, 'out', 'loop') })
+  equal(out.status, 0, out.out)
+  equal(out.out.includes('nothing available'), true, out.out)
+  file = Path.join(dir, 'out', 'loop', 'worker-1.outcome.json')
+  equal(JSON.parse(Fs.readFileSync(file, 'utf8')).code, 2)
+  equal(JSON.parse(Fs.readFileSync(file, 'utf8')).why, 'no row')
+  // Anything that is not one of the three answers must not be recorded as
+  // "did work" by accident -- `Number('')` is 0, so presence is part of the test.
+  out = loopRaw(dir, [ 'outcome', '7' ],
+                { LOOP_WORKER: '1', LOOP_STATE: Path.join(dir, 'out', 'loop') })
+  equal(out.status, 2, 'a code that is not an outcome is refused: ' + out.out)
+  out = loopRaw(dir, [ 'outcome' ],
+                { LOOP_WORKER: '1', LOOP_STATE: Path.join(dir, 'out', 'loop') })
+  equal(out.status, 2, 'a missing code is refused too: ' + out.out)
+}
+
+test('outcome', 'writes the answer where the supervisor reads it', withRepo(outcomeWritesTheRunState))
+
+// `opencode run` exits 0 whenever a turn finished, so the process status cannot
+// say "nothing available". Before the worker's own report every empty turn
+// counted as work, `--idle-limit` never fired, and settle ran on empty turns.
+function supervisorHearsTheOutcome
+(dir) {
+  let res
+
+  res = supervisor(dir, [ '--workers', '1', '--idle-limit', '2', '--backoff', '0',
+                          '--cmd', 'node ' + loopPath + ' outcome 2; exit 0' ])
+  equal(res.code, 0, res.out)
+  equal(res.out.includes('nothing available'), true, 'the turn\'s own answer: ' + res.out)
+  equal(res.out.includes('the queue stayed empty for 2 workers in a row'), true,
+        'so the idle limit applies despite the 0 exit: ' + res.out)
+}
+
+test('loop-run', 'a worker\'s reported outcome outranks a 0 process exit',
+     withRepo(supervisorHearsTheOutcome))
+
+// A live lane is somebody's item. `carry` stashes a dirty tree, and a worker's
+// tree is dirty by definition while it writes its failing test; running it once
+// took two live peers' edits, dropping an untracked test file.
+function carryLeavesALiveLaneAlone
+(dir) {
+  let out
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\nwt/\n')
+  writeRowsCommitted(dir, [ queueRow('p1', { status: 'ready', files: [ 'a.js' ] }) ])
+  loop(dir, [ 'lanes-up' ])
+  Fs.writeFileSync(Path.join(lane(dir, 1), 'wip.js'), 'work in progress\n')
+  Claims.claim(Path.join(dir, 'wt', 'bred-loop'), 'p1',
+               { lane: 'a1',
+                 pid: process.pid,
+                 host: Os.hostname(),
+                 expires: new Date(Date.now() + 600000).toISOString() })
+  out = loop(dir, [ 'carry' ])
+  equal(Fs.existsSync(Path.join(lane(dir, 1), 'wip.js')), true,
+        'the lane kept its work: ' + out)
+  equal(out.includes('live claim on p1'), true, 'and carry says which claim kept it: ' + out)
+}
+
+test('carry', 'leaves a lane with a live claim alone', withRepo(carryLeavesALiveLaneAlone))
+
+// The same rule for the operator's reset. A clean lane is clean only for an
+// instant: a worker between `pick` and its first write is reset out from under
+// itself, which loses the edit or leaves it behind the commit it is about to make.
+function lanesUpLeavesALiveLaneAlone
+(dir) {
+  let before, out
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\nwt/\n')
+  loop(dir, [ 'lanes-up' ])
+  before = git(lane(dir, 1), [ 'rev-parse', 'HEAD' ])
+  git(dir, [ 'commit', '-qm', 'advance', '--allow-empty' ])
+  Claims.claim(Path.join(dir, 'wt', 'bred-loop'), 'p1',
+               { lane: 'a1',
+                 pid: process.pid,
+                 host: Os.hostname(),
+                 expires: new Date(Date.now() + 600000).toISOString() })
+  out = loop(dir, [ 'lanes-up' ])
+  equal(out.includes('live claim on p1'), true, 'it says why the lane was kept: ' + out)
+  equal(git(lane(dir, 1), [ 'rev-parse', 'HEAD' ]), before,
+        'the lane is still where its worker left it')
+}
+
+test('lanes-up', 'leaves a lane with a live claim alone', withRepo(lanesUpLeavesALiveLaneAlone))
+
+// A lane handed out behind main measures an old tree: ch342's first red run
+// reported five dead names because the lane predated the rule fix that found two
+// more. The pick brings a free lane to main before the worker writes anything.
+function pickBringsALaneToMain
+(dir) {
+  let tip
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\nwt/\n')
+  writeRowsCommitted(dir, [ queueRow('p1', { status: 'ready', files: [ 'a.js' ] }) ])
+  loop(dir, [ 'lanes-up' ])
+  git(dir, [ 'commit', '-qm', 'advance', '--allow-empty' ])
+  tip = git(dir, [ 'rev-parse', 'main' ])
+  loop(dir, [ 'pick', '--claim', '--n', '1' ])
+  equal(git(lane(dir, 1), [ 'rev-parse', 'HEAD' ]), tip,
+        'the lane is at main before the worker starts')
+}
+
+test('pick', 'brings a free lane to main before handing it out', withRepo(pickBringsALaneToMain))
+
+// Working a row twice is how ch346 got two landings and two notes: one worker's
+// merge parked on a doc/ conflict, a peer carried and landed it, and the first
+// worker then landed its replay. Once main has the trailer, the work is there.
+function mergeSaysAlreadyLanded
+(dir) {
+  let out, tip
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\nwt/\n')
+  writeRowsCommitted(dir, [ queueRow('p1', { status: 'ready', files: [ 'a.js' ], proof: 'true' }) ])
+  loop(dir, [ 'lanes-up' ])
+  Fs.writeFileSync(Path.join(dir, 'a.js'), 'x\n')
+  git(dir, [ 'add', 'a.js' ])
+  git(dir, [ 'commit', '-qm', 'work\n\nLoop-item: p1' ])
+  loop(dir, [ 'pick', '--claim', '--n', '1' ])
+  // A peer lands it while this worker still holds the claim -- the ch346 shape.
+  // What a real landing leaves is the item commit and its line in the log; a
+  // commit with the trailer and no log entry is a stray, and the gate must still
+  // refuse it, which is a different test.
+  Fs.writeFileSync(Path.join(dir, 'doc', 'loop', 'merges.jsonl'),
+                   JSON.stringify({ id: 'p1', lane: 'a1', hash: git(dir, [ 'rev-parse', 'HEAD' ]) }) + '\n')
+  git(dir, [ 'add', 'doc/loop/merges.jsonl' ])
+  git(dir, [ 'commit', '-qm', 'log' ])
+  tip = git(dir, [ 'rev-parse', 'HEAD' ])
+  out = loopRaw(dir, [ 'merge', 'p1', '--no-suite' ])
+  equal(out.status, 0, 'it succeeds: the worker did what it could: ' + out.out)
+  equal(out.out.includes('already on main'), true, 'and says so: ' + out.out)
+  equal(git(dir, [ 'rev-parse', 'HEAD' ]), tip, 'nothing landed twice')
+}
+
+test('merge', 'says a row is already on main instead of landing it twice',
+     withRepo(mergeSaysAlreadyLanded))
+
+// Two settle processes race by construction: the supervisor settles after a
+// worker, and the worker's own merge settles before rebasing. Both may write the
+// same queue, and the loser's `git commit` used to exit 1 and take the whole
+// settle down with an uncaught exception. A write that changed nothing is not a
+// failure -- `note` twice with the same words is the deterministic shape of it.
+function aQuietWriteIsNotAnError
+(dir) {
+  let out
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\nwt/\n')
+  writeRowsCommitted(dir, [ queueRow('p1', { status: 'ready' }) ])
+  loop(dir, [ 'note', 'p1', 'the same words' ])
+  out = loopRaw(dir, [ 'note', 'p1', 'the same words' ])
+  equal(out.status, 0, 'a second identical note does not crash: ' + out.out)
+  equal(out.out.includes('noted    p1'), true, out.out)
+}
+
+test('queue writes', 'a write that changes nothing is not an error',
+     withRepo(aQuietWriteIsNotAnError))
+
 // These tests build real repositories and spawn the tool, which takes seconds
 // and is slower still while the pre-commit hook runs `check` beside the suite.
 // Mocha's 2s default turned that load into a flaky failure.

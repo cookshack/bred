@@ -9796,7 +9796,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "js/ext.mjs exports unload, which nothing outside the module names: the test/module-exports.mjs rule has never covered js/ext.mjs",
       "files": [
@@ -9804,7 +9804,9 @@
         "test/module-exports.mjs"
       ],
       "repro": "apply test/module-exports.mjs's rule to js/ext.mjs ({ file: 'js/ext.mjs', alias: 'Ext' }): it reports 'unload' as dead, because every caller is inside js/ext.mjs (onFail and the 'remove extension' command both call it unqualified) and no Ext.unload exists in js/, ext/, bin/ or test/. The rule is one sentence -- every export of a module must be named by an <alias>.<name> use outside it -- and its fix is to drop the export word, the shape ch342/ch346/ch348 took.",
-      "note": "js/ext.mjs exported unload, and the rule test/module-exports.mjs already runs -- every export must be named by an <alias>.<name> use outside the module -- reports it dead: onFail and the 'remove extension' command call it unqualified, and grep found no Ext.unload anywhere in js/, ext/, bin/ or test/. The module was simply never in that file's modules list, and its own header had excused unload with 'live as Ext.unload in the extension tests', which was only ever comments; that sentence is corrected rather than trusted again. Fix drops the export word and says why (both callers are internal, and the command also drops the file on disk, so the export offered half an operation). Pin: added { file: 'js/ext.mjs', alias: 'Ext' } to the modules list; measured red at base with exactly 'these are dead, so nothing can run them: unload', green after. Full npm run check clean, test/ext-load.mjs + test/ext-commands.mjs + test/ext.mjs 9 passing, suite ok at the integrated tip."
+      "note": "js/ext.mjs exported unload, and the rule test/module-exports.mjs already runs -- every export must be named by an <alias>.<name> use outside the module -- reports it dead: onFail and the 'remove extension' command call it unqualified, and grep found no Ext.unload anywhere in js/, ext/, bin/ or test/. The module was simply never in that file's modules list, and its own header had excused unload with 'live as Ext.unload in the extension tests', which was only ever comments; that sentence is corrected rather than trusted again. Fix drops the export word and says why (both callers are internal, and the command also drops the file on disk, so the export offered half an operation). Pin: added { file: 'js/ext.mjs', alias: 'Ext' } to the modules list; measured red at base with exactly 'these are dead, so nothing can run them: unload', green after. Full npm run check clean, test/ext-load.mjs + test/ext-commands.mjs + test/ext.mjs 9 passing, suite ok at the integrated tip.",
+      "doneHash": "0d640a8a",
+      "proof": "npx mocha test/module-exports.mjs"
     }
   ],
   "measures": {

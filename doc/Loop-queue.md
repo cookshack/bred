@@ -75,12 +75,6 @@ before.
 | ch353 | core | a1 | next | js/wode-view.mjs exports vonFocus and voffFocus, which nothing outside the module names: both are called only from the module's own init | js/wode-view.mjs, test/module-exports.mjs |
 | ch356 | core | a2 | next | two functions are referenced only from a branch that cannot run: ext/core/lang.mjs's autocompleteTags sits behind '0 && (autocomplete = autocompleteTags)', and js/wode-view.mjs's ensureCursorVisible behind 'if (0)' | ext/core/lang.mjs, js/wode-view.mjs, test/dead-branch-exports.mjs |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch360 | core | a1 | triage | js/ext.mjs exports unload, which nothing outside the module names: the test/module-exports.mjs rule has never covered js/ext.mjs | js/ext.mjs, test/module-exports.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -633,5 +627,6 @@ before.
 | ch357 | core | a3 | done:f120337d | three names in js/ and ext/ are referenced only from a branch that cannot run: ext/core/lang.mjs's autocompleteTags behind '0 && (autocomplete = autocompleteTags)', js/wode-view.mjs's ensureCursorVisible behind 'if (0)', and js/main-browse.mjs's imported U behind '0 && U.arrRm1(...)' | ext/core/lang.mjs, js/wode-view.mjs, js/main-browse.mjs, test/dead-branch-exports.mjs |
 | ch358 | core | a1 | done:327e41c2 | js/wode-decor.mjs exports markFromDec and makeDecorator, which nothing outside the module names; ch350 excused makeDecorator with a re-export that does not exist | js/wode-decor.mjs, test/wode-decor-exports.mjs |
 | ch359 | core | a1 | done:58076aeb | js/wode-lang-ini.mjs exports ini(), a getter for the module's language that nothing anywhere names | js/wode-lang-ini.mjs, test/wode-lang-ini-exports.mjs |
+| ch360 | core | a1 | done:0d640a8a | js/ext.mjs exports unload, which nothing outside the module names: the test/module-exports.mjs rule has never covered js/ext.mjs | js/ext.mjs, test/module-exports.mjs |
 
 <!-- /loop:queue -->

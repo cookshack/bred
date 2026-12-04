@@ -79,7 +79,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch355 | core | a1 | triage | ext/step/step.mjs builds the webview preload from a root preload.js that has not existed since f41faafb moved it to js/preload.js | ext/step/step.mjs, test/step-dom.mjs |
 | ch357 | core | a3 | triage | three names in js/ and ext/ are referenced only from a branch that cannot run: ext/core/lang.mjs's autocompleteTags behind '0 && (autocomplete = autocompleteTags)', js/wode-view.mjs's ensureCursorVisible behind 'if (0)', and js/main-browse.mjs's imported U behind '0 && U.arrRm1(...)' | ext/core/lang.mjs, js/wode-view.mjs, js/main-browse.mjs, test/dead-branch-exports.mjs |
 
 ## Done
@@ -630,5 +629,6 @@ before.
 | ch351 | core | a2 | done:cde26982 | js/main-code-search.mjs exports openStore, which nothing outside the module can reach: its only caller is search in the same file | js/main-code-search.mjs, test/main-code-search-exports.mjs |
 | ch352 | core | a1 | done:be6b7841 | the export-surface rule reads only .mjs, so js/theme-solarized.js -- a real ES module with exports -- is invisible to it, and toX there is exported with no caller | js/theme-solarized.js, test/module-exports.mjs |
 | ch354 | core | a2 | done:023ff711 | js/wode-view.mjs exports vonFocus and voffFocus, which nothing outside the module names: both are called only from the module's own init | js/wode-view.mjs, test/wode-view-exports.mjs |
+| ch355 | core | a1 | done:d24e8159 | ext/step/step.mjs builds the webview preload from a root preload.js that has not existed since f41faafb moved it to js/preload.js | ext/step/step.mjs, test/step-dom.mjs |
 
 <!-- /loop:queue -->

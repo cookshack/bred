@@ -1,13 +1,6 @@
 import * as U from './common-util.mjs'
 
 export
-function d
-() {
-  if (0)
-    d = console.log // too early for Mess
-}
-
-export
 function shared
 () {
   return globalThis.bred._shared().opt

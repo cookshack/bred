@@ -230,7 +230,6 @@ function charOf
   return (ch == undefined) ? 0 : ch
 }
 
-export
 function charByNumber
 (num) {
   let code

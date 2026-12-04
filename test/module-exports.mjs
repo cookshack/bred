@@ -55,6 +55,19 @@ import Path from 'node:path'
 // init.js wrapper, but that assignment is `window.bred.perf = perf`, which is
 // the property, not the export.
 
+// js/man-char.mjs and js/opt-util.mjs (mh11) declared one each. `charByNumber`
+// is the code-point half of the char table: `charNumber`, `charOfBracket` and
+// `charDecimal` call it from inside man-char.mjs, and js/man-parse.mjs reaches
+// the table only through `charOf`, `charOfBracket` and `charNumber`, so no
+// `Char.charByNumber` exists; the fix drops the word and leaves the function and
+// its callers as they were. `d` was not a function anyone could call: its whole
+// body was `d = console.log` inside `if (0)`, an instrument left behind when the
+// opt helpers were split out of js/opt.mjs, and no `OptUtil.d` was ever written.
+// With the `export` gone the linter sees that too -- `'d' is assigned a value but
+// never used` -- so the fix deletes it rather than quietly unexporting it. Both
+// modules are imported only as `import * as`, so neither name was reachable
+// through a named import either.
+
 // The population is js/, ext/, bin/ *and* test/. That is deliberately looser
 // than the rule ch331 gave test/buf-exports.mjs, ch333 gave test/opt-exports.mjs
 // and ch335 gave test/subagent-exports.mjs, which drop test/ so that a test
@@ -88,7 +101,9 @@ modules = [ { file: Path.join('js', 'vc.mjs'), alias: 'Vc' },
             { file: Path.join('js', 'shell.mjs'), alias: 'Shell' },
             { file: Path.join('js', 'about.mjs'), alias: 'About' },
             { file: Path.join('js', 'bred.mjs'), alias: 'Bred' },
-            { file: Path.join('js', 'dir-ops.mjs'), alias: 'DirOps' } ]
+            { file: Path.join('js', 'dir-ops.mjs'), alias: 'DirOps' },
+            { file: Path.join('js', 'man-char.mjs'), alias: 'Char' },
+            { file: Path.join('js', 'opt-util.mjs'), alias: 'OptUtil' } ]
 
 function test
 (group, name, cb) {
@@ -267,7 +282,7 @@ function eachModuleIsUsed
                   })
 }
 
-test('module exports', 'every export of js/vc.mjs, js/ed.mjs, js/shell.mjs, js/about.mjs, js/bred.mjs and js/dir-ops.mjs has a caller', eachModuleIsUsed)
+test('module exports', 'every export of the modules above has a caller', eachModuleIsUsed)
 
 // A planted copy of the defect is caught and named, so this rule is shown to be
 // able to fail rather than only ever passing.

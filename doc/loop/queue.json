@@ -9699,6 +9699,21 @@
       "note": "Dropped the export word from vonFocus and voffFocus in js/wode-view.mjs, the only two of its ten exports nothing outside the module names: _viewInit's handler block at js/wode-view.mjs:807-809 registers the focus callback and takes the previous one back out ('if (view.ev_onFocus) voffFocus(view, view.ev_onFocus)' then 'view.ev_onFocus = vonFocus(view, onFocus)'), so the functions stay and only the dead surface goes. Added test/wode-view-exports.mjs, which applies the rule test/module-exports.mjs's header already stated for this module (every export must be named by a WodeView.<name> use outside it) over js/, ext/, bin/ and test/, reads both export spellings, masks comments, and reports a bracket spelling rather than excusing it; a Wode-only scan would have called 49 names dead in js/wode.mjs, which is why test/wode-exports.mjs exists and this is its sibling. Measured: red at base naming exactly voffFocus, vonFocus (0 !== 1); green after (4 passing); re-adding one export fails it and names exactly voffFocus, so the rule can fail and names the right surface. Neighbours (wode-view-exports, wode-exports, module-exports, wode-view, wode-view-e2e) 91 passing, npm run check clean, suite ok at the merged tip. Found by the mechanical export hunt after pick exit 2 -- TRY.md has no new entry (all 16 landed or verdicted) and css-hunt reports dead 0. Landed by merge at b1c1025a.",
       "doneHash": "023ff711",
       "proof": "npx mocha --exit test/wode-view-exports.mjs"
+    },
+    {
+      "id": "ch355",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "ext/step/step.mjs builds the webview preload from a root preload.js that has not existed since f41faafb moved it to js/preload.js",
+      "files": [
+        "ext/step/step.mjs",
+        "test/step-dom.mjs"
+      ],
+      "repro": "open a Step buffer (Cmd 'stepper'), and the webview's preload attribute is file://<app>/preload.js, which does not exist: Loc.appDir() is the repo root (js/main.mjs passes app.getAppPath()), and f41faafb moved preload.js to js/preload.js, while js/main.mjs still builds its own path with import.meta.dirname (js/). The rule: every Loc.appDir().join('<rel>') literal in js/ or ext/ must name a file that exists (lib/ is provisioned by postinstall, so it is out of scope). A scan over js/ and ext/ finds exactly one offender, ext/step/step.mjs:674, and preload.js is absent from the tree while js/preload.js is tracked",
+      "notes": "found after pick --claim exited 2: TRY.md has no new entry (all 16 are landed or verdicted), css-hunt reports dead 0, and the export hunts ch352/ch354 already hold a1/a2. Ran the mechanical 'path literal names a file that exists' rule over Loc.appDir().join(...) and got one real row"
     }
   ],
   "measures": {

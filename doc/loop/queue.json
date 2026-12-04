@@ -9288,7 +9288,8 @@
         "test/opt.mjs"
       ],
       "repro": "npx mocha --exit test/opt-exports.mjs passes at base, but grepping js/, ext/ and bin/ for Opt.forEach or Opt.map finds only the declarations in js/opt.mjs; the only callers are the two cases in test/opt.mjs, which the rule's own files() population counts as consumers (it walks test/ as well as js/, ext/ and bin/)",
-      "notes": "sibling of ch331 (e14bfa26), which fixed test/buf-exports.mjs; five other export rules still walk test/ but this is the one whose population hides a real dead export"
+      "notes": "sibling of ch331 (e14bfa26), which fixed test/buf-exports.mjs; five other export rules still walk test/ but this is the one whose population hides a real dead export",
+      "note": "test/opt-exports.mjs counted test/ as a caller population, so Opt.forEach and Opt.map each had exactly one use -- the case in test/opt.mjs written for them -- and the 'every export has a caller' rule reported 0 dead while neither was reachable from the app. Fixed the population to js/, ext/, bin/ (the ch331/buf-exports.mjs fix, and ch307's rule that a test reading a value is not a consumer), added the internal-call half so check and onSet1 (called by declare/set and onSet) are not falsely named, and deleted forEach and map: both were the Object.entries(values) walk sort() already provides and every caller maps sort(). Measured red at base naming exactly 'forEach, map' and green after; the rule was shown able to fire by appending an exported plantedDead (named) and removing it (green). test/opt-exports.mjs + test/opt.mjs is 35 passing, 2 fewer for exactly the removed cases; npm run check clean; full suite passed at the gate."
     },
     {
       "id": "ch334",

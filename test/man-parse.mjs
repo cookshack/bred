@@ -1303,6 +1303,48 @@ test('refusal', 'an unparsed condition fails the page',
        equal(r.fails[0].what.startsWith('condition'), true)
      })
 
+// A name from the page keys these tables, so a lookup has to answer a miss for
+// a name the table does not define. `c.str`/`c.reg`/`c.macros`/`c.aliases`/
+// `c.inc`/`c.ftr`, `fonts`, `predefinedStrings` and `predefinedRegisters` were
+// plain objects, so an unknown name that is an Object.prototype property was
+// inherited instead: `\n[constructor]` printed `function Object() { [native
+// code] }` where groff prints `0`, `\*[constructor]` threw a TypeError out of
+// the parse, and `\f[constructor]` was accepted as a font. js/man.mjs's topic
+// cache is `Object.create(null)` for exactly this reason.
+test('prototype', 'an unknown register named like a prototype property reads as 0',
+     () => {
+       let r
+
+       r = parsed('.TH T 1\na \\n[constructor] b\n')
+       equal(ManParse.toText(r.doc.blocks), 'a 0 b\n')
+       equal(r.fails.some(f => f.what == 'register constructor'), true)
+     })
+
+test('prototype', 'an unknown string named like a prototype property is empty',
+     () => {
+       let r
+
+       r = parsed('.TH T 1\na \\*[constructor] b\n')
+       equal(ManParse.toText(r.doc.blocks), 'a  b\n')
+       equal(r.fails.some(f => f.what == 'string constructor'), true)
+     })
+
+test('prototype', 'an unknown font named like a prototype property fails the page',
+     () => {
+       let r
+
+       r = parsed('.TH T 1\n\\f[constructor]x\\f[R]\n')
+       equal(r.fails.some(f => f.what == 'font constructor'), true)
+     })
+
+// The fix must not go the other way: a name defined on the page is the page's
+// own, whatever Object.prototype holds.
+test('prototype', 'a string or register defined with such a name is still used',
+     () => {
+       equal(asText('.TH T 1\n.ds constructor OK\n\\*[constructor] here\n'), 'OK here\n')
+       equal(asText('.TH T 1\n.nr constructor 7\n\\n[constructor] here\n'), '7 here\n')
+     })
+
 test('text', 'toText walks the block model',
      () => {
        equal(asText('.TH T 1\n.SH NAME\n.B ls\n.TP\n.B \\-a\nall\n'),

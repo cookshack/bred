@@ -155,6 +155,17 @@ escapeChars = { '\\': '\\',
                 '\t': '\t',
                 't': '' }
 
+// Every table above is keyed by a name taken from the page, so a lookup has to
+// answer a miss for a name the table does not define. A plain `{}` inherits
+// Object.prototype, so `\n[constructor]` read the Object constructor: it
+// printed `function Object() { [native code] }` where groff prints 0, an
+// unknown string of that name threw a TypeError out of `trans`, and
+// `\f[constructor]` was accepted as a font. js/man.mjs builds its completion
+// cache the same way for the same reason.
+Object.setPrototypeOf(fonts, null)
+Object.setPrototypeOf(predefinedStrings, null)
+Object.setPrototypeOf(predefinedRegisters, null)
+
 // groff defines no escape for these characters. It warns "escape character
 // ignored before 'Q'" and prints the letter as ordinary text, so `a \Q b` is
 // `a Q b` and the page renders. A character groff does define stays out of
@@ -4641,13 +4652,16 @@ function parse
   c = { fails: [],
         seen: {},
         frames: [],
-        macros: {},
-        aliases: {},
-        str: {},
-        reg: {},
-        inc: {},
-        tr: {},
-        ftr: {},
+        // Each of these is keyed by a name from the page, so an unknown name
+        // must miss rather than inherit Object.prototype (see the note on
+        // `fonts` above).
+        macros: Object.create(null),
+        aliases: Object.create(null),
+        str: Object.create(null),
+        reg: Object.create(null),
+        inc: Object.create(null),
+        tr: Object.create(null),
+        ftr: Object.create(null),
         font: 'roman',
         fontStack: [],
         mode: (Roff.scan(text).kind == 'mdoc') ? 'mdoc' : 'man',

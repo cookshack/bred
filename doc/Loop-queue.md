@@ -76,7 +76,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch345 | core | a1 | triage | js/man-parse.mjs's predefinedStrings literal names 'Aq' twice, so the second entry is dead | js/man-parse.mjs, test/js-dup-keys.mjs |
 | ch346 | core | a2 | triage | js/bred.mjs exports four names nothing outside the module names: initTest, initRecent, initShared and perf are each called only from its own start path | js/bred.mjs, test/module-exports.mjs |
 | ch347 | core | a3 | triage | js/about.mjs exports two names nothing outside the module names: initDescribeKey and initDescribeCmd are each called only from its own init | js/about.mjs, test/module-exports.mjs |
 
@@ -618,5 +617,6 @@ before.
 | ch342 | core | a2 | done:5de64e6c | js/shell.mjs exports seven names nothing outside the module can reach: divW, nextCh, rerun, initJs, initShell, reErr and reFile | js/shell.mjs, test/module-exports.mjs |
 | ch343 | core | a1 | done:49e5d274 | css/bred.css declares 'left' twice in one block, so the first value can never apply and the comment above it names a value nothing uses | css/bred.css, test/css-dup.mjs |
 | ch344 | code | a3 | done:c8f094b4 | ext/code/ui.mjs exports five names nothing outside the module can reach: appendOut, laneModelText, subagentFilter, chunkThink and finalizeText | ext/code/ui.mjs, test/code-ui-exports.mjs |
+| ch345 | core | a1 | done:c27a6c03 | js/man-parse.mjs's predefinedStrings literal names 'Aq' twice, so the second entry is dead | js/man-parse.mjs, test/js-dup-keys.mjs |
 
 <!-- /loop:queue -->

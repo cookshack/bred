@@ -75,7 +75,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch323 | core | a2 | triage | a reversed WodeRange answers its accessors differently depending on read order: text and remove call order(), start/end/startBep/endBep/contains do not | js/wode-range.mjs, test/wode-range.mjs |
 | ch324 | core | a3 | triage | a shared file watch tells only the buffer that opened it: WodeWatch keeps one listener closing over the first buf, so the second buffer for the same path never learns the file changed on disk | js/wode-watch.mjs, test/watch.mjs |
 
 ## Done
@@ -593,5 +592,6 @@ before.
 | ch320 | core | a1 | done:f34377d9 | an extension's key bound into a mode it does not own survives unload: A-q still resolves to 'fill to ruler' after Cmd.removeOwned has deleted that command | ext/ruler/ruler.mjs, ext/query/query.mjs, test/ext-free.mjs |
 | ch321 | core | a1 | done:0e29dbd8 | js/point.mjs's scrollerOf returns the outermost scrollable ancestor, not the nearest, so sync scrolls the wrong containing pane | js/point.mjs, test/point.mjs |
 | ch322 | core | a1 | done:519cf4b5 | Loc.make's needsDotExpand() has no caller: prepDir's guard was deleted with normalize, so the method is a surface nothing can reach | js/loc.mjs, test/loc.mjs |
+| ch323 | core | a2 | done:06730f74 | a reversed WodeRange answers its accessors differently depending on read order: text and remove call order(), start/end/startBep/endBep/contains do not | js/wode-range.mjs, test/wode-range.mjs |
 
 <!-- /loop:queue -->

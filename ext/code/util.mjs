@@ -167,7 +167,10 @@ function isChildSession
 // Where a session's output goes in a view: the main transcript, or the tab of
 // the subagent that started it. A missing tab falls back to main so output is
 // never dropped just because it arrived before its tab existed.
-export
+//
+// No `export`: `eachOut` below is its only caller, and the `export` word said a
+// caller could reach in and ask one view a question `eachOut` already asks of
+// every view (ch361).
 function outBox
 (buf, view, sessionID) {
   let box, w

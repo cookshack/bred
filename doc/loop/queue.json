@@ -9807,6 +9807,21 @@
       "note": "js/ext.mjs exported unload, and the rule test/module-exports.mjs already runs -- every export must be named by an <alias>.<name> use outside the module -- reports it dead: onFail and the 'remove extension' command call it unqualified, and grep found no Ext.unload anywhere in js/, ext/, bin/ or test/. The module was simply never in that file's modules list, and its own header had excused unload with 'live as Ext.unload in the extension tests', which was only ever comments; that sentence is corrected rather than trusted again. Fix drops the export word and says why (both callers are internal, and the command also drops the file on disk, so the export offered half an operation). Pin: added { file: 'js/ext.mjs', alias: 'Ext' } to the modules list; measured red at base with exactly 'these are dead, so nothing can run them: unload', green after. Full npm run check clean, test/ext-load.mjs + test/ext-commands.mjs + test/ext.mjs 9 passing, suite ok at the integrated tip.",
       "doneHash": "0d640a8a",
       "proof": "npx mocha test/module-exports.mjs"
+    },
+    {
+      "id": "ch361",
+      "area": "code",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "ext/code/util.mjs exports outBox, which nothing outside the module names: eachOut is its only caller",
+      "files": [
+        "ext/code/util.mjs",
+        "test/code-util-exports.mjs"
+      ],
+      "repro": "the rule test/module-exports.mjs states, applied to a module it does not list: every export must be named by a use outside it. grep -rn '\\boutBox\\b' js ext bin test finds three lines in ext/code/util.mjs (the declaration, the export word above it, and eachOut's call) and one comment in ext/code/subagent.mjs; no Util.outBox exists anywhere, and there is no dynamic Util['outBox']. So the export word says a caller may reach in and run the helper on its own while eachOut is its only caller.",
+      "notes": "Found after pick --claim exited 2 (queue ready 0, every next row retracted), bin/loop.mjs try had no new entry and node bin/css-hunt.mjs reported dead 0. Applied the rule test/module-exports.mjs states across the whole tree instead of only its 13 listed modules: resolving each import by specifier rather than by alias (a bare alias scan reads the extension lifecycle hooks init/free as dead, since js/ext.mjs calls those off the module namespace object). ext/code/util.mjs's outBox is the only dead export there, and it is a helper of eachOut three lines below it, not a seam."
     }
   ],
   "measures": {

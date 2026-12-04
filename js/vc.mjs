@@ -1282,8 +1282,12 @@ function initHub
   Cmd.add('toggle hidden', () => toggleHidden(), mo)
 
   // should use view mode
+  // `Enter` is `show` below, and a second `Em.on` for one key replaces the
+  // first (js/em.mjs's `on` writes `ons[key] = { key, to }`), so binding it to
+  // `Shrug` here only made a dead binding: Enter never shugged, and the sibling
+  // `Tab -> Shrug` beside it made the pair look live. The PRs map beside this
+  // one binds only `Tab -> Shrug`, so this is the stray one.
   Cmd.add('self insert', () => Mess.say(U.shrug), mo)
-  Em.on('Enter', 'Shrug', mo)
   Em.on('Tab', 'Shrug', mo)
   Em.on('q', 'bury', mo)
   Em.on('Backspace', 'scroll up', mo)

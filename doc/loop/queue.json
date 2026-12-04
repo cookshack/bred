@@ -8929,6 +8929,21 @@
       "note": "test/ext-free.mjs's Em.remove runtime units (added by ch311) provided their root map with Em.init() at load plus a globalThis.bred._shared fallback of _shared: () => ({ opt: { values: {}, types: {} } }) -- a fresh object on every call, so js/opt.mjs's setMem wrote every option a co-loaded suite set onto an object nobody could read again. Measured: npx mocha --exit test/ext-free.mjs test/wode-view-e2e.mjs was 87 passing, 1 failing ('enable and enableBuf set opts' reading core.test.enable off undefined); with one shared object it is 88 passing. The full suite never orders those two files together, so it hid. The units now take a map of their own from js/em.mjs, which imports nothing, and hand it to Em.on/Em.remove/Em.seqA as the argument they already take, so the file seeds no shared state at all. Landed a4d60c7b via loop/ich315; the gate accepted Loop-not-red because a test-only row cannot be red by construction (it copies this file onto base). Found while landing ch311: two commits carry that message (75c83797, a9b80abc) and the later one holds the older draft of this file, which is the version that reached main.",
       "doneHash": "548e688d",
       "proof": "npx mocha --exit test/ext-free.mjs test/wode-view-e2e.mjs"
+    },
+    {
+      "id": "ch316",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "js/main-profile.mjs's hist.filter binds one value to a query with two placeholders, so it throws if it ever runs: nothing calls it",
+      "files": [
+        "js/main-profile.mjs",
+        "test/main-profile.mjs"
+      ],
+      "repro": "with the visits table created, db.prepare('SELECT * FROM visits WHERE type = 'url' AND (href LIKE ? OR title LIKE ?) ...').all('%q%') throws 'Too few parameter values were provided'; and its only registration, onAcmd's profile.hist.filter route, does not exist in js/main.mjs, so no client can call it either",
+      "notes": "Found after pick exited 2 on an empty queue, with try all landed, css-hunt at dead 0 and the suite green. The function was added by 935fa163 as the term search over the old urls table and was overtaken in the same commit by suggest(): fuse ranks over get() and the filter never got a caller. Its LIKE clause grew a second placeholder (href OR title) without the .all() call following."
     }
   ],
   "measures": {

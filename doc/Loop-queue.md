@@ -75,7 +75,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch333 | core | a2 | triage | the export-surface rule counts test/ as a caller, so js/opt.mjs's forEach and map read as live while nothing in the app names them | js/opt.mjs, test/opt-exports.mjs, test/opt.mjs |
 | ch334 | code | a1 | triage | a GFM task list item's checkbox is drawn nowhere: rich.mjs renders a list item's tokens and drops token.task/token.checked, so '- [x] done' and '- [ ] done' both read 'done' | ext/rich/rich.mjs, ext/rich/rich.css, test/rich.mjs |
 
 ## Done
@@ -605,5 +604,6 @@ before.
 | ch330 | code | a1 | done:a50d7b07 | ext/code registers Pane.onSetBuf with no handle, so unloading the extension leaves its callback firing for every buffer shown | ext/code/code.mjs, test/ext-free.mjs |
 | ch331 | core | a2 | done:e14bfa26 | test/buf-exports.mjs counts test/ as a caller population, so an export whose only caller is its own test passes the 'has a caller' rule: Buf.after and Buf.map are both test-only | js/Buf.mjs, test/buf-exports.mjs, test/buf-ring.mjs, test/buf-make.mjs |
 | ch332 | core | a1 | done:42f83933 | a new tab ignores which right panes the current tab has collapsed: it asks only about framesRight[0] | js/tab.mjs, test/tab-frames.mjs |
+| ch333 | core | a2 | done:eb1f5b31 | the export-surface rule counts test/ as a caller, so js/opt.mjs's forEach and map read as live while nothing in the app names them | js/opt.mjs, test/opt-exports.mjs, test/opt.mjs |
 
 <!-- /loop:queue -->

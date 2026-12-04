@@ -73,6 +73,12 @@ before.
 | ch337 | core | a1 | next | cmd add | a |
 | mh10 | man | a1 | next | js/man-char.mjs exports charByNumber and js/opt-util.mjs exports d, and neither is named anywhere outside its own file | js/man-char.mjs, js/opt-util.mjs, test/module-exports.mjs |
 
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch350 | core | a1 | triage | js/Em.mjs, js/cut.mjs and js/mode.mjs each export one name nothing outside the module can reach: reset, shared and checkKey | js/Em.mjs, js/cut.mjs, js/mode.mjs, test/module-exports.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

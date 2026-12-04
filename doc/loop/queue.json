@@ -9610,6 +9610,22 @@
       "doneHash": "bb8bd207",
       "proof": "npx mocha --exit test/module-exports.mjs",
       "note": "js/man-char.mjs and js/opt-util.mjs each exported one name nothing outside the file could reach, found by applying ch336/ch340/ch341/ch342/ch346/ch347's rule (every export must be named by a <alias>.<name> use outside it) after pick exited 2 with all 36 next rows retracted, css-hunt at 0 dead, and TRY.md fully landed or verdicted. man-char's charByNumber is the code-point half of the table -- charNumber, charOfBracket and charDecimal call it from inside man-char.mjs, and js/man-parse.mjs only names charOf, charOfBracket and charNumber -- so the fix drops the keyword and leaves the function and its four callers as they were. opt-util's d is not a function anyone could call: its whole body was 'd = console.log' inside 'if (0)', the instrument left when the opt helpers were split out of js/opt.mjs in 21b4e98c, and with the export gone the linter reported \"'d' is assigned a value but never used\", so it was deleted rather than quietly unexported. Both modules are imported only as 'import * as', so no named import was broken. The pin is test/module-exports.mjs, which now lists both modules under their tree aliases and whose case title no longer enumerates the files, so the next module added does not rewrite it; red at base names charByNumber (OptUtil.d measured separately with the file's own exportsOf/uses logic), green after. Measured on the rebased tip: test/module-exports.mjs 4 passing, npm run check clean, full suite 3334 passing / 2 pending / 0 failing. The one failing run before the rebase was the known load-dependent test/wode-view-e2e.mjs flake ('v1' !== 'v1X', reverted from main in b0b0afd and fixed on a lane for exactly this), which passes in isolation and on the rerun. Filed on lane a1 first (mh10) by the files' area default while a1 was leased by ch348; retracted that and re-filed as mh11 on a2 rather than wait for a lane."
+    },
+    {
+      "id": "ch350",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "js/Em.mjs, js/cut.mjs and js/mode.mjs each export one name nothing outside the module can reach: reset, shared and checkKey",
+      "files": [
+        "js/Em.mjs",
+        "js/cut.mjs",
+        "js/mode.mjs",
+        "test/module-exports.mjs"
+      ],
+      "notes": "Found by running the export rule test/module-exports.mjs pins for vc/ed/shell/about/bred/dir-ops against every module the tree imports as `import * as X`, with the test's own reader. Three modules have exactly one dead name each, and each is the same shape: a helper the module's own code calls and the export promises a caller. Em.reset is called twice inside Em.mjs (init and handle) and no `Em.reset` exists in js/, ext/, bin/ or test/; Cut.shared is how every function in cut.mjs reaches the ring via Win.shared().cut and no `Cut.shared` exists anywhere; Mode.checkKey is called once from Mode.add, where it refuses a key that is not a non-empty string, and no `Mode.checkKey` exists. Measured with the test's reader: Em 14 exports 1 dead, Cut 5 exports 1 dead, Mode 10 exports 1 dead. The rest of the tree is clean of the other names the same scan proposed -- e.g. WodeView.voffFocus/vonFocus are live through wode-view.mjs's own init, Em.unload is spelled Ext.unload, and wode-decor's makeDecorator is reached through js/wode.mjs's re-export -- so this row is the three names that survive a bare-word check as well."
     }
   ],
   "measures": {

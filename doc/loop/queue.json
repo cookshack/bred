@@ -9874,6 +9874,21 @@
       ],
       "repro": "the rule test/module-exports.mjs states, applied to a module it does not list: every export of a module must be named by a use outside it. grep -rn 'Assist\\.' over js/ ext/ bin/ test/ finds only divW (5 uses), free (1), init (2) and refreshFor (1); no Assist.make exists anywhere, no dynamic Assist['make'], and the module's own body never calls make either -- the only 'make(' in the file is Ed.make( on line 44, inside make itself. So the export word says a caller may reach in and run the editor-opening helper on its own while nothing does, and unlike its siblings the function has no caller at all, so the fix deletes it rather than only dropping the word.",
       "notes": "Found after bin/loop.mjs pick --claim exited 2 (queue ready 0, every next row retracted), bin/loop.mjs try had no new entry and node bin/css-hunt.mjs reported dead 0. Applied the per-module export rule that test/{module,wode-view,code-ui}-exports.mjs state across every module with a namespace import: resolved each import by specifier, then checked every export against a '<alias>.<name>' use outside the module, and separated the ext lifecycle hooks (init/free, which js/ext.mjs calls off the namespace object as ext.init()/ext.free()) so they do not read as dead. ext/assist/assist.mjs's make is the only dead one in ext/, and the only one whose function no caller reaches at all."
+    },
+    {
+      "id": "ch365",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "css/bred.css dresses .filter-clr-emph, a class no source writes; the css test's filter-clr- exemption conflates the class with the --filter-clr-* custom property and hides it",
+      "files": [
+        "css/bred.css",
+        "test/bred-css.mjs"
+      ],
+      "repro": "Every .filter-clr-* class in css/bred.css other than emph has a literal writer (filter-clr-text: 66 sites, nb0: 10, nb3: 4). .filter-clr-emph has none: the code view's hover arrows read the custom property directly (ext/code/code.css:277 'filter: var(--filter-clr-emph)'), so no element carries the class. test/bred-css.mjs cannot see it because allowed = [ 'cm-', 'filter-clr-' ] exempts the whole class namespace, but :root declares a CUSTOM PROPERTY (--filter-clr-emph) and the rule names a CLASS (.filter-clr-emph) -- different names, so nothing there needs the class exempted. Red at base: with 'filter-clr-' removed from allowed, 'npx mocha --exit test/bred-css.mjs' fails with 'css/bred.css: filter-clr-emph' (1 !== 0) in both 'every class a selector names is written by a source' and 'every class any sheet names is written by a source'.",
+      "notes": "Found by reversing the CSS hunt's direction after pick --claim exited 2 (ready 0, the only triage row ch362 leased), TRY.md had no new entry, and bin/css-hunt.mjs reported dead 0: the hunt asks whether a WRITTEN class has a rule, never whether a RULE names a class nothing writes. The existing css test asks the second question but exempts the filter-clr- prefix by name. Statements: a selector rule is dead when no source writes the class; a custom property is not a class and cannot excuse one."
     }
   ],
   "measures": {

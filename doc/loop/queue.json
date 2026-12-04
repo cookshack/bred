@@ -9270,6 +9270,22 @@
       ],
       "repro": "In the pane harness (test/pane-helpers.mjs setupPanes, then Tab.add(area, { buf }) for a full tab) retract framesRight[1] on the current tab and add another tab: the new tab's retracted state reads [0,0,0] against the source's [0,1,0]. Same for [2]. Retracting only framesRight[0] reads [1,0,0] in the source and [1,1,1] in the new tab. Measured against the base tree: 'right1 hidden: source [0,0,0] -> new [0,0,0]' (after the retract), 'right2 hidden: source [0,0,1] -> new [0,0,0]', 'right0+1 hidden: source [1,0,0] -> new [1,1,1]'.",
       "notes": "Found reading js/tab.mjs end to end after the ready queue went dry (pick exit 2), TRY.md had no new entries and css-hunt reported dead 0. Tab.add's copy of the previous tab's layout (js/tab.mjs:162) reads `if ($current.frameRight && Css.has($current.frameRight.el, 'retracted')) tab.framesRight?.forEach(fr => fr.retract())`, so it copies only framesRight[0] and then applies it to all three: the second and third right panes always come back on a new tab, and collapsing the first one hides all three. The per-frame state is real and persisted (Frame.save writes frameRight2/frameRight3, js/bred.mjs:1926-1928 restores them at start, and 'toggle frame right' leaves right1/right2 retracted while right0 is expanded), so after one use of that toggle every new tab shows two extra right panes. The fix is to copy index-wise, one retract() per frame that is retracted in $current, which also reproduces the width each retract() gives frame1. The pin belongs in a new test/tab-frames.mjs built on setupPanes/fullTab, since test/frame.mjs is about dragging and test/tab-close.mjs about closing."
+    },
+    {
+      "id": "ch333",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the export-surface rule counts test/ as a caller, so js/opt.mjs's forEach and map read as live while nothing in the app names them",
+      "files": [
+        "js/opt.mjs",
+        "test/opt-exports.mjs",
+        "test/opt.mjs"
+      ],
+      "repro": "npx mocha --exit test/opt-exports.mjs passes at base, but grepping js/, ext/ and bin/ for Opt.forEach or Opt.map finds only the declarations in js/opt.mjs; the only callers are the two cases in test/opt.mjs, which the rule's own files() population counts as consumers (it walks test/ as well as js/, ext/ and bin/)",
+      "notes": "sibling of ch331 (e14bfa26), which fixed test/buf-exports.mjs; five other export rules still walk test/ but this is the one whose population hides a real dead export"
     }
   ],
   "measures": {

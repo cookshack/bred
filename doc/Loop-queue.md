@@ -76,6 +76,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch332 | core | a1 | triage | a new tab ignores which right panes the current tab has collapsed: it asks only about framesRight[0] | js/tab.mjs, test/tab-frames.mjs |
+| ch333 | core | a2 | triage | the export-surface rule counts test/ as a caller, so js/opt.mjs's forEach and map read as live while nothing in the app names them | js/opt.mjs, test/opt-exports.mjs, test/opt.mjs |
 
 ## Done
 

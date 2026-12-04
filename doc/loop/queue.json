@@ -9071,7 +9071,8 @@
       "repro": "WodeRange.make(view,'a\\nbb\\nccc',4,2) gives from 4 and to 2; reading .text first swaps them to 2 and 4, so .startBep reads 4 on a fresh range and 2 after .text, and .contains of a position inside 2..4 is false on the fresh range",
       "notes": "Found reading js/wode-range.mjs end to end after the ready queue was dry: pick exit 2, TRY.md had no new entry and css-hunt reports dead 0. order() is called by the text getter and by remove(), so those two see a normalised range while start, end, startBep, endBep and contains read the raw from/to. contains is the one with a caller that can see it: js/wode-complete.mjs makeSearcher asks opts.range.contains(range.start), and a range built by WodeRange.fromPoints or WodeRange.make with its ends the other way round answers false for a position it holds.",
       "doneHash": "06730f74",
-      "proof": "npx mocha test/wode-range.mjs"
+      "proof": "npx mocha test/wode-range.mjs",
+      "note": "WodeRange.make now normalises its ends once, at construction, instead of only inside the text getter and remove(). Before: make(view,'a\\nbb\\nccc',4,2) reported from 4, to 2, startBep 4 and contains() false for a position inside 2..4 on a fresh range, then flipped to 2/4/2/true once .text had been read -- so one range answered two different questions depending on read order, and makeSearcher's opts.range.contains(range.start) rejected a match it held when fromPoints built a reversed range from an upward selection. Measured: npx mocha test/wode-range.mjs 12 passing after (3 new pins, all three red at base for the stated reason, plus the existing 'order swaps' test reordered to read the ends before .text, which is what hid it); test/wode-complete.mjs and test/wode.mjs 75 passing together; npm run check clean; npm run test-fast 3065 passing, 2 pending. Setters stay raw so callers that adjust an end mid-computation are unchanged."
     },
     {
       "id": "ch324",

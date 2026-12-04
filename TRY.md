@@ -1,3 +1,5 @@
+the checkboxes in the Code "Open session in..." dialog should be under the question and buttons
+
 Looks like hunk is already applied. Reverse it? should be a nested prompt
 
 when i restart sessions with Open Code Session the model is "undefined:high"

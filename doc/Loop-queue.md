@@ -77,6 +77,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch348 | core | a1 | triage | js/dir-ops.mjs exports three names nothing outside the module names: edit, editIfSupported and touch are each registered with Cmd.add from its own init | js/dir-ops.mjs, test/module-exports.mjs |
+| mh10 | man | a1 | triage | js/man-char.mjs exports charByNumber and js/opt-util.mjs exports d, and neither is named anywhere outside its own file | js/man-char.mjs, js/opt-util.mjs, test/module-exports.mjs |
 
 ## Done
 

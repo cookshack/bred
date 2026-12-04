@@ -9554,6 +9554,21 @@
       ],
       "repro": "Append { file: Path.join('js', 'dir-ops.mjs'), alias: 'DirOps' } to the modules list in test/module-exports.mjs, then run npx mocha test/module-exports.mjs: it fails naming edit, editIfSupported and touch. The rule is the one ch342/ch344/ch346/ch347 already applied -- every export of the module must be named by a <alias>.<name> use outside it -- and a scan of js/, ext/, bin/ and test/ for 'DirOps.' finds only init, chmod, copy, rename, del and link (each reached from js/dir.mjs or a test), so these three have no reader outside the file that defines them.",
       "notes": "Found after pick exited 2 with no ready rows: all 36 next rows retracted, css-hunt dead 0, TRY.md fully landed or verdicted. Applied ch336/ch340/ch341/ch342/ch346/ch347's rule to js/dir-ops.mjs. Measured with the same test scanner: 3/9 exports dead."
+    },
+    {
+      "id": "mh10",
+      "area": "man",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "js/man-char.mjs exports charByNumber and js/opt-util.mjs exports d, and neither is named anywhere outside its own file",
+      "files": [
+        "js/man-char.mjs",
+        "js/opt-util.mjs",
+        "test/module-exports.mjs"
+      ],
+      "repro": "Append { file: Path.join('js', 'man-char.mjs'), alias: 'Char' } and { file: Path.join('js', 'opt-util.mjs'), alias: 'OptUtil' } to test/module-exports.mjs's modules list, then run npx mocha --exit test/module-exports.mjs: it fails naming charByNumber and d. Measured with that file's own exportsOf/uses logic: Char.* in the tree is only charOf, charOfBracket and charNumber (js/man-parse.mjs), so charByNumber -- called four times from inside man-char.mjs itself -- has no reader outside; OptUtil.* is only clean and shared (js/opt.mjs, js/opt-buf.mjs, js/opt-mode.mjs), so d -- whose whole body is a self-assignment inside if (0) -- has none. Both modules are imported only as import * as, so no named import breaks."
     }
   ],
   "measures": {

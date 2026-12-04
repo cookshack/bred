@@ -53,7 +53,9 @@ function voffChange
   }
 }
 
-export
+// Registered and taken back out by `_viewInit`'s handler block below, and named
+// nowhere outside this module: the export said a caller may reach in and add or
+// remove a focus callback on its own, which none does.
 function vonFocus
 (view, cb) {
   if (view.ed) {
@@ -65,7 +67,7 @@ function vonFocus
   }
 }
 
-export
+// The pair to `vonFocus`: same reason, only the export word goes.
 function voffFocus
 (view, cb) {
   if (view.ed) {

@@ -129,6 +129,110 @@ function on
   split(sequence, to, em ? em : (mo ? mo.em : root))
 }
 
+// The map a sequence would be bound in, without creating any: the same descent
+// `split` makes, and 0 where `split` would have had to add a map. Used by
+// `remove`, which must not leave maps behind for a key that was never bound.
+function find
+(sequence,
+ firstEm) {
+  let evs, ems_, em
+
+  function step
+  (keys) {
+    if (em.ons[ keys ] == undefined)
+      return 0
+    ems_.push({ em, key: keys })
+    em = em.ons[ keys ].to
+    return (em && em.ons) ? 1 : 0
+  }
+
+  firstEm = firstEm || root
+  evs = EvParser.parse(sequence)
+  ems_ = []
+  em = firstEm
+  for (let ei = 0; ei <= evs.length - 1; ei++) {
+    let keys
+
+    keys = evs[ei]
+    if (keys.startsWith('C-A-')) {
+      if (step('Control') == 0)
+        return 0
+      if (step('Alt') == 0)
+        return 0
+      keys = keys.slice('C-A-'.length)
+    }
+    else if (keys.startsWith('C-')) {
+      if (step('Control') == 0)
+        return 0
+      keys = keys.slice('C-'.length)
+    }
+    else if (keys.startsWith('A-')) {
+      if (step('Alt') == 0)
+        return 0
+      keys = keys.slice('A-'.length)
+    }
+
+    if (keys.length == 0)
+      return 0
+    if ((keys.length > 1) && keys.includes('-'))
+      return 0
+
+    if (ei == evs.length - 1) {
+      if (em.ons[ keys ] == undefined)
+        return 0
+      ems_.push({ em, key: keys })
+      return ems_
+    }
+    if (step(keys) == 0)
+      return 0
+  }
+  return 0
+}
+
+// Take a key binding back out of the map it was written into, so an extension's
+// `free()` can undo its `Em.on`. `ons` is a plain object keyed by the event
+// name, so removing the leaf is a delete; the maps above it are shared with
+// every longer sequence that starts the same way, and one left with nothing to
+// reach is dropped so a later `seqA` cannot report a prefix as a command.
+//
+// The third argument is the one `on` takes, so a mode's own map can be
+// unwritten as well. A sequence nobody bound is a no-op rather than an error:
+// `free` runs on whatever the extension claims it added.
+export
+function remove
+(sequence, modeOrNameOrEm) {
+  let em, mo, found, i
+
+  if (modeOrNameOrEm)
+    if ((typeof modeOrNameOrEm == 'string') || modeOrNameOrEm instanceof String)
+      mo = Mode.get(modeOrNameOrEm) || Mess.toss('Mode missing: ' + modeOrNameOrEm)
+    else if (modeOrNameOrEm.ons)
+      em = modeOrNameOrEm
+    else
+      mo = modeOrNameOrEm
+
+  found = find(sequence, em ? em : (mo ? mo.em : root))
+  if (found == 0)
+    return 0
+
+  delete found.at(-1).em.ons[ found.at(-1).key ]
+
+  i = found.length - 2
+  while (i >= 0) {
+    let binding
+
+    binding = found[ i ]
+    if ((Object.keys(binding.em.ons[ binding.key ].to.ons).length == 0)
+        && (binding.em.ons[ binding.key ].to.otherwise == undefined)) {
+      delete binding.em.ons[ binding.key ]
+      i -= 1
+      continue
+    }
+    break
+  }
+  return 1
+}
+
 export
 function mainGetActive
 (buf, targetEm) {

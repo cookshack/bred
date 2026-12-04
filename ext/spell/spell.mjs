@@ -134,4 +134,9 @@ function free
   Cmd.remove('spell check word')
   Cmd.remove('spell check word at point')
   Cmd.remove('spell check word at click')
+  // The binding is the one registration `Cmd.removeOwned` cannot take back: it
+  // walks the command maps and never an event map, so without this the key
+  // stays in the root map after Remove Extension and resolves to a command that
+  // is gone (`Cmd.run` only warns). test/ext-free.mjs is the rule.
+  Em.remove('A-$')
 }

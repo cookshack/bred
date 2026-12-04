@@ -3,6 +3,9 @@ import Fs from 'node:fs'
 import Path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import * as Cmd from '../js/cmd.mjs'
+import * as Em from '../js/Em.mjs'
+
 // An extension's free() must take back the commands its init() registered on
 // the GLOBAL registry (Cmd.add with no mode): Ext.remove deletes the module and
 // hands it `free`, but the command object outlives both, so the command still
@@ -25,6 +28,17 @@ import { fileURLToPath } from 'node:url'
 // `Cmd.removeOwned` walks commands and never a mode, and a mode's own `cmds`
 // live on the object, so a free() that forgets `Mode.remove` leaves an unloaded
 // extension's mode reachable and its '<key> mode' command in the list.
+//
+// The same rule covers an `Em.on` binding, which is the third registration an
+// init() makes and the only one with no owner: `Cmd.removeOwned` walks the
+// command maps and never an event map, and `Em` exported no removal at all, so
+// a key an extension binds outlived the module. It bites at the ROOT map -- a
+// mode's own `em` goes with the mode object, but a two-argument
+// `Em.on(seq, 'command')` writes into `Em`'s root map, which every buffer in
+// the app searches last, so after `Remove Extension` the key still resolved
+// against a command free() had just deleted and `Cmd.run` warned `run
+// missing`. `Em.remove` is what a free() calls now, and ext/spell's `A-$` is
+// the one root binding the tree had.
 //
 // An extension is scanned as a directory rather than one module, because the two
 // halves can sit in different files: ext/code adds 'Code Sessions' in
@@ -222,6 +236,42 @@ function removed
   return out
 }
 
+// Every `Em.on` an extension's modules register at the ROOT map, as
+// `{ seq, cmd }`, and every sequence its `free()` hands to `Em.remove`. A
+// registration with a mode argument goes with the mode and is not this rule's
+// business.
+function bound
+(text) {
+  let out
+
+  out = []
+  for (let c of calls(text, 'on', 'Em'))
+    if (c.args.length == 2) {
+      let seq, cmd
+
+      seq = quoted(c.args[ 0 ])
+      cmd = quoted(c.args[ 1 ])
+      if (seq && cmd)
+        out.push({ seq, cmd })
+    }
+  return out
+}
+
+function unbound
+(text) {
+  let out
+
+  out = []
+  for (let c of calls(text, 'remove', 'Em')) {
+    let seq
+
+    seq = quoted(c.args[ 0 ])
+    if (seq)
+      out.push(seq)
+  }
+  return out
+}
+
 // `free()` runs from its opening brace to the matching one; slicing to the end
 // of the file would count the next function's Cmd.remove as free's.
 function freeBody
@@ -298,13 +348,21 @@ function account
 (name) {
   let out
 
-  out = { cmds: [], all: [], modes: [], goneCmds: [], goneModes: [] }
+  out = { cmds: [],
+          all: [],
+          modes: [],
+          goneCmds: [],
+          goneModes: [],
+          bound: [],
+          goneBound: [] }
   extTexts(name).forEach(text => {
                            out.cmds = out.cmds.concat(globals(text))
                            out.all = out.all.concat(added(text))
                            out.modes = out.modes.concat(modesAdded(text))
                            out.goneCmds = out.goneCmds.concat(removed(freeBody(text)))
                            out.goneModes = out.goneModes.concat(modesRemoved(freeBody(text)))
+                           out.bound = out.bound.concat(bound(text))
+                           out.goneBound = out.goneBound.concat(unbound(freeBody(text)))
                          })
   return out
 }
@@ -325,6 +383,15 @@ function strays
   acc = account(name)
   return acc.goneCmds.filter(c => acc.all.includes(c) == 0)
     .map(c => 'ext/' + name + '/' + name + '.mjs: ' + c)
+}
+
+function emLeftovers
+(name) {
+  let acc
+
+  acc = account(name)
+  return acc.bound.filter(b => acc.goneBound.includes(b.seq) == 0)
+    .map(b => 'ext/' + name + '/' + name + '.mjs: ' + b.seq + ' -> ' + b.cmd)
 }
 
 function hasFree
@@ -436,6 +503,86 @@ test('free', 'a Mode.remove in free names no mode the file adds',
        for (let name of exts)
          bad = bad.concat(modeStrays(name))
        deepEqual(bad, [], 'free() removes a mode init() never adds: ' + bad.join('; '))
+     })
+
+test('free', 'a root key binding left in the map after free',
+     () => {
+       let bad
+
+       bad = []
+       for (let name of exts)
+         bad = bad.concat(emLeftovers(name))
+       deepEqual(bad, [], 'free() does not remove: ' + bad.join('; '))
+     })
+
+test('scan', 'a root binding and a mode binding are told apart',
+     () => {
+       let text
+
+       text = 'function init() {\n' +
+              "  Em.on('A-$', 'cmd at point')\n" +
+              "  Em.on('s', 'stop thing', mo)\n" +
+              '}\n'
+       deepEqual(bound(text), [ { seq: 'A-$', cmd: 'cmd at point' } ])
+     })
+
+test('scan', 'a commented-out binding and one inside a string are not counted',
+     () => {
+       let text
+
+       text = "// Em.on('A-1', 'dead')\n" +
+              "/* Em.on('A-2', 'alsoDead') */\n" +
+              'let help = "use Em.on(\'A-3\', \'inAString\')"\n' +
+              "function init() {\n  Em.on('A-4', 'live')\n}\n"
+       deepEqual(bound(text), [ { seq: 'A-4', cmd: 'live' } ])
+     })
+
+test('scan', 'an Em.remove in free clears its sequence',
+     () => {
+       let text
+
+       text = "function init() {\n  Em.on('A-$', 'one')\n  Em.on('A-%', 'two')\n}\n" +
+              "function free() {\n  Em.remove('A-$')\n}\n"
+       deepEqual(unbound(freeBody(text)), [ 'A-$' ])
+       deepEqual(bound(text).filter(b => unbound(freeBody(text)).includes(b.seq) == 0),
+                 [ { seq: 'A-%', cmd: 'two' } ])
+     })
+
+// The runtime half: `Em` has to have a removal for free() to call, and it has
+// to make the sequence resolve as a miss rather than run the dead command.
+// `seqA` answers the key trail, or 0 for a command no map is bound to -- the
+// same answer it gives for a sequence that was never bound, which is the point.
+test('Em.remove', 'a removed binding no longer resolves',
+     () => {
+       Em.init()
+       Cmd.init()
+       Em.on('A-q', 'a command that is not registered')
+       deepEqual(Em.seqA('a command that is not registered'), [ 'Alt', 'q' ],
+                 'the binding registers before the removal')
+       deepEqual(Em.remove('A-q'), 1, 'and remove says it found one')
+       deepEqual(Em.seqA('a command that is not registered'), 0,
+                 'and is gone from the map after it')
+     })
+
+test('Em.remove', 'removing one sequence leaves a longer one that shares it',
+     () => {
+       Em.init()
+       Cmd.init()
+       Em.on('C-c C-c', 'submit')
+       Em.on('C-c C-a', 'submit too')
+       Em.remove('C-c C-c')
+       deepEqual(Em.seqA('submit'), 0, 'the removed leaf is gone')
+       deepEqual(Em.seqA('submit too'), [ 'Control', 'c', 'Control', 'a' ],
+                 'the shared prefix survives for the binding that still names it')
+     })
+
+test('Em.remove', 'a sequence nobody bound is a no-op, not a throw',
+     () => {
+       Em.init()
+       Cmd.init()
+       deepEqual(Em.remove('C-c C-z'), 0)
+       // Neither did it leave a map behind for the key to be bound in later.
+       deepEqual(Object.keys(Em.get('Global').ons), [])
      })
 
 test('scan', 'a two-argument add is global and a three-argument one is not',

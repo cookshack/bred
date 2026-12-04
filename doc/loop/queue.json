@@ -9423,7 +9423,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "js/main-profile.mjs exports onSave, which nothing can reach since th22 removed its profile.save channel, and exports initHist, which is only called from init",
       "files": [
@@ -9432,7 +9432,9 @@
       ],
       "repro": "Rule (the one test/main-profile.mjs already states for the two stores, extended to the module's own surface): every export of js/main-profile.mjs is named by a Profile.<name> use outside it, or called from inside it. Measured at base e341f3d2: the module exports initHist, onHistAdd, onHistGet, onHistSuggest, onPromptAdd, onPromptLoad, name, onGet, onLoad, onSave, onSet, init, hist, stores; a scan of every Profile.<name> use in js/, ext/, bin/ and test/ finds all of them except initHist and onSave. onSave is dead twice over -- nothing names it, and nothing could: its only caller was the profile.save arm of onCmdCh in js/main.mjs, removed by th22 (66b21c9f) because profile.set superseded it, so the handler was left behind; git grep -n 'Profile.onSave' and 'profile.save' find only a doc row and a test fixture string. initHist is called once, from init at js/main-profile.mjs:282, and named nowhere else: like Vc.initStash in ch336 it is a piece of init, not surface. Red test: add to test/main-profile.mjs the rule above plus a planted case, and at base it fails naming onSave and initHist.",
       "notes": "Found by applying ch336's export-surface rule to the main process: after pick exited 2 on an empty queue, TRY.md had no new entries and bin/css-hunt.mjs reported dead 0, so I ran the rule over js/main-*.mjs. js/main-profile.mjs is the only module in that set with an export no alias names, and onSave is exactly the shape th22 created when it deleted a channel and kept its handler.",
-      "note": "js/main-profile.mjs no longer exports onSave or initHist. onSave is th22's leftover: 66b21c9f deleted the profile.save channel from js/main.mjs because profile.set superseded it and kept the handler, so the module exported a function whose only caller was gone; initHist is called once from init at line 282 and named nowhere outside, the same shape Vc.initStash had in ch336. The pin is ch336's rule applied to this module -- every export is named by a Profile.<name> use outside it, over js/, ext/, bin/ and test/, reading both export spellings -- plus a planted export line with no caller and a planted 'export { onSave as saved }' so the block form is shown read. Measured: at base 457a4314 the rule fails naming exactly initHist and onSave; after, test/main-profile.mjs is 10 passing, the neighbouring main-profile/module-exports/check-tron-channels/hist files are 74 passing, and npm run check is clean. Landed at dfd7d344."
+      "note": "js/main-profile.mjs no longer exports onSave or initHist. onSave is th22's leftover: 66b21c9f deleted the profile.save channel from js/main.mjs because profile.set superseded it and kept the handler, so the module exported a function whose only caller was gone; initHist is called once from init at line 282 and named nowhere outside, the same shape Vc.initStash had in ch336. The pin is ch336's rule applied to this module -- every export is named by a Profile.<name> use outside it, over js/, ext/, bin/ and test/, reading both export spellings -- plus a planted export line with no caller and a planted 'export { onSave as saved }' so the block form is shown read. Measured: at base 457a4314 the rule fails naming exactly initHist and onSave; after, test/main-profile.mjs is 10 passing, the neighbouring main-profile/module-exports/check-tron-channels/hist files are 74 passing, and npm run check is clean. Landed at dfd7d344.",
+      "doneHash": "77bcfbb9",
+      "proof": "npx mocha --exit test/main-profile.mjs"
     },
     {
       "id": "ch342",

@@ -76,7 +76,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch341 | core | a1 | triage | js/main-profile.mjs exports onSave, which nothing can reach since th22 removed its profile.save channel, and exports initHist, which is only called from init | js/main-profile.mjs, test/main-profile.mjs |
 | ch342 | core | a2 | triage | js/shell.mjs exports seven names nothing outside the module can reach: divW, nextCh, rerun, initJs, initShell, reErr and reFile | js/shell.mjs, test/module-exports.mjs |
 
 ## Done
@@ -613,5 +612,6 @@ before.
 | ch338 | core | a1 | done:9a278331 | 'pane close' on the only pane of a side column retracts the element but never tells the profile, hands the width to frame1, or hides the separators | js/bred.mjs, test/pane-close-frames.mjs |
 | ch339 | core | a2 | done:4a4c096c | Files.md documents 12 functions no module in the tree declares: makeScratch, patchModeKey (3 sections), print, makePos, clearBuf, Tab.every, Mess.echo, defined, applyHunkTooPrecise and stringIsKnown/registerIsKnown | Files.md, test/files-doc.mjs |
 | ch340 | core | a1 | done:ed44f073 | test/module-exports.mjs only reads the 'export' line form, so the 'export { ... }' block hides dead exports: bepGtEq, bepToPos and tokenRe are exported from js/ed.mjs and named by nothing outside it | js/ed.mjs, test/module-exports.mjs |
+| ch341 | core | a1 | done:77bcfbb9 | js/main-profile.mjs exports onSave, which nothing can reach since th22 removed its profile.save channel, and exports initHist, which is only called from init | js/main-profile.mjs, test/main-profile.mjs |
 
 <!-- /loop:queue -->

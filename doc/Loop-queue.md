@@ -75,7 +75,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| mh8 | man | a1 | triage | a man page that names an Object.prototype property as a string or register prints a function, and \*[constructor] crashes the parse | js/man-parse.mjs, test/man-parse.mjs |
 | ch326 | core | a2 | triage | WodeView's per-view focus callback is never registered: _viewInit calls vonFocus(onFocus) with no view, so ev_onFocus is undefined and the editor's own focus path (Pane.focusView) is dead | js/wode-view.mjs, test/wode-view-e2e.mjs |
 
 ## Done
@@ -596,5 +595,6 @@ before.
 | ch323 | core | a2 | done:06730f74 | a reversed WodeRange answers its accessors differently depending on read order: text and remove call order(), start/end/startBep/endBep/contains do not | js/wode-range.mjs, test/wode-range.mjs |
 | ch324 | core | a3 | done:2a409394 | a shared file watch tells only the buffer that opened it: WodeWatch keeps one listener closing over the first buf, so the second buffer for the same path never learns the file changed on disk | js/wode-watch.mjs, test/watch.mjs |
 | ch325 | core | a1 | done:6a028f04 | closing a directory buffer before main's watch reply lands leaves the watch running: Dir.watch records itself only in the reply, so stopWatching finds nothing to stop | js/dir.mjs, test/dir-watch.mjs |
+| mh8 | man | a1 | done:b2cc7d0f | a man page that names an Object.prototype property as a string or register prints a function, and \*[constructor] crashes the parse | js/man-parse.mjs, test/man-parse.mjs |
 
 <!-- /loop:queue -->

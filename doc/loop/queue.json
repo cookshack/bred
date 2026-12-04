@@ -9115,7 +9115,7 @@
       "area": "man",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "a man page that names an Object.prototype property as a string or register prints a function, and \\*[constructor] crashes the parse",
       "files": [
@@ -9123,7 +9123,9 @@
         "test/man-parse.mjs"
       ],
       "repro": "ManParse.parse('.TH X 1\\n\\\\n[constructor] on\\n') prints 'function Object() { [native code] } on' where groff prints '0 on', and ManParse.parse('.TH X 1\\ntext \\\\*[constructor] here\\n') throws TypeError 'Cannot read properties of undefined (reading \\'length\\')'. groff -Tutf8 -man on the same page prints '0 on' and ' here': c.str/c.reg and predefinedStrings/predefinedRegisters are plain objects, so an unknown name that is an Object.prototype property is inherited instead of missing (js/man.mjs's topicCache is Object.create(null) for exactly this reason). An explicitly defined .ds constructor / .nr constructor still works and must keep working.",
-      "note": "A man page's lookup tables are keyed by a name taken from the page, so an unknown name has to miss. fonts, predefinedStrings and predefinedRegisters, plus the parse context's macros/aliases/str/reg/inc/tr/ftr, were plain {} and so inherited Object.prototype: \\n[constructor] printed 'function Object() { [native code] }' where groff -Tutf8 -man prints 0, \\*[constructor] threw TypeError \"Cannot read properties of undefined (reading 'length')\" out of trans via expand (the whole page lost), and \\f[constructor] was accepted as a font instead of failing. js/man.mjs's topic cache is already Object.create(null) for the same reason. Now the three module tables get Object.setPrototypeOf(t, null) once at load and the per-parse maps are Object.create(null); four new units in test/man-parse.mjs pin register 0 with a 'register constructor' fail, string empty with a 'string constructor' fail, font 'font constructor', and that a page-defined .ds/.nr of the same name is still used. Red at base on all three, green after; man-parse/man-roff/man-render/man-diff/man-fuzz 522 passing; npm run check clean; npm test at the integrated tip ok. Landed c1abc10f."
+      "note": "A man page's lookup tables are keyed by a name taken from the page, so an unknown name has to miss. fonts, predefinedStrings and predefinedRegisters, plus the parse context's macros/aliases/str/reg/inc/tr/ftr, were plain {} and so inherited Object.prototype: \\n[constructor] printed 'function Object() { [native code] }' where groff -Tutf8 -man prints 0, \\*[constructor] threw TypeError \"Cannot read properties of undefined (reading 'length')\" out of trans via expand (the whole page lost), and \\f[constructor] was accepted as a font instead of failing. js/man.mjs's topic cache is already Object.create(null) for the same reason. Now the three module tables get Object.setPrototypeOf(t, null) once at load and the per-parse maps are Object.create(null); four new units in test/man-parse.mjs pin register 0 with a 'register constructor' fail, string empty with a 'string constructor' fail, font 'font constructor', and that a page-defined .ds/.nr of the same name is still used. Red at base on all three, green after; man-parse/man-roff/man-render/man-diff/man-fuzz 522 passing; npm run check clean; npm test at the integrated tip ok. Landed c1abc10f.",
+      "doneHash": "b2cc7d0f",
+      "proof": "npx mocha --exit test/man-parse.mjs"
     },
     {
       "id": "ch326",

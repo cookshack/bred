@@ -72,6 +72,12 @@ before.
 | ch302 | code | a1 | next | Subagent.setPrompt is exported with a comment but nothing calls it | ext/code/subagent.mjs |
 | ch337 | core | a1 | next | cmd add | a |
 
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch341 | core | a1 | triage | js/main-profile.mjs exports onSave, which nothing can reach since th22 removed its profile.save channel, and exports initHist, which is only called from init | js/main-profile.mjs, test/main-profile.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

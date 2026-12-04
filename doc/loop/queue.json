@@ -9053,6 +9053,21 @@
       ],
       "repro": "git grep -n 'needsDotExpand' over js/, ext/, bin/ and test/ finds only js/loc.mjs's declaration and export plus test/loc.mjs's four cases; no production caller. b1bc7946 added normalize() and deleted prepDir's `if (dir.needsDotExpand()) Mess.toss('. expansion is hard')` in the same commit, so the method has had no caller since it was written. Its four tests pass but pin a function the app never calls: the same shape as ch299 (Panel.end), ch312 (Tab.every) and ch303 (Subagent.setPrompt).",
       "notes": "Found by auditing every method of the object Loc.make returns against the places that name it (js/, ext/, bin/), after pick exited 2 with the queue dry, TRY.md all landed or verdicted, css-hunt dead 0 and the option/cmd/export hunts nil. needsDotExpand is the only one of the ten methods named nowhere in production code; the other nine are all called. Both its introduction (456ddf1b / fa8e7cc5) and the commit that made it dead (b1bc7946) are in git history, so this is a vacancy, not a caller that may still arrive."
+    },
+    {
+      "id": "ch323",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a reversed WodeRange answers its accessors differently depending on read order: text and remove call order(), start/end/startBep/endBep/contains do not",
+      "files": [
+        "js/wode-range.mjs",
+        "test/wode-range.mjs"
+      ],
+      "repro": "WodeRange.make(view,'a\\nbb\\nccc',4,2) gives from 4 and to 2; reading .text first swaps them to 2 and 4, so .startBep reads 4 on a fresh range and 2 after .text, and .contains of a position inside 2..4 is false on the fresh range",
+      "notes": "Found reading js/wode-range.mjs end to end after the ready queue was dry: pick exit 2, TRY.md had no new entry and css-hunt reports dead 0. order() is called by the text getter and by remove(), so those two see a normalised range while start, end, startBep, endBep and contains read the raw from/to. contains is the one with a caller that can see it: js/wode-complete.mjs makeSearcher asks opts.range.contains(range.start), and a range built by WodeRange.fromPoints or WodeRange.make with its ends the other way round answers false for a position it holds."
     }
   ],
   "measures": {

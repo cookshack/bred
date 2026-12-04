@@ -9647,6 +9647,21 @@
       "note": "Dropped the word 'export' from js/main-code-search.mjs's openStore, the module's only export with no caller outside it: its sole caller is search five lines below in the same file, and git grep over js/, ext/, bin/ and test/ finds no Search.openStore, no named import and no bracket lookup. The function and its one caller are unchanged. The pin is a new test/main-code-search-exports.mjs, the same rule test/module-exports.mjs and test/wode-exports.mjs apply to their modules read from the tree's source for this one file, over js/, ext/, bin/ and test/ (sessionTable and searchSessions are seams the suite drives on purpose). Measured: red at base naming exactly 'openStore' (3 passing, 1 failing with the source fix stashed), green after (19 passing across the new file and the existing test/main-code-search.mjs), npm run check clean. Landed at 29093fc4; suite ok at the integrated tip.",
       "doneHash": "cde26982",
       "proof": "npx mocha --exit test/main-code-search-exports.mjs"
+    },
+    {
+      "id": "ch352",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the export-surface rule reads only .mjs, so js/theme-solarized.js -- a real ES module with exports -- is invisible to it, and toX there is exported with no caller",
+      "files": [
+        "js/theme-solarized.js",
+        "test/module-exports.mjs"
+      ],
+      "repro": "test/module-exports.mjs's walk pushes a file only when name.endsWith('.mjs'), so a .js ES module is never scanned or listed; js/theme-solarized.js (export sharedClrs/filters/toX/toHex/init, imported as `import * as Theme`) is one, and its `toX` is named nowhere: js/theme-solarized-light.mjs and -dark.mjs call Theme.toHex, Theme.sharedClrs, Theme.filters and Theme.init, and no other file imports the module, so the only toX in the tree is its own definition and toHex's two calls beside it",
+      "notes": "Found after pick --claim exited 2 with 0 open rows: applied the export-surface rule ch336..ch351 and mh11 have been landing, but widened the population to .js as well as .mjs, because that reader walks only .mjs. Exactly one module in the tree is a .js ES module with local exports, js/theme-solarized.js, and it yields exactly one dead name, toX."
     }
   ],
   "measures": {

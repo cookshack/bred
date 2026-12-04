@@ -3,7 +3,9 @@ import * as WodeCommon from './wode-common.mjs'
 import * as CMState from '../lib/@codemirror/state.js'
 import * as CMView from '../lib/@codemirror/view.js'
 
-export
+// markFromDec and makeDecorator keep their functions but lose their `export`:
+// nothing outside this module names either (test/wode-decor-exports.mjs). Only
+// makeDecor is re-exported, by js/wode.mjs.
 function markFromDec
 (dec) {
   let m
@@ -29,7 +31,6 @@ function makeDecor
   return markFromDec(spec)
 }
 
-export
 function makeDecorator
 (spec) {
   let marks

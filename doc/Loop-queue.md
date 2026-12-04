@@ -76,6 +76,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch330 | code | a1 | triage | ext/code registers Pane.onSetBuf with no handle, so unloading the extension leaves its callback firing for every buffer shown | ext/code/code.mjs, test/ext-free.mjs |
+| ch331 | core | a2 | triage | test/buf-exports.mjs counts test/ as a caller population, so an export whose only caller is its own test passes the 'has a caller' rule: Buf.after and Buf.map are both test-only | js/Buf.mjs, test/buf-exports.mjs, test/buf-ring.mjs, test/buf-make.mjs |
 
 ## Done
 

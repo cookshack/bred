@@ -9233,6 +9233,23 @@
       ],
       "repro": "Pane.onSetBufs is a module-level Set in js/pane-on.mjs. ext/code/code.mjs calls Pane.onSetBuf(view => ... mostRecentAgents ...) inside init and keeps no handle, and its free() (code.mjs:3916) removes commands, three modes, the net watch and the stop timer but never that registration. Ext.unload runs free() and Cmd.removeOwned only, so after 'Remove Extension' the callback stays in the Set and runs on every pane setBuf, pushing buffers of a mode that no longer exists into mostRecentAgents. Measured: PaneOn.onSetBufs.size stays 1 after a register with no free(); test/ext-free.mjs scans Cmd.remove, Mode.remove and Em.remove in free() but not Pane.onSetBuf.",
       "notes": "Found reading js/pane-on.mjs and js/ext.mjs's unload path end to end after the queue went dry. ext/assist is the one extension that keeps the handle (onSetBuf = Pane.onSetBuf(...), freed in its free()); ext/code is the only other registrant and drops it. The pin belongs in test/ext-free.mjs, whose stated rule is already 'an extension's free() must take back what its init() registered' -- that file needs Pane.onSetBuf added as a fourth registration surface."
+    },
+    {
+      "id": "ch331",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "test/buf-exports.mjs counts test/ as a caller population, so an export whose only caller is its own test passes the 'has a caller' rule: Buf.after and Buf.map are both test-only",
+      "files": [
+        "js/Buf.mjs",
+        "test/buf-exports.mjs",
+        "test/buf-ring.mjs",
+        "test/buf-make.mjs"
+      ],
+      "repro": "node /tmp population check: restrict test/buf-exports.mjs's uses() to js/, ext/ and bin/ (the code the app runs, the population test/em-attrs.mjs was tightened to use for exactly this reason in ch307) and it must name Buf.after and Buf.map; today it reports 0 because files() walks test/ too and a unit test calling Buf.after counts as a caller. Independently: grep -rn 'Buf\\.\\(after\\|map\\)\\b' over js/, ext/ and bin/ finds no match, while test/buf-ring.mjs:78-102 and test/buf-make.mjs:92 both call them, so each export's only caller is the test that pins it.",
+      "notes": "Found reading js/Buf.mjs end to end after the ready queue was dry (pick exit 2, TRY.md no new entries, css-hunt dead 0, an Opt-vs-declare hunt nil, a data-attr hunt nil, a command-reachability hunt only false positives). The rule test itself is the defect: test/buf-exports.mjs's files() walks [ js, ext, bin, test ], so a name used only by a test satisfies 'every export is named by a Buf.<name> use outside the module'. That is the same flaw ch307 fixed in test/em-attrs.mjs, where counting test/ let a planted fixture excuse a data-* read no production code writes; em-attrs now reads js+ext for readers and js+ext+bin for writers. Under the corrected population Buf.after and Buf.map are the two dead exports, and Buf.row survives only because viewInit uses it internally (which the corrected rule must keep: external use OR a use inside the module). Buf.after also carries an unreachable guard -- i comes from findIndex, so i >= ring.length can never hold -- and answers undefined for the last buffer while its own name promises 'the next one'."
     }
   ],
   "measures": {

@@ -85,14 +85,6 @@ test('find', 'missing returns undefined',
        equal(Buf.find(x => x.name == 'no-such-name'), undefined)
      })
 
-test('map', 'maps over buffers',
-     () => {
-       let names
-
-       names = Buf.map(x => x.name)
-       equal(names.includes('m-addname'), true)
-     })
-
 test('filter', 'filters buffers',
      () => {
        let got

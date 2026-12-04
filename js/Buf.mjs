@@ -80,28 +80,9 @@ function queue
 }
 
 export
-function after
-(buf) {
-  let i, sh
-
-  sh = shared()
-  i = sh.ring.findIndex(b2 => b2.id == buf.id)
-  if ((i == -1)
-      || (i >= sh.ring.length))
-    return sh.ring[0]
-  return sh.ring[i + 1]
-}
-
-export
 function find
 (fn) { // (b)
   return shared().buffers.find(fn)
-}
-
-export
-function map
-(fn) { // (b)
-  return shared().buffers.map(fn)
 }
 
 export

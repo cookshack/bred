@@ -67,41 +67,6 @@ test('queue', 'non-member is no-op',
        equal(Buf.getRing().map(x => x.id).join(','), '1,2,3')
      })
 
-test('after', 'returns next buffer',
-     () => {
-       let a, b, c
-
-       a = fb(1)
-       b = fb(2)
-       c = fb(3)
-       Buf.getRing().splice(0, Buf.getRing().length, a, b, c)
-       equal(Buf.after(a), b)
-       equal(Buf.after(b), c)
-     })
-
-test('after', 'last buffer returns undefined',
-     () => {
-       let a, b, c
-
-       a = fb(1)
-       b = fb(2)
-       c = fb(3)
-       Buf.getRing().splice(0, Buf.getRing().length, a, b, c)
-       equal(Buf.after(c), undefined)
-     })
-
-test('after', 'non-member returns front',
-     () => {
-       let a, b, c, d
-
-       a = fb(1)
-       b = fb(2)
-       c = fb(3)
-       d = fb(4)
-       Buf.getRing().splice(0, Buf.getRing().length, a, b, c)
-       equal(Buf.after(d), a)
-     })
-
 test('top', 'no buf returns front',
      () => {
        let a, b

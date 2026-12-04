@@ -1,7 +1,11 @@
 export
 let sharedClrs, filters
 
-export
+// Not exported: `toHex` below is the module's surface, and it calls this twice.
+// The `export` said a caller may ask for the byte on its own, and no caller does
+// -- the two themes import the module as `Theme` and name only toHex, init,
+// sharedClrs and filters. A name a module offers and nothing outside it can
+// reach is a surface read as a live feature (ch352).
 function toX
 (r) {
   return r.toString(16).padStart(2, '0')

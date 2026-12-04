@@ -86,6 +86,17 @@ import Path from 'node:path'
 // never used` -- so the fix deletes it rather than quietly unexporting it. Both
 // modules are imported only as `import * as`, so neither name was reachable
 // through a named import either.
+//
+// js/theme-solarized.js (ch352) is the one this rule could not see, and that is
+// the finding: the population was named by suffix -- `name.endsWith('.mjs')` --
+// and this module is `.js`. It is an ES module all the same (`export let
+// sharedClrs, filters`, and `export function toHex`/`init`), imported as
+// `import * as Theme` by the two solarized themes, and its `toX` is a helper the
+// module's own `toHex` calls twice and nothing outside names: `git grep -n 'toX'`
+// finds the definition, the two calls beside it, and a parameter of that name in
+// test/frame.mjs. Four of its five names are live, so this is not a dead module,
+// just a dead export the rule's own suffix filter hid. The walk now takes `.js`
+// as well, and the unit below plants that the population can see one.
 
 // The population is js/, ext/, bin/ *and* test/. That is deliberately looser
 // than the rule ch331 gave test/buf-exports.mjs, ch333 gave test/opt-exports.mjs
@@ -125,7 +136,13 @@ modules = [ { file: Path.join('js', 'vc.mjs'), alias: 'Vc' },
             { file: Path.join('js', 'opt-util.mjs'), alias: 'OptUtil' },
             { file: Path.join('js', 'Em.mjs'), alias: 'Em' },
             { file: Path.join('js', 'cut.mjs'), alias: 'Cut' },
-            { file: Path.join('js', 'mode.mjs'), alias: 'Mode' } ]
+            { file: Path.join('js', 'mode.mjs'), alias: 'Mode' },
+            // ch352: a `.js` ES module, not `.mjs`. The walk named this rule's
+            // population by suffix, so every `.js` module was outside it -- and
+            // `toX` here was exported with no caller for exactly that reason,
+            // invisible to a rule that had been reporting the `.mjs` modules
+            // clean since ch342.
+            { file: Path.join('js', 'theme-solarized.js'), alias: 'Theme' } ]
 
 function test
 (group, name, cb) {
@@ -159,7 +176,12 @@ function walk
                                   walk(p, out)
                                   return
                                 }
-                                if (name.endsWith('.mjs'))
+                                // A `.js` file is an ES module here too:
+                                // js/theme-solarized.js writes `export let ...`,
+                                // and the suffix was how this rule named its
+                                // population. Taking only `.mjs` left that whole
+                                // module unread.
+                                if (name.endsWith('.mjs') || name.endsWith('.js'))
                                   out.push(p)
                               })
 }
@@ -335,6 +357,22 @@ function plantedBlockIsCaught
 }
 
 test('module exports', 'a planted block export is caught', plantedBlockIsCaught)
+
+// The population is named by suffix, and `.mjs` is not the only ES module
+// suffix in the tree. A walk that took only `.mjs` left js/theme-solarized.js
+// -- and the dead `toX` in it -- outside the rule entirely, so this pins that
+// the population can see one.
+function populationIncludesJs
+() {
+  let names
+
+  names = files()
+  equal(names.includes(Path.join('js', 'theme-solarized.js')), true,
+        'a .js ES module is in the population the rule reads')
+  equal(names.includes(Path.join('js', 'vc.mjs')), true, 'so is an .mjs one')
+}
+
+test('module exports', 'the population reads .js modules, not only .mjs', populationIncludesJs)
 
 Object.entries(tests).forEach(group => globalThis.describe(group[ 0 ],
                                                            () => group[ 1 ].forEach(t => globalThis.it(t.name,

@@ -201,7 +201,6 @@ function mainBox
   return w?.querySelector('.code-out-main')
 }
 
-export
 function appendOut
 (out, el, beforeStopped) {
   withScroll(out.w, () => {
@@ -245,7 +244,6 @@ function laneStopped
 // provider, which is what `Util.modelName` gives the main transcript's bar. The
 // provider prefix is load-bearing in the widget that *picks* a model and noise in
 // a bar that only reports one.
-export
 function laneModelText
 (sub) {
   return (sub?.model || '').replace(/^[^/]+\//, '')
@@ -549,7 +547,6 @@ function setTab
 // is reachable: it lives on the Main row, because a heading that hides itself
 // when it has no rows would take the control with it, and then a buffer whose
 // subsessions had all finished had no way to list them again.
-export
 function subagentFilter
 (view) {
   let active
@@ -1498,7 +1495,6 @@ function updateDocker
                     })
 }
 
-export
 function chunkThink
 (buf, partId, delta) {
   let chunks
@@ -1594,7 +1590,6 @@ function flushText
   }
 }
 
-export
 function finalizeText
 (buf) {
   let parts

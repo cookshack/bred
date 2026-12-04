@@ -62,19 +62,11 @@ tests = {}
 root = Path.join(Path.dirname(fileURLToPath(import.meta.url)), '..')
 exts = extNames()
 
-// The `Em.remove` units below need a root map. `Em.init()` here, at load, is
-// what a test file may do -- it is calling it in a `beforeEach`/test body that
-// wipes a co-loaded suite's load-time bindings (test/em.mjs and ch129). The
-// bindings they add are removed again by the test that adds them.
-if (globalThis.document == undefined)
-  globalThis.document = { dispatchEvent: () => {},
-                          documentElement: { style: {} } }
-if (globalThis.Element == undefined)
-  globalThis.Element = class Element {}
-if (globalThis.HTMLDocument == undefined)
-  globalThis.HTMLDocument = class HTMLDocument {}
-if (globalThis.bred == undefined)
-  globalThis.bred = { _shared: () => ({ opt: { values: {}, types: {} } }) }
+// `Em.remove`/`Em.seqA` need `Em`'s registry: `split` builds submaps through
+// `Em.add`, so a map made by `em.mjs` alone cannot be bound into. Initialising
+// here, at load, is what a test file may do -- calling it in a test body is
+// what wipes a co-loaded suite's load-time bindings (ch129; test/em.mjs says
+// so).
 Em.init()
 
 function skipString
@@ -567,35 +559,57 @@ test('scan', 'an Em.remove in free clears its sequence',
 // `seqA` answers the key trail, or 0 for a command no map is bound to -- the
 // same answer it gives for a sequence that was never bound, which is the point.
 //
-// No `Em.init()`/`Cmd.init()` here: both replace the root map, which would wipe
-// every binding the other test files made at load (test/em.mjs documents the
-// same trap). The sequences below are names nothing else binds, and each test
-// removes what it wrote, so a co-loaded suite sees the root it installed.
+// These run on a map of their own and import `Em` here, inside the test, for
+// two reasons the suite paid for once already: importing it at the top would
+// pull the app's module graph in before a co-loaded e2e file installs its
+// stubs, and `Em.init()` in a test body wipes the bindings every co-loaded
+// suite made at load (ch129, and test/em.mjs says so).
+// A map of its own: `remove` and `seqA` are `Em`'s, and `Em.add` would put the
+// map in `Em`'s registry (which needs `Em.init()`), so the map comes from
+// `em.mjs`, which imports nothing, and is handed in as the third argument both
+// functions already take.
+async function emMap
+() {
+  let EmMake
+
+  EmMake = await import('../js/em.mjs')
+  return EmMake.make('ExtFreeTest ' + Math.random())
+}
+
 test('Em.remove', 'a removed binding no longer resolves',
-     () => {
-       Em.on('A-q', 'ext-free a command that is not registered')
-       deepEqual(Em.seqA('ext-free a command that is not registered'), [ 'Alt', 'q' ],
+     async () => {
+       let em
+
+       em = await emMap()
+       Em.on('A-q', 'ext-free a command that is not registered', em)
+       deepEqual(Em.seqA('ext-free a command that is not registered', em), [ 'Alt', 'q' ],
                  'the binding registers before the removal')
-       deepEqual(Em.remove('A-q'), 1, 'and remove says it found one')
-       deepEqual(Em.seqA('ext-free a command that is not registered'), 0,
+       deepEqual(Em.remove('A-q', em), 1, 'and remove says it found one')
+       deepEqual(Em.seqA('ext-free a command that is not registered', em), 0,
                  'and is gone from the map after it')
      })
 
 test('Em.remove', 'removing one sequence leaves a longer one that shares it',
-     () => {
-       Em.on('C-c C-c', 'ext-free submit')
-       Em.on('C-c C-a', 'ext-free submit too')
-       Em.remove('C-c C-c')
-       deepEqual(Em.seqA('ext-free submit'), 0, 'the removed leaf is gone')
-       deepEqual(Em.seqA('ext-free submit too'), [ 'Control', 'c', 'Control', 'a' ],
+     async () => {
+       let em
+
+       em = await emMap()
+       Em.on('C-c C-c', 'ext-free submit', em)
+       Em.on('C-c C-a', 'ext-free submit too', em)
+       Em.remove('C-c C-c', em)
+       deepEqual(Em.seqA('ext-free submit', em), 0, 'the removed leaf is gone')
+       deepEqual(Em.seqA('ext-free submit too', em), [ 'Control', 'c', 'Control', 'a' ],
                  'the shared prefix survives for the binding that still names it')
-       Em.remove('C-c C-a')
      })
 
 test('Em.remove', 'a sequence nobody bound is a no-op, not a throw',
-     () => {
-       deepEqual(Em.remove('C-c C-z'), 0)
-       deepEqual(Em.remove('C-c C-z'), 0, 'and it stays one')
+     async () => {
+       let em
+
+       em = await emMap()
+       deepEqual(Em.remove('C-c C-z', em), 0)
+       deepEqual(Em.remove('C-c C-z', em), 0, 'and it stays one')
+       deepEqual(Object.keys(em.ons), [], 'neither did it leave a map behind')
      })
 
 test('scan', 'a two-argument add is global and a three-argument one is not',

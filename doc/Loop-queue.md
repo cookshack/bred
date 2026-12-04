@@ -72,6 +72,12 @@ before.
 | ch302 | code | a1 | next | Subagent.setPrompt is exported with a comment but nothing calls it | ext/code/subagent.mjs |
 | ch337 | core | a1 | next | cmd add | a |
 
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch338 | core | a1 | triage | 'pane close' on the only pane of a side column retracts the element but never tells the profile, hands the width to frame1, or hides the separators | js/bred.mjs, test/pane-close-frames.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

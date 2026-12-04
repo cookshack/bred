@@ -105,6 +105,59 @@ test('image', 'renders an image with source and alt text',
        equal(img.className, 'rich-img')
      })
 
+// A GFM task list carries the tick in the token, not in the text: `marked`'s
+// lexer sets `task` and `checked` on the `list_item`, strips the marker from
+// its tokens, and its own renderer emits `<input type="checkbox" disabled>`
+// (checked when `checked`). This renderer only walked `token.tokens`, so the
+// item drew as its bare words -- `- [x] done` and `- [ ] done` both read
+// `done` and a finished task was indistinguishable from an unfinished one.
+//
+// The pin asks for what the reference emits: a checkbox per task item, ticked
+// for `[x]`, and the item's own text beside it. Both are asserted, because
+// `rest(token)` alone would still satisfy "a checkbox exists" while dropping
+// the words.
+test('list', 'a task item draws its checkbox, ticked or not',
+     () => {
+       let w, boxes, items
+
+       w = renderMd('- [x] done\n- [ ] todo\n')
+       items = w.querySelectorAll('li.rich-li')
+       boxes = w.querySelectorAll('li.rich-li input[type="checkbox"]')
+       equal(items.length, 2, 'one row per item')
+       equal(boxes.length, 2, 'every task item carries its checkbox')
+       equal(boxes[ 0 ].hasAttribute('checked'), true, 'the [x] item is ticked')
+       equal(boxes[ 1 ].hasAttribute('checked'), false, 'the [ ] item is not')
+       equal(boxes[ 0 ].disabled, true, 'the box is the reference\'s disabled one')
+       equal(textOf(items), 'done|todo', 'the words stay beside the box: ' + textOf(items))
+     })
+
+// A task item can hold inline markup, and the checkbox must not eat it: the
+// reference puts the box before the item's first paragraph's inline content.
+test('list', 'a task item keeps its inline markup beside the box',
+     () => {
+       let w, item
+
+       w = renderMd('- [ ] **bold** and `code`\n')
+       item = w.querySelector('li.rich-li')
+       equal(item.querySelectorAll('input[type="checkbox"]').length, 1)
+       equal(item.querySelector('.rich-b')?.textContent, 'bold')
+       equal(item.querySelector('.rich-codespan')?.textContent, 'code')
+     })
+
+// An ordered list keeps the number the source gave it: `3. three` is a list
+// starting at three, and the reference writes `<ol start="3">`. Without the
+// attribute the sheet's counter starts at one, so a mid-document numbered list
+// read as if it began at the top.
+test('list', 'an ordered list starts at the number it was written with',
+     () => {
+       let w, ol
+
+       w = renderMd('3. three\n4. four\n')
+       ol = w.querySelector('ol.rich-ol')
+       equal(ol.getAttribute('start'), '3')
+       equal(textOf(ol.querySelectorAll('li')), 'three|four')
+     })
+
 // The parser takes six heading depths (`marked`'s `/^(#{1,6})/`), and the
 // renderer spells the class from the depth (`'rich-h' + token.depth`), so the
 // view can ask for `rich-h5` and `rich-h6`. The sheet's ladder stopped at h4:

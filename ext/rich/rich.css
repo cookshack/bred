@@ -145,3 +145,12 @@
 
 .rich-li {
 }
+
+/* The box a GFM task item draws (`rich.mjs` builds it from the token's `task`
+   and `checked`). An inline input sits flush against the words with no rule,
+   so give it the gap a list marker would have had; the rule replaces the empty
+   `.rich-li` block, which declared nothing and styled nothing. */
+.rich-task {
+  margin-right: 0.35rem;
+  vertical-align: middle;
+}

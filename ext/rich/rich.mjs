@@ -98,10 +98,36 @@ function render
     if (token.type == 'list')
       return create(token.ordered ? 'ol' : 'ul',
                     token.items?.map(render),
-                    token.ordered ? 'rich-ol' : 'rich-ul')
+                    token.ordered ? 'rich-ol' : 'rich-ul',
+                    // `marked` keeps an ordered list's own number on the token
+                    // (`3. c` lexes with `start: 3`), and its renderer writes
+                    // `<ol start="3">` for anything but a list from one. Without
+                    // it the sheet's counter starts at 1, so a numbered list
+                    // part way down a document read as if it began at the top.
+                    // The lexer answers `''` for an unordered list, which is
+                    // falsy, so only a real start reaches the attribute.
+                    token.start ? { start: String(token.start) } : undefined)
 
-    if (token.type == 'list_item')
-      return create('li', rest(token), 'rich-li')
+    if (token.type == 'list_item') {
+      let box
+
+      // A GFM task item's tick is on the token, not in its text: the lexer
+      // sets `task` and `checked`, strips `[x] ` from the item's tokens, and
+      // `marked`'s own renderer emits a disabled checkbox before the content.
+      // Rendering `tokens` alone dropped the marker entirely, so `- [x] done`
+      // and `- [ ] done` both drew as `done` and a finished task could not be
+      // told from an unfinished one. The box goes inside the item, before its
+      // inline content, so the words stay beside it.
+      box = token.task
+            ? create('input',
+                     [],
+                     'rich-task',
+                     { type: 'checkbox',
+                       disabled: 'disabled',
+                       ...(token.checked ? { checked: 'checked' } : {}) })
+            : 0
+      return create('li', [ box, rest(token) ], 'rich-li')
+    }
 
     if (token.type == 'paragraph')
       return divCl('rich-p', rest(token))

@@ -9168,7 +9168,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "try",
       "title": "the checkboxes in the Code \"Open session in...\" dialog should be under the question and buttons",
       "files": [
@@ -9178,7 +9178,9 @@
       ],
       "repro": "try: the checkboxes in the Code \"Open session in...\" dialog should be under the question and buttons",
       "notes": "loaded the real .bred-confirm-w markup (question, three buttons, mounts grid) with css/bred.css and ext/code/code.css into Chromium at 900x400: .code-prompt-mounts draws at x=480 beside the buttons at y=24, not below them; .bred-confirm-w is display:flex with no flex-wrap, so the under grid is a fourth flex item in the row",
-      "note": "The nested confirm appended `under` as another child of `.bred-confirm-w`, which is a nowrap flex row, so the session dialog's mounts grid drew as a fourth item beside yes/no/cancel, level with the buttons instead of below the question. Wrapped it in `.bred-confirm-under` (width:100%) and let the bar wrap. Measured in Chromium with css/bred.css plus ext/code/code.css and the real markup at 900x400: grid left/top 480/8 -> 8/51; a plain confirm with no under is the same 51px bar before and after. Red at base: the new pin in test/prompt-nest.mjs fails with \"the under list is not wrapped in its own line\". Green: test/prompt-nest* 20 passing, test/code-sessions.mjs 39, test/*css* 51, npm run check clean."
+      "note": "The nested confirm appended `under` as another child of `.bred-confirm-w`, which is a nowrap flex row, so the session dialog's mounts grid drew as a fourth item beside yes/no/cancel, level with the buttons instead of below the question. Wrapped it in `.bred-confirm-under` (width:100%) and let the bar wrap. Measured in Chromium with css/bred.css plus ext/code/code.css and the real markup at 900x400: grid left/top 480/8 -> 8/51; a plain confirm with no under is the same 51px bar before and after. Red at base: the new pin in test/prompt-nest.mjs fails with \"the under list is not wrapped in its own line\". Green: test/prompt-nest* 20 passing, test/code-sessions.mjs 39, test/*css* 51, npm run check clean.",
+      "doneHash": "f16e96b4",
+      "proof": "npx mocha --exit test/prompt-nest.mjs --grep \"under list\""
     }
   ],
   "measures": {

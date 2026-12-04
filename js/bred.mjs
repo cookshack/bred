@@ -811,13 +811,13 @@ function initCmds
                           f = Frame.current(Tab.current(win.main))
                           if (f.panes.length <= 1) {
                             if (f == f.tab.frameLeft) {
-                              Tab.forEach(win.main, tab => Css.retract(tab.frameLeft.el))
+                              Tab.forEach(win.main, tab => tab.frameLeft.retract())
                               Css.remove(win.frameToggleL, 'mini-frame-open')
                               f.tab.frame1.focus()
                               return
                             }
                             if (f == f.tab.frameRight) {
-                              Tab.forEach(win.main, tab => tab.framesRight.forEach(fr => Css.retract(fr.el)))
+                              Tab.forEach(win.main, tab => tab.framesRight.forEach(fr => fr.retract()))
                               Css.remove(win.frameToggleR, 'mini-frame-open')
                               f.tab.frame1.focus()
                               return

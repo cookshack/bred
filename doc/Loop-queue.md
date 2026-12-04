@@ -80,6 +80,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch362 | core | a1 | triage | removing an extension leaves the menu entries its init() added: Menu.add appends to Menu.make's spec and nothing removes it, so a removed extension keeps a dead Help row and a re-add duplicates it | js/menu.mjs, js/Menu.mjs, ext/samples/samples.mjs, test/menu-remove.mjs |
+| ch363 | code | a2 | triage | ext/code/code.mjs exports laneTab, which nothing outside the module names: the 'code lane tab' command is its only caller | ext/code/code.mjs, test/code-code-exports.mjs |
 
 ## Done
 

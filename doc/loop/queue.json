@@ -9841,6 +9841,21 @@
         "test/menu-remove.mjs"
       ],
       "repro": "ext/samples/samples.mjs init() calls Menu.add('Help', { name: 'Language Samples', cmd: 'samples' }). Menu.add (js/menu.mjs:45) pushes the spec onto the Help entry's items and rebuilds; Menu.make returns add/fill/open/close/toggle and no remove, so when Ext.unload runs free() (Cmd.remove('samples')) and Cmd.removeOwned('samples'), the row survives while its command does not. Measured in test/dom-help.mjs's harness at main: Help named rows before = View Log, Describe Current Buffer, Toggle Devtools, Open Test Buffer, About Bred; after samples init it gains Language Samples; after the two removals it is STILL there and Cmd.get('samples') is undefined (a disabled dead row). Remove then Add Extension again and there are TWO 'Language Samples' rows, so the leak compounds. The rule: every spec an extension adds with Menu.add must come back when the extension's free()/Cmd.removeOwned runs."
+    },
+    {
+      "id": "ch363",
+      "area": "code",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "ext/code/code.mjs exports laneTab, which nothing outside the module names: the 'code lane tab' command is its only caller",
+      "files": [
+        "ext/code/code.mjs",
+        "test/code-code-exports.mjs"
+      ],
+      "repro": "grep -rn '\\blaneTab\\b' js ext bin test finds three lines, all inside ext/code/code.mjs: the declaration, the Cmd.add that wraps it, and the Cmd.remove of its command name. So the export word says a caller may reach in and run it on its own while the module's own init is its only caller. The rule: every export of ext/code/code.mjs must be named by a use outside the module, resolved by specifier, with the extension lifecycle hooks init/free excepted because js/ext.mjs names those on the namespace object it gets from import(loc.path).",
+      "notes": "Found after pick --claim exited 2 (queue ready 0, ch362 in triage on another lane), bin/loop.mjs try had no new entry and node bin/css-hunt.mjs reported dead 0. Applied the rule test/module-exports.mjs states across the whole tree, resolving each import by specifier rather than by alias. ext/code/code.mjs has eleven exports; the four that look dead to a bare-alias scan are not: updateCredits, permissionReplied, questionReplied, startupStep, startupClosedText, formAnswer, onNetworkChange and removeFromMessage are all reached as Code.<name> by the four tests that import the module by path, and init/free are the extension lifecycle hooks js/ext.mjs calls on the namespace object. laneTab is the only one left: it is declared at line 2245, called once at line 3824 by the Cmd.add('code lane tab', ...) that the module's own init performs, and removed at 3927. Nothing anywhere names Code.laneTab, and there is no dynamic Code['laneTab']."
     }
   ],
   "measures": {

@@ -8950,14 +8950,16 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "js/Menu.mjs re-exports item/line/menu0 from menu-common, and nothing names any of them as Menu.x",
       "files": [
         "js/Menu.mjs",
         "test/menu-exports.mjs"
       ],
-      "repro": "grep -nE '\\bMenu\\.(item|line|menu0)\\b' over js/, ext/, bin/ and test/ finds no hit, and git log --all -S'Menu.item' finds no commit that ever had one; every caller of those three helpers spells it MenuCommon.item, MenuCommon.line, MenuCommon.menu0 in js/menu.mjs, while js/Menu.mjs's own line 4 advertises them as the Menu surface"
+      "repro": "grep -nE '\\bMenu\\.(item|line|menu0)\\b' over js/, ext/, bin/ and test/ finds no hit, and git log --all -S'Menu.item' finds no commit that ever had one; every caller of those three helpers spells it MenuCommon.item, MenuCommon.line, MenuCommon.menu0 in js/menu.mjs, while js/Menu.mjs's own line 4 advertises them as the Menu surface",
+      "doneHash": "fbbfa928",
+      "proof": "npx mocha --exit test/menu-exports.mjs"
     },
     {
       "id": "ch318",

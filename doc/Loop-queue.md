@@ -77,6 +77,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch339 | core | a2 | triage | Files.md documents 12 functions no module in the tree declares: makeScratch, patchModeKey (3 sections), print, makePos, clearBuf, Tab.every, Mess.echo, defined, applyHunkTooPrecise and stringIsKnown/registerIsKnown | Files.md, test/files-doc.mjs |
+| ch340 | core | a1 | triage | test/module-exports.mjs only reads the 'export' line form, so the 'export { ... }' block hides dead exports: bepGtEq, bepToPos and tokenRe are exported from js/ed.mjs and named by nothing outside it | js/ed.mjs, test/module-exports.mjs |
 
 ## Done
 

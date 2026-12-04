@@ -9397,6 +9397,20 @@
       ],
       "repro": "a reader looking up Pane.clearBuf or Mess.echo in Files.md is sent to a function that does not exist: git grep -n 'function clearBuf' over js/ ext/ bin/ test/ is empty (10915d8c deleted Pane.clearBuf and Buf.clear), 9cf42a95 deleted patchModeKey, 51bb7c70 deleted makeScratch, 5126103c deleted applyHunkTooPrecise, and 'print', 'makePos', 'every', 'echo', 'echo(' and 'stringIsKnown'/'registerIsKnown' were never declared in those modules. Measured: Files.md's 69 '### js/x.mjs' sections list 510 functions, and 12 name a function declared nowhere in js/ or ext/ (files-dead scan). No check reads the doc, so it drifts silently.",
       "notes": "found by a supply hunt while the queue was dry (pick exit 2, TRY all landed/verdict, css-hunt dead 0, opt/data-run/Cmd.add hunts all nil). The rule is one sentence: every function a Files.md '### <module>' section bullet names is a declaration in js/ or ext/, and every module it names exists. Twelve name nothing; a doc that lists a dead API is how a reader is told to call it."
+    },
+    {
+      "id": "ch340",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "test/module-exports.mjs only reads the 'export' line form, so the 'export { ... }' block hides dead exports: bepGtEq, bepToPos and tokenRe are exported from js/ed.mjs and named by nothing outside it",
+      "files": [
+        "js/ed.mjs",
+        "test/module-exports.mjs"
+      ],
+      "repro": "Rule (the file's own, ch336): every export of js/vc.mjs and js/ed.mjs is named by a Vc.<name>/Ed.<name> use outside its own file, in js/, ext/ or bin/. test/module-exports.mjs's exportsOf matches only /export\\s*\\n(function|let|const|var|class)\\s+(\\w+)/, so js/ed.mjs:42's 'export { bepRow, bepCol, bepGt, bepGtEq, bepLt, bepLtEq, posRow, posCol, tokenRe, nonTokenRe, onCursors }' and js/ed.mjs:43's bepToPos are never enumerated, and the file passes while three of its names are dead. At base: grep -rn 'Ed\\.bepGtEq\\|Ed\\.bepToPos\\|Ed\\.tokenRe' over js/ ext/ bin/ test/ finds nothing, while exportsOf on the same file reports none of them; its siblings test/menu-exports.mjs and test/opt-exports.mjs already read the block form, which is why Menu and Opt look clean. Red test: extend exportsOf with the 'export { ... }' block form (as the siblings do) and add a planted case proving the block is read; npx mocha --exit test/module-exports.mjs then fails naming bepGtEq, bepToPos, tokenRe, and is green after the three stop being exported (tokenRe stays a module-level let because vfind reads it internally; bepGtEq and bepToPos lose their declaration and their assignment in Ed.init, since nothing reads them even inside the module)."
     }
   ],
   "measures": {

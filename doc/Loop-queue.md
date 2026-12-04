@@ -79,7 +79,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch362 | core | a1 | triage | removing an extension leaves the menu entries its init() added: Menu.add appends to Menu.make's spec and nothing removes it, so a removed extension keeps a dead Help row and a re-add duplicates it | js/menu.mjs, js/Menu.mjs, ext/samples/samples.mjs, test/menu-remove.mjs |
 | ch364 | core | a2 | triage | ext/assist/assist.mjs exports make, which nothing in the tree names: it is a dead helper with no caller | ext/assist/assist.mjs, test/assist-exports.mjs |
 | ch365 | core | a3 | triage | css/bred.css dresses .filter-clr-emph, a class no source writes; the css test's filter-clr- exemption conflates the class with the --filter-clr-* custom property and hides it | css/bred.css, test/bred-css.mjs |
 
@@ -637,6 +636,7 @@ before.
 | ch359 | core | a1 | done:58076aeb | js/wode-lang-ini.mjs exports ini(), a getter for the module's language that nothing anywhere names | js/wode-lang-ini.mjs, test/wode-lang-ini-exports.mjs |
 | ch360 | core | a1 | done:0d640a8a | js/ext.mjs exports unload, which nothing outside the module names: the test/module-exports.mjs rule has never covered js/ext.mjs | js/ext.mjs, test/module-exports.mjs |
 | ch361 | code | a1 | done:8339585a | ext/code/util.mjs exports outBox, which nothing outside the module names: eachOut is its only caller | ext/code/util.mjs, test/code-util-exports.mjs |
+| ch362 | core | a1 | done:2f7a404b | removing an extension leaves the menu entries its init() added: Menu.add appends to Menu.make's spec and nothing removes it, so a removed extension keeps a dead Help row and a re-add duplicates it | js/menu.mjs, js/Menu.mjs, ext/samples/samples.mjs, test/menu-remove.mjs |
 | ch363 | code | a2 | done:b4548ebc | ext/code/code.mjs exports laneTab, which nothing outside the module names: the 'code lane tab' command is its only caller | ext/code/code.mjs, test/code-code-exports.mjs |
 
 <!-- /loop:queue -->

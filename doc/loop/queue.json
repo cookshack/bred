@@ -9831,7 +9831,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "removing an extension leaves the menu entries its init() added: Menu.add appends to Menu.make's spec and nothing removes it, so a removed extension keeps a dead Help row and a re-add duplicates it",
       "files": [
@@ -9841,7 +9841,9 @@
         "test/menu-remove.mjs"
       ],
       "repro": "ext/samples/samples.mjs init() calls Menu.add('Help', { name: 'Language Samples', cmd: 'samples' }). Menu.add (js/menu.mjs:45) pushes the spec onto the Help entry's items and rebuilds; Menu.make returns add/fill/open/close/toggle and no remove, so when Ext.unload runs free() (Cmd.remove('samples')) and Cmd.removeOwned('samples'), the row survives while its command does not. Measured in test/dom-help.mjs's harness at main: Help named rows before = View Log, Describe Current Buffer, Toggle Devtools, Open Test Buffer, About Bred; after samples init it gains Language Samples; after the two removals it is STILL there and Cmd.get('samples') is undefined (a disabled dead row). Remove then Add Extension again and there are TWO 'Language Samples' rows, so the leak compounds. The rule: every spec an extension adds with Menu.add must come back when the extension's free()/Cmd.removeOwned runs.",
-      "note": "Found after pick --claim exited 2: all 39 next rows retracted, TRY.md fully landed or verdicted, css-hunt dead 0. Supply came from an audit of the third registration an extension's init() makes: ext/samples adds a Help row with Menu.add, and Ext.unload only calls free() and Cmd.removeOwned, neither of which knows about a menu entry, so the row outlived the command it named -- drawn, disabled by fill, and duplicated on remove+re-add. Measured at 6e3c9ecf by driving ext/samples' own init/free in the test/dom-help.mjs harness: Help's named rows gain 'Language Samples' and keep it after the unload while Cmd.get('samples') is undefined, and init/unload/init leaves two copies. The fix adds Menu.make's remove(parent, spec), exposed as Menu.remove and called from ext/samples' free() with the same spec object it adds. Three new cases in test/menu-remove.mjs fail at base for that reason and pass after; full suite 3368 passing, 0 failing, npm run check clean. The first merge parked twice -- once on a lane tip that was still the queue commit and once on a stale queue diff -- both because the commit was on a task branch rather than the lane branch; re-pointing the lane at the rebased commit and re-picking landed it."
+      "note": "Found after pick --claim exited 2: all 39 next rows retracted, TRY.md fully landed or verdicted, css-hunt dead 0. Supply came from an audit of the third registration an extension's init() makes: ext/samples adds a Help row with Menu.add, and Ext.unload only calls free() and Cmd.removeOwned, neither of which knows about a menu entry, so the row outlived the command it named -- drawn, disabled by fill, and duplicated on remove+re-add. Measured at 6e3c9ecf by driving ext/samples' own init/free in the test/dom-help.mjs harness: Help's named rows gain 'Language Samples' and keep it after the unload while Cmd.get('samples') is undefined, and init/unload/init leaves two copies. The fix adds Menu.make's remove(parent, spec), exposed as Menu.remove and called from ext/samples' free() with the same spec object it adds. Three new cases in test/menu-remove.mjs fail at base for that reason and pass after; full suite 3368 passing, 0 failing, npm run check clean. The first merge parked twice -- once on a lane tip that was still the queue commit and once on a stale queue diff -- both because the commit was on a task branch rather than the lane branch; re-pointing the lane at the rebased commit and re-picking landed it.",
+      "doneHash": "2f7a404b",
+      "proof": "npx mocha --exit test/menu-remove.mjs"
     },
     {
       "id": "ch363",

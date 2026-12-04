@@ -278,6 +278,74 @@ function unbound
   return out
 }
 
+// The mode each identifier in a module is bound to, from `x = Mode.add('key')`
+// (a mode this module owns) and `x = Mode.get('key')` (another module's, which
+// is what the foreign-binding rule watches for). A third argument that is
+// neither a literal nor one of these cannot be named, and is reported as such
+// rather than guessed at.
+function modeVars
+(text) {
+  let out, m, re
+
+  out = new Map()
+  re = /([A-Za-z_$][\w$]*)\s*=\s*Mode\.(add|getOrAdd|get)\(\s*'([^']+)'/g
+  while ((m = re.exec(text)))
+    out.set(m[ 1 ], { key: m[ 3 ].toLowerCase(), owned: (m[ 2 ] == 'get') ? 0 : 1 })
+  return out
+}
+
+// Every `Em.on(seq, cmd, mode)` in a module, as `{ seq, cmd, mode }`, with the
+// mode resolved to a key where it can be: a literal, or an identifier the
+// module bound with `Mode.add`/`Mode.get`. `mode` 0 means "cannot be named",
+// and the caller reports that rather than guessing.
+function bindsWithMode
+(text) {
+  let out, vars
+
+  out = []
+  vars = modeVars(text)
+  for (let c of calls(text, 'on', 'Em')) {
+    let seq, cmd, raw, mode
+
+    if (c.args.length < 3)
+      continue
+    seq = quoted(c.args[ 0 ])
+    cmd = quoted(c.args[ 1 ])
+    if (seq == undefined || cmd == undefined)
+      continue
+    raw = c.args[ 2 ].trim()
+    mode = quoted(raw)
+    if (mode == undefined)
+      if (vars.has(raw))
+        out.push({ seq, cmd, mode: vars.get(raw).key, raw })
+      else
+        // A third argument neither literal nor a variable the module bound:
+        // reported unnamed rather than guessed at.
+        out.push({ seq, cmd, mode: 0, raw })
+    else
+      out.push({ seq, cmd, mode: mode.toLowerCase(), raw })
+  }
+  return out
+}
+
+// Every `Em.remove(seq, mode)` in a module, as `{ seq, mode }`, so a free() that
+// takes a foreign binding back can be told from one that forgets it.
+function unbindsMode
+(text) {
+  let out
+
+  out = []
+  for (let c of calls(text, 'remove', 'Em')) {
+    let seq, mode
+
+    seq = quoted(c.args[ 0 ])
+    mode = (c.args.length >= 2) ? quoted(c.args[ 1 ]) : undefined
+    if (seq && mode)
+      out.push({ seq, mode: mode.toLowerCase() })
+  }
+  return out
+}
+
 // `free()` runs from its opening brace to the matching one; slicing to the end
 // of the file would count the next function's Cmd.remove as free's.
 function freeBody
@@ -360,7 +428,9 @@ function account
           goneCmds: [],
           goneModes: [],
           bound: [],
-          goneBound: [] }
+          goneBound: [],
+          foreign: [],
+          foreignGone: [] }
   extTexts(name).forEach(text => {
                            out.cmds = out.cmds.concat(globals(text))
                            out.all = out.all.concat(added(text))
@@ -369,6 +439,13 @@ function account
                            out.goneModes = out.goneModes.concat(modesRemoved(freeBody(text)))
                            out.bound = out.bound.concat(bound(text))
                            out.goneBound = out.goneBound.concat(unbound(freeBody(text)))
+                           // A binding this module wrote into a mode it does
+                           // not own: nothing else takes it back. `modesAdded`
+                           // keeps the literal ('Chat') and a resolved third
+                           // argument is a mode key ('chat'), so both sides are
+                           // lowercased before the comparison.
+                           bindsWithMode(text).filter(b => (b.mode == 0) || (out.modes.map(m => m.toLowerCase()).includes(b.mode) == 0)).forEach(b => out.foreign.push(b))
+                           unbindsMode(freeBody(text)).forEach(b => out.foreignGone.push(b))
                          })
   return out
 }
@@ -398,6 +475,24 @@ function emLeftovers
   acc = account(name)
   return acc.bound.filter(b => acc.goneBound.includes(b.seq) == 0)
     .map(b => 'ext/' + name + '/' + name + '.mjs: ' + b.seq + ' -> ' + b.cmd)
+}
+
+// A key bound into another module's mode is written into THAT mode's map, which
+// `Cmd.removeOwned` never walks (it visits command maps) and which a free() that
+// removes only its own modes and commands never reaches. Unloading the
+// extension therefore leaves the key live: `Em.mainGetActive` still stacks that
+// mode for every buffer that has it, the binding still resolves, and the command
+// it names is gone, so `Cmd.run` warns `run missing`. The fix is `Em.remove(seq,
+// '<mode>')` in the free(), which is the only thing that takes a binding off a
+// map this module did not create.
+function foreignLeftovers
+(name) {
+  let acc
+
+  acc = account(name)
+  return acc.foreign.filter(b => acc.foreignGone.some(g => (g.seq == b.seq) && (g.mode == b.mode)) == 0)
+    .map(b => 'ext/' + name + '/' + name + '.mjs: ' + b.seq + ' -> ' + b.cmd +
+              ' on ' + ((b.mode == 0) ? ('an unnamed mode (' + b.raw + ')') : ("'" + b.mode + "'")))
 }
 
 function hasFree
@@ -519,6 +614,55 @@ test('free', 'a root key binding left in the map after free',
        for (let name of exts)
          bad = bad.concat(emLeftovers(name))
        deepEqual(bad, [], 'free() does not remove: ' + bad.join('; '))
+     })
+
+// The same defect one layer out: a binding into a mode the extension does not
+// own is in THAT module's map, which `Cmd.removeOwned` never walks and which the
+// extension's own `Mode.remove` cannot reach. Before the rule, ext/ruler's `A-q
+// -> fill to ruler` on 'ed' and ext/query's `C-x i -> llm insert` on 'ed'
+// outlived their unload; the measurement is in the row's repro.
+test('free', 'a foreign key binding left in the map after free',
+     () => {
+       let bad
+
+       bad = []
+       for (let name of exts)
+         bad = bad.concat(foreignLeftovers(name))
+       deepEqual(bad, [], 'free() does not remove: ' + bad.join('; '))
+     })
+
+test('scan', 'a binding into a mode the module owns is not foreign',
+     () => {
+       let text
+
+       text = "function init() {\n  mo = Mode.add('Chat', { minor: 1 })\n" +
+              "  Em.on('Enter', 'enter', mo)\n}\n" +
+              'function free() {\n  Mode.remove(\'Chat\')\n}\n'
+       deepEqual(bindsWithMode(text), [ { seq: 'Enter', cmd: 'enter', mode: 'chat', raw: 'mo' } ])
+       deepEqual(bindsWithMode(text).filter(b => [ 'Chat' ].map(s => s.toLowerCase()).includes(b.mode) == 0), [],
+                 'a binding on its own mode is not foreign')
+     })
+
+test('scan', 'a binding into a mode the module did not add is foreign, and a literal names it',
+     () => {
+       let got, text
+
+       text = "function init() {\n  Em.on('A-q', 'fill to ruler', 'ed')\n" +
+              "  Em.on('C-x i', 'llm insert', ed)\n}\n" +
+              "ed = Mode.get('ed')\n"
+       got = bindsWithMode(text)
+       deepEqual(got.map(b => b.seq + ' -> ' + b.mode), [ 'A-q -> ed', 'C-x i -> ed' ])
+     })
+
+test('scan', 'an Em.remove with a mode clears that foreign binding',
+     () => {
+       let text
+
+       text = "function init() {\n  ed = Mode.get('ed')\n  Em.on('A-q', 'fill to ruler', ed)\n}\n" +
+              "function free() {\n  Em.remove('A-q', 'ed')\n}\n"
+       deepEqual(unbindsMode(freeBody(text)), [ { seq: 'A-q', mode: 'ed' } ])
+       deepEqual(bindsWithMode(text).filter(b => unbindsMode(freeBody(text)).some(g => (g.seq == b.seq) && (g.mode == b.mode)) == 0),
+                 [])
      })
 
 test('scan', 'a root binding and a mode binding are told apart',

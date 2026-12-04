@@ -2425,6 +2425,10 @@ function free
   Cmd.remove('set agent model')
   Cmd.remove('set chat model')
   Cmd.remove('stop response')
+  // `C-x i` is bound on Ed's map, which this module did not make:
+  // `Cmd.removeOwned` walks command maps and no event map, so without this the
+  // key outlived the unload and resolved to a command it had just deleted.
+  Em.remove('C-x i', 'ed')
   Mode.remove('Query')
   Mode.remove('Chat')
   Mode.remove('Chat Tool')

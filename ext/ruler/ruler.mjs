@@ -58,5 +58,11 @@ function free
 () {
   Cmd.remove('enable ruler')
   Cmd.remove('buffer enable ruler')
+  // `A-q` is bound on Ed's map, not a map this module made: `Cmd.removeOwned`
+  // walks command maps and no event map, and `Mode.remove` here would take the
+  // whole Ed mode. Without this the key outlived the unload and resolved to a
+  // command that `removeOwned` had already deleted, so pressing it warned
+  // `run missing: fill to ruler`.
+  Em.remove('A-q', 'ed')
   wexts.forEach(b => b?.free())
 }

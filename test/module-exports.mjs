@@ -127,6 +127,18 @@ import Path from 'node:path'
 // makes anyway, because the only spellings the tree uses are `import * as Ed`
 // and `import * as Vc`, with a literal member name after the dot.
 
+// bin/loop-subagent.mjs (th49) is the rig's own spawner and the first `bin/`
+// module in this list. The walk has always included bin/, but the list is hand
+// written, so the loop's tooling had never been through the rule. Five of its
+// eight exports were named only by the file itself: `childPrefix` by the two
+// `session.prompt` calls that concatenate it, `authHeaders` by `client`,
+// `parent` by `start` and `spawn`, `modelRef` by `spec`, and `watch` by `spawn`.
+// All five are real functions the module needs, so the fix is the `export` word
+// and the functions stay -- the shape ch342-ch353 fixed in js/, one directory
+// over. The three that remain are the surface the rig really calls: `spawn` from
+// bin/loop-prompt.mjs, bin/loop-child.mjs and test/loop-subagent.mjs, `start`
+// from bin/loop-run.mjs, and `client` from bin/loop-prompt.mjs.
+
 let root, modules, tests
 
 tests = {}
@@ -151,7 +163,11 @@ modules = [ { file: Path.join('js', 'vc.mjs'), alias: 'Vc' },
             // `toX` here was exported with no caller for exactly that reason,
             // invisible to a rule that had been reporting the `.mjs` modules
             // clean since ch342.
-            { file: Path.join('js', 'theme-solarized.js'), alias: 'Theme' } ]
+            { file: Path.join('js', 'theme-solarized.js'), alias: 'Theme' },
+            // th49: the rig's own spawner, and the first `bin/` module in this
+            // list. The walk has always included bin/, but the list is hand
+            // written, so the loop's tooling sat outside the rule.
+            { file: Path.join('bin', 'loop-subagent.mjs'), alias: 'Child' } ]
 
 function test
 (group, name, cb) {
@@ -280,20 +296,37 @@ function exportsOf
 // reached through a second name (`Bred` for ed.mjs, say) would be missed; the
 // tree has exactly one alias for each of these two today, and this list is where
 // a second would have to be added.
+//
+// The walk and the uncommented text of every file are cached, because this runs
+// once per module -- thirteen of them -- and reading 176 files sixteen times is
+// what pushed the case past mocha's 2s default when bin/loop-subagent.mjs joined
+// the list (th49). The tree is not written during a test run, so a cache for the
+// life of the process is sound; `corpus()` is the whole of it.
+let corpusCache
+
+function corpus
+() {
+  if (corpusCache == undefined) {
+    corpusCache = new Map()
+    files().forEach(file => {
+                      corpusCache.set(file,
+                                      uncommented(Fs.readFileSync(Path.join(root, file), 'utf8')))
+                    })
+  }
+  return corpusCache
+}
+
 function uses
 (alias, self) {
   let out
 
   out = new Set()
-  files().forEach(file => {
-                    let text
-
-                    if (file == self)
-                      return
-                    text = uncommented(Fs.readFileSync(Path.join(root, file), 'utf8'))
-                    for (let m of text.matchAll(new RegExp('\\b' + alias + '\\.([A-Za-z_$][\\w$]*)', 'g')))
-                      out.add(m[ 1 ])
-                  })
+  corpus().forEach((text, file) => {
+                     if (file == self)
+                       return
+                     for (let m of text.matchAll(new RegExp('\\b' + alias + '\\.([A-Za-z_$][\\w$]*)', 'g')))
+                       out.add(m[ 1 ])
+                   })
   return out
 }
 

@@ -28,8 +28,12 @@
 //   spawn(opts)   -> { sessionID, ended, text, agent, model }
 //   start(opts)   -> { sessionID, agent, model }   create a child, do not watch
 //   client(opts)  -> an opencode client for the running server
-//   parent(opts)  -> this chat's session id, or 0
-//   childPrefix   -> the line a new child's prompt starts with
+//
+// `childPrefix`, `authHeaders`, `parent`, `modelRef` and `watch` are this file's
+// own helpers: `start` and `spawn` use them, and nothing outside names one. They
+// are written here because that is the surface a caller sees, and they lost the
+// `export` word when the rule in test/module-exports.mjs found no reader for any
+// of them.
 //
 // `opts`: { title, prompt, agent, model, timeoutMs, stallMs, url, parent, dir,
 //           onText, onSession }
@@ -42,12 +46,10 @@ import { OpenCode } from '../ext/code/lib/opencode/promise/index.js'
 
 // The loop's workers are prompted with this, so they know what they are. The
 // `subagent` tool prefixes a new child's prompt the same way.
-export
 let childPrefix
 
 childPrefix = 'You are a subagent spawned by another session.\n'
 
-export
 function authHeaders
 () {
   let password
@@ -69,7 +71,6 @@ function client
 // This chat's session id. Zero when the caller is not an agent in a Code buffer,
 // which matters: a child needs a parent, and a childless session is a top-level
 // chat nobody is watching.
-export
 function parent
 (opts) {
   let id
@@ -82,7 +83,6 @@ function parent
 }
 
 // `provider/model` or `provider/model#variant`.
-export
 function modelRef
 (ref) {
   let at, hash
@@ -147,7 +147,6 @@ async function start
 // text. Ends on `session.execution.succeeded`, NOT on `session.idle`: verified
 // against the running server, a created session never sends an idle, and waiting
 // for one hangs for the whole timeout while the child works fine.
-export
 function watch
 (c, sessionID, opts) {
   let controller, iter, done, timer, idle

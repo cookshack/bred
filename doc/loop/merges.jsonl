@@ -374,3 +374,4 @@
 {"ts":"2026-12-04T09:31:47.447Z","id":"mh8","lane":"a1","hash":"b2cc7d0f","tip":"b2cc7d0f84bec5094f61b4782a176f6df9bda316","proof":"npx mocha --exit test/man-parse.mjs"}
 {"ts":"2026-12-04T09:50:28.998Z","id":"mh9","lane":"a1","hash":"bfc702a2","tip":"bfc702a2c76d54073527d6c85f3e14104acc4866","proof":"npx mocha --exit test/man-roff.mjs"}
 {"ts":"2026-12-04T10:00:09.477Z","id":"ch326","lane":"a2","hash":"09d4d78f","tip":"09d4d78fee5cb1907e2dc14ca40e78f9f40556a6","proof":"npx mocha test/wode-view-e2e.mjs --grep \"registers its focus\""}
+{"ts":"2026-12-04T11:19:07.998Z","id":"ch327","lane":"a1","hash":"f16e96b4","tip":"f16e96b430c6945699ce22e2aa4bcc5404119390","proof":"npx mocha --exit test/prompt-nest.mjs --grep \"under list\""}

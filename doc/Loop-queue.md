@@ -76,6 +76,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | mh8 | man | a1 | triage | a man page that names an Object.prototype property as a string or register prints a function, and \*[constructor] crashes the parse | js/man-parse.mjs, test/man-parse.mjs |
+| ch326 | core | a2 | triage | WodeView's per-view focus callback is never registered: _viewInit calls vonFocus(onFocus) with no view, so ev_onFocus is undefined and the editor's own focus path (Pane.focusView) is dead | js/wode-view.mjs, test/wode-view-e2e.mjs |
 
 ## Done
 

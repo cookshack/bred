@@ -9123,6 +9123,21 @@
         "test/man-parse.mjs"
       ],
       "repro": "ManParse.parse('.TH X 1\\n\\\\n[constructor] on\\n') prints 'function Object() { [native code] } on' where groff prints '0 on', and ManParse.parse('.TH X 1\\ntext \\\\*[constructor] here\\n') throws TypeError 'Cannot read properties of undefined (reading \\'length\\')'. groff -Tutf8 -man on the same page prints '0 on' and ' here': c.str/c.reg and predefinedStrings/predefinedRegisters are plain objects, so an unknown name that is an Object.prototype property is inherited instead of missing (js/man.mjs's topicCache is Object.create(null) for exactly this reason). An explicitly defined .ds constructor / .nr constructor still works and must keep working."
+    },
+    {
+      "id": "ch326",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "WodeView's per-view focus callback is never registered: _viewInit calls vonFocus(onFocus) with no view, so ev_onFocus is undefined and the editor's own focus path (Pane.focusView) is dead",
+      "files": [
+        "js/wode-view.mjs",
+        "test/wode-view-e2e.mjs"
+      ],
+      "repro": "WodeView._viewInit ends its handler setup with `view.ev_onFocus = vonFocus(onFocus)`, but vonFocus's signature is (view, cb): the first argument is the view, so every call to it here binds `view` to the onFocus function (which has no .ed) and `cb` to undefined. The body's `if (view.ed)` is false, so vonFocus returns undefined and nothing is pushed onto view.onFocuss. Its sibling onChange calls vonChange(view, onChange) correctly, and the matching voffFocus(view, view.ev_onFocus) is written with the view. Observable: after WodeView.init on a view with a real CodeMirror editor, view.onFocuss (and view.ev_onFocus) should hold the focus callback, and they do not; so the view-level focus list, and its updateListener branch, are dead.",
+      "notes": "Found by reading js/wode-view.mjs's handler setup end to end after pick exited 2 with the queue dry (all open rows retracted, try all landed/verdicted, css-hunt dead 0) and the option/command/export/data-attr hunts returned nil."
     }
   ],
   "measures": {

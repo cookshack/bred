@@ -77,7 +77,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch348 | core | a1 | triage | js/dir-ops.mjs exports three names nothing outside the module names: edit, editIfSupported and touch are each registered with Cmd.add from its own init | js/dir-ops.mjs, test/module-exports.mjs |
 | mh11 | man | a2 | triage | js/man-char.mjs exports charByNumber and js/opt-util.mjs exports d, and neither is named anywhere outside its own file | js/man-char.mjs, js/opt-util.mjs, test/module-exports.mjs |
 
 ## Done
@@ -621,6 +620,7 @@ before.
 | ch345 | core | a1 | done:c27a6c03 | js/man-parse.mjs's predefinedStrings literal names 'Aq' twice, so the second entry is dead | js/man-parse.mjs, test/js-dup-keys.mjs |
 | ch346 | core | a2 | done:aa204ef5 | js/bred.mjs exports four names nothing outside the module names: initTest, initRecent, initShared and perf are each called only from its own start path | js/bred.mjs, test/module-exports.mjs |
 | ch347 | core | a3 | done:807bb299 | js/about.mjs exports two names nothing outside the module names: initDescribeKey and initDescribeCmd are each called only from its own init | js/about.mjs, test/module-exports.mjs |
+| ch348 | core | a1 | done:639bbbd5 | js/dir-ops.mjs exports three names nothing outside the module names: edit, editIfSupported and touch are each registered with Cmd.add from its own init | js/dir-ops.mjs, test/module-exports.mjs |
 | ch349 | core | a3 | done:ba2f1ec1 | js/wode.mjs exports two names nothing outside the module names: 'version' returns the vendored CodeMirror version and no reader exists, and 'bepVisible' is used only inside the module | js/wode.mjs, test/wode-exports.mjs |
 
 <!-- /loop:queue -->

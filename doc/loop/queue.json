@@ -9545,7 +9545,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "js/dir-ops.mjs exports three names nothing outside the module names: edit, editIfSupported and touch are each registered with Cmd.add from its own init",
       "files": [
@@ -9553,7 +9553,9 @@
         "test/module-exports.mjs"
       ],
       "repro": "Append { file: Path.join('js', 'dir-ops.mjs'), alias: 'DirOps' } to the modules list in test/module-exports.mjs, then run npx mocha test/module-exports.mjs: it fails naming edit, editIfSupported and touch. The rule is the one ch342/ch344/ch346/ch347 already applied -- every export of the module must be named by a <alias>.<name> use outside it -- and a scan of js/, ext/, bin/ and test/ for 'DirOps.' finds only init, chmod, copy, rename, del and link (each reached from js/dir.mjs or a test), so these three have no reader outside the file that defines them.",
-      "notes": "Found after pick exited 2 with no ready rows: all 36 next rows retracted, css-hunt dead 0, TRY.md fully landed or verdicted. Applied ch336/ch340/ch341/ch342/ch346/ch347's rule to js/dir-ops.mjs. Measured with the same test scanner: 3/9 exports dead."
+      "notes": "Found after pick exited 2 with no ready rows: all 36 next rows retracted, css-hunt dead 0, TRY.md fully landed or verdicted. Applied ch336/ch340/ch341/ch342/ch346/ch347's rule to js/dir-ops.mjs. Measured with the same test scanner: 3/9 exports dead.",
+      "doneHash": "639bbbd5",
+      "proof": "npx mocha --exit test/module-exports.mjs"
     },
     {
       "id": "mh10",

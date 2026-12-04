@@ -321,6 +321,18 @@ test('dockerRunArgs', 'every environment goes before the image name',
        equal(args[imageAt - 1], 'TZ=Africa/Johannesburg', 'the zone is the last env set')
      })
 
+// Docker's published ports bypass UFW, so a bare `-p 4096` puts the Code
+// server on every interface (LAN, and the mesh once h is reachable remotely).
+test('dockerRunArgs', 'publishes the port on loopback only',
+     () => {
+       let args, at
+
+       args = runArgs('')
+       at = args.indexOf('-p')
+       equal(at > 0, true, 'the port is published')
+       equal(args[at + 1], '127.0.0.1::4096', 'a random host port bound to loopback')
+     })
+
 // `bin/code-diag` is the one implementation of the probes, and a diagnosis from
 // the buffer has to be the one a person can repeat by hand against the same
 // container name -- so what matters here is that the name is passed through, the

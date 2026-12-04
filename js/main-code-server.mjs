@@ -321,7 +321,10 @@ function dockerRunArgs
   let args
 
   args = []
-  args.push('run', '-d', '--rm', '--name', o.name, '-p', '4096')
+  // Bind the published port to loopback: a bare `-p 4096` listens on
+  // 0.0.0.0, and Docker's published ports bypass UFW, so the Code server
+  // would be reachable from the LAN (and the mesh once h is remote).
+  args.push('run', '-d', '--rm', '--name', o.name, '-p', '127.0.0.1::4096')
   args.push(...Mounts.argList(o.workingDir, o.dataDir, o.authPath, o.mounts, undefined, undefined, o.worktreeDir))
   args.push('-e', 'BRED_WORKTREE_ROOT=' + o.worktreeDir)
   args.push('-e', 'BRED_WORKSPACE=' + o.workspaceID)

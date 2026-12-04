@@ -18,6 +18,14 @@ import Path from 'node:path'
 // so both lost the word; the module is in `modules` below so the next one is
 // caught rather than measured by hand.
 //
+// js/dir-ops.mjs (ch348) declared three the same way: `edit` and
+// `editIfSupported` open the file under the cursor (or hand it to the desktop)
+// and `touch` stamps it, and each is registered with `Cmd.add` from the module's
+// own `init`, which is the only caller. The tree reaches six other names on the
+// module -- `init` from js/dir.mjs, and `chmod`, `copy`, `rename`, `del` and
+// `link` from both js/dir.mjs and the pane tests -- so these three were the only
+// ones whose `export` said "reach in" while nothing did.
+//
 // js/shell.mjs (ch342) declared seven the same way: `divW` and `nextCh` are
 // called from `shell1` and `runToString`, `rerun` from the two "Rerun command?"
 // confirms, `initJs` and `initShell` from `init`, and `reErr`/`reFile` from
@@ -79,7 +87,8 @@ modules = [ { file: Path.join('js', 'vc.mjs'), alias: 'Vc' },
             { file: Path.join('js', 'ed.mjs'), alias: 'Ed' },
             { file: Path.join('js', 'shell.mjs'), alias: 'Shell' },
             { file: Path.join('js', 'about.mjs'), alias: 'About' },
-            { file: Path.join('js', 'bred.mjs'), alias: 'Bred' } ]
+            { file: Path.join('js', 'bred.mjs'), alias: 'Bred' },
+            { file: Path.join('js', 'dir-ops.mjs'), alias: 'DirOps' } ]
 
 function test
 (group, name, cb) {
@@ -258,7 +267,7 @@ function eachModuleIsUsed
                   })
 }
 
-test('module exports', 'every export of js/vc.mjs, js/ed.mjs, js/shell.mjs, js/about.mjs and js/bred.mjs has a caller', eachModuleIsUsed)
+test('module exports', 'every export of js/vc.mjs, js/ed.mjs, js/shell.mjs, js/about.mjs, js/bred.mjs and js/dir-ops.mjs has a caller', eachModuleIsUsed)
 
 // A planted copy of the defect is caught and named, so this rule is shown to be
 // able to fail rather than only ever passing.

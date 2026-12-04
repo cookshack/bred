@@ -285,7 +285,6 @@ function scof
     Mess.say('Move to a file first')
 }
 
-export
 function touch
 () {
   let p, marked, files, dir
@@ -634,7 +633,6 @@ function delMarked
             })
 }
 
-export
 function edit
 () {
   let el
@@ -646,7 +644,6 @@ function edit
     Mess.say('Move to a file first')
 }
 
-export
 function editIfSupported
 () {
   let el

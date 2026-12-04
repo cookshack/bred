@@ -71,12 +71,6 @@ before.
 | ch288 | core | a1 | next | four icon names in js/icon.mjs's `if (have)` block can never fire: the img/ returns above it answer assist, menu, shell and welcome first, so installing all-the-icons never upgrades them | js/icon.mjs, test/icon.mjs |
 | ch302 | code | a1 | next | Subagent.setPrompt is exported with a comment but nothing calls it | ext/code/subagent.mjs |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch328 | core | a1 | triage | a place added from init.js never appears in the Places menu: Menu.open only toggles a class and never refreshes the list Menu.make filled once | js/menu.mjs, test/places-menu.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -599,5 +593,6 @@ before.
 | ch326 | core | a2 | done:09d4d78f | WodeView's per-view focus callback is never registered: _viewInit calls vonFocus(onFocus) with no view, so ev_onFocus is undefined and the editor's own focus path (Pane.focusView) is dead | js/wode-view.mjs, test/wode-view-e2e.mjs |
 | mh9 | man | a1 | done:bfc702a2 | the man audit answers an Object.prototype name as known: \\*[constructor] is never reported unresolved though the parser refuses the page, and macroClass('constructor') returns a function | js/man-roff.mjs, test/man-roff.mjs |
 | ch327 | core | a1 | done:f16e96b4 | the checkboxes in the Code "Open session in..." dialog should be under the question and buttons | js/prompt.mjs, css/bred.css, test/prompt-nest.mjs |
+| ch328 | core | a1 | done:96dd1ce8 | a place added from init.js never appears in the Places menu: Menu.open only toggles a class and never refreshes the list Menu.make filled once | js/menu.mjs, test/places-menu.mjs |
 
 <!-- /loop:queue -->

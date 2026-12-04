@@ -71,12 +71,6 @@ before.
 | ch288 | core | a1 | next | four icon names in js/icon.mjs's `if (have)` block can never fire: the img/ returns above it answer assist, menu, shell and welcome first, so installing all-the-icons never upgrades them | js/icon.mjs, test/icon.mjs |
 | ch302 | code | a1 | next | Subagent.setPrompt is exported with a comment but nothing calls it | ext/code/subagent.mjs |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch336 | core | a1 | triage | js/vc.mjs and js/ed.mjs export six names nothing outside the module can reach: initStash, initHub, initCommit, initEqual, emRevert and addCTags are written as exports but the only readers are inside their own file | js/vc.mjs, js/ed.mjs, test/module-exports.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -607,5 +601,6 @@ before.
 | ch333 | core | a2 | done:eb1f5b31 | the export-surface rule counts test/ as a caller, so js/opt.mjs's forEach and map read as live while nothing in the app names them | js/opt.mjs, test/opt-exports.mjs, test/opt.mjs |
 | ch334 | code | a1 | done:07b768cb | a GFM task list item's checkbox is drawn nowhere: rich.mjs renders a list item's tokens and drops token.task/token.checked, so '- [x] done' and '- [ ] done' both read 'done' | ext/rich/rich.mjs, ext/rich/rich.css, test/rich.mjs |
 | ch335 | code | a1 | done:5ed4df05 | ext/code/subagent.mjs exports all(), which nothing in the app calls: the only Subagent.all uses outside the module are in test/code-events.mjs, so the export exists to be a test hook while every real caller is inside the module | ext/code/subagent.mjs, test/subagent-exports.mjs, test/code-events.mjs |
+| ch336 | core | a1 | done:27c82ed5 | js/vc.mjs and js/ed.mjs export six names nothing outside the module can reach: initStash, initHub, initCommit, initEqual, emRevert and addCTags are written as exports but the only readers are inside their own file | js/vc.mjs, js/ed.mjs, test/module-exports.mjs |
 
 <!-- /loop:queue -->

@@ -1476,7 +1476,6 @@ function initHandlers
   globalThis.onwheel = handleWheel
 }
 
-export
 function initTest
 () {
   let mo
@@ -1728,7 +1727,6 @@ function initEvalLine
   Cmd.add('evaluate line', () => evalLine())
 }
 
-export
 function initRecent
 () {
   let buf
@@ -1984,7 +1982,6 @@ function start0
                          })
 }
 
-export
 function initShared
 () {
   let window
@@ -2087,7 +2084,6 @@ function initNewWindow
 
 export { mouse }
 
-export
 function perf
 () {
   let results, viewCounts, tPerf, content

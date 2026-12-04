@@ -39,6 +39,14 @@ import Path from 'node:path'
 // and `js/wode.mjs` name it through their own `viewReopen` functions, and
 // `js/mode.mjs` reads it off a mode.
 //
+// js/bred.mjs (ch346) declared four: `initTest` and `initRecent` are called from
+// `start2`, `initShared` from `init` and `initNewWindow`, and `perf` from the
+// 'show performance' command's own body -- all inside the module, and no
+// `Bred.<name>` in the tree reads one. `perf` is also the shape that makes the
+// call-following reader wrong a third way: it is put on `window.bred` for the
+// init.js wrapper, but that assignment is `window.bred.perf = perf`, which is
+// the property, not the export.
+
 // The population is js/, ext/, bin/ *and* test/. That is deliberately looser
 // than the rule ch331 gave test/buf-exports.mjs, ch333 gave test/opt-exports.mjs
 // and ch335 gave test/subagent-exports.mjs, which drop test/ so that a test
@@ -70,7 +78,8 @@ root = Path.resolve(Path.dirname(new URL(import.meta.url).pathname), '..')
 modules = [ { file: Path.join('js', 'vc.mjs'), alias: 'Vc' },
             { file: Path.join('js', 'ed.mjs'), alias: 'Ed' },
             { file: Path.join('js', 'shell.mjs'), alias: 'Shell' },
-            { file: Path.join('js', 'about.mjs'), alias: 'About' } ]
+            { file: Path.join('js', 'about.mjs'), alias: 'About' },
+            { file: Path.join('js', 'bred.mjs'), alias: 'Bred' } ]
 
 function test
 (group, name, cb) {
@@ -249,7 +258,7 @@ function eachModuleIsUsed
                   })
 }
 
-test('module exports', 'every export of js/vc.mjs, js/ed.mjs, js/shell.mjs and js/about.mjs has a caller', eachModuleIsUsed)
+test('module exports', 'every export of js/vc.mjs, js/ed.mjs, js/shell.mjs, js/about.mjs and js/bred.mjs has a caller', eachModuleIsUsed)
 
 // A planted copy of the defect is caught and named, so this rule is shown to be
 // able to fail rather than only ever passing.

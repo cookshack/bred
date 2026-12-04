@@ -2241,7 +2241,9 @@ function selectSubagent
 // argument, never the buffer it resolved the command through. A link that knows
 // which buffer it was drawn for says so in `data-bufid`; the key, which has none,
 // acts on whatever pane has focus.
-export
+//
+// Not exported: the module's own `init` is the only caller (the `Cmd.add` below),
+// and nothing in the tree names `Code.laneTab`.
 function laneTab
 (buf, we) {
   let row, sessionID, view

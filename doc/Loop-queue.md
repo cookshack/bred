@@ -76,6 +76,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch311 | core | a1 | triage | an unloaded extension's Em.on key bindings survive: free() has no way to drop them and Ext.unload only walks commands and modes | ext/spell/spell.mjs, test/ext-free.mjs, js/Em.mjs |
+| ch314 | core | a2 | triage | Em.on binds Enter to 'Shrug' in the Vc Hub map and then to 'show' in the same map, so the Shrug binding can never fire | js/vc.mjs, test/em-dup-bindings.mjs |
 
 ## Done
 

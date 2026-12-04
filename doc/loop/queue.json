@@ -8891,6 +8891,21 @@
       "notes": "Found reading js/vc.mjs end to end after pick exited 2, TRY.md had no new entry, css-hunt reported dead 0, and the full suite and npm run check were green (the suite is green apart from a pre-existing e2e timing flake in test/wode-view-e2e.mjs that passes alone). Rule: an alias imported with 'import * as X' whose every use sits inside an if (0) block is a dead import, and the block is dead code the '0' only marks. Measured over js/ and ext/: exactly two, both real: js/vc.mjs imports Browse for one call in an 'else if (0)' arm that can never run because the 'if (url)' above takes every url, and ext/core/core.mjs imports Css for a 'if (0) { ... }' whose body is the whole of formatLineNumber's alternate implementation. Both are leftovers from a Richdown/eslint rewrite (464ac4ca) that only reindented them.",
       "doneHash": "60887636",
       "proof": "npx mocha --exit test/dead-branch-exports.mjs"
+    },
+    {
+      "id": "ch314",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "Em.on binds Enter to 'Shrug' in the Vc Hub map and then to 'show' in the same map, so the Shrug binding can never fire",
+      "files": [
+        "js/vc.mjs",
+        "test/em-dup-bindings.mjs"
+      ],
+      "repro": "the rule is one sentence: two Em.on calls for the same key on the same event map in one file must name the same command. Em.on's own body is the proof -- js/em.mjs's on(k, to) does ons[k] = {key: k, to}, so the second binding overwrites the first and a scan of js/ and ext/ that groups Em.on by (file, map variable) and by key reports exactly one offender on this tree: js/vc.mjs binds Enter to Shrug at 1286 and to show at 1292 in the Vc Hub map. The same scan reports js/ed.mjs binding Escape to cancel twice (1604 and 1632), which is the allowed shape because the command is the same",
+      "notes": "found by an audit made while the queue had no ready item: Em.on assigns ons[key] = {key, to}, so a second Em.on for a key already bound in the same event map silently replaces the first and the first command is unreachable. js/vc.mjs's initHub binds Em.on('Enter', 'Shrug', mo) at 1286 and Em.on('Enter', 'show', mo) at 1292 on the same 'Vc Hub' mode, so Enter reaches show and 'Shrug' is bound to nothing in that mode, while its sibling Em.on('Tab', 'Shrug', mo) stays live and still looks like it belongs to the same block"
     }
   ],
   "measures": {

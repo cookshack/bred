@@ -9586,6 +9586,21 @@
       ],
       "repro": "js/wode.mjs declares 124 exported functions; scanning every Wode.<name> and Backend.<name> use outside it in js/, ext/, bin/ and test/ (both the dot and the ?. spellings, and there are no dynamic Mod[ 'x' ] uses) leaves exactly two names unreached: version (line 63) and bepVisible (line 227). version returns Vode.version, the vendored lib/@codemirror/version.json, and the About page reads that JSON directly in js/about.mjs:65, so nothing ever asks the backend for it; bepVisible is called twice from vsetBep in its own file and nowhere else, while ensurePointVisible beside it is called from js/bred.mjs. Red at base: a test that lists js/wode.mjs under alias Wode alongside the Backend alias reports [ 'bepVisible', 'version' ]. Wode is not one of the init.js names (js/common-init-args.mjs) and nothing destructures the module, so neither has a reader on any side.",
       "notes": "Found with the same rule test/module-exports.mjs applies to js/vc.mjs, js/ed.mjs, js/shell.mjs and js/about.mjs (ch342, ch344, ch346, ch347), run across js/: almost every module is clean now, and js/wode.mjs is the one large file that rule had not been pointed at. Its surface is reached through two aliases in the tree, which is why the file needs both: js/ed.mjs assigns the module to a variable it names Backend (js/ed.mjs:982 imports './wode.mjs' dynamically and does Backend = m), and the wode-*.mjs modules and their tests name it Wode. A test that knew one alias would report 49 'dead' names, so the pin lists both. The two real names are each a different shape: 'version' is a re-export of a JSON the About page already reads itself (js/about.mjs:65), so the function is a second road to the same string that no caller takes; 'bepVisible' is a piece of vsetBep's reveal logic that was exported as though a caller could ask it, and ensurePointVisible right beside it is the one js/bred.mjs does call."
+    },
+    {
+      "id": "mh11",
+      "area": "man",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "js/man-char.mjs exports charByNumber and js/opt-util.mjs exports d, and neither is named anywhere outside its own file",
+      "files": [
+        "js/man-char.mjs",
+        "js/opt-util.mjs",
+        "test/module-exports.mjs"
+      ],
+      "repro": "Append { file: Path.join('js', 'man-char.mjs'), alias: 'Char' } and { file: Path.join('js', 'opt-util.mjs'), alias: 'OptUtil' } to test/module-exports.mjs's modules list, then run npx mocha --exit test/module-exports.mjs: it fails naming charByNumber and d. Measured with that file's own exportsOf/uses logic: Char.* in the tree is only charOf, charOfBracket and charNumber (js/man-parse.mjs), so charByNumber -- called four times from inside man-char.mjs itself -- has no reader outside; OptUtil.* is only clean and shared (js/opt.mjs, js/opt-buf.mjs, js/opt-mode.mjs), so d -- whose whole body is a self-assignment inside if (0) -- has none. Both modules are imported only as import * as, so no named import breaks."
     }
   ],
   "measures": {

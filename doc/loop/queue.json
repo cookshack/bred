@@ -9608,7 +9608,8 @@
       ],
       "repro": "Append { file: Path.join('js', 'man-char.mjs'), alias: 'Char' } and { file: Path.join('js', 'opt-util.mjs'), alias: 'OptUtil' } to test/module-exports.mjs's modules list, then run npx mocha --exit test/module-exports.mjs: it fails naming charByNumber and d. Measured with that file's own exportsOf/uses logic: Char.* in the tree is only charOf, charOfBracket and charNumber (js/man-parse.mjs), so charByNumber -- called four times from inside man-char.mjs itself -- has no reader outside; OptUtil.* is only clean and shared (js/opt.mjs, js/opt-buf.mjs, js/opt-mode.mjs), so d -- whose whole body is a self-assignment inside if (0) -- has none. Both modules are imported only as import * as, so no named import breaks.",
       "doneHash": "bb8bd207",
-      "proof": "npx mocha --exit test/module-exports.mjs"
+      "proof": "npx mocha --exit test/module-exports.mjs",
+      "note": "Took the carried commit 7128ead2 on a2 rather than redoing it: verified it end to end, then merged it unchanged. js/man-char.mjs drops the export keyword from charByNumber (the function and its four in-file callers stay); js/opt-util.mjs deletes d, whose whole body was d = console.log inside if (0), so it could not have had a reader and, once the export went, the linter reported it unused anyway. The pin is test/module-exports.mjs: both modules join its list under their tree aliases Char and OptUtil, and its case title drops the file enumeration so the next module does not rewrite it. Measured red at base with the new test file against the old sources: two separate runs, each naming one dead export (charByNumber, then d), because the scan stops at the first module that fails; green after (4 passing). npm run check clean in the lane. Landed at bb8bd207, main fast-forwarded to 9f37bb4c."
     }
   ],
   "measures": {

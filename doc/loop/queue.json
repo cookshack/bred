@@ -8959,7 +8959,8 @@
       ],
       "repro": "grep -nE '\\bMenu\\.(item|line|menu0)\\b' over js/, ext/, bin/ and test/ finds no hit, and git log --all -S'Menu.item' finds no commit that ever had one; every caller of those three helpers spells it MenuCommon.item, MenuCommon.line, MenuCommon.menu0 in js/menu.mjs, while js/Menu.mjs's own line 4 advertises them as the Menu surface",
       "doneHash": "fbbfa928",
-      "proof": "npx mocha --exit test/menu-exports.mjs"
+      "proof": "npx mocha --exit test/menu-exports.mjs",
+      "note": "js/Menu.mjs is the menu's surface -- 'add' (two callers in js/win.mjs and ext/samples/samples.mjs) and 'make' (Win.add) -- and it also re-exported 'item', 'line' and 'menu0' from js/menu-common.mjs with no caller. Every use of those three in the tree is spelled MenuCommon.item/line/menu0 in js/menu.mjs, and git log --all -S'Menu.item' finds no commit that ever had one; it is the same defect as ch310's Buf.clear, ch312's Tab.every and ch313's Frame.forEach, so the three go rather than a caller being invented. test/menu-exports.mjs pins the rule that every export of js/Menu.mjs is named by a Menu.<name> use outside it, comments masked, reading the source rather than importing the module (which would need the app); it is the sibling of the tab/buf/frame exports tests. Measured: red at base naming exactly 'item, line, menu0'; green after. Re-adding 'export { menu0 } from ./menu-common.mjs' fails it and names exactly 'menu0', so the rule can fail. Neighbours (menu-log, menu-exports, check-dispatch, tab-exports, buf-exports) 25 passing; npm run check clean; full suite 3252 passing, 0 failing. Landed by merge at 6629fe5f."
     },
     {
       "id": "ch318",

@@ -403,3 +403,4 @@
 {"ts":"2026-12-04T16:12:54.478Z","id":"ch354","lane":"a2","hash":"023ff711","tip":"023ff711a56ac2195bf448052bf4c6797e0da34e","proof":"npx mocha --exit test/wode-view-exports.mjs"}
 {"ts":"2026-12-04T16:16:36.956Z","id":"ch352","lane":"a1","hash":"be6b7841","tip":"be6b78418d6d8553b594fbc4375b3bbcb5a9c37b","proof":"npx mocha test/module-exports.mjs"}
 {"ts":"2026-12-04T16:36:36.716Z","id":"ch355","lane":"a1","hash":"d24e8159","tip":"d24e8159f6fd040ce64de9971cbe7ae75de28cf7","proof":"npx mocha --exit test/step-dom.mjs"}
+{"ts":"2026-12-04T16:42:01.027Z","id":"ch357","lane":"a3","hash":"f120337d","tip":"f120337daea2517478c0e6fda14231f0180552e7","proof":"npx mocha --exit test/dead-branch-exports.mjs"}

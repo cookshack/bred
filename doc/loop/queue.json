@@ -9635,7 +9635,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "js/main-code-search.mjs exports openStore, which nothing outside the module can reach: its only caller is search in the same file",
       "files": [
@@ -9644,7 +9644,9 @@
       ],
       "repro": "apply the rule test/module-exports.mjs and test/wode-exports.mjs pin -- every export of a module is named by a <alias>.<name> use outside it -- to js/main-code-search.mjs under alias Search: 5 exports, 1 named nowhere. git grep -n 'openStore' over js/, ext/, bin/ and test/ finds the definition at js/main-code-search.mjs:83 and one call at :112, inside search in the same module, plus no named import of it anywhere. Search.* uses in the tree are search (js/main-code.mjs:98), sessionTable/searchSessions/maxMatches (test/main-code-search.mjs). Both ch350's row and this one are the same shape: an export says a caller may reach in, and the only caller is the module's own body.",
       "notes": "Found after pick --claim exited 2: a2 and a3 free but a1 leased by ch350 (the Em/cut/mode export row), 0 ready, TRY.md fully landed or verdicted, css-hunt dead 0. Applied the same export-surface rule ch336..ch350 have been landing, with test/module-exports.mjs's own reader, to every module the tree imports as 'import * as X': exactly one new name survives a bare-word check, openStore. The pin is its own test file (test/main-code-search-exports.mjs, the pattern test/wode-exports.mjs and test/code-ui-exports.mjs use) so its file set does not collide with ch350's in-flight edit to test/module-exports.mjs.",
-      "note": "Dropped the word 'export' from js/main-code-search.mjs's openStore, the module's only export with no caller outside it: its sole caller is search five lines below in the same file, and git grep over js/, ext/, bin/ and test/ finds no Search.openStore, no named import and no bracket lookup. The function and its one caller are unchanged. The pin is a new test/main-code-search-exports.mjs, the same rule test/module-exports.mjs and test/wode-exports.mjs apply to their modules read from the tree's source for this one file, over js/, ext/, bin/ and test/ (sessionTable and searchSessions are seams the suite drives on purpose). Measured: red at base naming exactly 'openStore' (3 passing, 1 failing with the source fix stashed), green after (19 passing across the new file and the existing test/main-code-search.mjs), npm run check clean. Landed at 29093fc4; suite ok at the integrated tip."
+      "note": "Dropped the word 'export' from js/main-code-search.mjs's openStore, the module's only export with no caller outside it: its sole caller is search five lines below in the same file, and git grep over js/, ext/, bin/ and test/ finds no Search.openStore, no named import and no bracket lookup. The function and its one caller are unchanged. The pin is a new test/main-code-search-exports.mjs, the same rule test/module-exports.mjs and test/wode-exports.mjs apply to their modules read from the tree's source for this one file, over js/, ext/, bin/ and test/ (sessionTable and searchSessions are seams the suite drives on purpose). Measured: red at base naming exactly 'openStore' (3 passing, 1 failing with the source fix stashed), green after (19 passing across the new file and the existing test/main-code-search.mjs), npm run check clean. Landed at 29093fc4; suite ok at the integrated tip.",
+      "doneHash": "cde26982",
+      "proof": "npx mocha --exit test/main-code-search-exports.mjs"
     }
   ],
   "measures": {

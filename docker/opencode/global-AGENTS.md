@@ -7,6 +7,26 @@ The agent runs in a network-restricted container with no SSH credentials;
 and never offer to do it. If a branch is ready, state the exact command for the
 user to run on the host — pushing is the user's action, not the agent's.
 
+## Shell blocks the user may run line-by-line
+
+The user often runs a suggested shell block with a UI "Run This Code In Shell"
+feature that executes it sequentially **without errexit**: a failing line does
+not stop the lines after it. Assume every fenced shell block may be run this way,
+or pasted into an interactive shell.
+
+- If line N depends on line N-1 succeeding, make the dependency explicit: chain
+  with `&&`, or wrap the block in a subshell with `set -euo pipefail` (a
+  subshell, so `set -e` cannot leak into the user's interactive shell).
+- Guard anything destructive (`rm`, `shred`, `mkfs`, `mkswap`, `truncate`,
+  `swapoff`, `docker ... rm/prune`, `git reset --hard`, writes outside a
+  worktree): check the precondition and exit non-zero instead of proceeding.
+- Prefer commands that fail safe. Example: `truncate` on a still-active swap
+  file fails with "Text file busy" and changes nothing, while `rm` would delete
+  the live swap file.
+- Keep blocks idempotent where practical; do not assume `sudo` or an earlier
+  line succeeded.
+- A single independent command needs no wrapper; do not clutter it.
+
 ## Following a long-running run
 
 When the user says "follow <run>, report every N minutes" — where <run> is

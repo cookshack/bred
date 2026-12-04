@@ -80,6 +80,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch364 | core | a2 | triage | ext/assist/assist.mjs exports make, which nothing in the tree names: it is a dead helper with no caller | ext/assist/assist.mjs, test/assist-exports.mjs |
+| ch366 | core | a1 | triage | five extension exports are named only inside their own module: ascii's make, hex's open, minimap's overCap and syntax-tree's isTree and make are dead surface | ext/ascii/ascii.mjs, ext/hex/hex.mjs, ext/minimap/minimap.mjs, ext/syntax-tree/syntax-tree.mjs, test/extension-exports.mjs |
 
 ## Done
 

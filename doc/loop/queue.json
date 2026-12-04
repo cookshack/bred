@@ -9895,6 +9895,23 @@
       "note": "Removed the .filter-clr-emph rule from css/bred.css: it named a class no source writes (the code view's hover arrows read the custom property directly, ext/code/code.css:277), and every other .filter-clr-* class in the sheet has literal writers -- text 66, nb0 10, nb3 4 -- so the rule matched no element and deleting it changed no layout. The rule hid because test/bred-css.mjs exempted the whole filter-clr- prefix, conflating initTheme's generated --filter-clr-* CUSTOM PROPERTIES (checked by test/check-css-vars.mjs) with filter-clr-* CLASSES a source must write; narrowed allowed to [ 'cm-' ] and added a pin that the class rule is gone while ThemeLight still supplies filterMeanings.emph and ext/code/code.css still reads it. Found by reversing the CSS hunt after pick exited 2 with ready 0: the hunt asks whether a written class has a rule, never whether a rule names a class nothing writes. Red at base (css/bred.css restored, test kept): both class-written rules and the new pin failed; green after: test/bred-css.mjs 9 passing, npm run check clean, suite ok at 91ab05ed, main -> d6f51415. The first merge attempt reported two failures in test/wode-view-e2e.mjs's stale-peer-revert tests; those pass in isolation on main and at the tip, so they were a full-suite-load flake, and the retry's suite passed.",
       "doneHash": "91ab05ed",
       "proof": "npx mocha --exit test/bred-css.mjs"
+    },
+    {
+      "id": "ch366",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "five extension exports are named only inside their own module: ascii's make, hex's open, minimap's overCap and syntax-tree's isTree and make are dead surface",
+      "files": [
+        "ext/ascii/ascii.mjs",
+        "ext/hex/hex.mjs",
+        "ext/minimap/minimap.mjs",
+        "ext/syntax-tree/syntax-tree.mjs",
+        "test/extension-exports.mjs"
+      ],
+      "repro": "The rule test/{module,wode-view,code-ui}-exports.mjs state -- every export of a module must be named by a use outside it -- applied to ext/ under its Ext.get registry path. grep -rn over js/ ext/ bin/ test/ for each name finds only the definition and the module's own call: ascii.mjs:152 calls make, hex.mjs:503 calls open, minimap.mjs:30 calls overCap, syntax-tree.mjs:47 calls isTree, syntax-tree.mjs:51 calls make. Nothing outside names any of them, no Ext.get('<name>') member use and no named import, so each export says 'reach in' and nothing does. Red at base: a test/extension-exports.mjs that lists these modules fails naming all five."
     }
   ],
   "measures": {

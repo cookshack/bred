@@ -571,10 +571,6 @@ textarea:focus-visible {
   flex-direction: column;
 }
 
-.filter-clr-emph {
-  filter: var(--filter-clr-emph);
-}
-
 .filter-clr-nb3 {
   filter: var(--filter-clr-nb3);
 }

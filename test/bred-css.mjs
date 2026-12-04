@@ -1,6 +1,8 @@
 import { equal } from 'node:assert/strict'
 import Fs from 'node:fs'
 
+import * as ThemeLight from '../js/theme-solarized-light.mjs'
+
 // css/bred.css is the app's main stylesheet, and it accumulated rules for
 // elements that no longer exist. A rename leaves the old selector behind, and
 // it is then read as the live rule: `.float-ww.bred-qr` still sets the
@@ -114,7 +116,7 @@ let allowed, allowedNames, builtNames, builtBase
 
 // The namespaces and names that are not bred's to write. See the note at the
 // top of this file.
-allowed = [ 'cm-', 'filter-clr-' ]
+allowed = [ 'cm-' ]
 allowedNames = [ 'bred-error', 'bred-warning', 'bred-hint', 'bred-info' ]
 // A written base a source appends a number to: ext/rich/rich.mjs's
 // `'rich-h' + depth`. A suffix has to be spelled out somewhere to be read as a
@@ -289,6 +291,29 @@ test('live', 'the float the dead qr selector dressed is still a float',
              'the float container lost its layout')
        equal(blocks(css, '.float-ww.bred-qr').length, 0,
              'the dead qr height selector is back')
+     })
+
+// `.filter-clr-emph` was a class rule whose class no source wrote: the code
+// view's hover arrows read the custom property directly, so the deleted rule
+// matched nothing. The property is what has to survive -- `initTheme` writes
+// `--filter-clr-*` from each theme's `filterMeanings`, and test/check-css-vars
+// checks that meaning is a filter -- and the arrow rule that reads it must
+// stay, or the arrows lose the emphasis colour the deletion was never about.
+test('live', 'the emph filter the dead class rule shared is still read directly',
+     () => {
+       let arrow, theme
+
+       theme = ThemeLight.theme
+       equal(blocks(css, '.filter-clr-emph').length, 0,
+             'the dead filter-clr-emph class rule is back')
+       equal(theme.filterMeanings?.emph == undefined, false,
+             'no theme supplies the emph filter, so initTheme writes nothing for it')
+       // The arrows apply the property, not the class: that reader is what makes
+       // deleting the class layout-neutral instead of a lost colour.
+       arrow = sheets.find(s => s.path == 'ext/code/code.css')
+       equal(arrow == undefined, false, 'read no ext/code/code.css sheet')
+       equal(/filter:\s*var\(--filter-clr-emph\)/.test(arrow.css), true,
+             'the code view hover arrows no longer read the emph filter')
      })
 
 // The completion popup has two placements, and the client names the one it used

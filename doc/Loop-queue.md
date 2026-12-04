@@ -76,6 +76,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch316 | core | a1 | triage | js/main-profile.mjs's hist.filter binds one value to a query with two placeholders, so it throws if it ever runs: nothing calls it | js/main-profile.mjs, test/main-profile.mjs |
+| ch317 | core | a2 | triage | js/Menu.mjs re-exports item/line/menu0 from menu-common, and nothing names any of them as Menu.x | js/Menu.mjs, test/menu-exports.mjs |
 
 ## Done
 

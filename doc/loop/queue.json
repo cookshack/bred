@@ -8944,6 +8944,20 @@
       ],
       "repro": "with the visits table created, db.prepare('SELECT * FROM visits WHERE type = 'url' AND (href LIKE ? OR title LIKE ?) ...').all('%q%') throws 'Too few parameter values were provided'; and its only registration, onAcmd's profile.hist.filter route, does not exist in js/main.mjs, so no client can call it either",
       "notes": "Found after pick exited 2 on an empty queue, with try all landed, css-hunt at dead 0 and the suite green. The function was added by 935fa163 as the term search over the old urls table and was overtaken in the same commit by suggest(): fuse ranks over get() and the filter never got a caller. Its LIKE clause grew a second placeholder (href OR title) without the .all() call following."
+    },
+    {
+      "id": "ch317",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "js/Menu.mjs re-exports item/line/menu0 from menu-common, and nothing names any of them as Menu.x",
+      "files": [
+        "js/Menu.mjs",
+        "test/menu-exports.mjs"
+      ],
+      "repro": "grep -nE '\\bMenu\\.(item|line|menu0)\\b' over js/, ext/, bin/ and test/ finds no hit, and git log --all -S'Menu.item' finds no commit that ever had one; every caller of those three helpers spells it MenuCommon.item, MenuCommon.line, MenuCommon.menu0 in js/menu.mjs, while js/Menu.mjs's own line 4 advertises them as the Menu surface"
     }
   ],
   "measures": {

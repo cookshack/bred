@@ -9317,7 +9317,7 @@
       "area": "code",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "ext/code/subagent.mjs exports all(), which nothing in the app calls: the only Subagent.all uses outside the module are in test/code-events.mjs, so the export exists to be a test hook while every real caller is inside the module",
       "files": [
@@ -9327,7 +9327,9 @@
       ],
       "repro": "git grep -n 'Subagent\\.all' over js/, ext/ and bin/ finds nothing, while ext/code/subagent.mjs calls all(buf) eleven times internally (setModel, notePrompt, adopt, ensure, noteText, noteDelta, finish, childStatus, reconcile, noteError). The only external readers are test/code-events.mjs lines 145, 292, 418, 441, 464 and 477, and test/subagent-exports.mjs counts test/ as a caller population, so the export reads as live surface. With test/ out of the population the rule names exactly 'all'.",
       "notes": "same shape as ch303 (setPrompt) and the ch331/ch333 fix: a test that reads a value is the pin written for it, not a consumer. all() returns buf.vars('code').subagents, which is the map adopt/ensure store, so the tests can read that directly and the export is not needed.",
-      "note": "ext/code/subagent.mjs exported all(), the accessor for a code buffer's subagent lane map, and nothing in js/, ext/ or bin/ named it: every real caller is a function in the module (all(buf) appears there eleven times, in setModel, notePrompt, adopt, ensure, noteText, noteDelta, finish, childStatus, reconcile and noteError), while the only external readers were six cases in test/code-events.mjs. test/subagent-exports.mjs walked test/ as a caller population, so those six test uses answered 'has a caller' for an export the app never reaches; that is the flaw ch331 and ch333 fixed in their own export rules. files() now names js/, ext/ and bin/ only, the rule names exactly all, and the export is gone -- all is module-private and the cases read the map off buf.vars('code').subagents through one lanes(buf) helper, with no assertion changed. Measured: red at base naming exactly all, green after de-exporting it; test/subagent-exports.mjs + test/code-events.mjs 83 passing, test/ext-free.mjs + test/buf-exports.mjs 30 passing, npm run check clean, suite ok at 5ed4df05; the planted-break half still fires (an exported plantedDead is named, and removing it goes green). Merge landed main -> 9ec53c65. No behaviour changes: the body and every internal call are untouched."
+      "note": "ext/code/subagent.mjs exported all(), the accessor for a code buffer's subagent lane map, and nothing in js/, ext/ or bin/ named it: every real caller is a function in the module (all(buf) appears there eleven times, in setModel, notePrompt, adopt, ensure, noteText, noteDelta, finish, childStatus, reconcile and noteError), while the only external readers were six cases in test/code-events.mjs. test/subagent-exports.mjs walked test/ as a caller population, so those six test uses answered 'has a caller' for an export the app never reaches; that is the flaw ch331 and ch333 fixed in their own export rules. files() now names js/, ext/ and bin/ only, the rule names exactly all, and the export is gone -- all is module-private and the cases read the map off buf.vars('code').subagents through one lanes(buf) helper, with no assertion changed. Measured: red at base naming exactly all, green after de-exporting it; test/subagent-exports.mjs + test/code-events.mjs 83 passing, test/ext-free.mjs + test/buf-exports.mjs 30 passing, npm run check clean, suite ok at 5ed4df05; the planted-break half still fires (an exported plantedDead is named, and removing it goes green). Merge landed main -> 9ec53c65. No behaviour changes: the body and every internal call are untouched.",
+      "doneHash": "5ed4df05",
+      "proof": "npx mocha --exit test/subagent-exports.mjs"
     }
   ],
   "measures": {

@@ -77,7 +77,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch350 | core | a1 | triage | js/Em.mjs, js/cut.mjs and js/mode.mjs each export one name nothing outside the module can reach: reset, shared and checkKey | js/Em.mjs, js/cut.mjs, js/mode.mjs, test/module-exports.mjs |
 | ch351 | core | a2 | triage | js/main-code-search.mjs exports openStore, which nothing outside the module can reach: its only caller is search in the same file | js/main-code-search.mjs, test/main-code-search-exports.mjs |
 
 ## Done
@@ -624,5 +623,6 @@ before.
 | ch348 | core | a1 | done:639bbbd5 | js/dir-ops.mjs exports three names nothing outside the module names: edit, editIfSupported and touch are each registered with Cmd.add from its own init | js/dir-ops.mjs, test/module-exports.mjs |
 | ch349 | core | a3 | done:ba2f1ec1 | js/wode.mjs exports two names nothing outside the module names: 'version' returns the vendored CodeMirror version and no reader exists, and 'bepVisible' is used only inside the module | js/wode.mjs, test/wode-exports.mjs |
 | mh11 | man | a2 | done:bb8bd207 | js/man-char.mjs exports charByNumber and js/opt-util.mjs exports d, and neither is named anywhere outside its own file | js/man-char.mjs, js/opt-util.mjs, test/module-exports.mjs |
+| ch350 | core | a1 | done:11a59817 | js/Em.mjs, js/cut.mjs and js/mode.mjs each export one name nothing outside the module can reach: reset, shared and checkKey | js/Em.mjs, js/cut.mjs, js/mode.mjs, test/module-exports.mjs |
 
 <!-- /loop:queue -->

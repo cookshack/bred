@@ -71,6 +71,12 @@ before.
 | ch288 | core | a1 | next | four icon names in js/icon.mjs's `if (have)` block can never fire: the img/ returns above it answer assist, menu, shell and welcome first, so installing all-the-icons never upgrades them | js/icon.mjs, test/icon.mjs |
 | ch302 | code | a1 | next | Subagent.setPrompt is exported with a comment but nothing calls it | ext/code/subagent.mjs |
 
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch332 | core | a1 | triage | a new tab ignores which right panes the current tab has collapsed: it asks only about framesRight[0] | js/tab.mjs, test/tab-frames.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

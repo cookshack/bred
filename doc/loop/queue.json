@@ -9255,6 +9255,21 @@
       "note": "test/buf-exports.mjs asked whether an export of js/Buf.mjs is named by a `Buf.<name>` use, and walked js/, ext/, bin/ and test/ to answer. That counted the unit test written for an export as the caller keeping it alive, so `Buf.after` (one use, test/buf-ring.mjs) and `Buf.map` (one use, test/buf-make.mjs) both read as live while neither was reachable from the app -- and `after`'s own bound `i >= sh.ring.length` could never hold, since i comes from findIndex. That is the flaw ch307 fixed in test/em-attrs.mjs, where counting test/ let a planted fixture excuse a read no production code writes; the same sentence applies to an export, so files() now names js/, ext/ and bin/ only. With tests out of the population the rule names `after` and `map`; both are deleted, and their three pins in test/buf-ring.mjs and one in test/buf-make.mjs go with them. `row` stays live because viewInit calls it inside the module, so the rule now also counts a call inside js/Buf.mjs (a declaration alone still does not) and a unit pins that half. Measured: red at base naming exactly after, map; green after deleting them; appending an exported plantedDead makes the rule name it, so the planted-break half can fire. Neighbours: npx mocha --exit test/buf-exports.mjs test/buf-ring.mjs test/buf-make.mjs is 69 passing; the full suite 3287 passing, 2 pending, 0 failing (5 fewer, exactly the removed after/map cases); npm run check clean. No behaviour changes: neither export had a caller to remove.",
       "doneHash": "e14bfa26",
       "proof": "npx mocha --exit test/buf-exports.mjs"
+    },
+    {
+      "id": "ch332",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a new tab ignores which right panes the current tab has collapsed: it asks only about framesRight[0]",
+      "files": [
+        "js/tab.mjs",
+        "test/tab-frames.mjs"
+      ],
+      "repro": "In the pane harness (test/pane-helpers.mjs setupPanes, then Tab.add(area, { buf }) for a full tab) retract framesRight[1] on the current tab and add another tab: the new tab's retracted state reads [0,0,0] against the source's [0,1,0]. Same for [2]. Retracting only framesRight[0] reads [1,0,0] in the source and [1,1,1] in the new tab. Measured against the base tree: 'right1 hidden: source [0,0,0] -> new [0,0,0]' (after the retract), 'right2 hidden: source [0,0,1] -> new [0,0,0]', 'right0+1 hidden: source [1,0,0] -> new [1,1,1]'.",
+      "notes": "Found reading js/tab.mjs end to end after the ready queue went dry (pick exit 2), TRY.md had no new entries and css-hunt reported dead 0. Tab.add's copy of the previous tab's layout (js/tab.mjs:162) reads `if ($current.frameRight && Css.has($current.frameRight.el, 'retracted')) tab.framesRight?.forEach(fr => fr.retract())`, so it copies only framesRight[0] and then applies it to all three: the second and third right panes always come back on a new tab, and collapsing the first one hides all three. The per-frame state is real and persisted (Frame.save writes frameRight2/frameRight3, js/bred.mjs:1926-1928 restores them at start, and 'toggle frame right' leaves right1/right2 retracted while right0 is expanded), so after one use of that toggle every new tab shows two extra right panes. The fix is to copy index-wise, one retract() per frame that is retracted in $current, which also reproduces the width each retract() gives frame1. The pin belongs in a new test/tab-frames.mjs built on setupPanes/fullTab, since test/frame.mjs is about dragging and test/tab-close.mjs about closing."
     }
   ],
   "measures": {

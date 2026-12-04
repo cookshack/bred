@@ -71,6 +71,12 @@ before.
 | ch288 | core | a1 | next | four icon names in js/icon.mjs's `if (have)` block can never fire: the img/ returns above it answer assist, menu, shell and welcome first, so installing all-the-icons never upgrades them | js/icon.mjs, test/icon.mjs |
 | ch302 | code | a1 | next | Subagent.setPrompt is exported with a comment but nothing calls it | ext/code/subagent.mjs |
 
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch325 | core | a1 | triage | closing a directory buffer before main's watch reply lands leaves the watch running: Dir.watch records itself only in the reply, so stopWatching finds nothing to stop | js/dir.mjs, test/dir-watch.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

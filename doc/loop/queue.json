@@ -9091,6 +9091,21 @@
       "note": "js/wode-watch.mjs kept one watch per path with a user count, but the change listener was built once and closed over the buffer that asked first, so a second buffer on the same file was counted as a user and never told anything. That is the ordinary markdown case: Rich opens the .md and watches it, e opens the same file as an Ed buffer, and a change on disk then marked the Rich buffer behind you (or one already closed) while the buffer on screen showed no 'Buffer modified on disk' bar. The record now carries its buffers and the listener walks them, and a buffer leaves the list when it closes so a closed buffer is not marked. Measured with test/watch.mjs's fake tron: two bufs on one path, one file.watch, one channel, one change event; before the fix the second buf's flag stayed undefined (the new test failed at base with exactly that assertion) and after it both are 1, with the closed buffer left at 0 when a second change arrives. 8 passing in test/watch.mjs, 153 passing across watch, wode-view-e2e, buf-make and ext-free, and npm run check clean.",
       "doneHash": "2a409394",
       "proof": "npx mocha test/watch.mjs"
+    },
+    {
+      "id": "ch325",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "closing a directory buffer before main's watch reply lands leaves the watch running: Dir.watch records itself only in the reply, so stopWatching finds nothing to stop",
+      "files": [
+        "js/dir.mjs",
+        "test/dir-watch.mjs"
+      ],
+      "repro": "Dir.watch records the watch in `watching` only inside Tron.cmd1's reply callback, so the record does not exist while the reply is in flight. (1) Dir.watch('/d') then Dir.stopWatching('/d') before the reply: watching.delete removes nothing, then the reply installs the Tron.on listener, so the renderer listens on a channel nothing will ever unwatch and main's Fs.watch lives until the window closes -- exactly the leak ch87 fixed for the ordinary close path. (2) Two Dir.watch('/d') calls before that reply: watching.has('/d') is false both times, so both send dir.watch, main makes two Fs.watch on one directory, and stopWatching closes only the channel of the second -- the first leaks. Measured with a fake tron whose cmd resolves a tick later: cmds=['dir.watch'], live listeners 1 after the buffer closed; and cmds=['dir.watch','dir.watch'], live listeners 2.",
+      "notes": "Found reading js/dir.mjs end to end for the close path ch87 added, then confirmed with a fake-tron probe."
     }
   ],
   "measures": {

@@ -72,12 +72,6 @@ before.
 | ch302 | code | a1 | next | Subagent.setPrompt is exported with a comment but nothing calls it | ext/code/subagent.mjs |
 | ch337 | core | a1 | next | cmd add | a |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch340 | core | a1 | triage | test/module-exports.mjs only reads the 'export' line form, so the 'export { ... }' block hides dead exports: bepGtEq, bepToPos and tokenRe are exported from js/ed.mjs and named by nothing outside it | js/ed.mjs, test/module-exports.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -611,5 +605,6 @@ before.
 | ch336 | core | a1 | done:27c82ed5 | js/vc.mjs and js/ed.mjs export six names nothing outside the module can reach: initStash, initHub, initCommit, initEqual, emRevert and addCTags are written as exports but the only readers are inside their own file | js/vc.mjs, js/ed.mjs, test/module-exports.mjs |
 | ch338 | core | a1 | done:9a278331 | 'pane close' on the only pane of a side column retracts the element but never tells the profile, hands the width to frame1, or hides the separators | js/bred.mjs, test/pane-close-frames.mjs |
 | ch339 | core | a2 | done:4a4c096c | Files.md documents 12 functions no module in the tree declares: makeScratch, patchModeKey (3 sections), print, makePos, clearBuf, Tab.every, Mess.echo, defined, applyHunkTooPrecise and stringIsKnown/registerIsKnown | Files.md, test/files-doc.mjs |
+| ch340 | core | a1 | done:ed44f073 | test/module-exports.mjs only reads the 'export' line form, so the 'export { ... }' block hides dead exports: bepGtEq, bepToPos and tokenRe are exported from js/ed.mjs and named by nothing outside it | js/ed.mjs, test/module-exports.mjs |
 
 <!-- /loop:queue -->

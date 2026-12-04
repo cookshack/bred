@@ -77,6 +77,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch345 | core | a1 | triage | js/man-parse.mjs's predefinedStrings literal names 'Aq' twice, so the second entry is dead | js/man-parse.mjs, test/js-dup-keys.mjs |
+| ch346 | core | a2 | triage | js/bred.mjs exports four names nothing outside the module names: initTest, initRecent, initShared and perf are each called only from its own start path | js/bred.mjs, test/module-exports.mjs |
 
 ## Done
 

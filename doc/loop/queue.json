@@ -9501,6 +9501,20 @@
         "test/js-dup-keys.mjs"
       ],
       "repro": "eslint's no-dupe-keys reports js/man-parse.mjs:83 \"Duplicate key 'Aq'\" (first at line 36): the predefined-strings table names 'Aq' twice, both mapped to the right single quote, so the entry at line 83 can never be read. Nothing warns -- an object literal just keeps the last value, and here both values happen to be identical, so the dead half is invisible in the rendered output too. ch343's shape one language over: a declaration the reader can see and the program never uses."
+    },
+    {
+      "id": "ch346",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "js/bred.mjs exports four names nothing outside the module names: initTest, initRecent, initShared and perf are each called only from its own start path",
+      "files": [
+        "js/bred.mjs",
+        "test/module-exports.mjs"
+      ],
+      "repro": "add js/bred.mjs to test/module-exports.mjs's module list under alias Bred: the dead list is initRecent, initShared, initTest, perf and nothing else. grep confirms each is named only inside js/bred.mjs (initTest at 1913, initRecent at 1918, initShared at 2050/2075, perf at 973), and no `Bred.<name>` use of any of the four exists in js/, ext/, bin/ or test/"
     }
   ],
   "measures": {

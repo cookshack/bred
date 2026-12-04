@@ -1,7 +1,6 @@
 import { divCl, img } from './dom.mjs'
 
 import * as Buf from './Buf.mjs'
-import * as Browse from './browse.mjs'
 import * as Cmd from './cmd.mjs'
 import * as Ed from './ed.mjs'
 import * as Em from './Em.mjs'
@@ -858,6 +857,13 @@ function initHub
 
     p = Pane.current()
     url = p.view.buf.vars('hub').rows[p.view.pos.row].url
+    // The url is opened in the system browser. This used to fall through two
+    // more arms: an `else if (0)` that would have called `Browse.browse(url)`
+    // when url was falsy -- where an in-app browse of `undefined` is not what
+    // the reader wants, and which could never run anyway, because an arm is
+    // reached only when `url` is falsy and the call needs it -- and an `else`
+    // that said 'Missing URL'. With the dead arm gone the remaining choice is
+    // the one the reader can act on.
     if (url)
       Tron.cmd('shell.open', [ url ], err => {
                                         if (err) {
@@ -865,8 +871,6 @@ function initHub
                                           return
                                         }
                                       })
-    else if (0)
-      Browse.browse(url)
     else
       Mess.yell('Missing URL')
   }

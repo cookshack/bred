@@ -1,6 +1,5 @@
 import * as Buf from '../../js/Buf.mjs'
 import * as Cmd from '../../js/cmd.mjs'
-import * as Css from '../../js/css.mjs'
 import * as Ed from '../../js/ed.mjs'
 import * as Ext from '../../js/ext.mjs'
 import * as Opt from '../../js/opt.mjs'
@@ -65,17 +64,17 @@ function init
     return CMView.drawSelection({ cursorBlinkRate: 0 })
   }
 
+  // A blank line's gutter cell is empty; every other line shows its number.
+  //
+  // This used to keep a second implementation behind `if (0)`: it asked the
+  // view for the DOM node at the line and hid the number when that node was
+  // `cm-blank-line`. It could not be reached and its own comment says why
+  // ('ERR seems too early to access view'), so it was left for dead and the
+  // `Css` it was the only user of went with it. `line.length` is the same
+  // question -- an empty line has no number -- from the state that is always
+  // available here.
   function formatLineNumber
-  (num, state, line, view) {
-    if (0) {
-      let el
-
-      // ERR seems too early to access view
-      el = view?.domAtPos(line?.from)
-      if (Css.has(el, 'cm-blank-line'))
-        return ''
-      return String(num)
-    }
+  (num, state, line) {
     return line.length ? String(num) : ''
   }
 

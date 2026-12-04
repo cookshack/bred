@@ -20,9 +20,23 @@ watchers = new Map()
 
 function decompress
 (data, path) {
-  if (path.toLowerCase().endsWith('.gz') || path.toLowerCase().endsWith('.tgz'))
+  if (compressed(path))
     return Zlib.gunzipSync(data)
   return data
+}
+
+// Whether `onGet`'s compressed branch is the right read for a path. It has to
+// name every extension `decompress` handles, not a narrower list: this test is
+// the branch's only gate, so a name it misses reads the compressed bytes as
+// UTF-8 text (every byte in 0x80..0xff becomes U+FFFD) instead of the file.
+// `.tgz` was exactly that -- `compressedExt` in js/common-util.mjs held only
+// '.gz', so a `.tgz` never reached the read that gunzips it.
+function compressed
+(path) {
+  let lower
+
+  lower = path.toLowerCase()
+  return lower.endsWith('.gz') || lower.endsWith('.tgz')
 }
 
 function cpMany
@@ -144,7 +158,7 @@ function onGet
                       })
     return
   }
-  if (U.compressedExt(path)) {
+  if (compressed(path)) {
     Fs.readFile(path, (err, data) => {
                         let text
 
@@ -553,7 +567,11 @@ function onSave
   // A string is text to save, so a .gz path compresses it. Bytes are already
   // the file's content -- the hex view saving what it drew -- and gzipping
   // those would change the compressed file it only meant to write back.
-  if ((typeof text == 'string') && U.compressedExt(path))
+  //
+  // The same predicate `onGet` gates the compressed read on, so a file the read
+  // gunzips is one the save gzips: saving a `.tgz` as plain text would leave a
+  // file the next read cannot decompress.
+  if ((typeof text == 'string') && compressed(path))
     data = Zlib.gzipSync(Buffer.from(text, 'utf8'))
   else
     data = text

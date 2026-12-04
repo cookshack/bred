@@ -116,6 +116,35 @@ test('onGet', 'reads gz compressed',
        equal(got.data, 'hello')
      })
 
+// A .tgz is gzip too, and the compressed branch is the only read that
+// decompresses. Its gate is `U.compressedExt`, whose list held only '.gz', so a
+// .tgz took the plain utf8 read and arrived as the gzip bytes decoded as text:
+// every byte in 0x80..0xff became U+FFFD and the buffer showed mojibake instead
+// of the file. `decompress` already named '.tgz' in its own test, which is what
+// said the two halves were meant to agree.
+test('onGet', 'reads tgz compressed',
+     async () => {
+       let got, path
+
+       path = tmpFile('a.tgz')
+       Fs.writeFileSync(path, Zlib.gzipSync('hello tgz\n'))
+       got = await send(MainFile.onGet, [ path, 0 ])
+       equal(got.data, 'hello tgz\n', 'a .tgz is gzip, so it is decompressed like a .gz')
+     })
+
+// The suffix test lowercases through both halves, so a gzip file reached by an
+// upper-case name is the same file; a suffix list that is compared case
+// sensitively here and case-insensitively there is the same split that hid .tgz.
+test('onGet', 'reads an upper-case compressed suffix',
+     async () => {
+       let got, path
+
+       path = tmpFile('A.TGZ')
+       Fs.writeFileSync(path, Zlib.gzipSync('upper\n'))
+       got = await send(MainFile.onGet, [ path, 0 ])
+       equal(got.data, 'upper\n')
+     })
+
 // `raw` is the hex view's read: it draws one column per byte, so it needs the
 // bytes on disk -- including the ones that are not UTF-8 -- and for a compressed
 // file it wants the compressed bytes, because those are what it draws. The
@@ -160,6 +189,17 @@ test('onSave', 'gz compresses',
        let path
 
        path = Path.join(tmp, 'out.gz')
+       await send(MainFile.onSave, [ path, 'world' ])
+       equal(Zlib.gunzipSync(Fs.readFileSync(path)).toString(), 'world')
+     })
+
+// The save half of the .tgz read: a path the read gunzips is one the save has to
+// gzip, or editing a .tgz writes plain text it can no longer read back.
+test('onSave', 'tgz compresses',
+     async () => {
+       let path
+
+       path = Path.join(tmp, 'out.tgz')
        await send(MainFile.onSave, [ path, 'world' ])
        equal(Zlib.gunzipSync(Fs.readFileSync(path)).toString(), 'world')
      })

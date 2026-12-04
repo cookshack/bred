@@ -54,6 +54,40 @@ function make
     }
   }
 
+  // Take one entry back. `Ext.unload` calls this for what an extension's
+  // `init()` added, and without it the row outlived the command it named: the
+  // removed extension's entry stayed in the menu, disabled, and a re-add
+  // appended a second copy. A spec is matched by its own `cmd`, or by the
+  // command `MenuCommon.item` derives from its label -- the same two spellings
+  // `add` accepts.
+  function remove
+  (parent, spec) {
+    let m0, cmd, i
+
+    m0 = menu.spec.find(s => s.name == parent)
+    if ((m0 == undefined) || (m0.items == undefined))
+      return 0
+    cmd = ((typeof spec == 'string') ? spec : (spec?.cmd || spec?.name || '')).toLowerCase()
+    if (cmd.length == 0)
+      return 0
+    i = m0.items.findIndex(it => {
+                             let other
+
+                             if (typeof it == 'string')
+                               other = it
+                             else if (it?.name)
+                               other = it.cmd || it.name
+                             else
+                               return 0
+                             return other.toLowerCase() == cmd
+                           })
+    if (i < 0)
+      return 0
+    m0.items.splice(i, 1)
+    build()
+    return 1
+  }
+
   function build
   () {
     menu.el.innerHTML = ''
@@ -190,6 +224,7 @@ function make
            open,
            open0,
            places,
+           remove,
            toggle }
 
   menu.el = divCl('bred-menu')

@@ -9330,6 +9330,22 @@
       "note": "ext/code/subagent.mjs exported all(), the accessor for a code buffer's subagent lane map, and nothing in js/, ext/ or bin/ named it: every real caller is a function in the module (all(buf) appears there eleven times, in setModel, notePrompt, adopt, ensure, noteText, noteDelta, finish, childStatus, reconcile and noteError), while the only external readers were six cases in test/code-events.mjs. test/subagent-exports.mjs walked test/ as a caller population, so those six test uses answered 'has a caller' for an export the app never reaches; that is the flaw ch331 and ch333 fixed in their own export rules. files() now names js/, ext/ and bin/ only, the rule names exactly all, and the export is gone -- all is module-private and the cases read the map off buf.vars('code').subagents through one lanes(buf) helper, with no assertion changed. Measured: red at base naming exactly all, green after de-exporting it; test/subagent-exports.mjs + test/code-events.mjs 83 passing, test/ext-free.mjs + test/buf-exports.mjs 30 passing, npm run check clean, suite ok at 5ed4df05; the planted-break half still fires (an exported plantedDead is named, and removing it goes green). Merge landed main -> 9ec53c65. No behaviour changes: the body and every internal call are untouched.",
       "doneHash": "5ed4df05",
       "proof": "npx mocha --exit test/subagent-exports.mjs"
+    },
+    {
+      "id": "ch336",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "js/vc.mjs and js/ed.mjs export six names nothing outside the module can reach: initStash, initHub, initCommit, initEqual, emRevert and addCTags are written as exports but the only readers are inside their own file",
+      "files": [
+        "js/vc.mjs",
+        "js/ed.mjs",
+        "test/module-exports.mjs"
+      ],
+      "repro": "Rule: every export of js/vc.mjs and js/ed.mjs is named by a Vc.<name> / Ed.<name> use outside its own file, in js/, ext/ or bin/ (not test/, the ch331 rule). At base: grep -rn 'Vc\\.initStash\\|Vc\\.initHub\\|Vc\\.initCommit\\|Vc\\.initEqual' over js/ ext/ bin/ finds nothing -- each is called only from Vc.init's own body in js/vc.mjs (lines 2936-2940) -- and grep -rn 'Ed\\.emRevert\\|Ed\\.addCTags' finds nothing either: emRevert is read by Prompt.demand at ed.mjs:1493 and assigned at 1583 in the same file, addCTags is called by initCTags at 1070 in the same file. There is no Vc[...] or Ed[...] dynamic access anywhere in the tree. Red test: npx mocha --exit test/module-exports.mjs fails naming initStash, initHub, initCommit, initEqual, emRevert, addCTags; green after the four vc helpers and the two ed names stop being exported (emRevert and addCTags keep their bodies as plain function/let, which ed.mjs already needs internally).",
+      "notes": "Found reading js/vc.mjs and js/ed.mjs export blocks while the ready queue was dry (pick exit 2, all 35 open rows retracted or stale), TRY.md had no new entries, css-hunt reported dead 0, and opt-hunt (Opt.get vs Opt.declare) reported 0 read-but-undeclared and 0 declared-but-unread. The two files were the only members of the export-surface family with no test: test/{buf,frame,menu,opt,panel,subagent,tab}-exports.mjs already pin theirs, and this is the same rule applied to the last two. Note the *other* claims my raw regex scans made were wrong -- they counted a name used as a method receiver as unreferenced -- so the only six I am filing are the ones a literal Vc.<name>/Ed.<name> grep confirms absent across js/, ext/ and bin/."
     }
   ],
   "measures": {

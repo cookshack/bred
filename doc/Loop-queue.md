@@ -71,6 +71,12 @@ before.
 | ch288 | core | a1 | next | four icon names in js/icon.mjs's `if (have)` block can never fire: the img/ returns above it answer assist, menu, shell and welcome first, so installing all-the-icons never upgrades them | js/icon.mjs, test/icon.mjs |
 | ch302 | code | a1 | next | Subagent.setPrompt is exported with a comment but nothing calls it | ext/code/subagent.mjs |
 
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch328 | core | a1 | triage | a place added from init.js never appears in the Places menu: Menu.open only toggles a class and never refreshes the list Menu.make filled once | js/menu.mjs, test/places-menu.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

@@ -9181,6 +9181,21 @@
       "note": "The nested confirm appended `under` as another child of `.bred-confirm-w`, which is a nowrap flex row, so the session dialog's mounts grid drew as a fourth item beside yes/no/cancel, level with the buttons instead of below the question. Wrapped it in `.bred-confirm-under` (width:100%) and let the bar wrap. Measured in Chromium with css/bred.css plus ext/code/code.css and the real markup at 900x400: grid left/top 480/8 -> 8/51; a plain confirm with no under is the same 51px bar before and after. Red at base: the new pin in test/prompt-nest.mjs fails with \"the under list is not wrapped in its own line\". Green: test/prompt-nest* 20 passing, test/code-sessions.mjs 39, test/*css* 51, npm run check clean.",
       "doneHash": "f16e96b4",
       "proof": "npx mocha --exit test/prompt-nest.mjs --grep \"under list\""
+    },
+    {
+      "id": "ch328",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a place added from init.js never appears in the Places menu: Menu.open only toggles a class and never refreshes the list Menu.make filled once",
+      "files": [
+        "js/menu.mjs",
+        "test/places-menu.mjs"
+      ],
+      "repro": "Place.add('x', '/tmp/x') after the window is built (init.js runs in start3, Menu.make in start2) leaves the Places menu unchanged: menu.open() and open0() only add CSS classes, and places.update() is called once at Menu.make. Assert on a built Menu: Menu.make({}), Place.add('mark', '/tmp/mark'), open the Places item, and the list has no 'mark' entry.",
+      "notes": "Found reading js/menu.mjs end to end after the ready queue was dry (pick exit 2, TRY.md no new entries, css-hunt dead 0, two export hunts and a data-attr hunt nil). Place.add has no production caller, which looked like dead code; it is not: Place is one of the names init.js is handed (js/common-init-args.mjs), so the writer is the user's own init file. But start3 loads init.js after start2 has already run Menu.make, and Menu.open/open0 only toggle classes -- places.update() is called once, at Menu.make, so a place added from init.js is stored and drawn nowhere. The fix is to call places.update() when the menu opens (or when a place is added, which Place cannot know about without a callback)."
     }
   ],
   "measures": {

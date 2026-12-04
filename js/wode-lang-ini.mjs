@@ -1,18 +1,10 @@
 import { LRLanguage, LanguageSupport } from '../lib/@codemirror/language.js'
 import { styleTags, tags } from '../lib/@lezer/highlight.js'
 
-let lang
-
-export
-function ini
-() {
-  return lang
-}
-
 export
 function makeFromParser
 (parser) {
-  let props, configuredParser, lrLang
+  let props, configuredParser, lrLang, lang
 
   props = [ styleTags({ Comment: tags.comment,
                         SectionHeader: tags.heading,

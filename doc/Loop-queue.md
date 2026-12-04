@@ -71,6 +71,12 @@ before.
 | ch288 | core | a1 | next | four icon names in js/icon.mjs's `if (have)` block can never fire: the img/ returns above it answer assist, menu, shell and welcome first, so installing all-the-icons never upgrades them | js/icon.mjs, test/icon.mjs |
 | ch302 | code | a1 | next | Subagent.setPrompt is exported with a comment but nothing calls it | ext/code/subagent.mjs |
 
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch329 | core | a1 | triage | rich headings 5 and 6 render at body-text size: the ladder stops at h4 but the parser takes six depths | ext/rich/rich.css, ext/rich/rich.mjs, test/rich.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

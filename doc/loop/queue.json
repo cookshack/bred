@@ -9199,6 +9199,22 @@
       "note": "Places is part of the init.js API, but its list was filled once by places.update() at the end of Menu.make, which Win.add calls in start2, while init.js loads in start3 -- and Menu.open/open0 only toggle classes. So Place.add('mark', path) from a user init file was stored and drawn nowhere; the menu always showed just Home, Bred, / and /tmp. open and open0 now call places.update() before showing, so the list is rebuilt from Place each time it opens. Red first: test/places-menu.mjs failed at base with 'the place added from init.js is not in the Places menu: Home, Bred, /, /tmp' (false !== true), green after; a second test pins that a refresh keeps the built-in rows. The red was confirmed by reverting js/menu.mjs and re-running (1 failing). Measured at the lane tip: test/places-menu.mjs 2 passing, menu-log/menu-exports/place/common-init-args 11 more, full suite 3292 passing 2 pending, npm run check clean.",
       "doneHash": "96dd1ce8",
       "proof": "npx mocha --exit test/places-menu.mjs"
+    },
+    {
+      "id": "ch329",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "rich headings 5 and 6 render at body-text size: the ladder stops at h4 but the parser takes six depths",
+      "files": [
+        "ext/rich/rich.css",
+        "ext/rich/rich.mjs",
+        "test/rich.mjs"
+      ],
+      "repro": "Open a Markdown file with '##### Five' or '###### Six' in the Rich view (ext/rich/rich.mjs render/rich.mjs). The renderer writes 'rich-h' + token.depth for every heading the parser accepts, and marked's heading rule is /^(#{1,6})/ with depth = cap[1].length, so a level 5 or 6 heading gets class 'rich-h rich-h5' / 'rich-h rich-h6'. ext/rich/rich.css has a size only for .rich-h1..h4, so h5 and h6 fall back to the 16px body size and are indistinguishable from a paragraph -- only .rich-h's colour marks them. Measured in Chromium against the real sheet: h1 32px, h2 28px, h3 24px, h4 20px, h5 16px, h6 16px, paragraph 16px.",
+      "notes": "Found reading ext/rich/rich.mjs end to end after the queue went dry (pick exit 2, TRY.md no new entries, css-hunt dead 0, plus export, data-attribute, mode-key and Em-reach hunts all nil). The renderer is right and the sheet is short: every other depth is styled, and the two it misses are the two a document is least likely to use, which is why nothing noticed. The pin belongs in test/rich.mjs: render one of each depth and assert every .rich-h carries a class the sheet gives a distinct size, so a depth the renderer can emit can never again be one the sheet has no rule for."
     }
   ],
   "measures": {

@@ -1,4 +1,5 @@
 import { equal } from 'node:assert/strict'
+import Fs from 'node:fs'
 
 import * as About from '../js/about.mjs'
 import * as Area from '../js/Area.mjs'
@@ -9,8 +10,10 @@ import * as Ed from '../js/ed.mjs'
 import * as Mode from '../js/mode.mjs'
 import * as Open from '../js/open.mjs'
 import * as Pane from '../js/Pane.mjs'
+import * as Prompt from '../js/prompt.mjs'
 import * as Vc from '../js/vc.mjs'
 import * as Win from '../js/win.mjs'
+import { divCl } from '../js/dom.mjs'
 import { setupPanes, setBuf, waitFor, wait } from './pane-helpers.mjs'
 
 // Make Dir asked for a name the way every other prompt used to: a float in the
@@ -37,6 +40,39 @@ function test
 }
 
 tests = {}
+
+// The declaration blocks of `selector`, in source order, so a later rule
+// overrides an earlier one exactly as the browser would.
+function blocks
+(source, selector) {
+  let found, re, m
+
+  found = []
+  re = /([^{}]+)\{([^{}]*)\}/g
+  while ((m = re.exec(source.replace(/\/\*[\s\S]*?\*\//g, ''))))
+    if (m[ 1 ].split(',').map(s => s.replace(/\s+/g, ' ').trim()).includes(selector))
+      found.push(m[ 2 ])
+  return found
+}
+
+// The value of `prop` for `selector`, last declaration winning.
+function value
+(source, selector, prop) {
+  let decls, i
+
+  decls = blocks(source, selector).join(';')
+  i = decls.split(';').length - 1
+  while (i >= 0) {
+    let one, colon
+
+    one = decls.split(';')[ i ].trim()
+    colon = one.indexOf(':')
+    if ((colon > 0) && (one.slice(0, colon).trim() == prop))
+      return one.slice(colon + 1).trim()
+    i -= 1
+  }
+  return undefined
+}
 
 function nestOf
 (p) {
@@ -362,6 +398,50 @@ test('nest', 'vc hub mark done asks in the pane instead of replacing the list',
        Cmd.run('mark done', hub)
        p = await expectConfirmInPane(before)
        cancelConfirm(p)
+     })
+
+// The confirm's `under` was appended as another child of `.bred-confirm-w`,
+// which is a single-line flex row (`display: flex`, no wrap). So the mounts grid
+// in the session-open dialog drew as a fourth item *beside* the yes/no/cancel
+// buttons, a grid's width away from the question it answers, instead of below
+// the row the way the float prompt's `under` sits below its line.
+//
+// Measured in Chromium with this sheet, the real `.bred-confirm-w` markup and
+// `ext/code/code.css` at 900x400: the grid's left edge was 480px and its top
+// 8px, level with the buttons. A happy-dom element resolves no flex layout, so
+// the pin is the two declarations that produce it -- the bar wraps, and the
+// `under` wrapper claims the full line -- plus the wrapper's presence, since a
+// rule for a class nothing writes would dress nothing.
+test('nest', 'a confirm with an under list puts it below the row, not beside it',
+     async () => {
+       let buf, css, under, w
+
+       css = Fs.readFileSync(new URL('../css/bred.css', import.meta.url), 'utf8')
+       setupPanes()
+       buf = Buf.add('a.txt', 'ed', Ed.divW('/tmp', 'a.txt'), '/tmp', { file: 'a.txt' })
+       await setBuf(Pane.current(), buf)
+
+       Prompt.yn('Open session in /tmp?',
+                 { nest: 1,
+                   under: () => divCl('the-under') },
+                 () => {})
+       await wait(20)
+
+       w = buf.views.find(v => v.ele)?.ele?.querySelector('.bred-confirm-w')
+       under = w?.querySelector(':scope > .bred-confirm-under')
+
+       equal(under ? 1 : 0, 1, 'the under list is not wrapped in its own line')
+       equal(under?.querySelector('.the-under') ? 1 : 0, 1, 'the under list went missing')
+       equal(value(css, '.bred-confirm-w', 'flex-wrap'),
+             'wrap',
+             'the bar is one nowrap flex row, so `under` is laid out beside the buttons')
+       equal(value(css, '.bred-confirm-under', 'width'),
+             '100%',
+             'the under wrapper does not claim a line of its own, so wrapping alone ' +
+             'would leave it sharing the row')
+       equal(under?.parentElement == w, true, 'the under wrapper is not in the confirm row')
+
+       Cmd.run('nested cancel', buf)
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

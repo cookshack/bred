@@ -1752,7 +1752,18 @@ div.bred-open-under-f {
   background: var(--clr-fill);
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+/* The confirm's optional `under` list (the session dialog's mounts grid) is
+   what the question is about, so it belongs on its own line below the row of
+   question and buttons, not as a fourth item in that row. `width: 100%` with
+   the bar's `flex-wrap` puts it on a line of its own; without both it drew
+   beside the buttons, half the pane away from the question asking about it. */
+.bred-confirm-under {
+  width: 100%;
+  min-width: 0;
 }
 
 .bred-confirm-text {

@@ -365,7 +365,8 @@ function nestYn
                                                   button([ span('y', 'key'), 'es' ], 'onfill', { 'data-run': 'nested yes' }),
                                                   button([ span('n', 'key'), 'o' ], 'onfill', { 'data-run': 'nested no' }),
                                                   button([ span('c', 'key'), 'ancel' ], 'onfill', { 'data-run': 'nested cancel' }),
-                                                  (typeof spec.under == 'function') ? spec.under() : spec.under ]))
+                                                  spec.under && divCl('bred-confirm-under',
+                                                                      (typeof spec.under == 'function') ? spec.under() : spec.under) ]))
                        })
   p.focus()
   if (spec.onReady)

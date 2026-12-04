@@ -76,6 +76,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch326 | core | a2 | triage | WodeView's per-view focus callback is never registered: _viewInit calls vonFocus(onFocus) with no view, so ev_onFocus is undefined and the editor's own focus path (Pane.focusView) is dead | js/wode-view.mjs, test/wode-view-e2e.mjs |
+| mh9 | man | a1 | triage | the man audit answers an Object.prototype name as known: \\*[constructor] is never reported unresolved though the parser refuses the page, and macroClass('constructor') returns a function | js/man-roff.mjs, test/man-roff.mjs |
 
 ## Done
 

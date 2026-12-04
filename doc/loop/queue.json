@@ -9141,6 +9141,21 @@
       ],
       "repro": "WodeView._viewInit ends its handler setup with `view.ev_onFocus = vonFocus(onFocus)`, but vonFocus's signature is (view, cb): the first argument is the view, so every call to it here binds `view` to the onFocus function (which has no .ed) and `cb` to undefined. The body's `if (view.ed)` is false, so vonFocus returns undefined and nothing is pushed onto view.onFocuss. Its sibling onChange calls vonChange(view, onChange) correctly, and the matching voffFocus(view, view.ev_onFocus) is written with the view. Observable: after WodeView.init on a view with a real CodeMirror editor, view.onFocuss (and view.ev_onFocus) should hold the focus callback, and they do not; so the view-level focus list, and its updateListener branch, are dead.",
       "notes": "Found by reading js/wode-view.mjs's handler setup end to end after pick exited 2 with the queue dry (all open rows retracted, try all landed/verdicted, css-hunt dead 0) and the option/command/export/data-attr hunts returned nil."
+    },
+    {
+      "id": "mh9",
+      "area": "man",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the man audit answers an Object.prototype name as known: \\\\*[constructor] is never reported unresolved though the parser refuses the page, and macroClass('constructor') returns a function",
+      "files": [
+        "js/man-roff.mjs",
+        "test/man-roff.mjs"
+      ],
+      "repro": "Roff.scan('.TH X 1\\n\\ntext \\\\*[constructor] here\\n') reports unresolved [] and ok 1, while ManParse.parse() of the same page fails with 'string constructor' and ok 0 -- so bin/man-audit counts a page as renderable that the viewer refuses. Roff.macroClass('toString') returns Object.prototype.toString (a function) rather than undefined, so a refused macro's cls is a function instead of 'unknown'. Same cause as mh8: names/escapes/predefinedStrings/predefinedRegisters and the scan's defines.macros/strings/registers are plain {}.",
+      "notes": "Found by hunting the mh8 rule (a table keyed by a name taken from the page must answer a miss for Object.prototype). js/man-parse.mjs fixed its four tables; js/man-roff.mjs, which bin/man-audit uses, did not. Proved at base: scan of \\\\*[constructor] ok 1 unresolved [], parse ok 0 'string constructor'; macroClass('constructor') typeof function. A page that defines its own .ds constructor still works and must keep working."
     }
   ],
   "measures": {

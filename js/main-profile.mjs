@@ -75,19 +75,6 @@ function initHist
            now)
   }
 
-  function filter
-  (query) {
-    let st
-
-    st = db.prepare(`SELECT *
-                     FROM visits
-                     WHERE type = 'url'
-                     AND (href LIKE ? OR title LIKE ?)
-                     ORDER BY id DESC
-                     LIMIT 10`)
-    return { urls: st.all('%' + query + '%') }
-  }
-
   function get
   () {
     let st
@@ -166,7 +153,6 @@ function initHist
 
   hist = { add,
            get,
-           filter,
            suggest }
 
   initPrompt(db)

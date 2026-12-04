@@ -9825,6 +9825,22 @@
       "note": "ext/code/util.mjs exported outBox, the view-and-session transcript lookup three lines above eachOut, and eachOut is its only caller -- so the export word said a caller could reach in and ask one view a question eachOut already asks of every view (ch361, landed de653e92). No Util.outBox or CodeUtil.outBox existed anywhere and there is no dynamic member access, so the fix is the export word, not the function. Proof: a new test/code-util-exports.mjs applies test/module-exports.mjs's rule (every export named by a use outside its module) to a module that file does not list, and it fails at base with 'these are dead, so nothing can run them: outBox'; after the change npx mocha --exit test/code-util-exports.mjs is 3 passing, test/code-util.mjs + test/code-events.mjs + test/code-usage.mjs + test/code-ui-exports.mjs + test/module-exports.mjs is 170 passing, and npm run check is clean. The scan resolves importers by specifier because the module has two aliases in the tree (Util in six files, CodeUtil in two tests), and it asks about member uses only, which is why the extension lifecycle hooks (init/free, named on the namespace object by js/ext.mjs) are not its question. Supply note: pick --claim exited 2 with every ready/next row retracted, bin/loop.mjs try had no new entry, and node bin/css-hunt.mjs reported dead 0; this row came from applying an existing written rule across the whole tree rather than from a new hunt. The scan's other 23 hits are bin/ helpers (unexported today), test/ helpers, and js/wode.mjs's huge re-export surface, so the next export rows are real work on that same rule.",
       "doneHash": "8339585a",
       "proof": "npx mocha --exit test/code-util-exports.mjs"
+    },
+    {
+      "id": "ch362",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "removing an extension leaves the menu entries its init() added: Menu.add appends to Menu.make's spec and nothing removes it, so a removed extension keeps a dead Help row and a re-add duplicates it",
+      "files": [
+        "js/menu.mjs",
+        "js/Menu.mjs",
+        "ext/samples/samples.mjs",
+        "test/menu-remove.mjs"
+      ],
+      "repro": "ext/samples/samples.mjs init() calls Menu.add('Help', { name: 'Language Samples', cmd: 'samples' }). Menu.add (js/menu.mjs:45) pushes the spec onto the Help entry's items and rebuilds; Menu.make returns add/fill/open/close/toggle and no remove, so when Ext.unload runs free() (Cmd.remove('samples')) and Cmd.removeOwned('samples'), the row survives while its command does not. Measured in test/dom-help.mjs's harness at main: Help named rows before = View Log, Describe Current Buffer, Toggle Devtools, Open Test Buffer, About Bred; after samples init it gains Language Samples; after the two removals it is STILL there and Cmd.get('samples') is undefined (a disabled dead row). Remove then Add Extension again and there are TWO 'Language Samples' rows, so the leak compounds. The rule: every spec an extension adds with Menu.add must come back when the extension's free()/Cmd.removeOwned runs."
     }
   ],
   "measures": {

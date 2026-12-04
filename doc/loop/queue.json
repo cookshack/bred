@@ -9772,6 +9772,21 @@
       "note": "Dropped the export words from markFromDec and makeDecorator in js/wode-decor.mjs: neither is named outside the module, and both are still needed inside it (makeDecor at :29 and makeDecorator's own marks map at :103 call markFromDec; decorate at :113 maps makeDecorator over a mode's decorators), so the functions stay and only the export words go. The row also corrects ch350's note, which excused makeDecorator on the ground that js/wode.mjs re-exports it: that line is exactly 'export { makeDecor } from ./wode-decor.mjs', so only makeDecor -- reachable as Wode.makeDecor and, via js/ed.mjs's Backend assignment, as Backend.makeDecor -- is carried, and markFromDec was never proposed there at all. The pin is test/wode-decor-exports.mjs, which reads the module's exports, every WodeDecor.<name> use in js/, ext/, bin/ and test/, and the re-export block itself rather than assuming it; red at base naming makeDecorator and markFromDec (2 !== 0), green after. Measured: test/wode-decor-exports.mjs 4 passing, the sibling pins (wode-decor-log, wode-view-exports, wode-exports, module-exports) 15 passing, test/files-doc.mjs 5 passing -- the functions are still declarations, so the doc stays true -- npm run check clean, and the gate landed main by one fast-forward at 67d5ae4e.",
       "doneHash": "327e41c2",
       "proof": "npx mocha --exit test/wode-decor-exports.mjs"
+    },
+    {
+      "id": "ch359",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "js/wode-lang-ini.mjs exports ini(), a getter for the module's language that nothing anywhere names",
+      "files": [
+        "js/wode-lang-ini.mjs",
+        "test/wode-lang-ini-exports.mjs"
+      ],
+      "repro": "git grep -nE '(^|[^A-Za-z0-9_.$])ini\\b' over js/, ext/, bin/ and test/ answers the definition at js/wode-lang-ini.mjs:7, the 'ini' grammar name string and the extensions list, and nothing that calls it: js/wode-lang.mjs reaches the module once, at :252, as WodeLangIni.makeFromParser(parser), and no WodeLangIni.ini exists. Its twin js/wode-lang-patch.mjs exports patch(), the same one-line getter for the same module-level `lang`, and that one is called from ext/code/ui.mjs:11+631 to build the read-only patch editor -- so the difference is a real missing caller in the ini module rather than a naming gap. test/wode-lang-ini.mjs builds its parser from the grammar directly and never imports the module, so nothing on either side names ini().",
+      "notes": "Found after pick --claim exited 2 five times with every open row retracted, TRY.md had no new entry (all 16 landed or verdicted) and css-hunt reported dead 0. Supply came from a scan I ran over every module's exports against the spellings the tree can reach it by (import * as Alias, named imports, and the Alias.name / Alias?.name / Alias['name'] uses), with Ext's loader ABI (init/free/make/divW) excluded. It proposed about a dozen; this one is the cleanest because its sibling patch() is the live counterpart and proves the intended API. The function is uncalled even inside its own module, so the fix deletes it rather than dropping only the export word (the shape mh11's `d` took: an unexported but unused helper fails the linter next)."
     }
   ],
   "measures": {

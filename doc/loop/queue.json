@@ -9109,6 +9109,20 @@
       "note": "Dir.watch recorded its watch in `watching` only inside Tron.cmd1's reply, so for the window between the request and main's answer the directory read as unwatched and both guards were lost there. A buffer closed in that window found no record, so stopWatching deleted nothing and the late reply installed the Tron.on listener anyway: the renderer listened on a channel nothing would unwatch and main's Fs.watch lived until the window closed -- ch87's inotify leak, one tick earlier. A second Dir.watch in the same window asked for a second watch, so main made two Fs.watch on one directory and stopWatching closed only the second. The record now goes in before the request with ch 0 until the answer names it; stopWatching marks it stopping, drops the listener only if there is one and names a channel only once one exists; the reply installs nothing when stopping and closes the channel it was handed, and the error path deletes the record only if it is still this request's own. Measured with a fake tron that holds the watch reply back: at base, a close before the answer left one live listener and no dir.unwatch, and two opens sent two dir.watch; after the fix the close installs no listener and sends dir.unwatch for the channel the late reply named, and two opens send one dir.watch. Merge gate: red at base, green after rebase, suite ok at 6a028f04, landed bc882bc5. Note for the supervisor: test/dir-type.mjs has four pre-existing failures in this container (sticky/setuid/setgid mode strings) and fails the same way at base; the inotify budget also warns ENOSPC in test/watch.mjs. Neither is this change.",
       "doneHash": "6a028f04",
       "proof": "npx mocha --exit test/dir-watch.mjs"
+    },
+    {
+      "id": "mh8",
+      "area": "man",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a man page that names an Object.prototype property as a string or register prints a function, and \\*[constructor] crashes the parse",
+      "files": [
+        "js/man-parse.mjs",
+        "test/man-parse.mjs"
+      ],
+      "repro": "ManParse.parse('.TH X 1\\n\\\\n[constructor] on\\n') prints 'function Object() { [native code] } on' where groff prints '0 on', and ManParse.parse('.TH X 1\\ntext \\\\*[constructor] here\\n') throws TypeError 'Cannot read properties of undefined (reading \\'length\\')'. groff -Tutf8 -man on the same page prints '0 on' and ' here': c.str/c.reg and predefinedStrings/predefinedRegisters are plain objects, so an unknown name that is an Object.prototype property is inherited instead of missing (js/man.mjs's topicCache is Object.create(null) for exactly this reason). An explicitly defined .ds constructor / .nr constructor still works and must keep working."
     }
   ],
   "measures": {

@@ -71,6 +71,12 @@ before.
 | ch288 | core | a1 | next | four icon names in js/icon.mjs's `if (have)` block can never fire: the img/ returns above it answer assist, menu, shell and welcome first, so installing all-the-icons never upgrades them | js/icon.mjs, test/icon.mjs |
 | ch302 | code | a1 | next | Subagent.setPrompt is exported with a comment but nothing calls it | ext/code/subagent.mjs |
 
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| mh8 | man | a1 | triage | a man page that names an Object.prototype property as a string or register prints a function, and \*[constructor] crashes the parse | js/man-parse.mjs, test/man-parse.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

@@ -31,13 +31,13 @@ export let viewCopy
 export let viewInit
 export let viewReopen
 export let vfind
-export let emRevert
 export let backend
 export let ctags
 
 let bepRow, bepCol, bepGt, bepGtEq, bepLt, bepLtEq, posRow, posCol, tokenRe, nonTokenRe, onCursors
 let bepToPos, offToBep, posToBep
 let pageBreakRe, pageCmds, search
+let emRevert
 
 export { bepRow, bepCol, bepGt, bepGtEq, bepLt, bepLtEq, posRow, posCol, tokenRe, nonTokenRe, onCursors }
 export { bepToPos, offToBep, posToBep }
@@ -1012,7 +1012,6 @@ function getCTag
   return ctags.find(c => c.name == name)
 }
 
-export
 function addCTags
 (file) {
   let dir

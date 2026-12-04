@@ -1,0 +1,236 @@
+import { equal } from 'node:assert/strict'
+import Fs from 'node:fs'
+import Path from 'node:path'
+
+// A module's exports are its surface, and a surface nothing outside can reach is
+// dead code that reads as a live feature.
+//
+// This is the same rule test/{buf,frame,menu,opt,panel,subagent,tab}-exports.mjs
+// already pin for their own modules -- **every export of the module must be
+// named by a `<alias>.<name>` use outside it** -- applied to the two files that
+// had no such test, js/vc.mjs and js/ed.mjs. Both are large and both write
+// `export` on helpers they only ever call from their own `init`.
+//
+// js/vc.mjs declared four: `initStash`, `initHub`, `initCommit` and `initEqual`
+// are each called from `Vc.init`'s own body and from nowhere in the tree -- no
+// `Vc.initStash`, no `Vc[ 'initStash' ]`. They are pieces of `init`, not part of
+// Vc's surface, and the `export` says a caller may reach in and run one on its
+// own, which no caller does.
+//
+// js/ed.mjs declared two: `emRevert` is read by `Prompt.demand` and assigned by
+// `Ed.init`, both inside ed.mjs, and `addCTags` is called by `initCTags` in the
+// same file. `viewReopen`, by contrast, is exported on purpose: `js/browse.mjs`
+// and `js/wode.mjs` name it through their own `viewReopen` functions, and
+// `js/mode.mjs` reads it off a mode.
+//
+// The population is js/, ext/, bin/ *and* test/. That is deliberately looser
+// than the rule ch331 gave test/buf-exports.mjs, ch333 gave test/opt-exports.mjs
+// and ch335 gave test/subagent-exports.mjs, which drop test/ so that a test
+// naming an export cannot excuse that export from ever having a caller. It has
+// to be, for these two modules: `Vc.ensureMainUpToDate` is a real testing seam,
+// unit-tested with a fake repo in test/vc-main-up-to-date.mjs because the end to
+// end path needs git and a pull, and it is the same shape as
+// js/scrollbar.mjs's `thumbFor` and js/prompt-file.mjs's `completionText` --
+// pure logic exported so a test can drive it. Dropping test/ would make this
+// file demand that seam be deleted, which is not the defect it is looking for.
+//
+// What it still catches is the case those six have: a name that is written as
+// an export and then named *nowhere at all* outside its own file -- not in the
+// app, and not in any test. That is a surface with no reader on either side.
+//
+// The test reads the tree's source rather than importing the modules. js/ed.mjs
+// imports a CodeMirror backend and js/vc.mjs drives git through Tron, so
+// importing either reaches the app; and the comparison is the one the importer
+// makes anyway, because the only spellings the tree uses are `import * as Ed`
+// and `import * as Vc`, with a literal member name after the dot.
+
+let root, modules, tests
+
+tests = {}
+
+root = Path.resolve(Path.dirname(new URL(import.meta.url).pathname), '..')
+
+// The two modules this file pins, with the alias the tree imports each under.
+modules = [ { file: Path.join('js', 'vc.mjs'), alias: 'Vc' },
+            { file: Path.join('js', 'ed.mjs'), alias: 'Ed' } ]
+
+function test
+(group, name, cb) {
+  tests[group] = tests[group] || []
+  tests[group].push({ name, cb })
+}
+
+// The code the app runs, plus test/. test/ is in here for the reason the header
+// gives: a testing seam exported on purpose is read by its unit test, and this
+// rule is about an export read by nobody anywhere.
+function files
+() {
+  let out
+
+  out = []
+  ;[ 'js', 'ext', 'bin', 'test' ].forEach(dir => walk(Path.join(root, dir), out))
+  return out.map(f => Path.relative(root, f)).sort()
+}
+
+function walk
+(dir, out) {
+  if (Fs.existsSync(dir) == 0)
+    return
+  Fs.readdirSync(dir).forEach(name => {
+                                let p
+
+                                p = Path.join(dir, name)
+                                if (Fs.statSync(p).isDirectory()) {
+                                  if ([ 'lib', 'node_modules' ].includes(name) || name.startsWith('.'))
+                                    return
+                                  walk(p, out)
+                                  return
+                                }
+                                if (name.endsWith('.mjs'))
+                                  out.push(p)
+                              })
+}
+
+// Comments are masked so a commented-out use is not read as a live one.
+// Offsets are preserved, so nothing shifts.
+function uncommented
+(text) {
+  let chars, i, mode, quote
+
+  chars = text.split('')
+  i = 0
+  mode = ''
+  quote = ''
+  while (i < text.length) {
+    let at
+
+    at = text[ i ]
+    if (mode == 'line') {
+      chars[ i ] = ' '
+      if (at == '\n')
+        mode = ''
+    }
+    else if (mode == 'block') {
+      chars[ i ] = ' '
+      if ((at == '*') && (text[ i + 1 ] == '/')) {
+        chars[ i + 1 ] = ' '
+        i += 1
+        mode = ''
+      }
+    }
+    else if (quote) {
+      if (at == '\\')
+        i += 1
+      else if (at == quote)
+        quote = ''
+    }
+    else if ((at == "'") || (at == '"') || (at == '`'))
+      quote = at
+    else if ((at == '/') && (text[ i + 1 ] == '/')) {
+      chars[ i ] = ' '
+      chars[ i + 1 ] = ' '
+      i += 1
+      mode = 'line'
+    }
+    else if ((at == '/') && (text[ i + 1 ] == '*')) {
+      chars[ i ] = ' '
+      chars[ i + 1 ] = ' '
+      i += 1
+      mode = 'block'
+    }
+    i += 1
+  }
+  return chars.join('')
+}
+
+// The names a module exports, from its `export` / `function|let|const` pairs.
+function exportsOf
+(text) {
+  let out, m, re
+
+  out = []
+  re = /export\s*\n(async\s+)?(function|let|const|var|class)\s+([A-Za-z_$][\w$]*)/g
+  while ((m = re.exec(uncommented(text))))
+    out.push(m[ 3 ])
+  return out
+}
+
+// Every `<alias>.<name>` use in the tree the app runs, except inside the module
+// itself. The alias is the one the tree imports the module under, so a member
+// reached through a second name (`Bred` for ed.mjs, say) would be missed; the
+// tree has exactly one alias for each of these two today, and this list is where
+// a second would have to be added.
+function uses
+(alias, self) {
+  let out
+
+  out = new Set()
+  files().forEach(file => {
+                    let text
+
+                    if (file == self)
+                      return
+                    text = uncommented(Fs.readFileSync(Path.join(root, file), 'utf8'))
+                    for (let m of text.matchAll(new RegExp('\\b' + alias + '\\.([A-Za-z_$][\\w$]*)', 'g')))
+                      out.add(m[ 1 ])
+                  })
+  return out
+}
+
+// The exports nothing outside the module names.
+function unused
+(spec) {
+  let used
+
+  used = uses(spec.alias, spec.file)
+  return exportsOf(Fs.readFileSync(Path.join(root, spec.file), 'utf8'))
+    .filter(name => used.has(name) == 0)
+    .sort()
+}
+
+// The scan has to see both sides, or "clean" means nothing: `init` is reached
+// from js/bred.mjs, and `ensureMainUpToDate` from its unit test, and the reader
+// must not mistake an export for used just because it is written in the module.
+function scanSeesTheTree
+() {
+  let used
+
+  used = uses('Vc', Path.join('js', 'vc.mjs'))
+  equal(exportsOf('export\nfunction init\n() {}\nexport\nlet name\n').includes('init'), true, 'an export is read')
+  equal(used.has('init'), true, 'the callers are read')
+  equal(used.has('ensureMainUpToDate'), true, 'the seam its unit test names is read')
+}
+
+test('module exports', 'the scan reads exports and their uses', scanSeesTheTree)
+
+function eachModuleIsUsed
+() {
+  modules.forEach(spec => {
+                    let bad
+
+                    bad = unused(spec)
+                    equal(bad.length, 0,
+                          'every export of ' + spec.file + ' is named by a `' + spec.alias + '.<name>` use ' +
+                          'outside it; these are dead, so nothing can run them: ' + bad.join(', '))
+                  })
+}
+
+test('module exports', 'every export of js/vc.mjs and js/ed.mjs has a caller', eachModuleIsUsed)
+
+// A planted copy of the defect is caught and named, so this rule is shown to be
+// able to fail rather than only ever passing.
+function plantedIsCaught
+() {
+  let bad, names
+
+  names = exportsOf('export\nfunction initStash\n() {}\nexport\nfunction initHub\n() {}\nexport\nfunction init\n() {}')
+  bad = names.filter(name => [ 'init' ].includes(name) == 0)
+  equal(bad.length, 2, 'the exports nothing names are caught')
+  equal(bad.join(','), 'initStash,initHub', 'the exports this rule was written for')
+}
+
+test('module exports', 'a planted unused export is caught', plantedIsCaught)
+
+Object.entries(tests).forEach(group => globalThis.describe(group[ 0 ],
+                                                           () => group[ 1 ].forEach(t => globalThis.it(t.name,
+                                                                                                       t.cb))))

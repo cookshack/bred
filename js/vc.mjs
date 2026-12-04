@@ -83,7 +83,6 @@ function git
                b => b.addMode('view'))
 }
 
-export
 function initStash
 () {
   let moApply, moS
@@ -516,7 +515,6 @@ function ensureMainUpToDate
                     })
 }
 
-export
 function initHub
 () {
   let mo, buf, lastModified, commentsPerPage, cachedIssues
@@ -1651,7 +1649,6 @@ function initPrs
                     })
 }
 
-export
 function initCommit
 () {
   let mo, hist, reErr, reFile, encoder
@@ -1737,7 +1734,6 @@ function gitFile
                                                                            })
 }
 
-export
 function initEqual
 () {
   let mo

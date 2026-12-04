@@ -121,6 +121,75 @@ test('lineEnd', 'does not cross a br',
        equal(at(point).offset, 4)
      })
 
+// The one rectangle every stubbed range answers with, so `sync` computes a
+// non-zero delta and asks a scroller to move.
+function fakeRange
+(rect) {
+  return { setStart
+           () {},
+           setEnd
+           () {},
+           getBoundingClientRect
+           () {
+             return rect
+           } }
+}
+
+// `sync` scrolls the container it thinks the point is in, and `scrollerOf`
+// answers "nearest scrollable container between the text and the pane". A view's
+// DOM can hold two: the Code buffer's transcript scrolls in `.code-w`, and a
+// fenced block inside it is a read-only CodeMirror editor `.code-code-ed
+// .cm-editor` with `overflow: auto` too. Climbing from the text and assigning on
+// every match returns the OUTERMOST one, so sync scrolled the transcript while
+// the point was in the block, and the block's own scroller never moved.
+//
+// The nested editor is the nearer one, so it is the one `sync` has to scroll.
+test('sync', 'scrolls the nearest scrollable ancestor, not the outermost',
+     () => {
+       let point, scrolled, holder, pane, outer, inner, pt, line, rect
+
+       scrolled = []
+       holder = globalThis.document.createElement('div')
+       // The view's pane, then a far scrollable container, then the near one,
+       // then the text.
+       pane = globalThis.document.createElement('div')
+       outer = globalThis.document.createElement('div')
+       inner = globalThis.document.createElement('div')
+       pt = globalThis.document.createElement('div')
+       line = globalThis.document.createElement('div')
+       outer.style.overflowY = 'auto'
+       inner.style.overflowY = 'auto'
+       globalThis.document.body.appendChild(holder)
+       holder.appendChild(pane)
+       pane.appendChild(outer)
+       outer.appendChild(inner)
+       inner.innerHTML = 'alpha'
+       inner.appendChild(pt)
+       inner.appendChild(line)
+       globalThis.document.body.appendChild(holder)
+
+       // Record which of the two gets scrolled: `sync` reads the current value
+       // and adds its delta, so a set means that one was the answer.
+       Object.defineProperty(outer, 'scrollTop', { get: () => 0,
+                                                   set: () => scrolled.push('outer') })
+       Object.defineProperty(inner, 'scrollTop', { get: () => 0,
+                                                   set: () => scrolled.push('inner') })
+
+       point = Point.make(pane, pt)
+       point.init()
+       // The point is below the middle of both scrollers, so the delta is not
+       // zero: geometry comes from a range, which the nearest scroller is then
+       // asked to move by.
+       rect = { y: 500, x: 0, top: 500, bottom: 520, left: 0, right: 10, height: 20, width: 10 }
+       globalThis.document.createRange = () => fakeRange(rect)
+       scrolled.length = 0
+       point.sync()
+       equal(scrolled.includes('inner'), true,
+             'the near scroller moves, not the outer one: [' + scrolled.join() + ']')
+       equal(scrolled.includes('outer'), false,
+             'and the outer scroller is left alone: [' + scrolled.join() + ']')
+     })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,
                                                                                                      t.cb))))

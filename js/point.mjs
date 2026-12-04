@@ -452,7 +452,11 @@ function make
   }
 
   // nearest scrollable container between the text and the pane,
-  // so matches can be scrolled into the visible region
+  // so matches can be scrolled into the visible region. Stop at the first one:
+  // a view's markup can hold more than one, and it is the near one the point is
+  // in -- the Code buffer's transcript scrolls in `.code-w` and a fenced block
+  // inside it in its own `.cm-editor`, and assigning on every match answered the
+  // outer transcript for a point inside the block.
   function scrollerOf
   (text) {
     let n, sc
@@ -465,8 +469,10 @@ function make
       if (n == elePane)
         break
       st = globalThis.getComputedStyle(n)
-      if (st && [ 'auto', 'scroll', 'overlay' ].includes(st.overflowY))
+      if (st && [ 'auto', 'scroll', 'overlay' ].includes(st.overflowY)) {
         sc = n
+        break
+      }
       n = n.parentNode
     }
     return sc

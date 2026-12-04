@@ -9500,7 +9500,7 @@
         "js/man-parse.mjs",
         "test/js-dup-keys.mjs"
       ],
-      "repro": "eslint's no-dupe-keys reports js/man-parse.mjs:83 \"Duplicate key 'Aq'\" (first at line 36): the predefined-strings table has two '\\''Aq'\\'': '\\u2019'\\'' entries, so the one at line 83 can never be read. Nothing warns, because the object literal just keeps the last value and both happen to be the same character. This is ch343's shape one language over: a declaration the reader can see and the program never uses."
+      "repro": "eslint's no-dupe-keys reports js/man-parse.mjs:83 \"Duplicate key 'Aq'\" (first at line 36): the predefined-strings table names 'Aq' twice, both mapped to the right single quote, so the entry at line 83 can never be read. Nothing warns -- an object literal just keeps the last value, and here both values happen to be identical, so the dead half is invisible in the rendered output too. ch343's shape one language over: a declaration the reader can see and the program never uses."
     }
   ],
   "measures": {

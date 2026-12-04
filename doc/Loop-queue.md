@@ -77,6 +77,7 @@ before.
 |----|------|------|--------|-------|-------|
 | ch322 | core | a1 | triage | Loc.make's needsDotExpand() has no caller: prepDir's guard was deleted with normalize, so the method is a surface nothing can reach | js/loc.mjs, test/loc.mjs |
 | ch323 | core | a2 | triage | a reversed WodeRange answers its accessors differently depending on read order: text and remove call order(), start/end/startBep/endBep/contains do not | js/wode-range.mjs, test/wode-range.mjs |
+| ch324 | core | a3 | triage | a shared file watch tells only the buffer that opened it: WodeWatch keeps one listener closing over the first buf, so the second buffer for the same path never learns the file changed on disk | js/wode-watch.mjs, test/watch.mjs |
 
 ## Done
 

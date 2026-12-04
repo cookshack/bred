@@ -76,7 +76,6 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch326 | core | a2 | triage | WodeView's per-view focus callback is never registered: _viewInit calls vonFocus(onFocus) with no view, so ev_onFocus is undefined and the editor's own focus path (Pane.focusView) is dead | js/wode-view.mjs, test/wode-view-e2e.mjs |
-| mh9 | man | a1 | triage | the man audit answers an Object.prototype name as known: \\*[constructor] is never reported unresolved though the parser refuses the page, and macroClass('constructor') returns a function | js/man-roff.mjs, test/man-roff.mjs |
 
 ## Done
 
@@ -597,5 +596,6 @@ before.
 | ch324 | core | a3 | done:2a409394 | a shared file watch tells only the buffer that opened it: WodeWatch keeps one listener closing over the first buf, so the second buffer for the same path never learns the file changed on disk | js/wode-watch.mjs, test/watch.mjs |
 | ch325 | core | a1 | done:6a028f04 | closing a directory buffer before main's watch reply lands leaves the watch running: Dir.watch records itself only in the reply, so stopWatching finds nothing to stop | js/dir.mjs, test/dir-watch.mjs |
 | mh8 | man | a1 | done:b2cc7d0f | a man page that names an Object.prototype property as a string or register prints a function, and \*[constructor] crashes the parse | js/man-parse.mjs, test/man-parse.mjs |
+| mh9 | man | a1 | done:bfc702a2 | the man audit answers an Object.prototype name as known: \\*[constructor] is never reported unresolved though the parser refuses the page, and macroClass('constructor') returns a function | js/man-roff.mjs, test/man-roff.mjs |
 
 <!-- /loop:queue -->

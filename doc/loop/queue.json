@@ -9218,6 +9218,21 @@
       "note": "A Markdown heading of depth 5 or 6 drew at body text size. The renderer was right and the sheet was short: ext/rich/rich.mjs names the class from the token depth ('rich-h' + token.depth), marked's heading rule is /^(#{1,6})/ with depth = cap[1].length, and ext/rich/rich.css sized only .rich-h1..h4 -- so .rich-h5 and .rich-h6 matched only .rich-h, which sets a colour and no size. Measured in Chromium against the real sheet at 700px: h1 32px, h2 28px, h3 24px, h4 20px, h5 16px, h6 16px, paragraph 16px, so '##### Five' and '###### Six' read as paragraphs with only the heading colour to tell them apart. Added .rich-h5 (1.125rem) and .rich-h6 (1.0625rem), a tighter tail than the h1->h4 drop so both still sit above body text; Chromium then measures 18px and 17px, six distinct sizes, all above body. The pin in test/rich.mjs takes the classes from the renderer instead of spelling them, so a depth the parser can emit is a depth the sheet has to size, and asserts the six levels are six sizes; it fails at base with two depths missing and passes after. npx mocha test/rich.mjs 7 passing, npm run check clean, suite ok at the integrated tip 8379405e. Found reading ext/rich/rich.mjs end to end after pick exited 2 on a dry queue, TRY.md had no new entries, and css-hunt, the export hunts, a data-attribute hunt, a mode-key hunt and an Em-reachability hunt all came back nil.",
       "doneHash": "8379405e",
       "proof": "npx mocha --exit test/rich.mjs"
+    },
+    {
+      "id": "ch330",
+      "area": "code",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "ext/code registers Pane.onSetBuf with no handle, so unloading the extension leaves its callback firing for every buffer shown",
+      "files": [
+        "ext/code/code.mjs",
+        "test/ext-free.mjs"
+      ],
+      "repro": "Pane.onSetBufs is a module-level Set in js/pane-on.mjs. ext/code/code.mjs calls Pane.onSetBuf(view => ... mostRecentAgents ...) inside init and keeps no handle, and its free() (code.mjs:3916) removes commands, three modes, the net watch and the stop timer but never that registration. Ext.unload runs free() and Cmd.removeOwned only, so after 'Remove Extension' the callback stays in the Set and runs on every pane setBuf, pushing buffers of a mode that no longer exists into mostRecentAgents. Measured: PaneOn.onSetBufs.size stays 1 after a register with no free(); test/ext-free.mjs scans Cmd.remove, Mode.remove and Em.remove in free() but not Pane.onSetBuf.",
+      "notes": "Found reading js/pane-on.mjs and js/ext.mjs's unload path end to end after the queue went dry. ext/assist is the one extension that keeps the handle (onSetBuf = Pane.onSetBuf(...), freed in its free()); ext/code is the only other registrant and drops it. The pin belongs in test/ext-free.mjs, whose stated rule is already 'an extension's free() must take back what its init() registered' -- that file needs Pane.onSetBuf added as a fourth registration surface."
     }
   ],
   "measures": {

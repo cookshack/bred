@@ -9355,13 +9355,15 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "next",
       "source": "human",
       "title": "cmd add",
       "files": [
         "a"
       ],
-      "repro": "x"
+      "repro": "x",
+      "retracted": "probe row filed by mistake while checking how 'file' reports its arguments; it was never a symptom (title 'cmd add', file 'a', repro 'x'). Nothing to do. Do not pick.",
+      "notes": "RETRACTED: probe row filed by mistake while checking how 'file' reports its arguments; it was never a symptom (title 'cmd add', file 'a', repro 'x'). Nothing to do. Do not pick."
     }
   ],
   "measures": {

@@ -9515,6 +9515,21 @@
         "test/module-exports.mjs"
       ],
       "repro": "add js/bred.mjs to test/module-exports.mjs's module list under alias Bred: the dead list is initRecent, initShared, initTest, perf and nothing else. grep confirms each is named only inside js/bred.mjs (initTest at 1913, initRecent at 1918, initShared at 2050/2075, perf at 973), and no `Bred.<name>` use of any of the four exists in js/, ext/, bin/ or test/"
+    },
+    {
+      "id": "ch347",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "js/about.mjs exports two names nothing outside the module names: initDescribeKey and initDescribeCmd are each called only from its own init",
+      "files": [
+        "js/about.mjs",
+        "test/module-exports.mjs"
+      ],
+      "repro": "add js/about.mjs to test/module-exports.mjs's module list under alias About: the dead list is initDescribeKey and initDescribeCmd and nothing else. Both are called only from js/about.mjs's own init (lines 956-957), and no `About.<name>` use of either exists in js/, ext/, bin/ or test/ -- the only About.* uses in the tree are About.init() in js/bred.mjs and About.initDescribeWord() in test/prompt-nest.mjs. Neither is a testing seam: js/about.mjs builds the describe-key and describe-command pages, and both fns are private pieces of init.",
+      "notes": "Found by an audit for the rule test/module-exports.mjs, test/panel.mjs and ch342/ch344 already pin for other modules: every export of the module must be named by a <alias>.<name> use outside it. ch346 filed the same rule for js/bred.mjs; this is the same shape on js/about.mjs. Measured with the test's own exportsOf/uses logic: exportsOf(js/about.mjs) is initDescribeKey, initDescribeCmd, initDescribeWord, init; the tree names About.initDescribeWord (test/prompt-nest.mjs) and About.init, so the dead set is exactly initDescribeKey, initDescribeCmd."
     }
   ],
   "measures": {

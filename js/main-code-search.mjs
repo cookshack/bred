@@ -79,7 +79,10 @@ function searchSessions
 // A store that is not there is not an error to report: a directory that has
 // never spawned a server has no sessions, and the search should say so rather
 // than throw a SQLITE_CANTOPEN at the buffer.
-export
+//
+// Not exported: `search` below is its only caller, in this file. The `export`
+// used to promise a caller could open a store on its own and nothing ever did
+// (test/main-code-search-exports.mjs pins the surface now).
 function openStore
 (dir, base) {
   let dataDir, file

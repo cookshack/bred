@@ -75,12 +75,6 @@ before.
 | ch353 | core | a1 | next | js/wode-view.mjs exports vonFocus and voffFocus, which nothing outside the module names: both are called only from the module's own init | js/wode-view.mjs, test/module-exports.mjs |
 | ch356 | core | a2 | next | two functions are referenced only from a branch that cannot run: ext/core/lang.mjs's autocompleteTags sits behind '0 && (autocomplete = autocompleteTags)', and js/wode-view.mjs's ensureCursorVisible behind 'if (0)' | ext/core/lang.mjs, js/wode-view.mjs, test/dead-branch-exports.mjs |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch361 | code | a1 | triage | ext/code/util.mjs exports outBox, which nothing outside the module names: eachOut is its only caller | ext/code/util.mjs, test/code-util-exports.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -634,5 +628,6 @@ before.
 | ch358 | core | a1 | done:327e41c2 | js/wode-decor.mjs exports markFromDec and makeDecorator, which nothing outside the module names; ch350 excused makeDecorator with a re-export that does not exist | js/wode-decor.mjs, test/wode-decor-exports.mjs |
 | ch359 | core | a1 | done:58076aeb | js/wode-lang-ini.mjs exports ini(), a getter for the module's language that nothing anywhere names | js/wode-lang-ini.mjs, test/wode-lang-ini-exports.mjs |
 | ch360 | core | a1 | done:0d640a8a | js/ext.mjs exports unload, which nothing outside the module names: the test/module-exports.mjs rule has never covered js/ext.mjs | js/ext.mjs, test/module-exports.mjs |
+| ch361 | code | a1 | done:8339585a | ext/code/util.mjs exports outBox, which nothing outside the module names: eachOut is its only caller | ext/code/util.mjs, test/code-util-exports.mjs |
 
 <!-- /loop:queue -->

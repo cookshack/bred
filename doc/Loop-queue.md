@@ -78,6 +78,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch352 | core | a1 | triage | the export-surface rule reads only .mjs, so js/theme-solarized.js -- a real ES module with exports -- is invisible to it, and toX there is exported with no caller | js/theme-solarized.js, test/module-exports.mjs |
+| ch353 | core | a1 | triage | js/wode-view.mjs exports vonFocus and voffFocus, which nothing outside the module names: both are called only from the module's own init | js/wode-view.mjs, test/module-exports.mjs |
 
 ## Done
 

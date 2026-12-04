@@ -9662,6 +9662,21 @@
       ],
       "repro": "test/module-exports.mjs's walk pushes a file only when name.endsWith('.mjs'), so a .js ES module is never scanned or listed; js/theme-solarized.js (export sharedClrs/filters/toX/toHex/init, imported as `import * as Theme`) is one, and its `toX` is named nowhere: js/theme-solarized-light.mjs and -dark.mjs call Theme.toHex, Theme.sharedClrs, Theme.filters and Theme.init, and no other file imports the module, so the only toX in the tree is its own definition and toHex's two calls beside it",
       "notes": "Found after pick --claim exited 2 with 0 open rows: applied the export-surface rule ch336..ch351 and mh11 have been landing, but widened the population to .js as well as .mjs, because that reader walks only .mjs. Exactly one module in the tree is a .js ES module with local exports, js/theme-solarized.js, and it yields exactly one dead name, toX."
+    },
+    {
+      "id": "ch353",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "js/wode-view.mjs exports vonFocus and voffFocus, which nothing outside the module names: both are called only from the module's own init",
+      "files": [
+        "js/wode-view.mjs",
+        "test/module-exports.mjs"
+      ],
+      "repro": "git grep -n 'WodeView\\.\\(von\\|voff\\)Focus' over js/, ext/, bin/ and test/ finds nothing, and a scan of every 'WodeView.<name>' use outside js/wode-view.mjs leaves vonFocus and voffFocus as the only two of its ten exports unnamed; both are called from the module's own handler block (js/wode-view.mjs:807-809, 'if (view.ev_onFocus) voffFocus(view, view.ev_onFocus)' then 'view.ev_onFocus = vonFocus(view, onFocus)'), so the functions stay and only the export word is dead -- the same shape as ch342, ch346 and ch350",
+      "notes": "found by the mechanical export hunt after pick exit 2: TRY.md has no new entry (all 16 landed or verdicted) and css-hunt reports dead 0. js/wode-view.mjs is already named in test/module-exports.mjs's header as the module the rule deliberately excluded; the reason given there is that voffFocus is live through the module's own init, which is true of the function and not of the export."
     }
   ],
   "measures": {

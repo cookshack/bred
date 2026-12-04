@@ -76,7 +76,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch342 | core | a2 | triage | js/shell.mjs exports seven names nothing outside the module can reach: divW, nextCh, rerun, initJs, initShell, reErr and reFile | js/shell.mjs, test/module-exports.mjs |
 | ch343 | core | a1 | triage | css/bred.css declares 'left' twice in one block, so the first value can never apply and the comment above it names a value nothing uses | css/bred.css, test/css-dup.mjs |
 | ch344 | code | a3 | triage | ext/code/ui.mjs exports five names nothing outside the module can reach: appendOut, laneModelText, subagentFilter, chunkThink and finalizeText | ext/code/ui.mjs, test/code-ui-exports.mjs |
 
@@ -615,5 +614,6 @@ before.
 | ch339 | core | a2 | done:4a4c096c | Files.md documents 12 functions no module in the tree declares: makeScratch, patchModeKey (3 sections), print, makePos, clearBuf, Tab.every, Mess.echo, defined, applyHunkTooPrecise and stringIsKnown/registerIsKnown | Files.md, test/files-doc.mjs |
 | ch340 | core | a1 | done:ed44f073 | test/module-exports.mjs only reads the 'export' line form, so the 'export { ... }' block hides dead exports: bepGtEq, bepToPos and tokenRe are exported from js/ed.mjs and named by nothing outside it | js/ed.mjs, test/module-exports.mjs |
 | ch341 | core | a1 | done:77bcfbb9 | js/main-profile.mjs exports onSave, which nothing can reach since th22 removed its profile.save channel, and exports initHist, which is only called from init | js/main-profile.mjs, test/main-profile.mjs |
+| ch342 | core | a2 | done:5de64e6c | js/shell.mjs exports seven names nothing outside the module can reach: divW, nextCh, rerun, initJs, initShell, reErr and reFile | js/shell.mjs, test/module-exports.mjs |
 
 <!-- /loop:queue -->

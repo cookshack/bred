@@ -77,6 +77,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch341 | core | a1 | triage | js/main-profile.mjs exports onSave, which nothing can reach since th22 removed its profile.save channel, and exports initHist, which is only called from init | js/main-profile.mjs, test/main-profile.mjs |
+| ch342 | core | a2 | triage | js/shell.mjs exports seven names nothing outside the module can reach: divW, nextCh, rerun, initJs, initShell, reErr and reFile | js/shell.mjs, test/module-exports.mjs |
 
 ## Done
 

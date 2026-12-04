@@ -9432,6 +9432,21 @@
       ],
       "repro": "Rule (the one test/main-profile.mjs already states for the two stores, extended to the module's own surface): every export of js/main-profile.mjs is named by a Profile.<name> use outside it, or called from inside it. Measured at base e341f3d2: the module exports initHist, onHistAdd, onHistGet, onHistSuggest, onPromptAdd, onPromptLoad, name, onGet, onLoad, onSave, onSet, init, hist, stores; a scan of every Profile.<name> use in js/, ext/, bin/ and test/ finds all of them except initHist and onSave. onSave is dead twice over -- nothing names it, and nothing could: its only caller was the profile.save arm of onCmdCh in js/main.mjs, removed by th22 (66b21c9f) because profile.set superseded it, so the handler was left behind; git grep -n 'Profile.onSave' and 'profile.save' find only a doc row and a test fixture string. initHist is called once, from init at js/main-profile.mjs:282, and named nowhere else: like Vc.initStash in ch336 it is a piece of init, not surface. Red test: add to test/main-profile.mjs the rule above plus a planted case, and at base it fails naming onSave and initHist.",
       "notes": "Found by applying ch336's export-surface rule to the main process: after pick exited 2 on an empty queue, TRY.md had no new entries and bin/css-hunt.mjs reported dead 0, so I ran the rule over js/main-*.mjs. js/main-profile.mjs is the only module in that set with an export no alias names, and onSave is exactly the shape th22 created when it deleted a channel and kept its handler."
+    },
+    {
+      "id": "ch342",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "js/shell.mjs exports seven names nothing outside the module can reach: divW, nextCh, rerun, initJs, initShell, reErr and reFile",
+      "files": [
+        "js/shell.mjs",
+        "test/module-exports.mjs"
+      ],
+      "repro": "audit the export surface of js/shell.mjs with the reader test/module-exports.mjs uses (export declarations plus export { } lists, compared against every <alias>.<name> use outside the file): 14 exports, 7 named by no `Shell.<name>` use anywhere in js/, ext/, bin/ or test/ -- divW, initJs, initShell, nextCh, reErr, reFile, rerun. Same defect ch336/ch340/ch341 fix: an export says a caller may reach in, and nothing does. Confirm with: node -e \"...\" (see notes)",
+      "notes": "Found after pick exited 2 with an empty queue: 530 done rows, all 36 next rows retracted (mostly obsolete after d2f2cc60 removed the d() debris), css-hunt dead 0, TRY.md fully landed or verdicted. Read js/shell.mjs end to end for the ch336/ch340/ch341 rule (an export with no caller outside its module is dead surface) and applied the same reader test/module-exports.mjs uses: exportsOf() over both spellings, uses() over every `Shell.<name>` in js/, ext/, bin/ and test/ with comments masked. Result: 14 exports, 7 dead -- divW, nextCh, rerun, initJs, initShell, reErr, reFile. Every one is called only from inside js/shell.mjs (divW from shell1's line 475, nextCh from runToString, rerun from the two Rerun command? confirms, initJs/initShell from init, reErr/reFile from initCompile), so each is a piece of the module's own init, not its surface. Re-measured with an import-resolving reader (alias bound to the actual specifier) as a cross-check: js/vc.mjs, js/ed.mjs, js/Buf.mjs, js/frame.mjs, js/Menu.mjs, js/tab.mjs, js/opt.mjs and ext/code/subagent.mjs all read 0 dead under it, so the rule is live and js/shell.mjs is the only module that trips it. The fix removes the seven `export` keywords (the functions stay; initJs/initShell remain called from init) and extends test/module-exports.mjs's module list to cover js/shell.mjs under alias Shell, where its dead list must be empty."
     }
   ],
   "measures": {

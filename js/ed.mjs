@@ -34,13 +34,13 @@ export let vfind
 export let backend
 export let ctags
 
-let bepRow, bepCol, bepGt, bepGtEq, bepLt, bepLtEq, posRow, posCol, tokenRe, nonTokenRe, onCursors
-let bepToPos, offToBep, posToBep
+let bepRow, bepCol, bepGt, bepLt, bepLtEq, posRow, posCol, tokenRe, nonTokenRe, onCursors
+let offToBep, posToBep
 let pageBreakRe, pageCmds, search
 let emRevert
 
-export { bepRow, bepCol, bepGt, bepGtEq, bepLt, bepLtEq, posRow, posCol, tokenRe, nonTokenRe, onCursors }
-export { bepToPos, offToBep, posToBep }
+export { bepRow, bepCol, bepGt, bepLt, bepLtEq, posRow, posCol, nonTokenRe, onCursors }
+export { offToBep, posToBep }
 
 mimeByExt = mbe
 
@@ -1562,10 +1562,8 @@ function init
                    bepRow = Backend.bepRow
                    bepCol = Backend.bepCol
                    bepGt = Backend.bepGt
-                   bepGtEq = Backend.bepGtEq
                    bepLt = Backend.bepLt
                    bepLtEq = Backend.bepLtEq
-                   bepToPos = Backend.bepToPos
                    offToBep = Backend.offToBep
                    posToBep = Backend.posToBep
                    posRow = Backend.posRow

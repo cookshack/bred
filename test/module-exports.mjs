@@ -143,16 +143,32 @@ function uncommented
   return chars.join('')
 }
 
-// The names a module exports, from its `export` / `function|let|const` pairs.
+// The names a module exports, from both spellings the tree uses: a declaration
+// under an `export` line, and an `export { a, b as c }` list. The second is not
+// decoration -- js/ed.mjs re-exports its whole backend surface that way, and a
+// reader that only knew the first form enumerated none of it, so this rule
+// answered "clean" for a module that had three dead names in the block it could
+// not see. test/menu-exports.mjs and test/opt-exports.mjs already read both,
+// which is why Menu and Opt looked clean under the same rule.
 function exportsOf
 (text) {
   let out, m, re
 
   out = []
+  text = uncommented(text)
   re = /export\s*\n(async\s+)?(function|let|const|var|class)\s+([A-Za-z_$][\w$]*)/g
-  while ((m = re.exec(uncommented(text))))
+  while ((m = re.exec(text)))
     out.push(m[ 3 ])
-  return out
+  re = /export\s*\{([^}]*)\}/g
+  while ((m = re.exec(text)))
+    m[ 1 ].split(',').forEach(part => {
+                                let bits
+
+                                bits = part.trim().split(/\s+as\s+/)
+                                if (bits[ 0 ].trim().length)
+                                  out.push(bits[ bits.length - 1 ].trim())
+                              })
+  return out.filter(n => /^[A-Za-z_$][\w$]*$/.test(n))
 }
 
 // Every `<alias>.<name>` use in the tree the app runs, except inside the module
@@ -230,6 +246,22 @@ function plantedIsCaught
 }
 
 test('module exports', 'a planted unused export is caught', plantedIsCaught)
+
+// The second spelling, planted and named: a block export is a name the module
+// offers, and a reader that skips the block reports a module clean while it
+// offers names nobody can reach. This is the shape js/ed.mjs had.
+function plantedBlockIsCaught
+() {
+  let bad, names
+
+  names = exportsOf('function local\n() {}\nexport { local as offered, other }\nexport { init }')
+  bad = names.filter(name => [ 'init' ].includes(name) == 0)
+  equal(names.includes('offered'), true, 'a renamed block entry is read under its exported name')
+  equal(bad.length, 2, 'the block entries nothing names are caught')
+  equal(bad.sort().join(','), 'offered,other', 'the names the block exports')
+}
+
+test('module exports', 'a planted block export is caught', plantedBlockIsCaught)
 
 Object.entries(tests).forEach(group => globalThis.describe(group[ 0 ],
                                                            () => group[ 1 ].forEach(t => globalThis.it(t.name,

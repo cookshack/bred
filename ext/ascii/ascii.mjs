@@ -14,7 +14,6 @@ function divW
   return divCl('ascii-outer', divCl('ascii-w bred-surface'))
 }
 
-export
 function make
 (p) {
   let b

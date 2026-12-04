@@ -121,7 +121,6 @@ function divW
                                          divCl('bred-gap', [], { style: 'height: calc(' + lineCount + ' * var(--line-height));' }) ]) ]) ]) ])
 }
 
-export
 function open
 (path) {
   Tron.cmd('file.get', [ path, 1 ], (err, data) => {

@@ -15,7 +15,6 @@ let wexts
 // big log opened directly) pins the editor. Past these the minimap is off:
 // 20k lines is already more than the panel can show usefully, and the byte cap
 // catches one enormous minified line.
-export
 function overCap
 (buf, doc) {
   return (doc.lines > buf.opt('minimap.maxLines')) || (doc.length > buf.opt('minimap.maxBytes'))

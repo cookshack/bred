@@ -8,13 +8,11 @@ import * as Pane from '../../js/Pane.mjs'
 // `mode.name`, so a test against the lowercase literal never matches and every
 // open adds another buffer to the ring. Same rule as ascii, minesweeper and
 // calendar.
-export
 function isTree
 (b, name) {
   return ((b.mode.key == 'lezer tree') && (b.name == name)) ? 1 : 0
 }
 
-export
 function make
 (p, dir, name, cb) { // (view)
   Ed.make(p,

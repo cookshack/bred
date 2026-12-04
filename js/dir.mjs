@@ -637,21 +637,46 @@ function watchRefresh
 export
 function watch
 (path) {
+  let w
+
   if (watching.has(path))
     return
+  // Record the watch before asking main for it. `Tron.cmd1` answers on a
+  // timeout, so the reply always lands after this call returns, and a main
+  // process answering over IPC is the same window. Recording only in the reply
+  // lost both guards in it: a buffer closed before the answer found no record,
+  // so its listener was installed after the buffer was gone and main's
+  // `Fs.watch` lived until the window closed (the leak ch87 removes, one tick
+  // earlier); and a second open saw no watch and asked for another, so main
+  // made a second `Fs.watch` for a directory it already watched and
+  // `stopWatching` closed only the second channel. `w.ch` is 0 until the answer
+  // names the channel, which is what `stopWatching` checks before it asks main
+  // to close one.
+  w = { ch: 0,
+        dirty: new Set(),
+        off: 0,
+        stopping: 0,
+        throttle: U.throttle(() => watchRefresh(path, w), 300) }
+  watching.set(path, w)
   Tron.cmd1('dir.watch', [ path ], (err, ch) => {
-                                     let w
-
                                      if (err) {
                                        Mess.log('watch failed on ' + path)
-                                       watching.delete(path)
+                                       // A later open has to try again, but only
+                                       // if this is still the record it made: a
+                                       // stop that raced the failure has already
+                                       // deleted it.
+                                       if (watching.get(path) == w)
+                                         watching.delete(path)
                                        return
                                      }
-
-                                     w = { ch,
-                                           dirty: new Set(),
-                                           off: 0,
-                                           throttle: U.throttle(() => watchRefresh(path, w), 300) }
+                                     w.ch = ch
+                                     // Closed while the answer was in flight:
+                                     // do not listen on the channel, and close
+                                     // it now that its name is known.
+                                     if (w.stopping) {
+                                       Tron.cmd('dir.unwatch', [ w.ch ])
+                                       return
+                                     }
                                      w.off = Tron.on(ch, (err2, data) => {
                                                            // NB Beware of doing anything in here that modifies any dir
                                                            //    being watched, eg logging in dir.get when --logfile,
@@ -660,7 +685,6 @@ function watch
                                                              return
                                                            watchEvent(path, w, data)
                                                          })
-                                     watching.set(path, w)
                                    })
 }
 
@@ -671,12 +695,16 @@ function stopWatching
 
   w = watching.get(path)
   if (w) {
+    w.stopping = 1
     w.throttle.cancel()
-    w.off()
+    if (w.off)
+      w.off()
     // `w.off` only removes the renderer's listener, so main is still watching
     // the directory and still sending to a channel nothing reads. Name the
-    // channel so it can close the `Fs.watch`; see Dir.onUnwatch.
-    Tron.cmd('dir.unwatch', [ w.ch ])
+    // channel so it can close the `Fs.watch`; see Dir.onUnwatch. A stop before
+    // main answered has no channel yet, and the reply closes it instead.
+    if (w.ch)
+      Tron.cmd('dir.unwatch', [ w.ch ])
   }
   watching.delete(path)
 }

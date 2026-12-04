@@ -39,7 +39,6 @@ Main Electron process entry point that initializes the application window and ha
 - `initPackages(backend, cb)` - Initializes application packages
 - `initDoc(devtools)` - Initializes document rendering
 - `initMouse()` - Sets up mouse handling
-- `makeScratch(p, cb)` - Creates a scratch buffer
 - `initCmds()` - Initializes command handlers
 - `initSearch(vfind, spec)` - Initializes search functionality
 - `initDivSearch()` - Initializes div-based search
@@ -65,7 +64,6 @@ Main frontend initialization module that sets up the editor environment.
 - `version()` - Returns application version
 - `os()` - Returns operating system information
 - `initSearch(vfind, spec)` - Initializes search functionality with backend
-- `patchModeKey()` - Returns patch mode key
 - `makeMlDir(dir)` - Creates directory markup
 - `setMlDir(buf, dir)` - Sets buffer directory markup
 - `setIcon(buf, css, name, run)` - Sets buffer icon
@@ -158,7 +156,6 @@ Buffer management for handling text documents and their views.
 - `filter(fn)` - Filters buffers
 - `forEach(fn)` - Iterates through buffers
 - `view(buf, spec, cb)` - Creates a buffer view
-- `print()` - Prints buffer debug information
 - `register(spec)` - Registers buffer-related functionality
 
 ## Editor Backend Files
@@ -346,7 +343,6 @@ Mode system for CodeMirror.
 - `modeFromLang(id)` - Gets mode from language ID
 - `modeLang(id)` - Gets language from mode ID
 - `modeFor(path)` - Determines mode for file path
-- `patchModeKey()` - Returns patch mode key
 - `makeExtsMode(view)` - Makes mode extensions
 - `makeExtsMinors(view)` - Makes minor mode extensions
 - `seize(b, mode)` - Seizes buffer for mode
@@ -420,7 +416,6 @@ High-level editor functionality and utilities.
 **Functions:**
 - `divMl(dir, name, opts)` - Creates markup language element
 - `divW(dir, name, opts)` - Creates editor wrapper
-- `makePos(row, col)` - Creates a position object
 - `posRowDecr(pos)` - Decrements position row
 - `posRowIncr(pos)` - Increments position row
 - `themeExtension()` - Gets theme extension
@@ -436,7 +431,6 @@ High-level editor functionality and utilities.
 - `initGotoLine(mo)` - Initializes goto line
 - `initQR(mo)` - Initializes query replace
 - `initSearch(mo)` - Initializes search
-- `patchModeKey()` - Gets patch mode key
 - `makeMlDir(dir)` - Makes markup language directory
 - `setMlDir(buf, dir)` - Sets markup language directory
 - `setIcon(buf, css, name, run)` - Sets buffer icon
@@ -558,7 +552,6 @@ Pane management and layout
 - `holding(el)` - Gets the pane containing an element
 - `holdingView(view)` - Gets the pane containing a view
 - `bury(pane)` - Buries the buffer in a pane
-- `clearBuf(buf)` - Clears a buffer from all panes
 - `cancel()` - Cancels current operation
 - `recenter()` - Recenters the current view
 - `openFile(path, lineNum, whenReady)` - Opens a file in the current pane
@@ -579,7 +572,6 @@ Tab management and navigation
 - `getByIndex(area, i)` - Gets a tab by index
 - `current(area)` - Gets the current tab in an area
 - `forEach(area, cb)` - Iterates through tabs in an area
-- `every(area, cb)` - Checks if all tabs in an area satisfy a condition
 
 ### js/win.mjs
 
@@ -627,7 +619,6 @@ Messaging system for displaying messages to the user.
 - `say(...args)` - Displays a message
 - `warn(...args)` - Displays a warning
 - `yell(...args)` - Displays an error
-- `echo(...args)` - Echoes a message
 - `echoMore(...args)` - Echoes additional message
 - `trace(...args)` - Logs a trace
 
@@ -659,7 +650,7 @@ General utility functions.
 - `stripFilePrefix(path)` - Strips file:// prefix from path
 - `stripAnsi(str)` - Strips ANSI escape codes from string
 - `bool(x)` - Converts value to boolean
-- `defined(arg)` - Checks if argument is defined
+- `isDefined(arg)` - Checks if argument is defined
 - `urlAt(l, pos)` - Gets URL at position in line
 - `includes(text, needle, foldCase)` - Checks if text includes needle
 - `use()` - Utility function to prevent warnings about unused arguments
@@ -685,7 +676,6 @@ Version control integration (Git)
 **Functions:**
 - `initStash()` - Initializes stash functionality
 - `initCommit()` - Initializes commit functionality
-- `applyHunkTooPrecise(view, hunk)` - Applies a precise hunk
 - `initEqual()` - Initializes diff/patch viewing
 - `initLog()` - Initializes Git log viewing
 - `initAnnotate()` - Initializes Git annotate (blame) functionality
@@ -859,7 +849,6 @@ unknown is unsupported, because a page either renders faithfully or is refused.
 - `scan(text)` - Scans a page, returning `kind` (man/mdoc/include), `ok`,
   `fails`, `tolerated`, `unresolved` and construct counts
 - `macroClass(name)` / `escapeClass(name)` - Class of one construct
-- `stringIsKnown(name)` / `registerIsKnown(name)` - Predefined groff names
 
 ### js/man-char.mjs
 

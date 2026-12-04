@@ -38,14 +38,13 @@ function extraKey
   return [ ...el.classList ].find(name => name.startsWith('assist-mode-'))
 }
 
-export
-function make
-(p, dir, name, cb) { // (view)
-  Ed.make(p,
-          { name,
-            dir },
-          cb)
-}
+// No `make`: the editor-opening helper this extension was first written with
+// (`1841ce88 prep assist`) is named by nothing in js/, ext/, bin/ or test/, no
+// `Assist.make` exists, and the module's own body never calls it. Unlike its
+// siblings -- `divW` builds the sidebar element, `init`/`free` are the extension
+// lifecycle, `refreshFor` is `Assist.refreshFor()` from ext/code/code.mjs -- it
+// had no caller at all, so it is gone rather than unexported. test/assist-exports.mjs
+// pins the rule for the next one.
 
 export
 function divW

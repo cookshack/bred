@@ -76,12 +76,6 @@ before.
 | ch356 | core | a2 | next | two functions are referenced only from a branch that cannot run: ext/core/lang.mjs's autocompleteTags sits behind '0 && (autocomplete = autocompleteTags)', and js/wode-view.mjs's ensureCursorVisible behind 'if (0)' | ext/core/lang.mjs, js/wode-view.mjs, test/dead-branch-exports.mjs |
 | th48 | tooling | a1 | next | four exports of bin/loop-subagent.mjs are named only inside their own module: childPrefix, authHeaders, parent, modelRef and watch are dead surface | bin/loop-subagent.mjs, test/subagent-exports.mjs |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch364 | core | a2 | triage | ext/assist/assist.mjs exports make, which nothing in the tree names: it is a dead helper with no caller | ext/assist/assist.mjs, test/assist-exports.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -638,6 +632,7 @@ before.
 | ch361 | code | a1 | done:8339585a | ext/code/util.mjs exports outBox, which nothing outside the module names: eachOut is its only caller | ext/code/util.mjs, test/code-util-exports.mjs |
 | ch362 | core | a1 | done:2f7a404b | removing an extension leaves the menu entries its init() added: Menu.add appends to Menu.make's spec and nothing removes it, so a removed extension keeps a dead Help row and a re-add duplicates it | js/menu.mjs, js/Menu.mjs, ext/samples/samples.mjs, test/menu-remove.mjs |
 | ch363 | code | a2 | done:b4548ebc | ext/code/code.mjs exports laneTab, which nothing outside the module names: the 'code lane tab' command is its only caller | ext/code/code.mjs, test/code-code-exports.mjs |
+| ch364 | core | a2 | done:0491f08d | ext/assist/assist.mjs exports make, which nothing in the tree names: it is a dead helper with no caller | ext/assist/assist.mjs, test/assist-exports.mjs |
 | ch365 | core | a3 | done:91ab05ed | css/bred.css dresses .filter-clr-emph, a class no source writes; the css test's filter-clr- exemption conflates the class with the --filter-clr-* custom property and hides it | css/bred.css, test/bred-css.mjs |
 | ch366 | core | a1 | done:b76188e8 | five extension exports are named only inside their own module: ascii's make, hex's open, minimap's overCap and syntax-tree's isTree and make are dead surface | ext/ascii/ascii.mjs, ext/hex/hex.mjs, ext/minimap/minimap.mjs, ext/syntax-tree/syntax-tree.mjs, test/extension-exports.mjs |
 | th49 | tooling | a3 | done:f62fe55a | five exports of bin/loop-subagent.mjs are named only inside their own module: childPrefix, authHeaders, parent, modelRef and watch say 'reach in' and nothing does | bin/loop-subagent.mjs, test/module-exports.mjs |

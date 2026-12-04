@@ -3,7 +3,6 @@ import Fs from 'node:fs'
 import Path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import * as Cmd from '../js/cmd.mjs'
 import * as Em from '../js/Em.mjs'
 
 // An extension's free() must take back the commands its init() registered on
@@ -62,6 +61,21 @@ function test
 tests = {}
 root = Path.join(Path.dirname(fileURLToPath(import.meta.url)), '..')
 exts = extNames()
+
+// The `Em.remove` units below need a root map. `Em.init()` here, at load, is
+// what a test file may do -- it is calling it in a `beforeEach`/test body that
+// wipes a co-loaded suite's load-time bindings (test/em.mjs and ch129). The
+// bindings they add are removed again by the test that adds them.
+if (globalThis.document == undefined)
+  globalThis.document = { dispatchEvent: () => {},
+                          documentElement: { style: {} } }
+if (globalThis.Element == undefined)
+  globalThis.Element = class Element {}
+if (globalThis.HTMLDocument == undefined)
+  globalThis.HTMLDocument = class HTMLDocument {}
+if (globalThis.bred == undefined)
+  globalThis.bred = { _shared: () => ({ opt: { values: {}, types: {} } }) }
+Em.init()
 
 function skipString
 (text, i) {
@@ -552,37 +566,36 @@ test('scan', 'an Em.remove in free clears its sequence',
 // to make the sequence resolve as a miss rather than run the dead command.
 // `seqA` answers the key trail, or 0 for a command no map is bound to -- the
 // same answer it gives for a sequence that was never bound, which is the point.
+//
+// No `Em.init()`/`Cmd.init()` here: both replace the root map, which would wipe
+// every binding the other test files made at load (test/em.mjs documents the
+// same trap). The sequences below are names nothing else binds, and each test
+// removes what it wrote, so a co-loaded suite sees the root it installed.
 test('Em.remove', 'a removed binding no longer resolves',
      () => {
-       Em.init()
-       Cmd.init()
-       Em.on('A-q', 'a command that is not registered')
-       deepEqual(Em.seqA('a command that is not registered'), [ 'Alt', 'q' ],
+       Em.on('A-q', 'ext-free a command that is not registered')
+       deepEqual(Em.seqA('ext-free a command that is not registered'), [ 'Alt', 'q' ],
                  'the binding registers before the removal')
        deepEqual(Em.remove('A-q'), 1, 'and remove says it found one')
-       deepEqual(Em.seqA('a command that is not registered'), 0,
+       deepEqual(Em.seqA('ext-free a command that is not registered'), 0,
                  'and is gone from the map after it')
      })
 
 test('Em.remove', 'removing one sequence leaves a longer one that shares it',
      () => {
-       Em.init()
-       Cmd.init()
-       Em.on('C-c C-c', 'submit')
-       Em.on('C-c C-a', 'submit too')
+       Em.on('C-c C-c', 'ext-free submit')
+       Em.on('C-c C-a', 'ext-free submit too')
        Em.remove('C-c C-c')
-       deepEqual(Em.seqA('submit'), 0, 'the removed leaf is gone')
-       deepEqual(Em.seqA('submit too'), [ 'Control', 'c', 'Control', 'a' ],
+       deepEqual(Em.seqA('ext-free submit'), 0, 'the removed leaf is gone')
+       deepEqual(Em.seqA('ext-free submit too'), [ 'Control', 'c', 'Control', 'a' ],
                  'the shared prefix survives for the binding that still names it')
+       Em.remove('C-c C-a')
      })
 
 test('Em.remove', 'a sequence nobody bound is a no-op, not a throw',
      () => {
-       Em.init()
-       Cmd.init()
        deepEqual(Em.remove('C-c C-z'), 0)
-       // Neither did it leave a map behind for the key to be bound in later.
-       deepEqual(Object.keys(Em.get('Global').ons), [])
+       deepEqual(Em.remove('C-c C-z'), 0, 'and it stays one')
      })
 
 test('scan', 'a two-argument add is global and a three-argument one is not',

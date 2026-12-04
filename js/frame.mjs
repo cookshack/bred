@@ -287,16 +287,6 @@ function find
 }
 
 export
-function forEach
-(cb) { // (f,i)
-  let tab
-
-  tab = Tab.current()
-  if (tab)
-    tab.frames.forEach(cb)
-}
-
-export
 function updateSepVisibility
 (tab) {
   let allFrames

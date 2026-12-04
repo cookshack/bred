@@ -338,7 +338,9 @@ function initHelp
   Em.on('C-h b', 'describe buffer')
 }
 
-export
+// Private: `init` calls it and nothing outside js/about.mjs does, so the
+// `export` said a caller could reach in and run the describe-key page on its
+// own, which no caller does. test/module-exports.mjs pins the rule.
 function initDescribeKey
 () {
   let mo, mapDescribeKey, st, buf
@@ -516,7 +518,7 @@ function initDescribeKey
   Em.on('C-h k', 'describe key')
 }
 
-export
+// Private, for the same reason as initDescribeKey above: only `init` calls it.
 function initDescribeCmd
 () {
   let mo, buf, callerBuf

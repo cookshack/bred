@@ -11,6 +11,13 @@ import Path from 'node:path'
 // had no such test, js/vc.mjs and js/ed.mjs. Both are large and both write
 // `export` on helpers they only ever call from their own `init`.
 //
+// js/about.mjs (ch347) was the next one the same rule found: `initDescribeKey`
+// and `initDescribeCmd` build the C-h k and C-h c pages and are called only from
+// `init` (about.mjs's `initLangs`, `initDescribeWord` and `init` are the names
+// the tree does reach). Two of its four exports said "reach in" and nothing did,
+// so both lost the word; the module is in `modules` below so the next one is
+// caught rather than measured by hand.
+//
 // js/shell.mjs (ch342) declared seven the same way: `divW` and `nextCh` are
 // called from `shell1` and `runToString`, `rerun` from the two "Rerun command?"
 // confirms, `initJs` and `initShell` from `init`, and `reErr`/`reFile` from
@@ -62,7 +69,8 @@ root = Path.resolve(Path.dirname(new URL(import.meta.url).pathname), '..')
 // The modules this file pins, with the alias the tree imports each under.
 modules = [ { file: Path.join('js', 'vc.mjs'), alias: 'Vc' },
             { file: Path.join('js', 'ed.mjs'), alias: 'Ed' },
-            { file: Path.join('js', 'shell.mjs'), alias: 'Shell' } ]
+            { file: Path.join('js', 'shell.mjs'), alias: 'Shell' },
+            { file: Path.join('js', 'about.mjs'), alias: 'About' } ]
 
 function test
 (group, name, cb) {
@@ -241,7 +249,7 @@ function eachModuleIsUsed
                   })
 }
 
-test('module exports', 'every export of js/vc.mjs, js/ed.mjs and js/shell.mjs has a caller', eachModuleIsUsed)
+test('module exports', 'every export of js/vc.mjs, js/ed.mjs, js/shell.mjs and js/about.mjs has a caller', eachModuleIsUsed)
 
 // A planted copy of the defect is caught and named, so this rule is shown to be
 // able to fail rather than only ever passing.

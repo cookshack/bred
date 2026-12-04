@@ -88,8 +88,13 @@ function make
       menu.el.children[i].onmouseover = null
   }
 
+  // A place is added by the user's init.js, which runs after `Win.add` built
+  // the window and called `Menu.make` -- the one call that fills the Places
+  // list. Refreshing on open is what makes a place added then visible: without
+  // it the list drew the built-in rows once and nothing else could enter it.
   function open
   () {
+    places.update()
     Css.add(menu.el, 'bred-open')
     listen()
   }
@@ -105,6 +110,7 @@ function make
 
   function open0
   () {
+    places.update()
     Css.add(menu.el, 'bred-open')
     clear()
     listen()

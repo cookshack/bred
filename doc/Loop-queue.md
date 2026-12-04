@@ -72,12 +72,6 @@ before.
 | ch302 | code | a1 | next | Subagent.setPrompt is exported with a comment but nothing calls it | ext/code/subagent.mjs |
 | ch337 | core | a1 | next | cmd add | a |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch343 | core | a1 | triage | css/bred.css declares 'left' twice in one block, so the first value can never apply and the comment above it names a value nothing uses | css/bred.css, test/css-dup.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -614,6 +608,7 @@ before.
 | ch340 | core | a1 | done:ed44f073 | test/module-exports.mjs only reads the 'export' line form, so the 'export { ... }' block hides dead exports: bepGtEq, bepToPos and tokenRe are exported from js/ed.mjs and named by nothing outside it | js/ed.mjs, test/module-exports.mjs |
 | ch341 | core | a1 | done:77bcfbb9 | js/main-profile.mjs exports onSave, which nothing can reach since th22 removed its profile.save channel, and exports initHist, which is only called from init | js/main-profile.mjs, test/main-profile.mjs |
 | ch342 | core | a2 | done:5de64e6c | js/shell.mjs exports seven names nothing outside the module can reach: divW, nextCh, rerun, initJs, initShell, reErr and reFile | js/shell.mjs, test/module-exports.mjs |
+| ch343 | core | a1 | done:49e5d274 | css/bred.css declares 'left' twice in one block, so the first value can never apply and the comment above it names a value nothing uses | css/bred.css, test/css-dup.mjs |
 | ch344 | code | a3 | done:c8f094b4 | ext/code/ui.mjs exports five names nothing outside the module can reach: appendOut, laneModelText, subagentFilter, chunkThink and finalizeText | ext/code/ui.mjs, test/code-ui-exports.mjs |
 
 <!-- /loop:queue -->

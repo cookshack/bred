@@ -1,4 +1,8 @@
 import { equal } from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import Fs from 'node:fs'
+import Path from 'node:path'
+import Url from 'node:url'
 
 import * as Cmd from '../js/cmd.mjs'
 import * as Em from '../js/Em.mjs'
@@ -123,6 +127,178 @@ test('dom', 'Enter expands the row under the point instead of throwing',
              'Enter wrote a backtrace to the message log')
        equal(view.ele.querySelectorAll('.dom-el-ch').length > 0, true,
              'Enter expanded no node')
+     })
+
+// The Step buffer's webview names its preload script as a path under the app
+// directory, and `Loc.appDir()` is the repository root: js/main.mjs passes
+// `app.getAppPath()`, and the entry pages live there. A path under it that the
+// tree does not have is a `file://` the webview cannot load, and the failure is
+// silent in the browser's own way -- the preload script simply does not run, so
+// the bridge it installs is absent and every `Tron.*` call in that page answers
+// undefined.
+//
+// ext/step/step.mjs did exactly that: it built `preload.js` from the root, and
+// `f41faafb` ("js/ preload") had moved that file to js/preload.js. js/main.mjs
+// kept working because it builds the same path with `import.meta.dirname`,
+// which is js/, so the move only stranded the copy in this extension.
+//
+// The rule is one sentence: **a path under `Loc.appDir()` that the code hands
+// out as a file must name a file the tree has, or one git ignores** -- `lib/`
+// and `TAGS.mjs` are provisioned by `make prep` and present only in a prepared
+// checkout, so a rule that demanded them would fail on a bare clone and on the
+// merge gate's base copy. The scan is the `Loc.appDir().join('<literal>')`
+// spelling the tree uses for these paths; a path built at runtime is not this
+// rule's to check.
+//
+// It runs in this file because the one offender is this extension's own
+// `preload.js`, and the row that filed it owns this test.
+let repoRoot
+
+repoRoot = Path.resolve(Path.dirname(Url.fileURLToPath(import.meta.url)), '..')
+
+function sourceFiles
+(dir) {
+  let out
+
+  out = []
+  if (Fs.existsSync(Path.join(repoRoot, dir)) == 0)
+    return out
+  walk(Path.join(repoRoot, dir), out)
+  return out
+}
+
+function walk
+(p, out) {
+  Fs.readdirSync(p).forEach(name => {
+                              let at, stat
+
+                              at = Path.join(p, name)
+                              stat = Fs.statSync(at)
+                              if (stat.isDirectory()) {
+                                // Vendored trees and build output are not this
+                                // repository's source, and a node_modules path
+                                // is provisioned the same way lib/ is.
+                                if ([ 'lib', 'node_modules', 'gen', 'dist', 'coverage', 'verify-land', 'out' ].includes(name)
+                                      || name.startsWith('.'))
+                                  return
+                                walk(at, out)
+                                return
+                              }
+                              if (name.endsWith('.mjs') || name.endsWith('.js'))
+                                out.push(at)
+                            })
+}
+
+// Comments blanked, strings kept: a commented-out call is not a call, and the
+// path this rule reads is a string literal.
+function uncommented
+(text) {
+  let chars, i, mode, quote
+
+  chars = text.split('')
+  i = 0
+  mode = ''
+  quote = ''
+  while (i < text.length) {
+    let at
+
+    at = text[ i ]
+    if (mode == 'line') {
+      chars[ i ] = ' '
+      if (at == '\n')
+        mode = ''
+    }
+    else if (mode == 'block') {
+      chars[ i ] = ' '
+      if ((at == '*') && (text[ i + 1 ] == '/')) {
+        chars[ i + 1 ] = ' '
+        i += 1
+        mode = ''
+      }
+    }
+    else if (quote) {
+      if (at == '\\')
+        i += 1
+      else if (at == quote)
+        quote = ''
+    }
+    else if ((at == "'") || (at == '"') || (at == '`'))
+      quote = at
+    else if ((at == '/') && (text[ i + 1 ] == '/')) {
+      chars[ i ] = ' '
+      chars[ i + 1 ] = ' '
+      i += 1
+      mode = 'line'
+    }
+    else if ((at == '/') && (text[ i + 1 ] == '*')) {
+      chars[ i ] = ' '
+      chars[ i + 1 ] = ' '
+      i += 1
+      mode = 'block'
+    }
+    i += 1
+  }
+  return chars.join('')
+}
+
+// Every `Loc.appDir().join('<rel>')` in the tree's source, as { file, rel }.
+function appDirPaths
+() {
+  let out
+
+  out = []
+  for (let file of [ ...sourceFiles('js'), ...sourceFiles('ext') ]) {
+    let text, m, re
+
+    text = uncommented(Fs.readFileSync(file, 'utf8'))
+    re = /Loc\.appDir\(\s*\)\s*\.\s*join\(\s*'([^']+)'\s*\)/g
+    while ((m = re.exec(text)))
+      out.push({ file: Path.relative(repoRoot, file), rel: m[ 1 ] })
+  }
+  return out
+}
+
+// Whether the tree provides `rel`: the file is there, or git ignores it because
+// `make prep` generates it (`lib/`, `TAGS.mjs`). `git check-ignore` is asked
+// rather than a hand-kept list, so a new generated path is covered without this
+// test being edited.
+function provided
+(rel) {
+  let res
+
+  if (Fs.existsSync(Path.join(repoRoot, rel)))
+    return 1
+  res = spawnSync('git', [ 'check-ignore', '-q', rel ], { cwd: repoRoot })
+  return res.status == 0 ? 1 : 0
+}
+
+test('step', 'a webview preload path names a file the tree has',
+     () => {
+       let bad, paths
+
+       paths = appDirPaths()
+       // The scan has to see the tree, or "clean" means nothing. js/main.mjs's
+       // own preload path is built with `import.meta.dirname` and is not this
+       // rule's, but js/browse.mjs's webview path is, and it is live.
+       equal(paths.some(p => p.rel == 'js/preload-web.js'), true,
+             'the scan reads js/browse.mjs\'s webview preload')
+       equal(paths.some(p => p.rel == 'ext/step/step.html'), true,
+             'and this extension\'s own webview page')
+       bad = paths.filter(p => provided(p.rel) == 0)
+       equal(bad.length, 0,
+             'these appDir paths name no file: ' +
+             bad.map(p => p.rel + ' (' + p.file + ')').join(', '))
+     })
+
+// A planted path is caught and named, so the rule is shown to be able to fail
+// rather than only ever passing on the tree.
+test('step', 'a planted appDir path with no file is reported',
+     () => {
+       let paths
+
+       paths = [ { file: 'ext/x/x.mjs', rel: 'no-such-file.js' } ]
+       equal(paths.filter(p => provided(p.rel) == 0).length, 1,
+             'a path the tree does not have is an offender')
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

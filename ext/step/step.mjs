@@ -671,7 +671,14 @@ function init
 
     w = view.ele.firstElementChild.firstElementChild
     w.innerHTML = ''
-    preload = 'file://' + Loc.appDir().join('preload.js')
+    // The preload that installs `globalThis.tron`, which is what this page's
+    // stepper.mjs reaches the main process through. It lives in js/, beside the
+    // entry scripts and the other preload (js/preload-web.js): `f41faafb`
+    // moved it there from the app root, and js/main.mjs builds the same path
+    // with `import.meta.dirname`, so only this copy was left naming the old
+    // root -- a `file://` the webview could not load, which meant no preload,
+    // no bridge, and every `Tron.*` call in the page undefined.
+    preload = 'file://' + Loc.appDir().join('js/preload.js')
     wv = Dom.create('webview', [], '',
                     { src: 'file://' + Loc.appDir().join('ext/step/step.html'),
                       preload })

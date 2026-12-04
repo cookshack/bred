@@ -71,12 +71,6 @@ before.
 | ch288 | core | a1 | next | four icon names in js/icon.mjs's `if (have)` block can never fire: the img/ returns above it answer assist, menu, shell and welcome first, so installing all-the-icons never upgrades them | js/icon.mjs, test/icon.mjs |
 | ch302 | code | a1 | next | Subagent.setPrompt is exported with a comment but nothing calls it | ext/code/subagent.mjs |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch325 | core | a1 | triage | closing a directory buffer before main's watch reply lands leaves the watch running: Dir.watch records itself only in the reply, so stopWatching finds nothing to stop | js/dir.mjs, test/dir-watch.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -594,5 +588,6 @@ before.
 | ch322 | core | a1 | done:519cf4b5 | Loc.make's needsDotExpand() has no caller: prepDir's guard was deleted with normalize, so the method is a surface nothing can reach | js/loc.mjs, test/loc.mjs |
 | ch323 | core | a2 | done:06730f74 | a reversed WodeRange answers its accessors differently depending on read order: text and remove call order(), start/end/startBep/endBep/contains do not | js/wode-range.mjs, test/wode-range.mjs |
 | ch324 | core | a3 | done:2a409394 | a shared file watch tells only the buffer that opened it: WodeWatch keeps one listener closing over the first buf, so the second buffer for the same path never learns the file changed on disk | js/wode-watch.mjs, test/watch.mjs |
+| ch325 | core | a1 | done:6a028f04 | closing a directory buffer before main's watch reply lands leaves the watch running: Dir.watch records itself only in the reply, so stopWatching finds nothing to stop | js/dir.mjs, test/dir-watch.mjs |
 
 <!-- /loop:queue -->

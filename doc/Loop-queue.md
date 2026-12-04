@@ -71,12 +71,6 @@ before.
 | ch288 | core | a1 | next | four icon names in js/icon.mjs's `if (have)` block can never fire: the img/ returns above it answer assist, menu, shell and welcome first, so installing all-the-icons never upgrades them | js/icon.mjs, test/icon.mjs |
 | ch302 | code | a1 | next | Subagent.setPrompt is exported with a comment but nothing calls it | ext/code/subagent.mjs |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch320 | core | a1 | triage | an extension's key bound into a mode it does not own survives unload: A-q still resolves to 'fill to ruler' after Cmd.removeOwned has deleted that command | ext/ruler/ruler.mjs, ext/query/query.mjs, test/ext-free.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -589,5 +583,6 @@ before.
 | ch317 | core | a2 | done:fbbfa928 | js/Menu.mjs re-exports item/line/menu0 from menu-common, and nothing names any of them as Menu.x | js/Menu.mjs, test/menu-exports.mjs |
 | ch318 | core | a3 | done:111127d2 | js/main-file.mjs's decompress has a .tgz arm that cannot fire: U.compressedExt only matches .gz, so onGet never takes the compressed branch for a .tgz and reads its gzip bytes as UTF-8 text | js/main-file.mjs, test/main-file.mjs |
 | ch319 | core | a1 | done:8e42bfdf | js/common-util.mjs's compressedExt still names only .gz, so after ch318 a .tgz decompresses on read but the renderer routes it as an unknown suffix: a .md.tgz opens as plain text instead of markdown | js/common-util.mjs, js/main-file.mjs, test/common-util.mjs, test/main-file.mjs |
+| ch320 | core | a1 | done:f34377d9 | an extension's key bound into a mode it does not own survives unload: A-q still resolves to 'fill to ruler' after Cmd.removeOwned has deleted that command | ext/ruler/ruler.mjs, ext/query/query.mjs, test/ext-free.mjs |
 
 <!-- /loop:queue -->

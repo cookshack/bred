@@ -77,6 +77,7 @@ before.
 |----|------|------|--------|-------|-------|
 | ch311 | core | a1 | triage | an unloaded extension's Em.on key bindings survive: free() has no way to drop them and Ext.unload only walks commands and modes | ext/spell/spell.mjs, test/ext-free.mjs, js/Em.mjs |
 | ch312 | core | a2 | triage | js/frame.mjs's exported forEach has no caller: Pane.clearBuf was its only one and ch310 deleted it | js/frame.mjs, test/frame-exports.mjs |
+| ch313 | core | a3 | triage | two namespace imports are kept alive only by an unreachable if (0) block: js/vc.mjs's Browse and ext/core/core.mjs's Css are named nowhere else, so the import and the dead branch are the same leftover | js/vc.mjs, ext/core/core.mjs, test/dead-branch-exports.mjs |
 
 ## Done
 

@@ -8870,6 +8870,22 @@
         "test/frame-exports.mjs"
       ],
       "repro": "A rule -- every export of js/frame.mjs must be named by a Frame.<name> use outside the module, the same rule test/tab-exports.mjs states for js/tab.mjs, test/buf-exports.mjs for js/Buf.mjs and test/panel.mjs for js/panel.mjs -- fails at base naming exactly 'forEach'. Measured over js/, ext/, bin/ and test/: Frame.add 10, Frame.current 13, Frame.find 4, Frame.init 1, Frame.updateSepVisibility 1, Frame.forEach 0. It is not a long-standing vacancy: ch310 (10915d8c) deleted js/Pane.mjs's clearBuf, whose body was 'Frame.forEach(frame => frame.panes.forEach(...))' -- the only caller the tree ever had -- and left the export behind. compare Tab.forEach, its sibling, which has 8 call sites."
+    },
+    {
+      "id": "ch313",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "two namespace imports are kept alive only by an unreachable if (0) block: js/vc.mjs's Browse and ext/core/core.mjs's Css are named nowhere else, so the import and the dead branch are the same leftover",
+      "files": [
+        "js/vc.mjs",
+        "ext/core/core.mjs",
+        "test/dead-branch-exports.mjs"
+      ],
+      "repro": "with js/vc.mjs and ext/core/core.mjs read from disk and comments stripped, every use of the imported alias 'Browse' and 'Css' falls inside an 'if (0)' block: js/vc.mjs:868 'else if (0) Browse.browse(url)' sits after the 'if (url)' that handles every truthy url, and ext/core/core.mjs:70 'if (0) { ... Css.has(el, ...) }' shadows the whole function body, so a scan that strips comments still sees one live reference per import and no linter reports either",
+      "notes": "Found reading js/vc.mjs end to end after pick exited 2, TRY.md had no new entry, css-hunt reported dead 0, and the full suite and npm run check were green (the suite is green apart from a pre-existing e2e timing flake in test/wode-view-e2e.mjs that passes alone). Rule: an alias imported with 'import * as X' whose every use sits inside an if (0) block is a dead import, and the block is dead code the '0' only marks. Measured over js/ and ext/: exactly two, both real: js/vc.mjs imports Browse for one call in an 'else if (0)' arm that can never run because the 'if (url)' above takes every url, and ext/core/core.mjs imports Css for a 'if (0) { ... }' whose body is the whole of formatLineNumber's alternate implementation. Both are leftovers from a Richdown/eslint rewrite (464ac4ca) that only reindented them."
     }
   ],
   "measures": {

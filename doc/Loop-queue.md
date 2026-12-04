@@ -71,12 +71,6 @@ before.
 | ch288 | core | a1 | next | four icon names in js/icon.mjs's `if (have)` block can never fire: the img/ returns above it answer assist, menu, shell and welcome first, so installing all-the-icons never upgrades them | js/icon.mjs, test/icon.mjs |
 | ch302 | code | a1 | next | Subagent.setPrompt is exported with a comment but nothing calls it | ext/code/subagent.mjs |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch316 | core | a1 | triage | js/main-profile.mjs's hist.filter binds one value to a query with two placeholders, so it throws if it ever runs: nothing calls it | js/main-profile.mjs, test/main-profile.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -585,6 +579,7 @@ before.
 | ch313 | core | a3 | done:60887636 | two namespace imports are kept alive only by an unreachable if (0) block: js/vc.mjs's Browse and ext/core/core.mjs's Css are named nowhere else, so the import and the dead branch are the same leftover | js/vc.mjs, ext/core/core.mjs, test/dead-branch-exports.mjs |
 | ch314 | core | a2 | done:793f9b50 | Em.on binds Enter to 'Shrug' in the Vc Hub map and then to 'show' in the same map, so the Shrug binding can never fire | js/vc.mjs, test/em-dup-bindings.mjs |
 | ch315 | core | a1 | done:548e688d | test/ext-free.mjs's Em.remove units build a fresh shared object per call, so it cannot hold an option and every co-loaded e2e test reads undefined | test/ext-free.mjs |
+| ch316 | core | a1 | done:8ffbf9e1 | js/main-profile.mjs's hist.filter binds one value to a query with two placeholders, so it throws if it ever runs: nothing calls it | js/main-profile.mjs, test/main-profile.mjs |
 | ch317 | core | a2 | done:fbbfa928 | js/Menu.mjs re-exports item/line/menu0 from menu-common, and nothing names any of them as Menu.x | js/Menu.mjs, test/menu-exports.mjs |
 | ch318 | core | a3 | done:111127d2 | js/main-file.mjs's decompress has a .tgz arm that cannot fire: U.compressedExt only matches .gz, so onGet never takes the compressed branch for a .tgz and reads its gzip bytes as UTF-8 text | js/main-file.mjs, test/main-file.mjs |
 

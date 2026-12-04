@@ -9487,6 +9487,20 @@
       "doneHash": "c8f094b4",
       "proof": "npx mocha --exit test/code-ui-exports.mjs",
       "note": "ext/code/ui.mjs exported five names nothing outside the module can reach -- appendOut (9 calls, all inside ui.mjs), laneModelText (2), subagentFilter (1), chunkThink (2) and finalizeText (3) -- so each read as surface a caller could run on its own while every call was the file calling itself. Found after pick exited 2 on a dry queue (all 36 next rows retracted, css-hunt dead 0, TRY.md fully landed or verdicted), by applying ch336/ch340/ch341/ch342's rule to the module over js/, ext/, bin/ and test/ and reading both export spellings. Removed the five export keywords; the functions stay. The pin is test/code-ui-exports.mjs, the sibling of test/subagent-exports.mjs: every export must be named by a Ui.<name> use outside it, with a planted export line and a planted export-block case so the rule is shown able to fail. One correction worth recording: the first draft counted only the app and named eight, three of them false -- appendX, flushThink and flushText are real testing seams that test/code-prompt-e2e.mjs drives, so test/ belongs in the population for the reason test/module-exports.mjs gives. Measured: at base the rule fails naming exactly those five; after the change 4 passing, the neighbouring code-usage/code-events/code-css/subagent-exports/module-exports/dead-branch files 113 passing, and npm run check clean."
+    },
+    {
+      "id": "ch345",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "js/man-parse.mjs's predefinedStrings literal names 'Aq' twice, so the second entry is dead",
+      "files": [
+        "js/man-parse.mjs",
+        "test/js-dup-keys.mjs"
+      ],
+      "repro": "eslint's no-dupe-keys reports js/man-parse.mjs:83 \"Duplicate key 'Aq'\" (first at line 36): the predefined-strings table has two '\\''Aq'\\'': '\\u2019'\\'' entries, so the one at line 83 can never be read. Nothing warns, because the object literal just keeps the last value and both happen to be the same character. This is ch343's shape one language over: a declaration the reader can see and the program never uses."
     }
   ],
   "measures": {

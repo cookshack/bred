@@ -72,6 +72,12 @@ before.
 | ch302 | code | a1 | next | Subagent.setPrompt is exported with a comment but nothing calls it | ext/code/subagent.mjs |
 | ch337 | core | a1 | next | cmd add | a |
 
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch345 | core | a1 | triage | js/man-parse.mjs's predefinedStrings literal names 'Aq' twice, so the second entry is dead | js/man-parse.mjs, test/js-dup-keys.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

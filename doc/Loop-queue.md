@@ -77,6 +77,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch338 | core | a1 | triage | 'pane close' on the only pane of a side column retracts the element but never tells the profile, hands the width to frame1, or hides the separators | js/bred.mjs, test/pane-close-frames.mjs |
+| ch339 | core | a2 | triage | Files.md documents 12 functions no module in the tree declares: makeScratch, patchModeKey (3 sections), print, makePos, clearBuf, Tab.every, Mess.echo, defined, applyHunkTooPrecise and stringIsKnown/registerIsKnown | Files.md, test/files-doc.mjs |
 
 ## Done
 

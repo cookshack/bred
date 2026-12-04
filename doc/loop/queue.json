@@ -9379,6 +9379,21 @@
       ],
       "repro": "open a window with the right column showing, focus its pane and run 'pane close' (C-x 0): the frame is retracted in the DOM, but no profile.set is sent, frame1 keeps its width, and the frame's separator stays visible -- so the next start brings the column back. Frame.retract is the method that does all three (save(), the width to frame1, updateSepVisibility), and the command calls Css.retract instead. Probe in the pane harness: 'pane close' leaves profile frameRight unwritten and frame1 at 25%, while tab.frameRight.retract() writes ['frame','frameRight',0] and takes frame1 25% -> 50%.",
       "notes": "Found by reading js/bred.mjs's 'pane close' against js/frame.mjs. The command's body for a frame whose panes.length <= 1 is to collapse that column in every tab, and for the right column it does 'Tab.forEach(win.main, tab => tab.framesRight.forEach(fr => Css.retract(fr.el)))'; the left column does 'Css.retract(tab.frameLeft.el)'. Both bypass Frame.retract, which is the method that owns the rest of the operation: save() writes frameLeft/frameRight to the profile, the '+ width' block moves the retracted frame's width onto frame1, and updateSepVisibility(tab) hides the separators. So closing the last pane in a column leaves the column looking closed until the next start, and the separators of the closed frames stay drawn. It is the same shape as ch332/ch101/ch188 (who owns a frame's collapse), and the fix is one word: Css.retract(fr.el) -> fr.retract(), Css.retract(tab.frameLeft.el) -> tab.frameLeft.retract(). 'pane max' has the same bare Css.retract pair a few lines down and deserves the same treatment in this row, since it leaves the same state. A pin in test/pane-close-frames.mjs drives the harness: red at base on three counts (no profile write, frame1 width unchanged, a separator still visible after updateSepVisibility would hide it), green after. The file set is js/bred.mjs and the new test; 'pane max' is in the same file so the same lane can fix both."
+    },
+    {
+      "id": "ch339",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "Files.md documents 12 functions no module in the tree declares: makeScratch, patchModeKey (3 sections), print, makePos, clearBuf, Tab.every, Mess.echo, defined, applyHunkTooPrecise and stringIsKnown/registerIsKnown",
+      "files": [
+        "Files.md",
+        "test/files-doc.mjs"
+      ],
+      "repro": "a reader looking up Pane.clearBuf or Mess.echo in Files.md is sent to a function that does not exist: git grep -n 'function clearBuf' over js/ ext/ bin/ test/ is empty (10915d8c deleted Pane.clearBuf and Buf.clear), 9cf42a95 deleted patchModeKey, 51bb7c70 deleted makeScratch, 5126103c deleted applyHunkTooPrecise, and 'print', 'makePos', 'every', 'echo', 'echo(' and 'stringIsKnown'/'registerIsKnown' were never declared in those modules. Measured: Files.md's 69 '### js/x.mjs' sections list 510 functions, and 12 name a function declared nowhere in js/ or ext/ (files-dead scan). No check reads the doc, so it drifts silently.",
+      "notes": "found by a supply hunt while the queue was dry (pick exit 2, TRY all landed/verdict, css-hunt dead 0, opt/data-run/Cmd.add hunts all nil). The rule is one sentence: every function a Files.md '### <module>' section bullet names is a declaration in js/ or ext/, and every module it names exists. Twelve name nothing; a doc that lists a dead API is how a reader is told to call it."
     }
   ],
   "measures": {

@@ -80,7 +80,11 @@ predefinedStrings = { 'lq': '“',
                       'Do': '“',
                       'Dc': '”',
                       'Sq': '’',
-                      'Aq': '’',
+                      // 'Aq' is the same right quote and is already named at
+                      // the top of this table. Repeating it here was dead: an
+                      // object literal keeps the last value, so the first entry
+                      // could never be read, and because both spellings were
+                      // the same character the loss was invisible too.
                       'Na': 'NaN',
                       'If': '∞',
                       'Em': '—',

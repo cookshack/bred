@@ -76,7 +76,6 @@ before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch338 | core | a1 | triage | 'pane close' on the only pane of a side column retracts the element but never tells the profile, hands the width to frame1, or hides the separators | js/bred.mjs, test/pane-close-frames.mjs |
 | ch339 | core | a2 | triage | Files.md documents 12 functions no module in the tree declares: makeScratch, patchModeKey (3 sections), print, makePos, clearBuf, Tab.every, Mess.echo, defined, applyHunkTooPrecise and stringIsKnown/registerIsKnown | Files.md, test/files-doc.mjs |
 
 ## Done
@@ -610,5 +609,6 @@ before.
 | ch334 | code | a1 | done:07b768cb | a GFM task list item's checkbox is drawn nowhere: rich.mjs renders a list item's tokens and drops token.task/token.checked, so '- [x] done' and '- [ ] done' both read 'done' | ext/rich/rich.mjs, ext/rich/rich.css, test/rich.mjs |
 | ch335 | code | a1 | done:5ed4df05 | ext/code/subagent.mjs exports all(), which nothing in the app calls: the only Subagent.all uses outside the module are in test/code-events.mjs, so the export exists to be a test hook while every real caller is inside the module | ext/code/subagent.mjs, test/subagent-exports.mjs, test/code-events.mjs |
 | ch336 | core | a1 | done:27c82ed5 | js/vc.mjs and js/ed.mjs export six names nothing outside the module can reach: initStash, initHub, initCommit, initEqual, emRevert and addCTags are written as exports but the only readers are inside their own file | js/vc.mjs, js/ed.mjs, test/module-exports.mjs |
+| ch338 | core | a1 | done:9a278331 | 'pane close' on the only pane of a side column retracts the element but never tells the profile, hands the width to frame1, or hides the separators | js/bred.mjs, test/pane-close-frames.mjs |
 
 <!-- /loop:queue -->

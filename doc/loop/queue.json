@@ -9473,14 +9473,16 @@
       "area": "code",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "ext/code/ui.mjs exports five names nothing outside the module can reach: appendOut, laneModelText, subagentFilter, chunkThink and finalizeText",
       "files": [
         "ext/code/ui.mjs",
         "test/code-ui-exports.mjs"
       ],
-      "notes": "Found after pick exited 2 with no ready rows: all 36 next rows retracted, css-hunt dead 0, TRY.md fully landed or verdicted. Applied ch336/ch340/ch341/ch342's rule -- an export is surface, and a surface no caller outside its module can reach is dead -- to ext/code/ui.mjs over js/, ext/, bin/ and test/, reading both export spellings. ui.mjs has 50 exports and 5 are named nowhere at all: appendOut is called 9 times, every one inside ui.mjs (140, 178, 196, 1008, 1014, 1023, 1299, 1381); laneModelText twice, both in updateSubagent (494, 495); subagentFilter once (588); chunkThink twice (1290, 1308); finalizeText three times (963, 1593, 1598). No alias reaches them either: the five importers are event.mjs, code.mjs, sessions.mjs, comm.mjs and subagent.mjs, each 'import * as Ui', and no Ui.<name> in the tree names any of the five. All five are pieces of the transcript renderer, not surface. The fix removes the five export keywords; the functions stay. The pin is a new test/code-ui-exports.mjs beside test/subagent-exports.mjs, which compares ui.mjs's exports against every Ui.<name> use in js/, ext/ and bin/ (test/ dropped for the reason ch331 gave: a test that names an export is the pin, not a consumer), and must report 0 at the fixed tip and the five names at base."
+      "notes": "Found after pick exited 2 with no ready rows: all 36 next rows retracted, css-hunt dead 0, TRY.md fully landed or verdicted. Applied ch336/ch340/ch341/ch342's rule -- an export is surface, and a surface no caller outside its module can reach is dead -- to ext/code/ui.mjs over js/, ext/, bin/ and test/, reading both export spellings. ui.mjs has 50 exports and 5 are named nowhere at all: appendOut is called 9 times, every one inside ui.mjs (140, 178, 196, 1008, 1014, 1023, 1299, 1381); laneModelText twice, both in updateSubagent (494, 495); subagentFilter once (588); chunkThink twice (1290, 1308); finalizeText three times (963, 1593, 1598). No alias reaches them either: the five importers are event.mjs, code.mjs, sessions.mjs, comm.mjs and subagent.mjs, each 'import * as Ui', and no Ui.<name> in the tree names any of the five. All five are pieces of the transcript renderer, not surface. The fix removes the five export keywords; the functions stay. The pin is a new test/code-ui-exports.mjs beside test/subagent-exports.mjs, which compares ui.mjs's exports against every Ui.<name> use in js/, ext/ and bin/ (test/ dropped for the reason ch331 gave: a test that names an export is the pin, not a consumer), and must report 0 at the fixed tip and the five names at base.",
+      "doneHash": "c8f094b4",
+      "proof": "npx mocha --exit test/code-ui-exports.mjs"
     }
   ],
   "measures": {

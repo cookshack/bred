@@ -9311,6 +9311,22 @@
       "note": "rich: a GFM task item now draws its checkbox. marked puts the tick on the token (task/checked), strips '[x] ' from the item's tokens, and its own renderer emits a disabled <input type=checkbox>; rich.mjs walked token.tokens only, so '- [x] done' and '- [ ] done' both drew as 'done' and a finished task could not be told from an unfinished one. The box now goes inside the li before the inline content, with .rich-task giving it the gap the list marker had (that rule replaces the empty .rich-li block). Also fixed in the same branch: an ordered list lost the number it was written with ('3. three' lexes start:3 and the reference writes <ol start=3>; without it the sheet's counter began at 1, so a numbered list part way down a document read as if it started at the top). Measured: test/rich.mjs is 7 passing / 3 failing with the renderer at base (the three new pins) and 10 passing after; npm run check clean; node bin/css-hunt.mjs dead 0. The merge's first attempt died in its own settle step (git commit found nothing to commit, a race with the ch333 worker's note landing in between); main was left clean, check 0 problems, and the retry gated green and landed at 3acfb11b.",
       "doneHash": "07b768cb",
       "proof": "npx mocha --exit test/rich.mjs"
+    },
+    {
+      "id": "ch335",
+      "area": "code",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "ext/code/subagent.mjs exports all(), which nothing in the app calls: the only Subagent.all uses outside the module are in test/code-events.mjs, so the export exists to be a test hook while every real caller is inside the module",
+      "files": [
+        "ext/code/subagent.mjs",
+        "test/subagent-exports.mjs",
+        "test/code-events.mjs"
+      ],
+      "repro": "git grep -n 'Subagent\\.all' over js/, ext/ and bin/ finds nothing, while ext/code/subagent.mjs calls all(buf) eleven times internally (setModel, notePrompt, adopt, ensure, noteText, noteDelta, finish, childStatus, reconcile, noteError). The only external readers are test/code-events.mjs lines 145, 292, 418, 441, 464 and 477, and test/subagent-exports.mjs counts test/ as a caller population, so the export reads as live surface. With test/ out of the population the rule names exactly 'all'.",
+      "notes": "same shape as ch303 (setPrompt) and the ch331/ch333 fix: a test that reads a value is the pin written for it, not a consumer. all() returns buf.vars('code').subagents, which is the map adopt/ensure store, so the tests can read that directly and the export is not needed."
     }
   ],
   "measures": {

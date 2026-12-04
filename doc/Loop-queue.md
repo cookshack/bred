@@ -71,6 +71,12 @@ before.
 | ch288 | core | a1 | next | four icon names in js/icon.mjs's `if (have)` block can never fire: the img/ returns above it answer assist, menu, shell and welcome first, so installing all-the-icons never upgrades them | js/icon.mjs, test/icon.mjs |
 | ch302 | code | a1 | next | Subagent.setPrompt is exported with a comment but nothing calls it | ext/code/subagent.mjs |
 
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch335 | code | a1 | triage | ext/code/subagent.mjs exports all(), which nothing in the app calls: the only Subagent.all uses outside the module are in test/code-events.mjs, so the export exists to be a test hook while every real caller is inside the module | ext/code/subagent.mjs, test/subagent-exports.mjs, test/code-events.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

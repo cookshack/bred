@@ -78,6 +78,7 @@ before.
 |----|------|------|--------|-------|-------|
 | ch342 | core | a2 | triage | js/shell.mjs exports seven names nothing outside the module can reach: divW, nextCh, rerun, initJs, initShell, reErr and reFile | js/shell.mjs, test/module-exports.mjs |
 | ch343 | core | a1 | triage | css/bred.css declares 'left' twice in one block, so the first value can never apply and the comment above it names a value nothing uses | css/bred.css, test/css-dup.mjs |
+| ch344 | code | a3 | triage | ext/code/ui.mjs exports five names nothing outside the module can reach: appendOut, laneModelText, subagentFilter, chunkThink and finalizeText | ext/code/ui.mjs, test/code-ui-exports.mjs |
 
 ## Done
 

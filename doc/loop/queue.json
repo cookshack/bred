@@ -9464,6 +9464,20 @@
         "test/css-dup.mjs"
       ],
       "notes": "Found by a css hunt after pick exited 2, TRY.md had no new entry and css-hunt reported dead 0. The rule is one sentence: a declaration block must not declare the same property twice, because the earlier one is dead and the comment above it describes a value the browser never uses. Measured across the 34 stylesheets (css/ and ext/*/*.css): exactly one block, the ::selection-ish pair div.cm-line.cm-activeLine::after, .bred-bg::before at css/bred.css:2134, declares left: 6px and then left: 2px. Its comment says 6px 'match left pad of .cm-line', and the next line is a FIX comment overriding it to 2px, so the 6px declaration and the comment describing it are both dead."
+    },
+    {
+      "id": "ch344",
+      "area": "code",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "ext/code/ui.mjs exports five names nothing outside the module can reach: appendOut, laneModelText, subagentFilter, chunkThink and finalizeText",
+      "files": [
+        "ext/code/ui.mjs",
+        "test/code-ui-exports.mjs"
+      ],
+      "notes": "Found after pick exited 2 with no ready rows: all 36 next rows retracted, css-hunt dead 0, TRY.md fully landed or verdicted. Applied ch336/ch340/ch341/ch342's rule -- an export is surface, and a surface no caller outside its module can reach is dead -- to ext/code/ui.mjs over js/, ext/, bin/ and test/, reading both export spellings. ui.mjs has 50 exports and 5 are named nowhere at all: appendOut is called 9 times, every one inside ui.mjs (140, 178, 196, 1008, 1014, 1023, 1299, 1381); laneModelText twice, both in updateSubagent (494, 495); subagentFilter once (588); chunkThink twice (1290, 1308); finalizeText three times (963, 1593, 1598). No alias reaches them either: the five importers are event.mjs, code.mjs, sessions.mjs, comm.mjs and subagent.mjs, each 'import * as Ui', and no Ui.<name> in the tree names any of the five. All five are pieces of the transcript renderer, not surface. The fix removes the five export keywords; the functions stay. The pin is a new test/code-ui-exports.mjs beside test/subagent-exports.mjs, which compares ui.mjs's exports against every Ui.<name> use in js/, ext/ and bin/ (test/ dropped for the reason ch331 gave: a test that names an export is the pin, not a consumer), and must report 0 at the fixed tip and the five names at base."
     }
   ],
   "measures": {

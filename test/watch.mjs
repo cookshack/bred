@@ -238,6 +238,57 @@ test('watch', 'opening a watch writes no WODE debug line',
        equal(debris.length, 0, 'opening a watch wrote: ' + debris.join(' | '))
      })
 
+// A watch is one per path, and the reason is the inotify budget, not the
+// buffer: two buffers on one file (Rich holds a .md, then `e` opens the same
+// file as an Ed buffer) share the one watch and each is told the file changed.
+//
+// The listener used to close over the buffer that asked first, so the second
+// buffer counted as a user -- it kept the watch alive -- and was never told
+// anything. The buffer on screen showed no 'Buffer modified on disk' bar while
+// the one behind it, or one already closed, got the flag. The count is right;
+// this is the delivery half.
+test('watch', 'a shared watch reports a change to every buffer using it',
+     async () => {
+       let f, first, firstRm, second
+
+       f = fakeTron()
+       globalThis.tron = f.tron
+       Watch.init()
+       firstRm = []
+       first = bufWith(firstRm)
+       first.stat = { mtimeMs: 1 }
+       second = bufWith([])
+       second.stat = { mtimeMs: 1 }
+       Watch.watch(first, '/tmp/bred-watch-shared.mjs')
+       await tick()
+       Watch.watch(second, '/tmp/bred-watch-shared.mjs')
+       await tick()
+
+       // One watch, so the premise is the shared case and not two watches.
+       equal(f.calls.filter(c => c.name == 'file.watch').length, 1,
+             'one watch for one file: ' + JSON.stringify(f.calls))
+       equal(f.handlers.length, 1, 'one channel subscribed')
+       equal(f.handlers[ 0 ].ch, 'onCmd1', 'to the channel main answered with')
+
+       f.handlers[ 0 ].cb({ type: 'change', stat: { mtimeMs: 99 } })
+       // `Tron.on` delivers on a timeout, so the listeners have not run yet.
+       await tick()
+
+       equal(first.modifiedOnDisk, 1, 'the buffer that opened the watch was not told')
+       equal(second.modifiedOnDisk, 1, 'the second buffer for the file was not told')
+
+       // The closed buffer is another user, not another view: Rich is replaced
+       // by the Ed buffer, and a flag set on the buffer that is gone is a
+       // dialog nobody can answer.
+       firstRm.forEach(cb => cb())
+       first.modifiedOnDisk = 0
+       f.handlers[ 0 ].cb({ type: 'change', stat: { mtimeMs: 100 } })
+       await tick()
+
+       equal(first.modifiedOnDisk, 0, 'the closed buffer was still marked')
+       equal(second.modifiedOnDisk, 1, 'the open buffer lost its flag with the closed one')
+     })
+
 // `onCmdCh` hands the watch its own request channel, so `onWatch` keys the
 // live watch by that name and the renderer sends it back to unwatch.
 test('file.watch', 'an unwatch closes the watch so the file goes quiet',

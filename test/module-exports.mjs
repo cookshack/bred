@@ -11,6 +11,15 @@ import Path from 'node:path'
 // had no such test, js/vc.mjs and js/ed.mjs. Both are large and both write
 // `export` on helpers they only ever call from their own `init`.
 //
+// js/shell.mjs (ch342) declared seven the same way: `divW` and `nextCh` are
+// called from `shell1` and `runToString`, `rerun` from the two "Rerun command?"
+// confirms, `initJs` and `initShell` from `init`, and `reErr`/`reFile` from
+// `initCompile` -- all inside the module, and no `Shell.<name>` anywhere in the
+// tree reads one. Seven of its fourteen exports said "reach in" and nothing did.
+// `initJs`/`initShell` are also why a module's own `init` is not evidence: `init`
+// calls them, and `init` is reached from js/bred.mjs, so a reader that followed
+// calls instead of names would call them live.
+
 // js/vc.mjs declared four: `initStash`, `initHub`, `initCommit` and `initEqual`
 // are each called from `Vc.init`'s own body and from nowhere in the tree -- no
 // `Vc.initStash`, no `Vc[ 'initStash' ]`. They are pieces of `init`, not part of
@@ -50,9 +59,10 @@ tests = {}
 
 root = Path.resolve(Path.dirname(new URL(import.meta.url).pathname), '..')
 
-// The two modules this file pins, with the alias the tree imports each under.
+// The modules this file pins, with the alias the tree imports each under.
 modules = [ { file: Path.join('js', 'vc.mjs'), alias: 'Vc' },
-            { file: Path.join('js', 'ed.mjs'), alias: 'Ed' } ]
+            { file: Path.join('js', 'ed.mjs'), alias: 'Ed' },
+            { file: Path.join('js', 'shell.mjs'), alias: 'Shell' } ]
 
 function test
 (group, name, cb) {
@@ -231,7 +241,7 @@ function eachModuleIsUsed
                   })
 }
 
-test('module exports', 'every export of js/vc.mjs and js/ed.mjs has a caller', eachModuleIsUsed)
+test('module exports', 'every export of js/vc.mjs, js/ed.mjs and js/shell.mjs has a caller', eachModuleIsUsed)
 
 // A planted copy of the defect is caught and named, so this rule is shown to be
 // able to fail rather than only ever passing.

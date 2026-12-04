@@ -24,7 +24,6 @@ function busyCo
   return '🌊 BUSY' // 🌀 🌊 🔥
 }
 
-export
 function divW
 () {
   let exitW
@@ -41,7 +40,6 @@ let chInt
 
 chInt = 0
 
-export
 function nextCh
 () {
   return 'shellCh' + chInt++
@@ -313,7 +311,6 @@ function run
             })
 }
 
-export
 function rerun
 (p) {
   let sc, args, spec
@@ -690,7 +687,6 @@ function initCompile
   Cmd.add('compile', () => compile())
 }
 
-export
 function initJs
 () {
   let hist
@@ -717,7 +713,6 @@ function initJs
                 })
 }
 
-export
 function initShell
 () {
   let mo, hist
@@ -935,5 +930,3 @@ function init
   initCompile()
   initJs()
 }
-
-export { reErr, reFile }

@@ -157,10 +157,22 @@ function add
   {
     let $current
 
+    // The new tab starts from the layout of the tab it is opened beside, one
+    // frame at a time. The three right frames collapse independently: Frame.save
+    // keeps frameRight, frameRight2 and frameRight3, bred restores each at
+    // start, and 'toggle frame right' leaves the first shown while it retracts
+    // the other two. Asking only about `$current.frameRight` and then retracting
+    // all three brought the hidden panes back on every new tab, and hid all
+    // three when only the first was retracted. `retract` is also what gives the
+    // frame's width to frame1, so copying each frame this way leaves the new tab
+    // with the source tab's widths.
     $current = current(area)
     if ($current) {
-      if ($current.frameRight && Css.has($current.frameRight.el, 'retracted'))
-        tab.framesRight?.forEach(fr => fr.retract())
+      if ($current.framesRight)
+        $current.framesRight.forEach((fr, i) => {
+                                       if (Css.has(fr.el, 'retracted'))
+                                         tab.framesRight[i]?.retract()
+                                     })
       if ($current.frameLeft && Css.has($current.frameLeft.el, 'retracted'))
         tab.frameLeft.retract()
     }

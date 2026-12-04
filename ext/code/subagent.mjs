@@ -7,7 +7,10 @@ import * as Cmd from '../../js/cmd.mjs'
 import * as Ui from './ui.mjs'
 import * as Util from './util.mjs'
 
-export
+// The lane map a code buffer holds. Module-private on purpose: every caller is
+// one of the functions below, and exposing it made it the surface a test read
+// its assertions through -- ch335 found the export named by nothing in js/,
+// ext/ or bin/, only by the cases written for it.
 function all
 (buf) {
   return buf.vars('code').subagents || (buf.vars('code').subagents = new Map())

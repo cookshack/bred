@@ -20,6 +20,16 @@ import Path from 'node:path'
 // of test/panel.mjs's rule for js/panel.mjs: both compare a name that is written
 // down against the places that could reach it.
 //
+// The population it compares against is js/, ext/ and bin/ -- the code the app
+// runs -- and that is what found its next subject, `all()`. The lane map's
+// accessor had six uses and every one of them was in test/code-events.mjs, so
+// counting test/ answered "named" for an export nothing in the app called. It is
+// the same flaw ch331 fixed in test/buf-exports.mjs and ch333 in
+// test/opt-exports.mjs: a test that reads a value is the pin written for it, not
+// a consumer. The cases in test/code-events.mjs read the map off
+// `buf.vars('code').subagents` instead, which is the observable they were always
+// asserting on, and `all` is now module-private.
+//
 // The test reads the tree's source rather than importing the module: importing
 // the app to reach a lane needs a code buffer and a DOM, and the comparison is
 // the same one the importer makes, because the only spelling the tree uses is
@@ -37,13 +47,20 @@ function test
   tests[group].push({ name, cb })
 }
 
-// Every .mjs under js/, ext/, bin/ and test/, as repository-relative paths.
+// The code the app runs, as repository-relative paths. `test/` is not here, for
+// the reason ch331 gave when it tightened test/buf-exports.mjs and ch333 did the
+// same to test/opt-exports.mjs: a unit test that names an export is the pin
+// written for it, not a consumer of it. Counting test/ made every case that
+// drives a function excuse that function from ever having a caller, and this
+// file's own subject was the one it hid -- `all()` had six uses, all of them in
+// test/code-events.mjs, so the rule reported 0 dead exports while nothing in the
+// app ever called it.
 function files
 () {
   let out
 
   out = []
-  ;[ 'js', 'ext', 'bin', 'test' ].forEach(dir => walk(Path.join(root, dir), out))
+  ;[ 'js', 'ext', 'bin' ].forEach(dir => walk(Path.join(root, dir), out))
   return out.map(f => Path.relative(root, f)).sort()
 }
 

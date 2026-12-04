@@ -47,6 +47,15 @@ function makeBuf
   return { vars: () => state, views: [], state }
 }
 
+// The lane map a code buffer holds. `Subagent.all` used to be the export the
+// cases below read through, which made a test hook out of surface the app never
+// named (ch335). The map is still the observable the assertions are about -- a
+// `vars` slot -- so they read that directly and the module keeps `all` private.
+function lanes
+(buf) {
+  return buf.vars('code').subagents
+}
+
 function until
 (cb, ms) {
   let start
@@ -142,7 +151,7 @@ testDom('subagent', 'adopt registers a child and refuses anything else',
           equal(lane.sessionID, 'c1')
           equal(lane.adopted, 1)
           equal(lane.status, 'running')
-          equal(Subagent.all(buf).has('c1'), true, 'the lane is in the map')
+          equal(lanes(buf).has('c1'), true, 'the lane is in the map')
           equal(lane.head.includes('worker'), true, 'the tab names its title: ' + lane.head)
 
           equal(Subagent.adopt(buf, 'x', 'someone-else'), 0, 'not a child of this session')
@@ -289,7 +298,7 @@ testDom('subagent', 'an ended lane is still routed to, so it can run again',
           equal(lane.idle, 0, 'and clears the terminal idle flag')
           equal(Util.subagentMark(lane.status), '◌', 'the mark says working again')
           equal(Util.isSubagentActive(lane), 1, 'the filter lists it again')
-          equal(Subagent.all(buf).size, 1, 'the row itself stays in the list')
+          equal(lanes(buf).size, 1, 'the row itself stays in the list')
         })
 
 // The lane's own status events are not guaranteed: a reconnecting stream drops
@@ -415,7 +424,7 @@ testDom('subagent', 'a tool call takes over a lane that was adopted first',
                             status: 'running' } }
           Subagent.ensure(buf, 'c1', part)
 
-          subs = Subagent.all(buf)
+          subs = lanes(buf)
           equal(subs.size, 1, 'still one lane, not two')
           equal(subs.get('c1').adopted, undefined, 'it is no longer a subsession')
           equal(Util.laneKind(subs.get('c1')), 'call', 'the tool owns it now')
@@ -438,7 +447,7 @@ testDom('subagent', 'a part with no child and no call id finishes no lane',
           part = { id: 'p9', state: { input: {} } }
           equal(Subagent.finish(buf, part, 'done'), undefined,
                 'nothing names a lane, so nothing is finished')
-          equal(Subagent.all(buf).get('c1').status, 'running',
+          equal(lanes(buf).get('c1').status, 'running',
                 'the adopted lane is still running')
         })
 
@@ -461,7 +470,7 @@ testDom('subagent', 'a stored part finishes its own lane by id',
           done = { id: 'call-7', state: { input: {}, status: 'done' } }
           equal(Subagent.finish(buf, done, 'done')?.sessionID, 'c7',
                 'the call id it stored is the id the completed part carries')
-          equal(Subagent.all(buf).get('c7').status, 'done')
+          equal(lanes(buf).get('c7').status, 'done')
         })
 
 // Adoption is not a second-class lane: a child's idle must end it, which is the
@@ -474,7 +483,7 @@ testDom('subagent', 'an adopted lane ends on the child\'s idle',
           buf.vars('code').sessionID = 'main'
           Subagent.adopt(buf, 'c1', 'main', {})
           equal(Subagent.childStatus(buf, 'c1', 'idle'), 1, 'idle ends the lane')
-          equal(Subagent.all(buf).get('c1').status, 'done')
+          equal(lanes(buf).get('c1').status, 'done')
         })
 
 test('translate', 'a scheduled retry is a retry status',

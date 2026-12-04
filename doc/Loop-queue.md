@@ -74,13 +74,13 @@ before.
 | mh10 | man | a1 | next | js/man-char.mjs exports charByNumber and js/opt-util.mjs exports d, and neither is named anywhere outside its own file | js/man-char.mjs, js/opt-util.mjs, test/module-exports.mjs |
 | ch353 | core | a1 | next | js/wode-view.mjs exports vonFocus and voffFocus, which nothing outside the module names: both are called only from the module's own init | js/wode-view.mjs, test/module-exports.mjs |
 | ch356 | core | a2 | next | two functions are referenced only from a branch that cannot run: ext/core/lang.mjs's autocompleteTags sits behind '0 && (autocomplete = autocompleteTags)', and js/wode-view.mjs's ensureCursorVisible behind 'if (0)' | ext/core/lang.mjs, js/wode-view.mjs, test/dead-branch-exports.mjs |
+| th48 | tooling | a1 | next | four exports of bin/loop-subagent.mjs are named only inside their own module: childPrefix, authHeaders, parent, modelRef and watch are dead surface | bin/loop-subagent.mjs, test/subagent-exports.mjs |
 
 ## Triage
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch364 | core | a2 | triage | ext/assist/assist.mjs exports make, which nothing in the tree names: it is a dead helper with no caller | ext/assist/assist.mjs, test/assist-exports.mjs |
-| th48 | tooling | a1 | triage | four exports of bin/loop-subagent.mjs are named only inside their own module: childPrefix, authHeaders, parent, modelRef and watch are dead surface | bin/loop-subagent.mjs, test/subagent-exports.mjs |
 
 ## Done
 

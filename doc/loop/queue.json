@@ -9921,14 +9921,16 @@
       "area": "tooling",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "next",
       "source": "human",
       "title": "four exports of bin/loop-subagent.mjs are named only inside their own module: childPrefix, authHeaders, parent, modelRef and watch are dead surface",
       "files": [
         "bin/loop-subagent.mjs",
         "test/subagent-exports.mjs"
       ],
-      "repro": "The rule test/subagent-exports.mjs states -- every export of a module must be named by a <alias>.<name> use outside it -- applied to a bin/ module the rule's population does not cover. grep -rnE 'Child\\s*(\\.|\\?\\.|\\[)\\s*[(quote)]?<name>' over js/ ext/ bin/ test/ finds five names with no use outside bin/loop-subagent.mjs: childPrefix (only the module's own two prompt calls at 142 and 272), authHeaders (only the module's own client() at 66), parent (only start() and spawn() inside the module), modelRef (only spec() inside the module), and watch (only spawn() at 265). The other three -- spawn, start, client -- are read by bin/loop-prompt.mjs, bin/loop-child.mjs, bin/loop-run.mjs and test/loop-subagent.mjs. Red at base: test/subagent-exports.mjs's scan restricted to this file reports all five."
+      "repro": "The rule test/subagent-exports.mjs states -- every export of a module must be named by a <alias>.<name> use outside it -- applied to a bin/ module the rule's population does not cover. grep -rnE 'Child\\s*(\\.|\\?\\.|\\[)\\s*[(quote)]?<name>' over js/ ext/ bin/ test/ finds five names with no use outside bin/loop-subagent.mjs: childPrefix (only the module's own two prompt calls at 142 and 272), authHeaders (only the module's own client() at 66), parent (only start() and spawn() inside the module), modelRef (only spec() inside the module), and watch (only spawn() at 265). The other three -- spawn, start, client -- are read by bin/loop-prompt.mjs, bin/loop-child.mjs, bin/loop-run.mjs and test/loop-subagent.mjs. Red at base: test/subagent-exports.mjs's scan restricted to this file reports all five.",
+      "retracted": "mis-filed: the row named test/subagent-exports.mjs as the pin's home, but that file pins ext/code/subagent.mjs (a different module with its own Subagent alias), so a bin/ change there would be a second module's test. The rule for a bin/ module belongs in test/module-exports.mjs, whose population already walks js/, ext/, bin/ and test/ and whose modules list is the generic place the header names. The defect and repro are right; only the file set was wrong.",
+      "notes": "RETRACTED: mis-filed: the row named test/subagent-exports.mjs as the pin's home, but that file pins ext/code/subagent.mjs (a different module with its own Subagent alias), so a bin/ change there would be a second module's test. The rule for a bin/ module belongs in test/module-exports.mjs, whose population already walks js/, ext/, bin/ and test/ and whose modules list is the generic place the header names. The defect and repro are right; only the file set was wrong."
     }
   ],
   "measures": {

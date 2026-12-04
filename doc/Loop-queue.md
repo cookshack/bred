@@ -80,7 +80,6 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch364 | core | a2 | triage | ext/assist/assist.mjs exports make, which nothing in the tree names: it is a dead helper with no caller | ext/assist/assist.mjs, test/assist-exports.mjs |
-| ch366 | core | a1 | triage | five extension exports are named only inside their own module: ascii's make, hex's open, minimap's overCap and syntax-tree's isTree and make are dead surface | ext/ascii/ascii.mjs, ext/hex/hex.mjs, ext/minimap/minimap.mjs, ext/syntax-tree/syntax-tree.mjs, test/extension-exports.mjs |
 
 ## Done
 
@@ -639,5 +638,6 @@ before.
 | ch362 | core | a1 | done:2f7a404b | removing an extension leaves the menu entries its init() added: Menu.add appends to Menu.make's spec and nothing removes it, so a removed extension keeps a dead Help row and a re-add duplicates it | js/menu.mjs, js/Menu.mjs, ext/samples/samples.mjs, test/menu-remove.mjs |
 | ch363 | code | a2 | done:b4548ebc | ext/code/code.mjs exports laneTab, which nothing outside the module names: the 'code lane tab' command is its only caller | ext/code/code.mjs, test/code-code-exports.mjs |
 | ch365 | core | a3 | done:91ab05ed | css/bred.css dresses .filter-clr-emph, a class no source writes; the css test's filter-clr- exemption conflates the class with the --filter-clr-* custom property and hides it | css/bred.css, test/bred-css.mjs |
+| ch366 | core | a1 | done:b76188e8 | five extension exports are named only inside their own module: ascii's make, hex's open, minimap's overCap and syntax-tree's isTree and make are dead surface | ext/ascii/ascii.mjs, ext/hex/hex.mjs, ext/minimap/minimap.mjs, ext/syntax-tree/syntax-tree.mjs, test/extension-exports.mjs |
 
 <!-- /loop:queue -->

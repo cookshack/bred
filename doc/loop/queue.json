@@ -9901,7 +9901,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "five extension exports are named only inside their own module: ascii's make, hex's open, minimap's overCap and syntax-tree's isTree and make are dead surface",
       "files": [
@@ -9912,7 +9912,9 @@
         "test/extension-exports.mjs"
       ],
       "repro": "The rule test/{module,wode-view,code-ui}-exports.mjs state -- every export of a module must be named by a use outside it -- applied to ext/ under its Ext.get registry path. grep -rn over js/ ext/ bin/ test/ for each name finds only the definition and the module's own call: ascii.mjs:152 calls make, hex.mjs:503 calls open, minimap.mjs:30 calls overCap, syntax-tree.mjs:47 calls isTree, syntax-tree.mjs:51 calls make. Nothing outside names any of them, no Ext.get('<name>') member use and no named import, so each export says 'reach in' and nothing does. Red at base: a test/extension-exports.mjs that lists these modules fails naming all five.",
-      "note": "Applied the export-surface rule the js/ sibling tests state to ext/, where an extension is reached through Ext.get('<name>') on a local or an import * as alias rather than a static import. Five exports were named only inside their own module: ascii's make, hex's open, minimap's overCap, and syntax-tree's isTree and make -- each a real function the module calls itself, so the fix drops the export word and leaves the code. test/extension-exports.mjs pins the four modules, reads all three use spellings (named import, namespace member, Ext.get local or direct member), exempts the init/free lifecycle js/ext.mjs calls off the namespace object, and includes a planted-defect unit so the rule is shown able to fail. Measured at 9482433c: the test names all five before the change and 0 after; npm run check clean; npm test 3371 passing, 2 pending. Landed at 45017004."
+      "note": "Applied the export-surface rule the js/ sibling tests state to ext/, where an extension is reached through Ext.get('<name>') on a local or an import * as alias rather than a static import. Five exports were named only inside their own module: ascii's make, hex's open, minimap's overCap, and syntax-tree's isTree and make -- each a real function the module calls itself, so the fix drops the export word and leaves the code. test/extension-exports.mjs pins the four modules, reads all three use spellings (named import, namespace member, Ext.get local or direct member), exempts the init/free lifecycle js/ext.mjs calls off the namespace object, and includes a planted-defect unit so the rule is shown able to fail. Measured at 9482433c: the test names all five before the change and 0 after; npm run check clean; npm test 3371 passing, 2 pending. Landed at 45017004.",
+      "doneHash": "b76188e8",
+      "proof": "npx mocha --exit test/extension-exports.mjs"
     }
   ],
   "measures": {

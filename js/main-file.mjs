@@ -25,18 +25,16 @@ function decompress
   return data
 }
 
-// Whether `onGet`'s compressed branch is the right read for a path. It has to
-// name every extension `decompress` handles, not a narrower list: this test is
-// the branch's only gate, so a name it misses reads the compressed bytes as
-// UTF-8 text (every byte in 0x80..0xff becomes U+FFFD) instead of the file.
-// `.tgz` was exactly that -- `compressedExt` in js/common-util.mjs held only
-// '.gz', so a `.tgz` never reached the read that gunzips it.
+// Whether `onGet`'s compressed branch is the right read for a path. It asks
+// `U.compressedExt`, the same list the renderer strips to find a compressed
+// file's real suffix, so a name the read gunzips is one `modeFor` and
+// `open.mjs` also see through: `.tgz` was named here while that list held only
+// '.gz', so a `.md.tgz` was decompressed on read and then routed as suffix `tgz`
+// -- no language, so text -- and the archive went to the shell. One list, one
+// answer.
 function compressed
 (path) {
-  let lower
-
-  lower = path.toLowerCase()
-  return lower.endsWith('.gz') || lower.endsWith('.tgz')
+  return Boolean(U.compressedExt(path))
 }
 
 function cpMany

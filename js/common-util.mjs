@@ -25,12 +25,22 @@ function cede
   return new Promise(resolve => setTimeout(resolve, ms))
 }
 
+// Every suffix a compressed file may carry, and therefore the only list either
+// half of the read may decide from. The main process decompresses what this
+// names (js/main-file.mjs `compressed`), and the renderer strips it to find the
+// real suffix before it picks a language or a mime type (js/wode-mode.mjs
+// `modeFor`, js/open.mjs `link`). Two lists disagreed once: `main-file.mjs`
+// named '.tgz' while this one held only '.gz', so a `.md.tgz` was decompressed
+// on read and then routed as suffix `tgz` -- no language, so plain text, and
+// `open.mjs` handed the archive to the shell. A name added here is a name both
+// halves handle; that is the property the pins in test/common-util.mjs and
+// test/main-file.mjs hold.
 export
 function compressedExt
 (path) {
   let exts
 
-  exts = [ '.gz' ]
+  exts = [ '.gz', '.tgz' ]
 
   return exts.find(e => path.toLowerCase().endsWith(e))
 }

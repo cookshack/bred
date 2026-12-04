@@ -5,6 +5,7 @@ import Path from 'node:path'
 import Zlib from 'node:zlib'
 import * as Diff from '../lib/diff.js'
 import * as MainFile from '../js/main-file.mjs'
+import * as U from '../js/common-util.mjs'
 
 let sends, tests, tmp
 
@@ -143,6 +144,31 @@ test('onGet', 'reads an upper-case compressed suffix',
        Fs.writeFileSync(path, Zlib.gzipSync('upper\n'))
        got = await send(MainFile.onGet, [ path, 0 ])
        equal(got.data, 'upper\n')
+     })
+
+// The read's gate and the renderer's suffix strip have to be one list, or a name
+// one of them knows is a file the other routes wrong: `.tgz` was named here and
+// not in `U.compressedExt`, so a `.md.tgz` was decompressed into markdown text
+// and then opened as suffix `tgz` -- no language, so plain text, and the archive
+// handed to the shell. This asks the shared list which suffixes exist and drives
+// each through the read, so the test follows the list instead of copying it.
+test('onGet', 'decompresses every suffix the shared list names',
+     async () => {
+       let candidates, named, suffix
+
+       candidates = [ '.gz', '.tgz' ]
+       named = candidates.filter(s => U.compressedExt('a.txt' + s))
+       // The list has to name the archive suffix the renderer must see through,
+       // which is the split this row is about.
+       equal(named.includes('.tgz'), true, 'compressedExt names .tgz, so the renderer can strip it')
+       for (suffix of named) {
+         let got, path
+
+         path = tmpFile('a.txt' + suffix)
+         Fs.writeFileSync(path, Zlib.gzipSync('shared\n'))
+         got = await send(MainFile.onGet, [ path, 0 ])
+         equal(got.data, 'shared\n', suffix + ' is named by compressedExt, so the read decompresses it')
+       }
      })
 
 // `raw` is the hex view's read: it draws one column per byte, so it needs the

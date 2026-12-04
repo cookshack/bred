@@ -47,9 +47,34 @@ test('compressedExt', 'returns .gz',
      () => equal(U.compressedExt('file.gz'),
                  '.gz'))
 
+// The suffix list is the renderer's only way to find a compressed file's real
+// name, and the main process decompresses whatever this list does not name --
+// ch318 taught it that `.tgz` is gzip, so a `.md.tgz` now arrives as markdown
+// text while `modeFor` still reads the suffix as `tgz` (no language, so text)
+// and `open.mjs` hands it to `file -b --mime-type` and then the shell. One list
+// both halves read is the fix; `main-file.mjs` owns the read and asks it, so the
+// names here have to cover every suffix that read gunzips.
+test('compressedExt', 'returns .tgz',
+     () => equal(U.compressedExt('file.tgz'),
+                 '.tgz'))
+
+test('compressedExt', 'returns .tgz uppercase',
+     () => equal(U.compressedExt('file.TGZ'),
+                 '.tgz'))
+
 test('compressedExt', 'returns undefined',
      () => equal(U.compressedExt('file.txt'),
                  undefined))
+
+// A compressed markdown file has to keep its language after the suffix comes
+// off, the same as a `.md.gz`, rather than falling back to plain text.
+test('stripCompressedExt', '.tgz keeps the inner suffix',
+     () => equal(U.stripCompressedExt('/home/user/tmp/eg.md.tgz'),
+                 '/home/user/tmp/eg.md'))
+
+test('stripCompressedExt', '.tar.tgz strips only the compression',
+     () => equal(U.stripCompressedExt('file.tar.tgz'),
+                 'file.tar'))
 
 test('shortHome', 'no home set returns unchanged',
      () => equal(U.shortHome('/home/user/file'),

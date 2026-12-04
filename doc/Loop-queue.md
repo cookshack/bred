@@ -71,12 +71,6 @@ before.
 | ch288 | core | a1 | next | four icon names in js/icon.mjs's `if (have)` block can never fire: the img/ returns above it answer assist, menu, shell and welcome first, so installing all-the-icons never upgrades them | js/icon.mjs, test/icon.mjs |
 | ch302 | code | a1 | next | Subagent.setPrompt is exported with a comment but nothing calls it | ext/code/subagent.mjs |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch331 | core | a2 | triage | test/buf-exports.mjs counts test/ as a caller population, so an export whose only caller is its own test passes the 'has a caller' rule: Buf.after and Buf.map are both test-only | js/Buf.mjs, test/buf-exports.mjs, test/buf-ring.mjs, test/buf-make.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -602,5 +596,6 @@ before.
 | ch328 | core | a1 | done:96dd1ce8 | a place added from init.js never appears in the Places menu: Menu.open only toggles a class and never refreshes the list Menu.make filled once | js/menu.mjs, test/places-menu.mjs |
 | ch329 | core | a1 | done:8379405e | rich headings 5 and 6 render at body-text size: the ladder stops at h4 but the parser takes six depths | ext/rich/rich.css, ext/rich/rich.mjs, test/rich.mjs |
 | ch330 | code | a1 | done:a50d7b07 | ext/code registers Pane.onSetBuf with no handle, so unloading the extension leaves its callback firing for every buffer shown | ext/code/code.mjs, test/ext-free.mjs |
+| ch331 | core | a2 | done:e14bfa26 | test/buf-exports.mjs counts test/ as a caller population, so an export whose only caller is its own test passes the 'has a caller' rule: Buf.after and Buf.map are both test-only | js/Buf.mjs, test/buf-exports.mjs, test/buf-ring.mjs, test/buf-make.mjs |
 
 <!-- /loop:queue -->

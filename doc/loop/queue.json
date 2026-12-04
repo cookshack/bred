@@ -8912,6 +8912,20 @@
       "note": "Chose to read rather than idle: the queue had no ready item and every 'next' row is a retracted verdict, so I ran an audit over Em.on's binding tables instead. The rule that paid is one sentence -- in one file, two Em.on calls for the same key on the same map must name the same command -- and js/em.mjs's own body is the proof: on(k, to) does ons[k] = {key, to}, so the second call replaces the first and the command it named is unreachable from that key. Grouping every Em.on in js/ and ext/ by (file, map, key), with the map resolved from the third argument exactly as Em.on resolves it (a Mode.add object, an Em.make submap, or no argument for the root), reports exactly one offender on this tree: js/vc.mjs's Vc Hub map bound Enter to Shrug at 1282 beside Tab -> Shrug, then bound Enter to show ten lines below, so Enter reached show and Shrug was dead while its Tab sibling still fired. The PRs map next door binds only Tab -> Shrug, which is what identifies the hub's Enter -> Shrug as the stray one; it is deleted and Tab stays. js/ed.mjs binds Escape to cancel twice, and that is the allowed shape, so the rule reports disagreement rather than repetition. test/em-dup-bindings.mjs is the pin: red at base on the stated reason (mode:vc hub Enter: Shrug vs show), green after; the planted cases show it reddens on a clash and stays quiet on a same-command rebind, on one key in two maps, and on a commented-out binding. Ran test/em.mjs, em-attrs, check-dispatch, check-cmd-names, em-seq-parents, cmd-parents (98 passing) and vc + check-orphans (20 passing); npm run check clean; the gate reported files inside the set, red, green after rebase, suite ok at 793f9b50, landed as 3d93a4d7.",
       "doneHash": "793f9b50",
       "proof": "npx mocha --exit test/em-dup-bindings.mjs"
+    },
+    {
+      "id": "ch315",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "test/ext-free.mjs's Em.remove units build a fresh shared object per call, so it cannot hold an option and every co-loaded e2e test reads undefined",
+      "files": [
+        "test/ext-free.mjs"
+      ],
+      "repro": "The rule test/em.mjs states for Em setup, applied to the runtime units ch311 added: a test file that needs the root map must init Em once at load and never replace globalThis.bred._shared with a getter that builds a new object per call. It does both wrong: Em.init() runs at load (line 78) and the fallback is _shared: () => ({ opt: { values: {}, types: {} } }), a fresh object every call, so js/opt.mjs's setMem stores the value on an object nobody can read again. Measured at 798fe608: npx mocha --exit test/ext-free.mjs test/wode-view-e2e.mjs is 87 passing 1 failing with 'enable and enableBuf set opts' -> Cannot read properties of undefined (reading core.test.enable), and the pair is green (88 passing) with a single shared object. The suite as a whole does not order these two together, so it hides.",
+      "notes": "ch311 added these units and its own commit message says the runtime half must not re-init Em in a test body, but the landed version does init at load AND hands Opt a per-call fresh object. Found because my own lane's copy of this file was fixed after the same co-load turned 19 tests red, and the fixed copy was not the one that landed: 75c83797 and a9b80abc are two commits with the same message, and the later one carries the older draft."
     }
   ],
   "measures": {

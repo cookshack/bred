@@ -71,6 +71,12 @@ before.
 | ch288 | core | a1 | next | four icon names in js/icon.mjs's `if (have)` block can never fire: the img/ returns above it answer assist, menu, shell and welcome first, so installing all-the-icons never upgrades them | js/icon.mjs, test/icon.mjs |
 | ch302 | code | a1 | next | Subagent.setPrompt is exported with a comment but nothing calls it | ext/code/subagent.mjs |
 
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch315 | core | a1 | triage | test/ext-free.mjs's Em.remove units build a fresh shared object per call, so it cannot hold an option and every co-loaded e2e test reads undefined | test/ext-free.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

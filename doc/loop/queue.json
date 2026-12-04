@@ -9001,6 +9001,22 @@
       "note": "The queue was dry when this worker started: pick exited 2, every open row is a retracted verdict, try is all landed or verdicted, css-hunt reports dead 0, and the one triage row (ch316) was leased on a1 -- so this came from reading js/main-file.mjs against ch318's own commit. ch318 fixed the read/save split *inside* main-file.mjs by writing a local compressed() list, but left js/common-util.mjs's compressedExt at ['.gz'], so the split moved from within the main process to between the main process and the renderer. Reproduced before filing: stripCompressedExt('a.md.tgz') returns 'a.md.tgz' unchanged, so js/wode-mode.mjs modeFor reads suffix 'tgz', finds no language and returns 'text' while the matching .md.gz returns 'markdown'; js/open.mjs then takes the tgz branch, mimeByExt['tgz'] is undefined, file -b --mime-type answers application/gzip, Ed.supports is false and the archive is handed to the shell. Filed as ch319 on the free lane a1, then picked and fixed there. Fix: compressedExt names ['.gz', '.tgz'] as the one list, and js/main-file.mjs's compressed() now asks it (Boolean(U.compressedExt(path))) instead of keeping a second copy, so a name the read gunzips is one the renderer sees through. Pins: test/common-util.mjs's compressedExt returns .tgz and .TGZ and stripCompressedExt strips .md.tgz and .tar.tgz; test/main-file.mjs drives every suffix the shared list names through onGet and asserts the list names .tgz. Measured with the source reverted and only the tests copied in, as the gate does: 112 passing / 5 failing, each for its named reason; after, 117 passing; npm run check clean. Route re-measured with the real helpers after the fix: notes.md.gz and notes.md.tgz both give { real: notes.md, ext: md, mime: text/markdown }. Gate: files 4 inside the set, red, green after rebase, suite ok at 8e42bfdf, landed main 1cfc2cdc.",
       "doneHash": "8e42bfdf",
       "proof": "npx mocha --exit test/common-util.mjs test/main-file.mjs"
+    },
+    {
+      "id": "ch320",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "an extension's key bound into a mode it does not own survives unload: A-q still resolves to 'fill to ruler' after Cmd.removeOwned has deleted that command",
+      "files": [
+        "ext/ruler/ruler.mjs",
+        "ext/query/query.mjs",
+        "test/ext-free.mjs"
+      ],
+      "repro": "Ext.unload('ruler') runs free() then Cmd.removeOwned('ruler'), and nothing takes the 'A-q -> fill to ruler' binding off Ed's map: Em maps live on the mode object, so removeOwned (which walks command maps only) leaves it, and editing any file then pressing A-q resolves through Ed's map to a command that is gone, so Cmd.run warns 'run missing: fill to ruler'. Measured with a probe against js/Em.mjs: after Cmd.setOwner('ruler'), Cmd.add('Fill to ruler', cb, ed), Em.on('A-q', 'fill to ruler', ed) and then Cmd.removeOwned('ruler'), Em.look([A-q],[ed.em]) still answers 'fill to ruler' while Cmd.get('fill to ruler') is already undefined. Em.remove('A-q', 'ed') clears it. ext/query has the same leak with C-x i -> llm insert on 'ed'. test/ext-free.mjs's rule collects only a two-argument Em.on (the root map), so a binding into a foreign mode is invisible to it.",
+      "notes": "Found after pick exited 2 on an empty queue, with try all landed and css-hunt at dead 0. test/ext-free.mjs already states the principle one layer out -- a root-map Em.on has no owner, so free() must call Em.remove -- and this is the same defect for a binding written into ANOTHER module's mode: Cmd.removeOwned cannot reach an Em map because maps hang off the mode object, and free() only removes the modes and commands the extension itself added. ruler's free() calls no Em.remove at all; query's removes nothing from Ed. A whole-tree scan for a three-argument Em.on whose mode is not a mode the same module adds finds exactly these two."
     }
   ],
   "measures": {

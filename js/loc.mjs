@@ -319,23 +319,6 @@ function make
     return path
   }
 
-  function needsDotExpand
-  () {
-    if (path) {
-      let s
-
-      s = path.split('/')
-      for (let i = 0; i < s.length; i++) {
-        let file
-
-        file = s[i].trim()
-        if (file.length && Array.from(file).every(c => c == '.'))
-          return 1
-      }
-    }
-    return 0
-  }
-
   if (path)
     if ((typeof path == 'string') || path instanceof String)
       path = path
@@ -371,7 +354,6 @@ function make
            ensureSlash,
            expand,
            join,
-           needsDotExpand,
            normalize,
            parent,
            removeSlash }

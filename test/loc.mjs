@@ -1,4 +1,6 @@
 import { equal } from 'node:assert/strict'
+import Fs from 'node:fs'
+import Path from 'node:path'
 import * as Loc from '../js/loc.mjs'
 
 let tests
@@ -7,6 +9,160 @@ function test
 (group, name, cb) {
   tests[group] = tests[group] || []
   tests[group].push({ name, cb })
+}
+
+// `Loc.make` returns an object whose methods are a surface, and a method the
+// app never calls is dead code that reads as a live feature. `needsDotExpand`
+// is that method: b1bc7946 added `normalize()` and deleted its only caller in
+// the same commit (js/buf-common.mjs's `prepDir` had tossed '. expansion is
+// hard' on it), so nothing in js/, ext/ or bin/ has named it since it was
+// written. Its four cases below passed the whole time, which is what made it
+// invisible: a test that pins a function no path can reach proves nothing about
+// the app.
+//
+// The rule is one sentence: **every method Loc.make returns must be named by
+// something the app runs, or be gone**. The sibling of test/panel.mjs's rule for
+// a module's exports, one level in -- there the surface is `export` and a use is
+// `Panel.<name>`, here it is the object literal `make` returns and a use is
+// `.<name>`.
+//
+// What counts as a use is deliberately generous: any file under js/, ext/ or
+// bin/ naming the word after a dot. That can overcount -- `path`, `length` and
+// `parent` are members of plenty of other objects -- and it can never invent a
+// use, which is the direction this rule has to err in. A hit is therefore not
+// proof of a real call; a miss means nothing the app runs names the word at all,
+// and that is exactly what a method no path can reach looks like.
+//
+// The methods are read off js/loc.mjs's `make` source rather than from a live
+// object: `Loc.make` is pure string work, but the list of what it offers is the
+// question, and reading the returned literal answers it directly. Likewise the
+// uses are read from the tree's source -- importing the app to reach a caller
+// needs Electron.
+let root
+
+root = Path.resolve(Path.dirname(new URL(import.meta.url).pathname), '..')
+
+// Every .mjs under a directory, as repository-relative paths.
+function walk
+(dir, out) {
+  if (Fs.existsSync(dir) == 0)
+    return
+  Fs.readdirSync(dir).forEach(name => {
+                                let p
+
+                                p = Path.join(dir, name)
+                                if (Fs.statSync(p).isDirectory()) {
+                                  if ([ 'lib', 'node_modules' ].includes(name) || name.startsWith('.'))
+                                    return
+                                  walk(p, out)
+                                  return
+                                }
+                                if (name.endsWith('.mjs'))
+                                  out.push(Path.relative(root, p))
+                              })
+}
+
+// js/, ext/ and bin/ -- the code the app runs -- and test/ on its own, because
+// a method named only by a test is exactly the defect.
+function sources
+(dirs) {
+  let out
+
+  out = []
+  dirs.forEach(d => walk(Path.join(root, d), out))
+  return out.sort()
+}
+
+function uncommented
+(text) {
+  let chars, i, mode, quote
+
+  chars = text.split('')
+  i = 0
+  mode = ''
+  quote = ''
+  while (i < text.length) {
+    let at
+
+    at = text[ i ]
+    if (mode == 'line') {
+      chars[ i ] = ' '
+      if (at == '\n')
+        mode = ''
+    }
+    else if (mode == 'block') {
+      chars[ i ] = ' '
+      if ((at == '*') && (text[ i + 1 ] == '/')) {
+        chars[ i + 1 ] = ' '
+        i += 1
+        mode = ''
+      }
+    }
+    else if (quote) {
+      if (at == '\\')
+        i += 1
+      else if (at == quote)
+        quote = ''
+    }
+    else if ((at == "'") || (at == '"') || (at == '`'))
+      quote = at
+    else if ((at == '/') && (text[ i + 1 ] == '/')) {
+      chars[ i ] = ' '
+      chars[ i + 1 ] = ' '
+      i += 1
+      mode = 'line'
+    }
+    else if ((at == '/') && (text[ i + 1 ] == '*')) {
+      chars[ i ] = ' '
+      chars[ i + 1 ] = ' '
+      i += 1
+      mode = 'block'
+    }
+    i += 1
+  }
+  return chars.join('')
+}
+
+// The names `make`'s returned literal offers: plain members, `get`s and `set`s.
+// The literal is the tail of the function, so the search starts at its `return`.
+function methodsOf
+(text) {
+  let out, body, m
+
+  out = []
+  body = uncommented(text)
+  body = body.slice(body.indexOf('return { get dirname'))
+  for (m of body.matchAll(/^           (?:get |set )?([A-Za-z_$][\w$]*)[,:]?\s*$/gm))
+    out.push(m[ 1 ])
+  return out
+}
+
+// Every `.name` use in the given files, except inside js/loc.mjs itself.
+function usesIn
+(files) {
+  let out
+
+  out = new Set()
+  files.forEach(file => {
+                  let text
+
+                  if (file == 'js/loc.mjs')
+                    return
+                  text = uncommented(Fs.readFileSync(Path.join(root, file), 'utf8'))
+                  for (let m of text.matchAll(/\.([A-Za-z_$][\w$]*)/g))
+                    out.add(m[ 1 ])
+                })
+  return out
+}
+
+function unusedMethods
+() {
+  let used
+
+  used = usesIn(sources([ 'js', 'ext', 'bin' ]))
+  return methodsOf(Fs.readFileSync(Path.join(root, 'js/loc.mjs'), 'utf8'))
+    .filter(name => used.has(name) == 0)
+    .sort()
 }
 
 globalThis.document = { dispatchEvent: () => {},
@@ -400,24 +556,39 @@ test('relative', 'relative returns 1',
        equal(Loc.make('a').relative, 1)
      })
 
-test('needsDotExpand', 'dot file',
+test('surface', 'every method make returns is named by the app',
      () => {
-       equal(Loc.make('/a/./b').needsDotExpand(), 1)
+       let bad
+
+       bad = unusedMethods()
+       equal(bad.length, 0,
+             'these methods of Loc.make are named nowhere in js/, ext/ or bin/, ' +
+             'so no path can call them: ' + bad.join(', '))
      })
 
-test('needsDotExpand', 'dot dot file',
+// The scan has to see both sides, or "clean" means nothing: `expand` is a real
+// method the app calls many times, and `normalize` is one whose calls were added
+// with it. Both must be read as used, from the same tree the rule asks about.
+test('surface', 'the scan reads the methods and their uses',
      () => {
-       equal(Loc.make('/a/../b').needsDotExpand(), 1)
+       let methods
+
+       methods = methodsOf(Fs.readFileSync(Path.join(root, 'js/loc.mjs'), 'utf8'))
+       equal(methods.includes('expand'), true, 'a method is read')
+       equal(methods.includes('normalize'), true, 'the sibling that has callers is read')
+       equal(usesIn(sources([ 'js', 'ext', 'bin' ])).has('expand'), true,
+             'the callers are read')
      })
 
-test('needsDotExpand', 'plain path',
+// A planted copy of the defect is caught and named, so the rule is shown to be
+// able to fail rather than only ever passing.
+test('surface', 'a method with no caller is caught',
      () => {
-       equal(Loc.make('/a/b').needsDotExpand(), 0)
-     })
+       let bad
 
-test('needsDotExpand', 'empty path',
-     () => {
-       equal(Loc.make().needsDotExpand(), 0)
+       bad = methodsOf('function make\n() {\n  return { get dirname\n           () {\n             return 0\n           },\n           tailOnly\n           () {\n           } }\n}\n').filter(name => [ 'dirname' ].includes(name) == 0)
+       equal(bad.length, 1, 'a method nothing names is caught')
+       equal(bad[ 0 ], 'tailOnly', 'the method this rule was written for')
      })
 
 test('normalize', 'collapses dot',

@@ -76,6 +76,7 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch333 | core | a2 | triage | the export-surface rule counts test/ as a caller, so js/opt.mjs's forEach and map read as live while nothing in the app names them | js/opt.mjs, test/opt-exports.mjs, test/opt.mjs |
+| ch334 | code | a1 | triage | a GFM task list item's checkbox is drawn nowhere: rich.mjs renders a list item's tokens and drops token.task/token.checked, so '- [x] done' and '- [ ] done' both read 'done' | ext/rich/rich.mjs, ext/rich/rich.css, test/rich.mjs |
 
 ## Done
 

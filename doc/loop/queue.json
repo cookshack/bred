@@ -9289,6 +9289,22 @@
       ],
       "repro": "npx mocha --exit test/opt-exports.mjs passes at base, but grepping js/, ext/ and bin/ for Opt.forEach or Opt.map finds only the declarations in js/opt.mjs; the only callers are the two cases in test/opt.mjs, which the rule's own files() population counts as consumers (it walks test/ as well as js/, ext/ and bin/)",
       "notes": "sibling of ch331 (e14bfa26), which fixed test/buf-exports.mjs; five other export rules still walk test/ but this is the one whose population hides a real dead export"
+    },
+    {
+      "id": "ch334",
+      "area": "code",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a GFM task list item's checkbox is drawn nowhere: rich.mjs renders a list item's tokens and drops token.task/token.checked, so '- [x] done' and '- [ ] done' both read 'done'",
+      "files": [
+        "ext/rich/rich.mjs",
+        "ext/rich/rich.css",
+        "test/rich.mjs"
+      ],
+      "repro": "open a markdown file with '- [x] done' and '- [ ] todo' in a Rich buffer: both rows render the bare words, so a finished task is indistinguishable from an unfinished one; marked's own renderer emits <input type=checkbox checked disabled>",
+      "notes": "found by a supply hunt while the queue was dry (all open rows retracted, no TRY entry new); file:line is ext/rich/rich.mjs render(), the 'list_item' branch returns create('li', rest(token), 'rich-li') and never looks at token.task"
     }
   ],
   "measures": {

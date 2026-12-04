@@ -71,12 +71,6 @@ before.
 | ch288 | core | a1 | next | four icon names in js/icon.mjs's `if (have)` block can never fire: the img/ returns above it answer assist, menu, shell and welcome first, so installing all-the-icons never upgrades them | js/icon.mjs, test/icon.mjs |
 | ch302 | code | a1 | next | Subagent.setPrompt is exported with a comment but nothing calls it | ext/code/subagent.mjs |
 
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch314 | core | a2 | triage | Em.on binds Enter to 'Shrug' in the Vc Hub map and then to 'show' in the same map, so the Shrug binding can never fire | js/vc.mjs, test/em-dup-bindings.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -583,5 +577,6 @@ before.
 | ch311 | core | a1 | done:a9b80abc | an unloaded extension's Em.on key bindings survive: free() has no way to drop them and Ext.unload only walks commands and modes | ext/spell/spell.mjs, test/ext-free.mjs, js/Em.mjs |
 | ch312 | core | a2 | done:1e1bce13 | js/frame.mjs's exported forEach has no caller: Pane.clearBuf was its only one and ch310 deleted it | js/frame.mjs, test/frame-exports.mjs |
 | ch313 | core | a3 | done:60887636 | two namespace imports are kept alive only by an unreachable if (0) block: js/vc.mjs's Browse and ext/core/core.mjs's Css are named nowhere else, so the import and the dead branch are the same leftover | js/vc.mjs, ext/core/core.mjs, test/dead-branch-exports.mjs |
+| ch314 | core | a2 | done:793f9b50 | Em.on binds Enter to 'Shrug' in the Vc Hub map and then to 'show' in the same map, so the Shrug binding can never fire | js/vc.mjs, test/em-dup-bindings.mjs |
 
 <!-- /loop:queue -->

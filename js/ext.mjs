@@ -153,7 +153,12 @@ function get
 // loading. The mode goes with `free` in practice (Mode.remove), but a command it
 // added globally is in neither place, which is how 'spell check word at click'
 // survived the spell checker being disabled.
-export
+//
+// No `export`: both callers are this module's own (`onFail`, undoing a failed
+// `init`, and the 'remove extension' command), and no `Ext.unload` exists in
+// js/, ext/, bin/ or test/ (ch360). Unloading an extension from outside is what
+// the command is for, and it also has to drop the file on disk; an export said
+// a caller could reach in and run half of that.
 function unload
 (name) {
   let ext

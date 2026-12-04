@@ -42,8 +42,16 @@ import Path from 'node:path'
 // They are the three the scan proposed that also survive a bare-word check
 // outside their module, which is why the list holds them and not, say,
 // `WodeView.voffFocus`: that one is live through js/wode-view.mjs's own `init`,
-// which the wode test pins, and `Ext.unload` is live as `Ext.unload` in the
-// extension tests.
+// which the wode test pins.
+//
+// js/ext.mjs (ch360) declared one the same way -- `unload` -- and this file's
+// own header had said it was "live as `Ext.unload` in the extension tests",
+// which was the thing to check rather than assume. It was not: the extension
+// tests name `Ext.load`, `Ext.init`, `Ext.get` and `Ext.remove` the mode, and a
+// grep for `Ext.unload` found only comments. Both callers are the module's own
+// (`onFail`, undoing a failed `init`, and the 'remove extension' command), so it
+// lost the word and joined the list. That is why js/ext.mjs is in `modules`
+// below: a header sentence is not a reader.
 //
 // js/shell.mjs (ch342) declared seven the same way: `divW` and `nextCh` are
 // called from `shell1` and `runToString`, `rerun` from the two "Rerun command?"
@@ -137,6 +145,7 @@ modules = [ { file: Path.join('js', 'vc.mjs'), alias: 'Vc' },
             { file: Path.join('js', 'Em.mjs'), alias: 'Em' },
             { file: Path.join('js', 'cut.mjs'), alias: 'Cut' },
             { file: Path.join('js', 'mode.mjs'), alias: 'Mode' },
+            { file: Path.join('js', 'ext.mjs'), alias: 'Ext' },
             // ch352: a `.js` ES module, not `.mjs`. The walk named this rule's
             // population by suffix, so every `.js` module was outside it -- and
             // `toX` here was exported with no caller for exactly that reason,

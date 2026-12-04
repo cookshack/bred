@@ -8981,6 +8981,23 @@
       "doneHash": "111127d2",
       "proof": "npx mocha --exit test/main-file.mjs",
       "note": "The queue was dry when this worker started: pick exited 2, every 'next' row is a retracted verdict, try has nothing new, css-hunt reports dead 0, and the suite and npm run check were green -- so this came from reading a module. Read js/main-file.mjs end to end against its own comment and found the split: decompress names '.tgz' in its test while its only gate, U.compressedExt in js/common-util.mjs, holds ['.gz'], so a .tgz never reaches the read that gunzips it. Reproduced before filing: MainFile.onGet on a gzipped a.tgz replies with the raw gzip bytes decoded as UTF-8 ('\\x1f\\ufffd\\b...'), i.e. U+FFFD for every byte in 0x80..0xff, so the buffer showed mojibake instead of the file rather than failing. Filed as ch318 with js/main-file.mjs and test/main-file.mjs, then fixed it there rather than by widening common-util's list, so the row's file set holds. js/main-file.mjs now owns the decision as compressed(path) and both onGet and onSave ask it: onSave had the same gap from the mirror side, writing a string to a .tgz as plain text the read could then not gunzip, which is the pair that would have bitten the next person to edit one. The lowercasing lives in that one predicate now, which is what the upper-case pin covers. Pins in test/main-file.mjs: 'reads tgz compressed', 'reads an upper-case compressed suffix', 'tgz compresses'. Measured at base with only the test file copied in, as the gate does: 34 passing / 3 failing, each failing for its named reason (gzip bytes as text twice, plain text once); after the fix 37 passing, and with common-util + watch 119 passing; npm run check clean. Gate: files 2 inside the set, red, green after rebase, suite ok at 7679bf27, landed ee4000d1."
+    },
+    {
+      "id": "ch319",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "js/common-util.mjs's compressedExt still names only .gz, so after ch318 a .tgz decompresses on read but the renderer routes it as an unknown suffix: a .md.tgz opens as plain text instead of markdown",
+      "files": [
+        "js/common-util.mjs",
+        "js/main-file.mjs",
+        "test/common-util.mjs",
+        "test/main-file.mjs"
+      ],
+      "repro": "U.compressedExt('a.md.tgz') returns undefined (js/common-util.mjs's exts list is ['.gz'] only), and it is the sole input to stripCompressedExt, which js/wode-mode.mjs modeFor and js/open.mjs link both use to find the real suffix. ch318 taught js/main-file.mjs's read/save that .tgz is gzip, so a .md.tgz now gunzips correctly on read, but modeFor strips nothing, gets ext 'tgz', finds no language and returns 'text', while the matching .md.gz returns 'markdown'. js/open.mjs then takes the ext 'tgz' branch, mimeByExt['tgz'] is undefined, so it falls through to 'file -b --mime-type' on the archive, gets application/gzip, Ed.supports is false and it calls shell(path) -- the file opens externally. Measured with the pure helpers at eb332c52: compressedExt('notes.md.gz')='.gz' and modeFor routes it to markdown, compressedExt('notes.md.tgz')=undefined and the same name routes to text; stripCompressedExt('a.md.tgz') returns 'a.md.tgz' unchanged.",
+      "notes": "Found after pick exited 2 on an empty queue (all of try landed or verdicted, css-hunt dead 0, the only triage row leased): read js/main-file.mjs against ch318's own commit, whose comment says the compressed test has to name every extension decompress handles and must not be a narrower second list. ch318 fixed that inside main-file.mjs by writing a local compressed(), but left js/common-util.mjs's compressedExt at ['.gz'], so the split moved from the main process to between main and the renderer. Files js/common-util.mjs, js/main-file.mjs, test/common-util.mjs, test/main-file.mjs. The fix is one list: common-util owns the suffixes and main-file asks it, so the read and the router cannot disagree again. Pins: compressedExt/stripCompressedExt name .tgz (red at base), and the existing main-file read stays green."
     }
   ],
   "measures": {

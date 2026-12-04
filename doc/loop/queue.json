@@ -9555,7 +9555,8 @@
       "repro": "Append { file: Path.join('js', 'dir-ops.mjs'), alias: 'DirOps' } to the modules list in test/module-exports.mjs, then run npx mocha test/module-exports.mjs: it fails naming edit, editIfSupported and touch. The rule is the one ch342/ch344/ch346/ch347 already applied -- every export of the module must be named by a <alias>.<name> use outside it -- and a scan of js/, ext/, bin/ and test/ for 'DirOps.' finds only init, chmod, copy, rename, del and link (each reached from js/dir.mjs or a test), so these three have no reader outside the file that defines them.",
       "notes": "Found after pick exited 2 with no ready rows: all 36 next rows retracted, css-hunt dead 0, TRY.md fully landed or verdicted. Applied ch336/ch340/ch341/ch342/ch346/ch347's rule to js/dir-ops.mjs. Measured with the same test scanner: 3/9 exports dead.",
       "doneHash": "639bbbd5",
-      "proof": "npx mocha --exit test/module-exports.mjs"
+      "proof": "npx mocha --exit test/module-exports.mjs",
+      "note": "Dropped the `export` word from edit, editIfSupported and touch in js/dir-ops.mjs: each is registered with Cmd.add from the module's own init, which is the only caller, and no DirOps.<name> use of any of the three exists in js/, ext/, bin/ or test/. Added js/dir-ops.mjs (alias DirOps) to test/module-exports.mjs so the rule ch342/ch344/ch346/ch347 established is pinned here too. The pin was red at base for exactly the stated reason -- 'these are dead, so nothing can run them: edit, editIfSupported, touch' (3 !== 0) -- and green after (4 passing); the three suites that drive those commands (pane-dir-ops, prompt-nest, dir-equal-log) stay green at 43 passing. Found by applying the module-exports hunt after pick exited 2 with no ready rows (all 36 next rows retracted, css-hunt dead 0, TRY.md fully landed or verdicted). Also inspected and dropped a carry stash on a1 that was byte-identical to c27a6c03, already on main."
     },
     {
       "id": "mh10",

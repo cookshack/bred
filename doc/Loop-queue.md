@@ -76,7 +76,6 @@ before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch311 | core | a1 | triage | an unloaded extension's Em.on key bindings survive: free() has no way to drop them and Ext.unload only walks commands and modes | ext/spell/spell.mjs, test/ext-free.mjs, js/Em.mjs |
-| ch313 | core | a3 | triage | two namespace imports are kept alive only by an unreachable if (0) block: js/vc.mjs's Browse and ext/core/core.mjs's Css are named nowhere else, so the import and the dead branch are the same leftover | js/vc.mjs, ext/core/core.mjs, test/dead-branch-exports.mjs |
 
 ## Done
 
@@ -582,5 +581,6 @@ before.
 | ch309 | core | a3 | done:6b51a140 | js/opt.mjs exports `inherit` and `missing`, two empty objects nothing names, with a comment that says only 'using undefined instead of these' | js/opt.mjs, test/opt-exports.mjs |
 | ch310 | core | a1 | done:10915d8c | js/Buf.mjs's exported clear() has no caller, and its only helper Pane.clearBuf exists only for it: the pair reads as a buffer-clearing API nothing can reach | js/Buf.mjs, js/Pane.mjs, test/buf-exports.mjs |
 | ch312 | core | a2 | done:1e1bce13 | js/frame.mjs's exported forEach has no caller: Pane.clearBuf was its only one and ch310 deleted it | js/frame.mjs, test/frame-exports.mjs |
+| ch313 | core | a3 | done:60887636 | two namespace imports are kept alive only by an unreachable if (0) block: js/vc.mjs's Browse and ext/core/core.mjs's Css are named nowhere else, so the import and the dead branch are the same leftover | js/vc.mjs, ext/core/core.mjs, test/dead-branch-exports.mjs |
 
 <!-- /loop:queue -->

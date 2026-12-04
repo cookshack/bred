@@ -22,9 +22,27 @@ import Url from 'node:url'
 // halves.
 //
 // The rules are one sentence each: **every member of `hist`/`prompt` in
-// js/main-profile.mjs is routed by an `onAcmd` arm in js/main.mjs**, and **a
+// js/main-profile.mjs is routed by an `onAcmd` arm in js/main.mjs**, **a
 // prepared statement in js/main-*.mjs is given as many values as its SQL has
-// placeholders**. Both are checks: their deliverable is "still zero".
+// placeholders**, and **every export of js/main-profile.mjs is named by a
+// `Profile.<name>` use outside it**. All three are checks: their deliverable is
+// "still zero".
+//
+// The third rule is the one `test/module-exports.mjs` states for js/vc.mjs and
+// js/ed.mjs, applied here: an export is a promise that a caller may reach in.
+// A function called only from its own file's `init` is not a caller of the
+// surface -- it is a piece of `init`, and the `export` says a stranger may run
+// it on its own, which no stranger does. `onSave` is the other half of the
+// shape. It was the handler behind the `profile.save` channel, and th22
+// (66b21c9f) deleted that channel because `profile.set` superseded it -- but
+// kept the handler, so the module still exports a function whose one caller is
+// gone. `initHist` is the same shape as `Vc.initStash` in ch336: called once
+// from `init` at line 282, named nowhere outside. The comparison is
+// `Profile.<name>` because that is the only spelling the tree uses (`import * as
+// Profile` in js/main.mjs and js/main-browse.mjs), and a second alias would have
+// to be added here. The population includes test/, as ch336's does for these two
+// modules: a testing seam exported on purpose is read by its unit test, and this
+// rule is about an export read by nobody on either side.
 //
 // The test reads the tree's source rather than importing the modules: js/main-*
 // runs in Electron's main process and opens a sqlite database at load. The
@@ -223,6 +241,92 @@ function bindsIn
   return out
 }
 
+// The names a module exports, from its `export` lines and its `export { ... }`
+// lists -- both spellings, for the reason test/module-exports.mjs gives: a
+// module can re-export its whole surface through a block, and a reader that
+// knows only the first form reports nothing while the block is unread.
+export
+function exportsOf
+(text) {
+  let out, m, re
+
+  out = []
+  text = uncommented(text)
+  re = /export\s*\n(async\s+)?(function|let|const|var|class)\s+([A-Za-z_$][\w$]*)/g
+  while ((m = re.exec(text)))
+    out.push(m[ 3 ])
+  re = /export\s*\{([^}]*)\}/g
+  while ((m = re.exec(text)))
+    m[ 1 ].split(',').forEach(part => {
+                                let bits
+
+                                bits = part.trim().split(/\s+as\s+/)
+                                if (bits[ 0 ].trim().length)
+                                  out.push(bits[ bits.length - 1 ].trim())
+                              })
+  return out.filter(n => /^[A-Za-z_$][\w$]*$/.test(n))
+}
+
+// Every `Profile.<name>` use under `dirs` except the module's own file, as a
+// Set. A commented-out use is not a use, which `uncommented` already gives.
+export
+function profileUses
+(dirs) {
+  let out, files
+
+  out = new Set()
+  files = []
+  dirs.forEach(d => walk(Path.join(root, d), files))
+  files.forEach(f => usesIn(f, out))
+  return out
+}
+
+// One file's `Profile.<name>` names added to `out`, skipping the module itself.
+function usesIn
+(f, out) {
+  let rel, text
+
+  rel = Path.relative(root, f)
+  if (rel == Path.join('js', 'main-profile.mjs'))
+    return
+  text = uncommented(Fs.readFileSync(f, 'utf8'))
+  for (let m of text.matchAll(/\bProfile\.([A-Za-z_$][\w$]*)/g))
+    out.add(m[ 1 ])
+}
+
+function walk
+(dir, out) {
+  if (Fs.existsSync(dir) == 0)
+    return
+  Fs.readdirSync(dir).forEach(name => pushEntry(dir, name, out))
+}
+
+function pushEntry
+(dir, name, out) {
+  let p
+
+  p = Path.join(dir, name)
+  if (Fs.statSync(p).isDirectory()) {
+    if ([ 'lib', 'node_modules' ].includes(name) || name.startsWith('.'))
+      return
+    walk(p, out)
+    return
+  }
+  if (name.endsWith('.mjs'))
+    out.push(p)
+}
+
+// The names in `names` that nothing outside the module reads. Both export
+// spellings are compared, so `init` (named from js/main.mjs) and `hist` (read as
+// `Profile.hist.add` in js/main-browse.mjs) are live while `initHist`, called
+// only from the module's own `init`, is not: a call from inside is not a caller
+// of the surface.
+export
+function unreached
+(names, used) {
+  return names.filter(name => used.has(name) == 0).sort()
+}
+
 // The members with no route, as `['hist.filter']`.
 export
 function unrouted
@@ -317,6 +421,47 @@ function treeArityIsRight
   deepEqual(bad, [], 'placeholders and values disagree: ' + bad.join('; '))
 }
 
+// The export rule against the real module: every name it exports is named
+// outside it.
+function treeExportsAreReached
+() {
+  let bad
+
+  bad = unreached(exportsOf(read('js/main-profile.mjs')),
+                  profileUses([ 'js', 'ext', 'bin', 'test' ]))
+  deepEqual(bad, [], 'exports no caller outside the module can reach: ' + bad.join(', '))
+}
+
+// The scan has to see the export list and the callers, or "clean" means nothing:
+// `init` is named from js/main.mjs, and `hist` is read as `Profile.hist.add`.
+// A call from inside the module is not a caller, which is the difference between
+// `init` (live) and `initHist` (a piece of `init`).
+function scanSeesBothSides
+() {
+  let text
+
+  text = 'export\nfunction init\n() { initHist() }\nexport\nfunction initHist\n() {}\n'
+  deepEqual(exportsOf(text), [ 'init', 'initHist' ], 'both exports are read')
+  deepEqual(profileUses([ 'js' ]).has('init'), true, 'the caller outside is read')
+  deepEqual(profileUses([ 'js' ]).has('initHist'), false, 'a call from inside is not a caller')
+  deepEqual(unreached([ 'init', 'initHist' ], new Set([ 'init' ])), [ 'initHist' ],
+            'the export only its own init calls is still dead')
+}
+
+// A planted copy of the defect is caught and named, so the rule is shown able to
+// fail rather than only ever passing: `onSave` is exported and named nowhere,
+// which is exactly th22's leftover.
+function plantedDeadExportIsCaught
+() {
+  let text
+
+  text = 'export\nfunction onSave\n(e, ch, args) { return {} }\n'
+  deepEqual(unreached(exportsOf(text), new Set()), [ 'onSave' ],
+            'an export with no caller is caught')
+  deepEqual(unreached(exportsOf('export { onSave as saved }\n'), new Set()), [ 'saved' ],
+            'the block spelling is read under its exported name')
+}
+
 test('members', 'the literal members are read in order', membersAreRead)
 test('members', 'a member named in a comment is not a member', commentIsNotAMember)
 test('routes', 'the onAcmd arms are read as store.member', routeIsRead)
@@ -324,5 +469,8 @@ test('args', 'a call is counted by its top-level arguments', plantedArgsAreCount
 test('arity', 'a planted two-placeholder statement with one value is caught', plantedArityIsCaught)
 test('route', 'every profile store member is routed by an onAcmd arm', treeIsRouted)
 test('arity', 'a prepared statement is given one value per placeholder', treeArityIsRight)
+test('exports', 'every export of js/main-profile.mjs is named outside it', treeExportsAreReached)
+test('exports', 'the export scan reads the list and the callers', scanSeesBothSides)
+test('exports', 'a planted dead export is caught and named', plantedDeadExportIsCaught)
 
 Object.entries(tests).forEach(group => globalThis.describe(group[ 0 ], () => group[ 1 ].forEach(t => globalThis.it(t.name, t.cb))))

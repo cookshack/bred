@@ -31,7 +31,6 @@ function initPrompt
              load }
 }
 
-export
 function initHist
 () {
   let path, db
@@ -231,19 +230,6 @@ function onLoad
 
   s = getStore(storeName)
   e.sender.send(ch, { data: s.store })
-}
-
-export
-function onSave
-(e, ch, args) {
-  let s
-
-  s = getStore(args[0])
-  args[1].forEach(a => {
-                    s.set(a[0], a[1])
-                  })
-
-  return {}
 }
 
 export

@@ -11,7 +11,6 @@ import * as Tron from './tron.mjs'
 import * as View from './view.mjs'
 import * as Win from './win.mjs'
 
-export
 function shared
 () {
   return Win.shared().cut

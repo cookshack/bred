@@ -26,6 +26,25 @@ import Path from 'node:path'
 // `link` from both js/dir.mjs and the pane tests -- so these three were the only
 // ones whose `export` said "reach in" while nothing did.
 //
+// js/Em.mjs, js/cut.mjs and js/mode.mjs (ch350) had one each, and are the same
+// shape once more. `Em.reset` is called twice inside js/Em.mjs -- from `init`,
+// which starts from an empty map, and from `handle`, where a run command that
+// answered the event clears the pending sequence -- and no `Em.reset` exists in
+// js/, ext/, bin/ or test/. `Cut.shared` is how every function in js/cut.mjs
+// reaches the ring (`shared().ring`), through `Win.shared().cut`, and no
+// `Cut.shared` exists anywhere; the module's other four names (`init` from
+// js/bred.mjs, and `add`, `nth`, `roll` from the editor, the tree and the cuts
+// test) are all reachable. `Mode.checkKey` refuses a key that is not a non-empty
+// string and is called once, from `Mode.add`, where the caller can still see
+// what it passed; no `Mode.checkKey` exists, while the module's other nine names
+// are read off `Mode`.
+//
+// They are the three the scan proposed that also survive a bare-word check
+// outside their module, which is why the list holds them and not, say,
+// `WodeView.voffFocus`: that one is live through js/wode-view.mjs's own `init`,
+// which the wode test pins, and `Ext.unload` is live as `Ext.unload` in the
+// extension tests.
+//
 // js/shell.mjs (ch342) declared seven the same way: `divW` and `nextCh` are
 // called from `shell1` and `runToString`, `rerun` from the two "Rerun command?"
 // confirms, `initJs` and `initShell` from `init`, and `reErr`/`reFile` from
@@ -103,7 +122,10 @@ modules = [ { file: Path.join('js', 'vc.mjs'), alias: 'Vc' },
             { file: Path.join('js', 'bred.mjs'), alias: 'Bred' },
             { file: Path.join('js', 'dir-ops.mjs'), alias: 'DirOps' },
             { file: Path.join('js', 'man-char.mjs'), alias: 'Char' },
-            { file: Path.join('js', 'opt-util.mjs'), alias: 'OptUtil' } ]
+            { file: Path.join('js', 'opt-util.mjs'), alias: 'OptUtil' },
+            { file: Path.join('js', 'Em.mjs'), alias: 'Em' },
+            { file: Path.join('js', 'cut.mjs'), alias: 'Cut' },
+            { file: Path.join('js', 'mode.mjs'), alias: 'Mode' } ]
 
 function test
 (group, name, cb) {

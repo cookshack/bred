@@ -471,7 +471,6 @@ function handle
   return originalHandle(we, view)
 }
 
-export
 function reset
 () {
   wes = []

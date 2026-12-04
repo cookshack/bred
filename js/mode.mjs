@@ -31,7 +31,6 @@ function genericViewReopen
                   whenReady)
 }
 
-export
 function checkKey
 (key) {
   // A mode's key is its identity: `get`/`remove` lowercase it and test it for

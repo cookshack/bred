@@ -9349,6 +9349,19 @@
       "note": "Dropped the export keyword from six names that only their own file can reach: js/vc.mjs's initStash, initHub, initCommit and initEqual (each called from Vc.init's body, nothing else in js/, ext/, bin/ or test/), and js/ed.mjs's emRevert (read by Prompt.demand, assigned by Ed.init, both in-file) and addCTags (called by initCTags in-file). No Vc[...]/Ed[...] dynamic access exists in the tree. The pin is test/module-exports.mjs, the last pair in the test/*-exports.mjs family that pins the same rule for Buf, Frame, Menu, Opt, Panel, Subagent and Tab; it fails at base naming initCommit, initEqual, initHub, initStash and addCTags and passes after. Its population includes test/, unlike the six siblings, because the rule's other candidate Vc.ensureMainUpToDate is a genuine testing seam driven by test/vc-main-up-to-date.mjs (the thumbFor shape) -- the six this lands are named nowhere at all outside their own file. Measured: npx mocha --exit test/module-exports.mjs 3 passing (2 passing 1 failing at base); vc + vc-main-up-to-date + ed + ed-modified + ed-revert + module-exports 26 passing; full npx mocha --exit 3300 passing, 2 pending (main was 3297, the +3 are this file's cases); npm run check clean. Landed at 748a9582.",
       "doneHash": "27c82ed5",
       "proof": "npx mocha --exit test/module-exports.mjs"
+    },
+    {
+      "id": "ch337",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "cmd add",
+      "files": [
+        "a"
+      ],
+      "repro": "x"
     }
   ],
   "measures": {

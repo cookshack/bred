@@ -325,4 +325,6 @@ function reset
   exts = {}
 }
 
-_internals = { canon, reset }
+// `unload` is not exported (see its note): the 'remove extension' command is the
+// only caller. A test that wants to check what `free` takes back needs it here.
+_internals = { canon, reset, unload }

@@ -69,7 +69,6 @@ function runBoot
       return { home: '/tmp',
                app: ${ JSON.stringify(repoRoot) },
                user: '/tmp',
-               initFile: 0,
                cwd: ${ JSON.stringify(repoRoot) },
                shell: '/bin/sh',
                version: 't',

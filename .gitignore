@@ -44,5 +44,7 @@ codemirror-src
 # the merge gate`s own scratch worktree (bin/loop-merge.mjs)
 /verify-land/
 
-# the user's startup code, loaded as an extension (doc/Init.md)
-/ext/init/
+
+# the user's startup extension: the directory is tracked, the code is not
+/ext/init/*
+!/ext/init/.gitkeep

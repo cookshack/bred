@@ -2,7 +2,6 @@ import { equal, ok } from 'node:assert/strict'
 
 // makeCmDiag is not exported, but we can reach it via _internals
 import * as Lint from '../ext/core/lint.mjs'
-import * as Loc from '../js/loc.mjs'
 
 let tests, makeCmDiag
 
@@ -246,61 +245,9 @@ if (makeCmDiag) {
 
 // --- eslintConfigFor tests ---
 
-if (Lint._internals?.eslintConfigFor) {
-  test('eslintConfigFor', 'init buffer declares Bred globals',
-       () => {
-         let config
-
-         Loc.configDirSet('/home/u/.config/bred')
-         Loc.initFileSet(0)
-         config = Lint._internals.eslintConfigFor({ buf: { path: '/home/u/.config/bred/init.js' } })
-         equal(config.languageOptions.globals.Opt, 'readonly')
-         equal(config.languageOptions.globals.Cmd, 'readonly')
-         equal(config.languageOptions.globals.Win, 'readonly')
-       })
-
-  test('eslintConfigFor', 'keeps configured globals',
-       () => {
-         let config
-
-         Loc.configDirSet('/home/u/.config/bred')
-         Loc.initFileSet(0)
-         config = Lint._internals.eslintConfigFor({ buf: { path: '/home/u/.config/bred/init.js' } })
-         ok('console' in config.languageOptions.globals)
-       })
-
-  test('eslintConfigFor', 'tolerates doubled slash',
-       () => {
-         let config
-
-         Loc.configDirSet('/home/u/.config/bred')
-         Loc.initFileSet(0)
-         config = Lint._internals.eslintConfigFor({ buf: { path: '/home/u/.config/bred//init.js' } })
-         equal(config.languageOptions.globals.Opt, 'readonly')
-       })
-
-  test('eslintConfigFor', 'symlinked init file by real path',
-       () => {
-         let config
-
-         Loc.configDirSet('/home/u/.config/bred')
-         Loc.initFileSet('/home/u/dotfiles/bred-init.js')
-         config = Lint._internals.eslintConfigFor({ buf: { path: '/home/u/dotfiles/bred-init.js' } })
-         equal(config.languageOptions.globals.Opt, 'readonly')
-         Loc.initFileSet(0)
-       })
-
-  test('eslintConfigFor', 'other buffers unchanged',
-       () => {
-         let config
-
-         Loc.configDirSet('/home/u/.config/bred')
-         Loc.initFileSet('/home/u/dotfiles/bred-init.js')
-         config = Lint._internals.eslintConfigFor({ buf: { path: '/home/u/src/bred/js/foo.mjs' } })
-         equal(config.languageOptions.globals.Opt, undefined)
-         Loc.initFileSet(0)
-       })
-}
+// The classic `init.js` got a globals table because Bred wrapped it in a function
+// whose parameters it injected. That wrapper is gone (`doc/Init.md`): startup code
+// is an extension and imports what it uses, so there is no exception left to test.
 
 // --- dispatch ---
 

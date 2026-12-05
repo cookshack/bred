@@ -17,7 +17,7 @@
     "inspect": "electron --inspect=5656 .",
     "mime": "./bin/generate-mime-by-ext",
     "check": "./node_modules/@cookshack/build/bin/check --ignore-pattern 'ext/init/**' js/*.mjs js/*.js ext/*/*.mjs test/*.mjs bin/*.mjs && node bin/check-layering.mjs && node bin/check-dispatch.mjs && node bin/check-cmd-names.mjs && node bin/check-namespaces.mjs && node bin/check-mess-args.mjs && node bin/check-tron-callbacks.mjs && node bin/check-tron-channels.mjs && node bin/check-tron-promises.mjs && node bin/check-oc-events.mjs && node bin/check-hooks.mjs && node bin/check-minimap-patch.mjs",
-    "format": "./node_modules/@cookshack/build/bin/format js/*.mjs js/*.js ext/*/*.mjs test/*.mjs bin/*.mjs",
+    "format": "./node_modules/@cookshack/build/bin/format --ignore-pattern 'ext/init/**' js/*.mjs js/*.js ext/*/*.mjs test/*.mjs bin/*.mjs",
     "prepare": "husky && node bin/set-hooks.mjs",
     "postinstall": "make prep && sha256sum package-lock.json | cut -d' ' -f1 > .bred-module-hash"
   },

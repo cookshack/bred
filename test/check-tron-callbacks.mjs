@@ -64,32 +64,36 @@ function root
 }
 
 // The call site this row was filed for, read straight from the source: a failed
-// `init.load` used to test `data.exist` before it looked at `err`, and on the
-// reject path `Tron.cmd` calls its callback with no payload at all, so the one
-// branch written to report the failure threw a TypeError instead. Asserting on
-// the text keeps this pin independent of the check it introduces, so it is red
-// at base on the defect itself.
-function initLoadCallback
+// callback used to test its payload before it looked at `err`, and on the reject
+// path `Tron.cmd` calls back with no payload at all, so the one branch written to
+// report the failure threw a TypeError instead. `init.load` was the call site the
+// row named; it is gone (`doc/Init.md` -- startup code is an extension now), and
+// the check itself is general, so this pin reads a site that is still here.
+//
+// `file.exists` is the right one: it is called with a callback by the loader and
+// by `start3`, and losing it would take the extension style with it.
+function errBeforePayload
 () {
   let text, lines, start, body, errAt, dataAt
 
-  text = Fs.readFileSync(Path.join(root(), 'js/bred.mjs'), 'utf8')
+  text = Fs.readFileSync(Path.join(root(), 'js/ext.mjs'), 'utf8')
   lines = text.split('\n')
-  start = lines.findIndex(l => /Tron\.cmd\(\s*'init\.load'/.test(l))
-  equal(start >= 0, true, 'the init.load call is still there')
+  start = lines.findIndex(l => /Tron\.cmd\(\s*'file\.exists'/.test(l))
+  equal(start >= 0, true, 'the file.exists call is still there')
   // the callback body, up to its closing line, with comments removed so the note
   // that documents the fix neither hides nor fakes the order
   body = lines.slice(start, start + 12).join('\n')
   body = body.replace(/\/\/[^\n]*/g, '')
   errAt = body.search(/if\s*\(\s*err\s*\)/)
-  dataAt = body.search(/data\??\.exist/)
-  equal(errAt >= 0, true, 'the init.load callback tests err')
+  dataAt = body.search(/data\??\.exists/)
+  equal(errAt >= 0, true, 'the callback tests err')
+  equal(dataAt >= 0, true, 'and reads its payload')
   equal(errAt < dataAt, true,
-        'the init.load callback tests err before data.exist, which is undefined on the reject path: ' +
+        'the callback tests err before its payload, which is undefined on the reject path: ' +
         lines.slice(start, start + 12).map(l => l.trim()).join(' | '))
 }
 
-test('startup', 'the init.load callback tests err before its payload', initLoadCallback)
+test('startup', 'a callback tests err before its payload', errBeforePayload)
 
 // The bug the check exists for: the reject path carries no payload, so the
 // branch that was meant to report the failure is the branch that crashes.

@@ -3,13 +3,13 @@ import * as Menu from '../js/menu.mjs'
 import * as Place from '../js/place.mjs'
 import { setupDom } from './dom-help.mjs'
 
-// `Place` is part of the init.js API: it is one of the names js/bred.mjs hands
-// the user's init file (js/common-init-args.mjs), so `Place.add('mark', path)`
-// is how the user adds an entry to the window's Places menu. That file runs in
-// `start3`, while `Menu.make` -- which calls `places.update()` once -- runs
-// earlier, in `start2`, when `Win.add` builds the window. `Menu.open` and
-// `open0` only toggle classes and never refresh the list, so a place added
-// from init.js was stored and drawn nowhere: the menu showed only the built-in
+// `Place` is part of the API a user's startup code reaches -- today the
+// `ext/init` extension -- so `Place.add('mark', path)` is how the user adds an
+// entry to the window's Places menu. That code runs in `start3`, while
+// `Menu.make` -- which calls `places.update()` once -- runs earlier, in
+// `start2`, when `Win.add` builds the window. `Menu.open` and `open0` only
+// toggle classes and never refresh the list, so a place added from init was
+// stored and drawn nowhere: the menu showed only the built-in
 // Home, Bred, / and /tmp rows.
 //
 // The test reads the built markup rather than a rendered menu: what the user
@@ -45,7 +45,7 @@ test('places', 'a place added after the menu is built appears when it opens',
        Place.init()
        menu = Menu.make({})
 
-       // init.js adds the place: after Menu.make, which is when start3 runs.
+       // init adds the place: after Menu.make, which is when start3 runs.
        Place.add('mark', '/tmp/mark')
 
        // Opening the menu is what the user does next.
@@ -53,7 +53,7 @@ test('places', 'a place added after the menu is built appears when it opens',
 
        w = placesW(menu)
        equal(names(w).includes('mark'), true,
-             'the place added from init.js is not in the Places menu: ' + names(w).join(', '))
+             'the place added from init is not in the Places menu: ' + names(w).join(', '))
      })
 
 test('places', 'the built-in rows are still there after a refresh',

@@ -1,0 +1,56 @@
+import { equal } from 'node:assert/strict'
+import Fs from 'node:fs'
+import Path from 'node:path'
+
+// The startup extension's module is not in the repository: `ext/init/` is
+// tracked, `ext/init/init.mjs` is gitignored, and a missing one is the ordinary
+// case (most checkouts never link a personal init). Two consequences are worth a
+// pin, because both were wrong at some point in this change:
+//
+//   - the absence must not be reported as an error. `Ext.load` reports a failed
+//     import, so the loader has to ask whether the file is there;
+//   - the file being absent must not fail the repository's own gates, which read
+//     `ext/` (the lint's glob, ext-free's scan, module-exports' population).
+
+let root, tests
+
+function test
+(group, name, cb) {
+  tests[group] = tests[group] || []
+  tests[group].push({ name, cb })
+}
+
+tests = {}
+root = Path.resolve(Path.dirname(new URL(import.meta.url).pathname), '..')
+
+test('dir', 'the directory is tracked and the module is not',
+     () => {
+       let ignore, src
+
+       ignore = Fs.readFileSync(Path.join(root, '.gitignore'), 'utf8')
+       equal(/^\/ext\/init\/\*$/m.test(ignore), true, 'ext/init/* is ignored')
+       equal(/^!\/ext\/init\/\.gitkeep$/m.test(ignore), true, 'and .gitkeep is not')
+       equal(Fs.existsSync(Path.join(root, 'ext', 'init', '.gitkeep')), true,
+             'so the directory exists in a fresh clone')
+       src = Fs.readFileSync(Path.join(root, 'js', 'bred.mjs'), 'utf8')
+       equal(/Tron\.cmd\('file\.exists'/.test(src), true,
+             'the loader asks before importing, rather than letting Ext.load report a missing file')
+       equal(/if \(data\?\.exists == 0\)/.test(src), true,
+             'and treats a missing module as ordinary')
+     })
+
+test('dir', 'a checkout with no personal init passes its own scans',
+     () => {
+       let lint, free
+
+       lint = Fs.readFileSync(Path.join(root, 'package.json'), 'utf8')
+       equal(lint.includes("--ignore-pattern 'ext/init/**'"), true,
+             'the linter skips the user\'s module, which is not written to this style')
+       free = Fs.readFileSync(Path.join(root, 'test', 'ext-free.mjs'), 'utf8')
+       equal(/name == 'init' \? 0 : 1/.test(free), true,
+             'and the free scan skips it: its commands belong to the owner, not to free')
+     })
+
+Object.entries(tests).forEach(group => globalThis.describe(group[0],
+                                                           () => group[1].forEach(t => globalThis.it(t.name,
+                                                                                                     t.cb))))

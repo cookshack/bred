@@ -8,7 +8,6 @@ import * as Ext from './main-ext.mjs'
 import * as MainFile from './main-file.mjs'
 import * as Files from './main-files.mjs'
 import * as Hover from './main-hover.mjs'
-import * as InitArgs from './common-init-args.mjs'
 import { log } from './main-log.mjs'
 import * as Log from './main-log.mjs'
 import * as Lsp from './main-lsp.mjs'
@@ -97,61 +96,38 @@ function cmdTestThrow
   return {}
 }
 
-// A throw in the init file rejects the wrapper's promise, and a rejected promise
-// is not a window error: `globalThis.onerror` never fires for it and nothing
-// listens for `unhandledrejection`, so the failure appeared only in DevTools --
-// attributed to bred.html, with the injected script's line -- while Messages
-// showed "Loading your init.js..." and never the rest. `{ err }` is the shape
-// the reader path already sends, and the renderer's `init.load` callback reports
-// it with `Mess.yell`.
-function reportInitError
-(file, ch, e, err) {
-  log('Loading ' + file + ': failed: ' + err.message)
-  e.sender.send(ch, { err })
-}
+// `secrets.json`, beside the profile, for values that must not be in a file the
+// rest of the machine can read. Bred is edited in a checkout that agents and
+// extensions can read; an init extension that hard-codes a token puts it in front
+// of every one of them. The keys are option names (`core.vc.github.token`), and
+// the renderer applies them with `Opt.apply`, which does not write them into the
+// profile.
+//
+// Missing is the normal case: most people keep no secrets here. A file that is
+// present but unparseable is reported without its contents, because the message
+// ends up in a buffer.
+function readSecrets
+(user) {
+  let file
 
-function onLoadInit
-(e, ch) {
-  let win
-
-  win = BrowserWindow.fromWebContents(e.sender)
-
-  if (options.skipInit) {
-    log('Skipping load of your init.js.')
-    e.sender.send(ch, { skip: 1 })
+  if (user == undefined)
+    return 0
+  file = Path.join(user, 'secrets.json')
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8'))
   }
-  else if (dirUserData) {
-    let file
-
-    file = Path.join(dirUserData, 'init.js')
-    log('Loading ' + file + '...')
-    fs.readFile(file, 'utf8', (err, js) => {
-                                if (err) {
-                                  if (err.code == 'ENOENT') {
-                                    log('Loading ' + file + ": missing, that's OK")
-                                    e.sender.send(ch, { exist: 0 })
-                                    return
-                                  }
-                                  log('Loading ' + file + ': ' + err.message)
-                                  e.sender.send(ch, { err })
-                                  return
-                                }
-                                js = '(function (' + InitArgs.params() + ') { "use strict"; Mess.log("Loading your init.js...");\n' + js + ';\nMess.log("Loading your init.js... done"); })(' + InitArgs.call() + ')'
-                                win.webContents.executeJavaScript(js).then(() => {
-                                                                             log('Loading ' + file + ': done.')
-                                                                             setTimeout(() => e.sender.send(ch, { exist: 1 })) // timeout because wtf slow
-                                                                           }).catch(initErr => reportInitError(file, ch, e, initErr))
-                              })
-  }
-  else {
-    log('Path userData missing, skipping load of your init.js')
-    e.sender.send(ch, { err: new Error('Path userData missing') })
+  catch (err) {
+    // Missing is normal; a file that exists and cannot be parsed is not, and the
+    // reason is worth a line (the contents are never logged).
+    if ((err.code == 'ENOENT') == 0)
+      log('secrets.json: ' + err.message)
+    return 0
   }
 }
 
 function onPaths
 (e) {
-  let home, user, win, frame, initFile
+  let home, user, win, frame
 
   frame = Profile.stores.frame
 
@@ -169,20 +145,17 @@ function onPaths
   catch (err) {
     console.warn('failed to get userData: ' + err.message)
   }
-  try {
-    // follow symlinks, since the buffer path is replaced by the real path
-    initFile = fs.realpathSync(Path.join(user, 'init.js'))
-  }
-  catch {
-    initFile = 0
-  }
   return { home,
            app: app.getAppPath(),
            user,
-           initFile,
+           secrets: readSecrets(user),
            cwd: Process.cwd(),
            shell,
            profile: Profile.name(),
+           // The old `init.js` was evaluated by the main process; `ext/init` is an
+           // ordinary extension now, so the renderer only needs to know whether
+           // this run wants it.
+           skipInit: options.skipInit ? 1 : 0,
            //
            backend: options.backend,
            devtools: { open: win.webContents.isDevToolsOpened() ? 1 : 0 },
@@ -414,9 +387,6 @@ function onCmdCh
 
   if (name == 'ext.remove')
     return wrapOn(e, ch, args, Ext.onRemove)
-
-  if (name == 'init.load')
-    return wrapOn(e, ch, [], onLoadInit)
 
   if (name == 'lsp.edit')
     return wrapOn(e, ch, args, Lsp.onEdit)
@@ -1232,7 +1202,7 @@ async function whenReady
 
   program
     .argument('[file]', 'File to open')
-    .option('--skip-init', 'Skip loading of your init.js file')
+    .option('--skip-init', 'Start without your ext/init extension')
     .addOption(new Commander.Option('--devtools <state>', 'Initial state of devtools').choices([ 'auto', 'on', 'off' ]).default('auto'))
     .option('--wait-for-devtools', 'Wait for devtools to load before starting. Slower, but useful for debugging startup.')
     .option('--wait', 'Same as --wait-for-devtools.')

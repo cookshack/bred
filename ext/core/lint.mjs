@@ -4,8 +4,6 @@ import * as Buf from '../../js/Buf.mjs'
 import * as Cmd from '../../js/cmd.mjs'
 import * as Ed from '../../js/ed.mjs'
 import * as Icon from '../../js/icon.mjs'
-import * as InitArgs from '../../js/common-init-args.mjs'
-import * as Loc from '../../js/loc.mjs'
 import * as Mess from '../../js/mess.mjs'
 import * as Opt from '../../js/opt.mjs'
 import * as Pane from '../../js/Pane.mjs'
@@ -23,29 +21,14 @@ eslintConfig = { languageOptions: EslintConfig.languageOptions,
                  plugins: EslintConfig.plugins,
                  rules: EslintConfig.rules }
 
-// init.js is wrapped in a function whose parameters are injected by Bred, so
-// the raw file looks full of undefined variables to the linter.  Declare those
-// names for the init buffer only; real typos are still reported.
-function initGlobalsConfig
-() {
-  return { ...eslintConfig,
-           languageOptions: { ...eslintConfig.languageOptions,
-                              globals: { ...eslintConfig.languageOptions.globals,
-                                         ...InitArgs.globals() } } }
-}
-
+// `eslintConfigFor` returns the config for a view's buffer. There used to be one
+// exception, the classic `init.js`: Bred wrapped it in a function whose
+// parameters it injected, so the file was full of names the linter could not
+// resolve and it got a globals table of its own. Startup code is an extension
+// now (`ext/init/init.mjs`) and imports what it uses, so the exception is gone
+// with the wrapper.
 function eslintConfigFor
-(view) {
-  let path, initPath, real
-
-  path = Loc.make(view.buf.path).normalize()
-  initPath = Loc.make(Loc.configDir().join('init.js')).normalize()
-  if (path == initPath)
-    return initGlobalsConfig()
-  // symlinked init.js: the buffer path is the file's real path
-  real = Loc.initFile()
-  if (real && (path == Loc.make(real).normalize()))
-    return initGlobalsConfig()
+() {
   return eslintConfig
 }
 

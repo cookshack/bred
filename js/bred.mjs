@@ -46,7 +46,7 @@ import { v4 as uuidv4 } from '../lib/uuid/index.js'
 
 //import * as Linters from "../lib/ace-linters/ace-linters.js"
 
-let $os, $version, mouse
+let $os, $secrets, $skipInit, $version, mouse
 
 export
 function version
@@ -130,6 +130,13 @@ function initPackages
                      Ext.init()
                      Place.init()
                      OptUi.init()
+
+                     // Secrets last: every module above has declared its
+                     // options by now, and `Opt.apply` refuses a name nobody
+                     // declared, so this is the first moment the check means
+                     // anything. It does not write them to the profile.
+                     if ($secrets)
+                       Opt.apply($secrets)
 
                      globalThis.bred = { ...globalThis.bred,
                                          Area,
@@ -1845,8 +1852,9 @@ function start1
   Loc.iwdSet(data.cwd || data.app) // initial working dir
   $version = data.version
   $os = data.os
+  $skipInit = data.skipInit
+  $secrets = data.secrets
   Loc.configDirSet(data.user)
-  Loc.initFileSet(data.initFile)
   Loc.shellSet(data.shell)
   Loc.profileSet(data.profile)
 
@@ -1937,38 +1945,22 @@ function start2
   start3(tab)
 }
 
-// The user's startup code, in its modern home: an extension named `init`.
+// The user's own extension, `ext/init`, which is how startup code is written:
+// it is loaded through the same `Ext.load` as every other extension, from the
+// same directory, so it gets `init`/`free`, its commands are owned and taken
+// back, and a throw is reported as `Extension: init: init failed: ...`.
 //
-// `ext/init/init.mjs` is loaded through the same `Ext.load` as every extension,
-// which is the point. It gets `init`/`free`, its `Cmd.add`s are tagged with an
-// owner and taken back on unload, and a throw is reported in Messages as
-// `Extension: init: init failed: ...`. The old path evaluated `init.js` in the
-// window through `executeJavaScript`, where a throw was an unhandled rejection
-// that only DevTools saw, and the statements after it silently never ran.
-//
-// Loaded here rather than from `Ext.loadAll` for the order: the wrapper ran the
-// file after every extension, so an init binding could override an extension's.
-// The file is not in git (`.gitignore`), and its absence is normal: fall back to
-// `init.js` in userData, which stays supported so an un-migrated config keeps
-// working exactly as before.
+// Loaded here rather than from `Ext.loadAll` for the order: it runs after every
+// other extension, so a binding it makes overrides one an extension set. Its
+// absence is normal -- this is a personal extension -- and `--skip-init` is the
+// way to start without it.
 function loadInit
 () {
   let dir, file
 
-  function legacy
-  () {
-    Tron.cmd('init.load', [], (err, data) => {
-                                // err first: Tron.cmd's reject path calls back
-                                // with no payload, so `data.exist` here was a
-                                // TypeError on the one path that reports a
-                                // failed load (bin/check-tron-callbacks.mjs).
-                                if (err)
-                                  Mess.yell('Error loading init: ' + err.message)
-                                else if (data?.exist == 0)
-                                  Mess.say("Loading init: missing, that's OK")
-
-                                Mess.yell('Ready!')
-                              })
+  if ($skipInit) {
+    Mess.log('Skipping load of your ext/init.')
+    return
   }
 
   dir = Loc.appDir()
@@ -1977,15 +1969,18 @@ function loadInit
   file = Loc.make(dir.path)
   file.join('init')
   file.join('init.mjs')
+  // The file is yours: `ext/init/` is in the repository, the module in it is not
+  // (it is gitignored, and most people symlink it from a private checkout). Its
+  // absence is therefore the ordinary case, and `Ext.load` would report it as a
+  // failed import -- so ask first and say nothing.
   Tron.cmd('file.exists', file.path, (err, data) => {
                                        if (err)
-                                         return legacy()
-                                       if (data?.exists) {
-                                         Ext.load(dir, 'init')
-                                         Mess.yell('Ready!')
+                                         return Mess.log('init: ' + err.message)
+                                       if (data?.exists == 0) {
+                                         Mess.log("Loading init: missing, that's OK")
                                          return
                                        }
-                                       legacy()
+                                       Ext.load(dir, 'init')
                                      })
 }
 
@@ -1998,6 +1993,7 @@ function start3
 
   Mess.say('Loading init...')
   loadInit()
+  Mess.yell('Ready!')
   Timing.stop('bred.start3')
 }
 

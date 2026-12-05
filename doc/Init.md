@@ -1,128 +1,115 @@
 # Your init: `ext/init`
 
-Bred has two places to put startup code, and they are the same file in two
-shapes. The old shape is `init.js` in the Electron userData directory, evaluated
-as a classic script with thirteen globals. The new shape is an ordinary
-extension at `ext/init/init.mjs`, which is what this document is about. Both
-still work; `ext/init` wins when it exists.
+Startup code is an extension: `ext/init/init.mjs`, in `ext/` with every other
+extension, loaded by the same loader and written the same way -- imports, `init`,
+`free`. There is no second dialect and no injected globals.
 
-## Why an extension
+The directory `ext/init/` is in the repository. **The module in it is not.** It is
+gitignored (`/ext/init/*`, with only `.gitkeep` tracked), because it is personal:
+a private checkout, a symlink, or a file you keep to yourself. Missing is the
+ordinary case and costs nothing -- Bred asks whether the file exists and starts
+without it.
 
-`js/bred.mjs`'s `loadInit` looks for `ext/init/init.mjs` and, when it finds it,
-calls `Ext.load` -- the same loader every extension in `ext/` uses. That is not
-just tidiness:
-
-- **Errors are reported.** `Ext.load` catches a throw from `init` and says
-  `Extension: init: init failed: ...` in the Messages buffer, then unloads the
-  half-built extension. The old wrapper evaluated your file with
-  `executeJavaScript` and only attached `.then`, so a throw rejected that
-  promise: `globalThis.onerror` does not fire for it, nothing listens for
-  `unhandledrejection`, and the failure appeared only in DevTools (attributed to
-  `bred.html`) while Messages stopped at "Loading your init.js...". Worse, the
-  statements after the throw never ran, silently.
-- **Commands have an owner.** `Ext.load` wraps `init` in `Cmd.setOwner('init')`,
-  and unloading runs `free()` then `Cmd.removeOwned('init')`, so a command your
-  file added cannot outlive the file that added it.
-- **It can be taken apart.** `free()` is called on unload, so init can grow a
-  reload path instead of requiring a restart.
-- **It runs last.** It is loaded from `start3`, after every extension, which is
-  the order the old wrapper had: an `Em.on` in your init overrides an
-  extension's binding.
-
-## The shape
+```sh
+ln -s ~/src/private/bred-init/init.mjs ~/src/bred/ext/init/init.mjs
+```
 
 ```javascript
 import * as Cmd from '../../js/cmd.mjs'
-import * as Ed from '../../js/ed.mjs'
-import * as Em from '../../js/Em.mjs'
 import * as Opt from '../../js/opt.mjs'
-import * as Pane from '../../js/Pane.mjs'
-import * as Place from '../../js/place.mjs'
-
-let bound, placed
-
-bound = []
-placed = []
-
-function bind
-(key, cmd) {
-  Em.on(key, cmd)
-  bound.push(key)
-}
-
-function go
-(key, name, path) {
-  Cmd.add(name, () => Pane.open(path))
-  bind(key, name)
-}
-
-function place
-(key, name, path) {
-  Place.add(name, path)
-  placed.push(name)
-  go(key, 'go ' + name.toLowerCase(), path)
-}
 
 export
 function init
 () {
   Opt.set('ruler.col', 80)
-  bind('C-c c', 'compile')
-  go('C-c i', 'go invoice', ':invoice')
-  place('A-g b', 'bin', ':bin/')
-  Ed.addCTags('/home/matt/fresh/main/gvmd/src/TAGS.mjs')
+  Cmd.add('my command', () => 0)
 }
 
 export
 function free
 () {
-  bound.forEach(seq => Em.remove(seq))
-  placed.forEach(name => Place.remove(name))
+  // Only what the registry cannot take back on its own: `Cmd.add` is owned by
+  // the loader, key bindings and places are not.
 }
 ```
 
-`Cmd.add` needs no bookkeeping. `Menu.add` entries do (see `ext/samples`'
-`free`, which calls `Menu.remove`). `Place.remove` exists for this; `Place.init`
-clears the built-in places too and is not an unload.
+Comments are yours to keep. `//` lines are how an option, a binding or a path is
+parked and remembered, and nothing reads them the way a linter would.
 
-## Migration
+## Why it moved
 
-1. `mkdir -p ext/init`
-2. Copy the body of your `init.js` into `ext/init/init.mjs`, replace the
-   thirteen globals with imports (they are the modules of the same name:
-   `Cmd`, `Dom`, `Ed`, `Em`, `Hist`, `Loc`, `Opt`, `Pane`, `Mess`, `Mode`,
-   `Dir`, `Place`, `Win`), and wrap it in `init()`.
-3. Add `free()` for what you registered outside `Cmd.add`.
-4. Leave `init.js` untouched until the new file works; the next start prefers
-   `ext/init` and leaves `init.js` alone. Delete it when you are happy.
+The old path read `init.js` from the Electron userData directory and evaluated
+it as a classic script with thirteen injected globals. Two things made that
+worse than an extension:
 
-Two pieces of the old file are no longer needed: `Win.current().menu.places.update()`
-(Places refresh when the menu opens, ch328) and `if (0)` blocks.
+- **A failure vanished.** `executeJavaScript` had only a `.then`, so a throw
+  rejected that promise. `globalThis.onerror` does not fire for a rejected
+  promise and nothing listens for `unhandledrejection`, so the failure appeared
+  only in DevTools -- attributed to `bred.html`, with the injected script's line
+  -- while Messages stopped at "Loading your init.js...". The statements after
+  the throw never ran.
+- **Nothing was owned.** Its commands had no owner, so they could not be taken
+  back; there was no `free`, and reloading meant restarting Bred.
 
-## What is in git, and what is not
+As an extension it gets all of that: `Ext.load` reports a failed `init` as
+`Extension: init: init failed: ...` and unloads the half-built extension, the
+loader wraps `init` in `Cmd.setOwner('init')` so `unload` runs `free()` and then
+`Cmd.removeOwned('init')`, and a reload is "remove, then add".
 
-`ext/init/` is ignored by git and by eslint (`--ignore-pattern` in `npm run
-check`), because it is your configuration, not the project's: it holds tokens and
-it may be written in a style the project's linter does not share. The logic
-checks (`bin/check-layering.mjs`, `bin/check-tron-channels.mjs`, ...) still walk
-`ext/`, so a typo'd channel or a disallowed import in your file is caught.
+It still runs last. `js/bred.mjs`'s `loadInit` loads it from `start3`, after every
+other extension, so a binding it makes overrides one an extension set -- the
+order the old wrapper had.
 
-The ignore has one consequence worth knowing. Lane worktrees are cut from git, so
-they do not contain `ext/init`, and `test/module-exports.mjs` in a lane cannot see
-the exports your init uses. A function only your init calls would look dead there
-and an export sweep could remove it again -- which is exactly what happened to
-`Ed.addCTags` (ch336). The defence is a committed test, not the personal file:
-`test/ed-ctags.mjs` calls `addCTags`, so the name has a reader in every checkout
-and every lane.
+## Secrets
 
-Any API your init uses that is not otherwise used by the project should get the
-same witness, or be made declarative (below).
+**Keep secrets out of every repository, including a private one.** `secrets.json`
+beside the profile holds them:
 
-## Later: the declarative half
+```json
+{
+  "core.vc.github.token": "",
+  "query.key": "",
+  "query.google.key": "",
+  "query.google.cx": ""
+}
+```
 
-Most of an init file is data: options, keybindings, places. The direction is an
-`export let config` beside `init`, applied by the loader (`{ options, keys,
-places }`), with `init` left for the callbacks only. That makes a bad option name
-a named error at load time instead of a silent no-op, and it shrinks the API
-surface your file has to reach. `Ed.addCTags` is the first candidate: a
-`core.ctags.files` option would be the declarative version of it.
+The keys are option names, and `js/main.mjs` reads the file at startup while
+`js/bred.mjs` applies it with `Opt.apply`, which is `Opt.set` without the profile
+write -- so a token loaded this way is never copied into the profile as well. A
+name nobody declared is reported by name only, never by value. The file is not
+tracked by anything and lives in the userData directory.
+
+## What can be taken back
+
+`Cmd.add` needs no bookkeeping: the command owner does it. Anything else has to
+be named in `free`:
+
+| Registration | Inverse |
+|---|---|
+| `Em.on(seq, cmd)` | `Em.remove(seq)` |
+| `Place.add(name, path)` | `Place.remove(name)` |
+| `Menu.add(parent, entry)` | `Menu.remove(parent, entry)` |
+| `Opt.onSet(name, cb)` | no remover yet; do not register from init |
+| `Ed.addCTags(file)` | additive; adding the same file twice is a no-op |
+
+`Opt.set` is not a registration: it writes the option and the profile, and the
+Options UI is where it is undone.
+
+## The API
+
+Everything `js/` exports is reachable by import, and the export rule in
+`test/module-exports.mjs` only removes an export when nothing in `js/`, `ext/`,
+`bin/` or `test/` names it. Your file is gitignored, so it is not part of that
+population and cannot keep a name alive on its own -- which is how `Ed.addCTags`
+was removed in ch336. A name that only personal init uses needs a committed
+witness: `test/ed-ctags.mjs` calls `addCTags`, so it has a reader in every
+checkout and every lane.
+
+Imports work here (and could not from a config directory) because this file is
+inside the app: Bred's modules are singletons, and a module loaded from anywhere
+else would be a second `Opt` and a second `Cmd`.
+
+## Skip it
+
+`electron . --skip-init` starts without loading this extension.

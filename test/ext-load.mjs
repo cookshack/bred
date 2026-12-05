@@ -4,6 +4,7 @@ import Url from 'node:url'
 
 import * as Cmd from '../js/cmd.mjs'
 import * as Ext from '../js/ext.mjs'
+import * as Place from '../js/place.mjs'
 import * as Mess from '../js/mess.mjs'
 
 // An extension whose `init()` throws did NOT load: the module imported, but
@@ -90,6 +91,10 @@ globalThis.bred = { _shared: () => _shared }
 // `Cmd.add`, so initialise that registry only if nothing else has.
 if (Cmd.hist == undefined)
   Cmd.init()
+// The fixture's init adds a place, and `Place`'s list is a module-level `let` that
+// is undefined until `Place.init` -- which `start2` calls in the app. Initialise it
+// only when nothing else has (the same rule as `Cmd.init` above).
+Place.init()
 Ext._internals.reset()
 
 dir = Path.join(Path.dirname(Url.fileURLToPath(import.meta.url)), 'fixtures', 'ext-bad') + '/'
@@ -131,6 +136,43 @@ test('load', 'a failed init is not loaded, is reported, and its commands are tak
              'the report carries the reason init gave')
        deepEqual(rejections, [],
                  'the failure is handled, not an unhandled rejection')
+     })
+
+// `ext/init` is loaded by name like any other extension (`js/bred.mjs`'s
+// `loadInit`), so the fixture for it is one whose `init` makes a binding, a place
+// and a command -- the three things a personal init does -- and whose `free`
+// takes the first two back. `Cmd` is the loader's own rollback and is covered
+// above; this is the part the registry cannot know about.
+test('load', 'an init extension can take back the bindings and places it made',
+     async () => {
+       let called, onLoad, prev
+
+       called = []
+       onLoad = name => called.push(name)
+       prev = globalThis.tron
+       globalThis.tron = fakeTron()
+       try {
+         // `Ext.load` takes the directory the extension sits in, then the name.
+         Ext.load(Path.join(Path.dirname(Url.fileURLToPath(import.meta.url)), 'fixtures') + '/',
+                  'init', onLoad)
+         await waitFor(() => globalThis.__extInitDone == 1)
+         await cede(30)
+       }
+       finally {
+         globalThis.tron = prev
+       }
+
+       equal(Ext.get('init') == undefined, false, 'the extension is registered')
+       equal(Cmd.get('init ext command') == undefined, false, 'its command exists')
+       equal(Place.map(p => p.name).includes('init-place'), true, 'its place exists')
+       equal(called.join(','), 'init', 'its load callback ran')
+       equal(globalThis.__extInitFreed, undefined, 'and it is not freed while it is loaded')
+
+       Ext._internals.unload('init')
+       equal(Cmd.get('init ext command'), undefined,
+             'the command owner took its command back without `free` naming it')
+       equal(globalThis.__extInitFreed, 1, 'free() ran')
+       equal(Place.map(p => p.name).includes('init-place'), false, 'and the place is gone')
      })
 
 test('load', 'a good init still registers, keeps its command, and calls the callback',

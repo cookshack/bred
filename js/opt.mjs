@@ -1,5 +1,6 @@
 import * as Tron from './tron.mjs'
 import * as Timing from './timing.mjs'
+import * as Mess from './mess.mjs'
 import * as U from './common-util.mjs'
 
 import * as OptUtil from './opt-util.mjs'
@@ -98,6 +99,37 @@ function set
                                                        console.warn('Error saving option ' + name + ': ' + (err?.message || err))
                                                    })
   return setMem(name, value)
+}
+
+// Apply values nobody is expected to edit in the UI: the user's secrets file.
+//
+// `set` writes through to the profile (`profile.set`) so a change from Options
+// survives a restart. A secret loaded from `secrets.json` must not be copied
+// there -- the profile is a plain JSON file the user may sync or share, and the
+// point of the secrets file is that it is the one place they live. So this is
+// `set` without the write: clean the value the same way (a `struct` or `str` is
+// checked identically) and keep it in memory, which is where the reader looks.
+//
+// A name the tree never declared is a typo in the file, and it is not applied.
+// The message names the option and not the value, so a mis-typed secret does not
+// end up in the Messages buffer. `yell` rather than `warn`, because warn throws
+// once the user's own init has turned `core.throwOnWarn.enabled` on, and a typo
+// in a secrets file must not take the start down.
+export
+function apply
+(values) {
+  let applied
+
+  applied = []
+  Object.keys(values).sort().forEach(name => {
+                                       if (OptUtil.shared().types[ name ] == undefined) {
+                                         Mess.yell('secret ' + name + ': no such option, ignored')
+                                         return
+                                       }
+                                       setMem(name, OptUtil.clean(name, values[ name ]))
+                                       applied.push(name)
+                                     })
+  return applied
 }
 
 export

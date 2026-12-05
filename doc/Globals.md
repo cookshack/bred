@@ -183,10 +183,9 @@ window.tron              // IPC bridge
 ```
 
 `window.bred` also holds the package modules themselves (`Area`, `Buf`, `Cmd`,
-`Em`, ...), assigned in `js/bred.mjs:initPackages`; that is what `window.bred.Cmd`
-and the other injected init.js names resolve to. That surface is for the legacy
-`init.js`; the preferred `ext/init/init.mjs` imports the same modules directly --
-see `doc/Init.md`.
+`Em`, ...), assigned in `js/bred.mjs:initPackages`. Startup code is an extension
+now (`ext/init/init.mjs`) and imports the modules directly, so nothing reads that
+surface on its behalf -- see `doc/Init.md`.
 
 ## Related Files
 

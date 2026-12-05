@@ -76,7 +76,6 @@ function boot
       return { home: '/tmp',
                app: repoRoot,
                user: '/tmp',
-               initFile: 0,
                cwd: repoRoot,
                shell: '/bin/sh',
                version: 't',

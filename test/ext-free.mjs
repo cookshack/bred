@@ -398,6 +398,12 @@ function extNames
   return Fs.readdirSync(dir)
     .filter(name => Fs.statSync(Path.join(dir, name)).isDirectory())
     .filter(name => Fs.existsSync(extPath(name)))
+    // `init` is the user's own startup extension, loaded from `start3` rather
+    // than `Ext.loadAll`, and its module is not in the repository at all
+    // (`doc/Init.md`): there is nothing here to scan, and on a checkout where the
+    // user has linked one, scanning it would demand a `Cmd.remove` for every
+    // personal command -- the bookkeeping the command owner exists to remove.
+    .filter(name => name == 'init' ? 0 : 1)
     .sort()
 }
 
@@ -916,6 +922,8 @@ test('scan', 'every extension is found where the test looks for it',
        dirs = Fs.readdirSync(Path.join(root, 'ext'))
          .filter(name => Fs.statSync(Path.join(root, 'ext', name)).isDirectory())
          .filter(name => Fs.existsSync(Path.join(root, 'ext', name, name + '.mjs')))
+         // Skipped by the scanner above, for the reason it gives.
+         .filter(name => name == 'init' ? 0 : 1)
          .sort()
        missing = exts.filter(name => Fs.existsSync(extPath(name)) == 0)
        deepEqual(missing, [], 'missing extension sources: ' + missing.join(', '))

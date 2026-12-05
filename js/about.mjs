@@ -70,7 +70,7 @@ function initAbout
                          divCl('bred-about-dw',
                                [ divCl('bred-about-lic-2 bred-about-w-h', 'Locations'),
                                  dir('Home', Loc.home()),
-                                 dir('Init File', Loc.make(Loc.configDir()).join('init.js')),
+                                 dir('Init Ext', Loc.make(Loc.appDir()).join('ext/init/init.mjs')),
                                  dir('Config Dir', Loc.configDir().path),
                                  dir('Initial Working Dir', Loc.iwd().path),
                                  dir('App Dir', Loc.appDir().path),

@@ -43,3 +43,6 @@ codemirror-src
 
 # the merge gate`s own scratch worktree (bin/loop-merge.mjs)
 /verify-land/
+
+# the user's startup code, loaded as an extension (doc/Init.md)
+/ext/init/

@@ -8,7 +8,11 @@ import * as U from './common-util.mjs'
 
 function mandatoryExt
 (name) {
-  return [ 'core', 'ed' ].includes(name)
+  // `init` is the user's own startup extension (`ext/init`, not in git). It is
+  // loaded by `start3` through `Ext.load`, so it has no `.ADDED` marker and must
+  // not get an Add/Remove button: Add would run `npm install` in a directory that
+  // has no package.json, and Remove would disable the user's config.
+  return [ 'core', 'ed', 'init' ].includes(name)
 }
 
 export

@@ -97,6 +97,19 @@ function cmdTestThrow
   return {}
 }
 
+// A throw in the init file rejects the wrapper's promise, and a rejected promise
+// is not a window error: `globalThis.onerror` never fires for it and nothing
+// listens for `unhandledrejection`, so the failure appeared only in DevTools --
+// attributed to bred.html, with the injected script's line -- while Messages
+// showed "Loading your init.js..." and never the rest. `{ err }` is the shape
+// the reader path already sends, and the renderer's `init.load` callback reports
+// it with `Mess.yell`.
+function reportInitError
+(file, ch, e, err) {
+  log('Loading ' + file + ': failed: ' + err.message)
+  e.sender.send(ch, { err })
+}
+
 function onLoadInit
 (e, ch) {
   let win
@@ -127,7 +140,7 @@ function onLoadInit
                                 win.webContents.executeJavaScript(js).then(() => {
                                                                              log('Loading ' + file + ': done.')
                                                                              setTimeout(() => e.sender.send(ch, { exist: 1 })) // timeout because wtf slow
-                                                                           })
+                                                                           }).catch(initErr => reportInitError(file, ch, e, initErr))
                               })
   }
   else {

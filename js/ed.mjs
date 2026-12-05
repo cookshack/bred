@@ -37,7 +37,7 @@ export let ctags
 let bepRow, bepCol, bepGt, bepLt, bepLtEq, posRow, posCol, tokenRe, nonTokenRe, onCursors
 let offToBep, posToBep
 let pageBreakRe, pageCmds, search
-let emRevert
+let emRevert, ctagsFiles
 
 export { bepRow, bepCol, bepGt, bepLt, bepLtEq, posRow, posCol, nonTokenRe, onCursors }
 export { offToBep, posToBep }
@@ -1012,6 +1012,7 @@ function getCTag
   return ctags.find(c => c.name == name)
 }
 
+export
 function addCTags
 (file) {
   let dir
@@ -1050,6 +1051,15 @@ function addCTags
   }
 
   dir = Loc.make(file).dirname
+
+  // Adding the same file twice doubles every tag in `ctags`. That was invisible
+  // while this ran once from Ed.init, and became visible the moment an extension
+  // could add a TAGS file: unloading and loading that extension runs its `init`
+  // again, and nothing here could take the tags back. Remember the files instead.
+  ctagsFiles = ctagsFiles || new Set()
+  if (ctagsFiles.has(file))
+    return
+  ctagsFiles.add(file)
 
   //import(file, { assert: { type: 'json' } }).then(m => { ctags = m.default; d({ctags}) },
   //                                                err => Mess.yell("Failed to load TAGS: " + err.message))
@@ -1545,6 +1555,7 @@ function init
 (be, cb) { // (err)
 
   ctags = []
+  ctagsFiles = new Set()
   onCursors = []
 
   // Here so it loads before backend.

@@ -1937,15 +1937,26 @@ function start2
   start3(tab)
 }
 
-function start3
-(tab) {
-  Timing.start('bred.start3')
-  if (Opt.get('core.welcome.enabled'))
-    Cmd.run('welcome')
-  Pane.top(tab.frame1).focus()
+// The user's startup code, in its modern home: an extension named `init`.
+//
+// `ext/init/init.mjs` is loaded through the same `Ext.load` as every extension,
+// which is the point. It gets `init`/`free`, its `Cmd.add`s are tagged with an
+// owner and taken back on unload, and a throw is reported in Messages as
+// `Extension: init: init failed: ...`. The old path evaluated `init.js` in the
+// window through `executeJavaScript`, where a throw was an unhandled rejection
+// that only DevTools saw, and the statements after it silently never ran.
+//
+// Loaded here rather than from `Ext.loadAll` for the order: the wrapper ran the
+// file after every extension, so an init binding could override an extension's.
+// The file is not in git (`.gitignore`), and its absence is normal: fall back to
+// `init.js` in userData, which stays supported so an un-migrated config keeps
+// working exactly as before.
+function loadInit
+() {
+  let dir, file
 
-  if (1) {
-    Mess.say('Loading init...')
+  function legacy
+  () {
     Tron.cmd('init.load', [], (err, data) => {
                                 // err first: Tron.cmd's reject path calls back
                                 // with no payload, so `data.exist` here was a
@@ -1959,8 +1970,34 @@ function start3
                                 Mess.yell('Ready!')
                               })
   }
-  else
-    Mess.yell('Ready!')
+
+  dir = Loc.appDir()
+  dir.join('ext')
+  dir.ensureSlash()
+  file = Loc.make(dir.path)
+  file.join('init')
+  file.join('init.mjs')
+  Tron.cmd('file.exists', file.path, (err, data) => {
+                                       if (err)
+                                         return legacy()
+                                       if (data?.exists) {
+                                         Ext.load(dir, 'init')
+                                         Mess.yell('Ready!')
+                                         return
+                                       }
+                                       legacy()
+                                     })
+}
+
+function start3
+(tab) {
+  Timing.start('bred.start3')
+  if (Opt.get('core.welcome.enabled'))
+    Cmd.run('welcome')
+  Pane.top(tab.frame1).focus()
+
+  Mess.say('Loading init...')
+  loadInit()
   Timing.stop('bred.start3')
 }
 

@@ -44,6 +44,29 @@ test('map', 'maps over places',
        equal(names.join(','), 'a,b')
      })
 
+// What an extension's `free` needs: `Place.init` clears the built-in places too,
+// so it cannot be the way a personal init extension takes back the dozen places
+// it adds. Removing by name is the inverse of `add`.
+test('remove', 'takes one named place back',
+     () => {
+       let names
+
+       Place.init()
+       Place.add('a', '/a')
+       Place.add('b', '/b')
+       Place.remove('a')
+       names = Place.map(p => p.name)
+       equal(names.join(','), 'b')
+     })
+
+test('remove', 'a name nobody added is a no-op',
+     () => {
+       Place.init()
+       Place.add('a', '/a')
+       Place.remove('nope')
+       equal(Place.map(p => p.name).join(','), 'a')
+     })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,
                                                                                                      t.cb))))

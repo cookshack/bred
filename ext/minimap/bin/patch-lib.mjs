@@ -6,19 +6,33 @@
 // removes a mock line per tag to measure fonts. That makes CM remeasure and
 // repaint on every scroll frame, which shows up as the minimap (and anything
 // painted with it, like the custom scrollbar) blinking.
+//
+// This is idempotent because the generated lib outlives one run: `make prep`
+// runs it after an install, and a second run on an already-patched file must
+// succeed and change nothing.
 
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 
-let fail, file, src
+let changed, fail, file, src
 
 file = new URL('../lib/@replit/codemirror-minimap.js', import.meta.url)
+// The extension is optional. A checkout that never installed it has no lib to
+// patch, and that is not a failure.
+if (existsSync(file) == 0)
+  process.exit(0)
 src = readFileSync(file, 'utf8')
+changed = 0
 fail = 0
 
+// `marker` is text only the patched lib has, so the second run recognises its
+// own work instead of reporting the stock pattern as missing.
 function patch
-(before, after) {
+(before, after, marker) {
+  if (src.includes(marker))
+    return
   if (src.includes(before)) {
     src = src.replace(before, after)
+    changed = 1
     return
   }
   console.error('minimap patch: pattern missing: ' + before.split('\n')[0].trim())
@@ -39,7 +53,8 @@ patch(`    beforeDraw() {
             this._fontSig = sig;
             this._fontInfoMap.clear();
         }
-    }`)
+    }`,
+      'this._fontSig')
 
 // Only write canvas size when it changes: assigning width/height clears the
 // canvas, so doing it every frame is a full repaint for no reason.
@@ -63,7 +78,8 @@ patch(`        this.dom.style.width = this.getWidth() + "px";
         if (this.canvas.height !== domHeight * Scale.PixelMultiplier)
             this.canvas.height = domHeight * Scale.PixelMultiplier;
         if (this.canvas.style.height !== domHeight + "px")
-            this.canvas.style.height = domHeight + "px";`)
+            this.canvas.style.height = domHeight + "px";`,
+      'if (this.canvas.width !== width * Scale.PixelMultiplier)')
 
 // Never make the editor a scroll container. With `overflow-y: auto` the browser
 // computes `overflow-x` as auto too, so a sub-pixel overflow shows native
@@ -77,11 +93,13 @@ patch(`    "&": {
       `    "&": {
         height: "100%",
         overflow: "hidden",
-    },`)
+    },`,
+      'overflow: "hidden",')
 
 if (fail) {
   console.error('minimap patch: lib not modified')
   process.exit(1)
 }
 
-writeFileSync(file, src)
+if (changed)
+  writeFileSync(file, src)

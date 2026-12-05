@@ -89,6 +89,19 @@ test('sessionTitle', 'nested child indents further',
        equal(el.style.paddingLeft, '2rem')
      })
 
+// The list is scanned by the first eight characters of the id, the way it was
+// read on screen. The full id still names the session in `data-session-id`,
+// which is what opening and deleting use.
+test('shortID', 'strips the prefix and keeps eight characters',
+     () => {
+       equal(Sessions.shortID('ses_dc462d12fffeql04G7PAJTstqe'), 'dc462d12')
+     })
+
+test('shortID', 'a missing id is an empty cell',
+     () => {
+       equal(Sessions.shortID(undefined), '')
+     })
+
 test('groupByParent', 'keeps roots in server order',
      () => {
        let rows
@@ -371,17 +384,17 @@ test('moreRow', 'names what was cut',
        equal(el.textContent, '… newest 1000 root sessions shown')
      })
 
-// A search hit's row has four cells, not three. Deleting by a fixed three
+// A search hit's row has five cells, not four. Deleting by a fixed four
 // children left the snippet behind, under the next session.
 test('rowElements', 'takes a whole list row',
      () => {
        let el, w
 
        w = globalThis.document.createElement('div')
-       w.innerHTML = '<div class="code-sessions-del"></div><div class="code-sessions-id"></div><div class="code-sessions-title"></div>'
-              + '<div class="code-sessions-del"></div><div class="code-sessions-id"></div><div class="code-sessions-title"></div>'
+       w.innerHTML = '<div class="code-sessions-del"></div><div class="code-sessions-id"></div><div class="code-sessions-age"></div><div class="code-sessions-title"></div>'
+              + '<div class="code-sessions-del"></div><div class="code-sessions-id"></div><div class="code-sessions-age"></div><div class="code-sessions-title"></div>'
        el = w.querySelector('.code-sessions-id')
-       equal(Sessions.rowElements(w, el).length, 3, 'a three-cell row is three elements')
+       equal(Sessions.rowElements(w, el).length, 4, 'a four-cell row is four elements')
      })
 
 test('rowElements', 'takes the snippet of a search hit too',
@@ -389,10 +402,10 @@ test('rowElements', 'takes the snippet of a search hit too',
        let el, w
 
        w = globalThis.document.createElement('div')
-       w.innerHTML = '<div class="code-sessions-del"></div><div class="code-sessions-id"></div><div class="code-sessions-title"></div><div class="code-sessions-snippet"></div>'
-              + '<div class="code-sessions-del"></div><div class="code-sessions-id"></div><div class="code-sessions-title"></div><div class="code-sessions-snippet"></div>'
+       w.innerHTML = '<div class="code-sessions-del"></div><div class="code-sessions-id"></div><div class="code-sessions-age"></div><div class="code-sessions-title"></div><div class="code-sessions-snippet"></div>'
+              + '<div class="code-sessions-del"></div><div class="code-sessions-id"></div><div class="code-sessions-age"></div><div class="code-sessions-title"></div><div class="code-sessions-snippet"></div>'
        el = w.querySelector('.code-sessions-id')
-       equal(Sessions.rowElements(w, el).length, 4, 'the snippet belongs to the hit above it')
+       equal(Sessions.rowElements(w, el).length, 5, 'the snippet belongs to the hit above it')
        equal(Sessions.rowElements(w, el).at(-1).className, 'code-sessions-snippet')
      })
 
@@ -401,9 +414,9 @@ test('rowElements', 'stops at the end of the list',
        let el, w
 
        w = globalThis.document.createElement('div')
-       w.innerHTML = '<div class="code-sessions-del"></div><div class="code-sessions-id"></div><div class="code-sessions-title"></div>'
+       w.innerHTML = '<div class="code-sessions-del"></div><div class="code-sessions-id"></div><div class="code-sessions-age"></div><div class="code-sessions-title"></div>'
        el = w.querySelector('.code-sessions-id')
-       equal(Sessions.rowElements(w, el).length, 3)
+       equal(Sessions.rowElements(w, el).length, 4)
      })
 
 test('rowElements', 'a stale element is nothing',
@@ -525,6 +538,25 @@ test('showSessions', 'a cut list says how much was shown',
        l = listView()
        Sessions.showSessions(l.view, { data: [ session('ses_a') ], dropped: 1 })
        equal(l.w.querySelector('.code-sessions-more').textContent, '… newest 1 root sessions shown')
+     })
+
+// The row reads delete, id, age, title: the age is between the id and the
+// title so the title starts at the same x on every row.
+test('showSessions', 'the id is short and the age sits between it and the title',
+     () => {
+       let cells, l, s
+
+       l = listView()
+       s = session('ses_dc462d12fffeql04G7PAJTstqe')
+       s.time = { created: Date.now() - (5 * 60000), updated: Date.now() - (5 * 60000) }
+       Sessions.showSessions(l.view, { data: [ s ], dropped: 0 })
+       cells = [ ...l.w.children ]
+       equal(cells[1].className, 'code-sessions-id')
+       equal(cells[1].textContent, 'dc462d12')
+       equal(cells[1].title, 'ses_dc462d12fffeql04G7PAJTstqe', 'the full id is the hover title')
+       equal(cells[2].className, 'code-sessions-age')
+       equal(cells[2].textContent, '5m')
+       equal(cells[3].className, 'code-sessions-title')
      })
 
 // A session is identified by its id, not by the directory it lives in. The list

@@ -26,8 +26,9 @@ function store
   (row) {
     let i
 
-    db.prepare('INSERT INTO session_v2 VALUES (?,?,?,?,?,?,?)')
-      .run(row[0], row[1], '/w', Number(row[0].slice(4)) || 1, row[2] || null, 'build',
+    db.prepare('INSERT INTO session_v2 VALUES (?,?,?,?,?,?,?,?)')
+      .run(row[0], row[1], '/w', Number(row[0].slice(4)) || 1,
+           Number(row[0].slice(4)) || 1, row[2] || null, 'build',
            spec.metadata == undefined ? null : spec.metadata)
     for (i = 0; i < row.slice(3).length; i++)
       db.prepare('INSERT INTO session_message VALUES (?,?,?)')
@@ -38,7 +39,8 @@ function store
   db = new Database(':memory:')
   db.exec(`
     CREATE TABLE session_v2 (id TEXT PRIMARY KEY, title TEXT, directory TEXT,
-                             time_created INTEGER, parent_id TEXT, agent TEXT, metadata TEXT);
+                             time_created INTEGER, time_updated INTEGER, parent_id TEXT,
+                             agent TEXT, metadata TEXT);
     CREATE TABLE session_message (id TEXT PRIMARY KEY, session_id TEXT, data TEXT);
   `)
   rows.forEach(row => insert(row))
@@ -201,10 +203,11 @@ test('searchSessions', 'a v1 store has no metadata column',
 
        db = new Database(':memory:')
        db.exec(`CREATE TABLE session (id TEXT PRIMARY KEY, title TEXT, directory TEXT,
-                                      time_created INTEGER, parent_id TEXT, agent TEXT);
+                                      time_created INTEGER, time_updated INTEGER,
+                                      parent_id TEXT, agent TEXT);
                 CREATE TABLE session_message (id TEXT PRIMARY KEY, session_id TEXT, data TEXT);`)
-       db.prepare('INSERT INTO session VALUES (?,?,?,?,?,?)')
-         .run('ses_1', 'render', '/w', 1, null, 'build')
+       db.prepare('INSERT INTO session VALUES (?,?,?,?,?,?,?)')
+         .run('ses_1', 'render', '/w', 1, 1, null, 'build')
        out = Search.searchSessions(db, 'render')
        equal(hits(out).join(), 'ses_1')
        equal(out.rows[0].metadata, null, 'asked for as NULL rather than a missing column')
@@ -279,12 +282,16 @@ test('showSearchResults', 'a result draws its rows and its count',
                                                     parent_id: null,
                                                     agent: 'build',
                                                     time_created: 1,
+                                                    time_updated: Date.now() - (5 * 60000),
                                                     snippet_source: 'please render this' } ],
                                           dropped: 0 }))
          Sessions.showSearchResults(p.buf, 'render')
          await new Promise(resolve => setTimeout(resolve, 0))
          equal(p.label.innerText, 'Search: 1 results')
          equal(p.w.querySelectorAll('.code-sessions-snippet').length, 1)
+         equal(p.w.querySelectorAll('.code-sessions-age').length, 1,
+               'the hit carries its last activity')
+         equal(p.w.querySelector('.code-sessions-age').textContent, '5m')
          equal(p.w.textContent.includes('please render this'), true,
                'the row carries the matching snippet, got: ' + p.w.textContent)
        }

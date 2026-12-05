@@ -1,17 +1,17 @@
 import { equal } from 'node:assert/strict'
 import Fs from 'node:fs'
 
-// The session list is a three-column grid (`code-sessions-w`), and every class
-// a row writes into it had a rule in ext/code/code.css except one:
-// `code-sessions-del`, the ✗ delete button, which ext/code/sessions.mjs writes
-// in all three of its row shapes. Its siblings in the same row
-// (`code-sessions-id`, `code-sessions-agent`, `code-sessions-snippet`) all have
-// rules, and the two other buttons in the buffer's header
-// (`code-sessions-search` and `code-sessions-subagents`) both say they are
-// clickable and give hover feedback. Without a rule the ✗ drew in the default
-// font inside a row of monospace columns, so the first (min-content) track
-// sized itself to a glyph that did not match the two columns beside it, and
-// nothing said it could be clicked.
+// The session list is a four-column grid (`code-sessions-w`): delete, id,
+// last activity, title. Every class a row writes into it has a rule in
+// ext/code/code.css, including `code-sessions-del`, the ✗ delete button that
+// ext/code/sessions.mjs writes in all three of its row shapes. Its siblings in
+// the same row (`code-sessions-id`, `code-sessions-age`, `code-sessions-agent`,
+// `code-sessions-snippet`) all have rules, and the two other buttons in the
+// buffer's header (`code-sessions-search` and `code-sessions-subagents`) both
+// say they are clickable and give hover feedback. Without a rule the ✗ drew in
+// the default font inside a row of monospace columns, so the first
+// (min-content) track sized itself to a glyph that did not match the columns
+// beside it, and nothing said it could be clicked.
 //
 // These tests read the stylesheet rather than the DOM because what is being
 // pinned is the declaration that makes the column part of the grid: a browser
@@ -194,10 +194,11 @@ test('snippet', 'a column-spanning snippet does not widen the list past its pane
        tracks = value(css, '.code-sessions-w', 'grid-template-columns')
        equal(typeof tracks, 'string', 'the list has no column template')
        tracks = tracks.split(/\s+(?![^(]*\))/)
-       equal(tracks.length, 3, 'the list is no longer a three-column grid: ' + tracks)
+       equal(tracks.length, 4, 'the list is no longer a four-column grid: ' + tracks)
        equal(tracks[ 0 ], 'min-content', 'the button column changed size')
        equal(tracks[ 1 ], 'minmax(min-content, max-content)', 'the id column changed size')
-       equal(tracks[ 2 ],
+       equal(tracks[ 2 ], 'min-content', 'the age column changed size')
+       equal(tracks[ 3 ],
              'minmax(0, 1fr)',
              'the last track lets a snippet\'s nowrap max-content widen the grid ' +
              'past the pane, so the snippet is cut by the pane instead of by ' +
@@ -222,6 +223,22 @@ test('delete', 'the delete button is a control, not a stray glyph',
        equal(value(css, '.code-sessions-del:hover', 'background-color') == undefined,
              false,
              'the delete button gives no hover feedback; its sibling buttons do')
+     })
+
+// The age is a min-content column between the id and the title. It is
+// right-aligned so the titles start at the same x whatever the value is, and
+// monospace so `now`, `3d` and `3mo` do not shift the column about.
+test('age', 'the last activity is monospace and right-aligned',
+     () => {
+       equal(value(css, '.code-sessions-age', 'font-family'),
+             'var(--font-monospace)',
+             'the age is in the row\'s monospace font')
+       equal(value(css, '.code-sessions-age', 'text-align'),
+             'right',
+             'the age is not right-aligned, so the title starts at a different x per row')
+       equal(value(css, '.code-sessions-age', 'white-space'),
+             'nowrap',
+             'the age can wrap and make its row two lines tall')
      })
 
 test('lane', 'the lane word is dressed only when it opens the lane',

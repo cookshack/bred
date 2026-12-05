@@ -335,6 +335,23 @@ function toolLabel
   return label
 }
 
+// The visible id of a row. Eight characters are enough to tell the rows in
+// one list apart; the full id stays on the cell (`title`) and in
+// `data-session-id`, which is what opening and deleting read.
+export
+function shortID
+(id) {
+  return (id || '').replace(/^ses_/, '').slice(0, 8)
+}
+
+// The age cell of a session row. The compact age is the visible text and the
+// absolute time is the hover title: a row you are scanning has room for one.
+function sessionAge
+(ts) {
+  return divCl('code-sessions-age', Util.fmtAge(ts),
+               ts ? { title: 'Last activity: ' + Util.fmtSessionStart(ts) } : undefined)
+}
+
 // The title cell of a session row. Child sessions (started by a subagent call)
 // are marked with their agent so they are readable while subagents are shown.
 // `depth` is how many parents above the row is, which sets the indent.
@@ -604,26 +621,30 @@ function showSearchResults
                                        { 'data-run': 'delete session',
                                          'data-session-id': s.id,
                                          'data-session-dir': s.directory }),
-                                 divCl('code-sessions-id', (s.id || '').replace(/^ses_/, ''),
+                                 divCl('code-sessions-id', shortID(s.id),
                                        { 'data-run': 'open code session',
                                          'data-session-id': s.id,
                                          'data-session-dir': s.directory,
                                          'data-session-workspace': workspaceOf(s),
                                          'data-session-agent': s.agent || '',
-                                         'data-session-time': s.time_created }),
+                                         'data-session-time': s.time_created,
+                                         title: s.id }),
+                                 sessionAge(s.time_updated ?? s.time_created),
                                  sessionTitle(s.parent_id, s.agent, (s.title || '').split('\n')[0]) ]
                       snippet = isTitle ? 'Title: ' + snippet : snippet
                       return [ divCl('code-sessions-del', '✗',
                                      { 'data-run': 'delete session',
                                        'data-session-id': s.id,
                                        'data-session-dir': s.directory }),
-                               divCl('code-sessions-id', (s.id || '').replace(/^ses_/, ''),
+                               divCl('code-sessions-id', shortID(s.id),
                                      { 'data-run': 'open code session',
                                        'data-session-id': s.id,
                                        'data-session-dir': s.directory,
                                        'data-session-workspace': workspaceOf(s),
                                        'data-session-agent': s.agent || '',
-                                       'data-session-time': s.time_created }),
+                                       'data-session-time': s.time_created,
+                                       title: s.id }),
+                               sessionAge(s.time_updated ?? s.time_created),
                                sessionTitle(s.parent_id, s.agent, (s.title || '').split('\n')[0]),
                                divCl('code-sessions-snippet', snippet) ]
                     }))
@@ -692,13 +713,15 @@ function showSessions
                                    { 'data-run': 'delete session',
                                      'data-session-id': s.id,
                                      'data-session-dir': view.buf.dir }),
-                             divCl('code-sessions-id', (s.id || '').replace(/^ses_/, ''),
+                             divCl('code-sessions-id', shortID(s.id),
                                    { 'data-run': 'open code session',
                                      'data-session-id': s.id,
                                      'data-session-dir': view.buf.dir,
                                      'data-session-workspace': workspaceOf(s),
                                      'data-session-agent': s.agent || '',
-                                     'data-session-time': s.time?.created }),
+                                     'data-session-time': s.time?.created,
+                                     title: s.id }),
+                             sessionAge(s.time?.updated ?? s.time?.created),
                              sessionTitle(s.parentID, s.agent, (s.title || ('New session - ' + new Date(s.time?.created || Date.now()).toISOString())).split('\n')[0], r.depth) ]
                   }))
   if (answer.dropped)

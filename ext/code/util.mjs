@@ -473,6 +473,30 @@ function fmtSessionStart
     + String(dt.getDate()).padStart(2, '0') + ' ' + h + 'h' + m
 }
 
+// How long ago a session last did anything, for the session list's age
+// column: compact enough to sit between the id and the title. `now` is a
+// parameter so a test can pin the clock instead of racing it.
+export
+function fmtAge
+(ts, now) {
+  let minutes
+
+  if (ts == null)
+    return ''
+  minutes = Math.floor(((now || Date.now()) - ts) / 60000)
+  if (minutes < 1)
+    return 'now'
+  if (minutes < 60)
+    return minutes + 'm'
+  if (minutes < 1440)
+    return Math.floor(minutes / 60) + 'h'
+  if (minutes < 43200)
+    return Math.floor(minutes / 1440) + 'd'
+  if (minutes < 525600)
+    return Math.floor(minutes / 43200) + 'mo'
+  return Math.floor(minutes / 525600) + 'y'
+}
+
 export
 function calculateTokenPercentage
 (buf) {

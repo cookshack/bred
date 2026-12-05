@@ -265,6 +265,27 @@ test('fmtSessionStart', 'formats date and time',
        equal(CodeUtil.fmtSessionStart(new Date(2026, 0, 5, 9, 30).getTime()), '2026-01-05 09h30')
      })
 
+// The session list's age column: one compact token for the last activity, in
+// the largest whole unit. `now` is passed rather than read so the test cannot
+// straddle a minute and fail on the clock.
+test('fmtAge', 'formats the largest whole unit',
+     () => {
+       let now
+
+       now = new Date(2026, 11, 5, 12, 0, 0).getTime()
+       equal(CodeUtil.fmtAge(now - 1000, now), 'now')
+       equal(CodeUtil.fmtAge(now - (5 * 60000), now), '5m')
+       equal(CodeUtil.fmtAge(now - (3 * 3600000), now), '3h')
+       equal(CodeUtil.fmtAge(now - (4 * 86400000), now), '4d')
+       equal(CodeUtil.fmtAge(now - (90 * 86400000), now), '3mo')
+       equal(CodeUtil.fmtAge(now - (400 * 86400000), now), '1y')
+     })
+
+test('fmtAge', 'a missing timestamp draws nothing',
+     () => {
+       equal(CodeUtil.fmtAge(undefined, 1), '')
+     })
+
 test('calculateTokenPercentage', 'tokens and percent',
      () => {
        let buf

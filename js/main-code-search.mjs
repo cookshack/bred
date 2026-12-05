@@ -57,7 +57,7 @@ function searchSessions
   table = sessionTable(db)
   cols = columns(db, table)
   rows = db.prepare(`
-    SELECT s.id, s.title, s.directory, s.time_created, s.parent_id, s.agent,
+    SELECT s.id, s.title, s.directory, s.time_created, s.time_updated, s.parent_id, s.agent,
            ${cols.metadata ? 's.metadata' : 'NULL'} as metadata,
            (SELECT m2.data FROM session_message m2
             WHERE m2.session_id = s.id AND m2.data LIKE ?

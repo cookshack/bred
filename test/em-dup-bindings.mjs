@@ -52,7 +52,7 @@ function walk
 
                                                          p = Path.join(dir, e.name)
                                                          if (e.isDirectory()) {
-                                                           if ([ 'lib', 'node_modules' ].includes(e.name) || e.name.startsWith('.'))
+                                                           if ([ 'lib', 'node_modules', 'init' ].includes(e.name) || e.name.startsWith('.'))
                                                              return
                                                            walk(p, out)
                                                            return

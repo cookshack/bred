@@ -55,7 +55,11 @@ function walk
 
                                                          p = Path.join(dir, e.name)
                                                          if (e.isDirectory()) {
-                                                           if ([ 'lib', 'node_modules' ].includes(e.name) || e.name.startsWith('.'))
+                                                           // `ext/init` is the user's own startup
+                                                           // extension: its module is normally a
+                                                           // symlink into a private checkout, absent
+                                                           // here.
+                                                           if ([ 'lib', 'node_modules', 'init' ].includes(e.name) || e.name.startsWith('.'))
                                                              return
                                                            walk(p, out)
                                                            return

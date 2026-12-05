@@ -121,7 +121,7 @@ function readSources
     .filter(f => /\.mjs$/.test(f))
     .forEach(f => out.push(Fs.readFileSync(new URL('../js/' + f, import.meta.url), 'utf8')))
   Fs.readdirSync(new URL('../ext', import.meta.url))
-    .filter(d => Fs.statSync(new URL('../ext/' + d, import.meta.url)).isDirectory())
+    .filter(d => (d == 'init') ? 0 : Fs.statSync(new URL('../ext/' + d, import.meta.url)).isDirectory())
     .forEach(d => {
                Fs.readdirSync(new URL('../ext/' + d, import.meta.url))
                  .filter(f => /\.mjs$/.test(f))

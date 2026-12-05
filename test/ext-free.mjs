@@ -920,7 +920,7 @@ test('scan', 'every extension is found where the test looks for it',
        let dirs, missing
 
        dirs = Fs.readdirSync(Path.join(root, 'ext'))
-         .filter(name => Fs.statSync(Path.join(root, 'ext', name)).isDirectory())
+         .filter(name => (name == 'init') ? 0 : Fs.statSync(Path.join(root, 'ext', name)).isDirectory())
          .filter(name => Fs.existsSync(Path.join(root, 'ext', name, name + '.mjs')))
          // Skipped by the scanner above, for the reason it gives.
          .filter(name => name == 'init' ? 0 : 1)

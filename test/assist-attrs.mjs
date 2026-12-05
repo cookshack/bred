@@ -36,7 +36,9 @@ function sourceFiles
 
     rel = Path.join(dir, e.name)
     if (e.isDirectory()) {
-      if ([ 'lib', 'node_modules', 'gen', 'dist', 'coverage', 'verify-land' ].includes(e.name) || e.name.startsWith('.'))
+      // `init` is the user's own startup extension: its module is normally a
+      // symlink into a private checkout, absent here.
+      if ([ 'lib', 'node_modules', 'gen', 'dist', 'coverage', 'verify-land', 'init' ].includes(e.name) || e.name.startsWith('.'))
         continue
       sourceFiles(rel, out)
       continue

@@ -54,7 +54,7 @@ function walk
                               at = Path.join(p, name)
                               stat = Fs.statSync(at)
                               if (stat.isDirectory()) {
-                                if ([ 'lib', 'node_modules' ].includes(name) || name.startsWith('.'))
+                                if ([ 'lib', 'node_modules', 'init' ].includes(name) || name.startsWith('.'))
                                   return
                                 walk(at, out)
                                 return

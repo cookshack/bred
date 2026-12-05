@@ -71,7 +71,10 @@ function walk
                               at = Path.join(p, name)
                               stat = Fs.statSync(at)
                               if (stat.isDirectory()) {
-                                if ([ 'lib', 'node_modules', 'out', 'coverage', 'verify-land' ].includes(name) || name.startsWith('.'))
+                                // `init` is the user's own startup extension:
+                                // its module is normally a symlink into a
+                                // private checkout, absent here.
+                                if ([ 'lib', 'node_modules', 'out', 'coverage', 'verify-land', 'init' ].includes(name) || name.startsWith('.'))
                                   return
                                 walk(at, out)
                                 return

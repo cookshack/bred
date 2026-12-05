@@ -52,6 +52,10 @@ function read
   return Fs.readFileSync(Path.join(root, file), 'utf8')
 }
 
+// `ext/init` is the user's own startup extension and its module is normally a
+// symlink into a private checkout, absent here -- reading it threw ENOENT out of
+// the drift check. It is not a module this page documents, so it is skipped by
+// name, the same as the `bin/check-*.mjs` walks do.
 function walk
 (dir, out) {
   let names
@@ -64,7 +68,7 @@ function walk
 
                   path = Path.join(dir, name)
                   if (Fs.statSync(path).isDirectory()) {
-                    if ([ 'lib', 'node_modules' ].includes(name) || name.startsWith('.'))
+                    if ([ 'lib', 'node_modules', 'init' ].includes(name) || name.startsWith('.'))
                       return
                     walk(path, out)
                     return

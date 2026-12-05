@@ -178,7 +178,10 @@ function walk
                                 // Vendored trees and build output are not this
                                 // repository's source, and a node_modules path
                                 // is provisioned the same way lib/ is.
-                                if ([ 'lib', 'node_modules', 'gen', 'dist', 'coverage', 'verify-land', 'out' ].includes(name)
+                                // `init` is the user's own startup extension: its
+                                // module is normally a symlink into a private
+                                // checkout, absent here.
+                                if ([ 'lib', 'node_modules', 'gen', 'dist', 'coverage', 'verify-land', 'out', 'init' ].includes(name)
                                       || name.startsWith('.'))
                                   return
                                 walk(at, out)

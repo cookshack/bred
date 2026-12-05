@@ -150,7 +150,14 @@ function readDir
                                                          p = Path.join(dir, e.name)
                                                          r = rel + '/' + e.name
                                                          if (e.isDirectory()) {
-                                                           if ((e.name == 'lib') || (e.name == 'node_modules'))
+                                                           // `ext/init` is the user's own startup
+                                                           // extension: its module is normally a
+                                                           // symlink into a private checkout, absent
+                                                           // here, and reading it threw ENOENT out of
+                                                           // `npm run check` on every checkout that
+                                                           // had not linked one. Not a layering
+                                                           // question, so skipped by name.
+                                                           if ([ 'lib', 'node_modules', 'init' ].includes(e.name))
                                                              return
                                                            readDir(p, r, files)
                                                          }

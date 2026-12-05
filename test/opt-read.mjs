@@ -87,7 +87,9 @@ function visit
   if (Fs.statSync(path).isDirectory()) {
     // lib/ is vendored and node_modules is provisioned, so neither is this
     // repository's surface; anything hidden is not code either.
-    if ((name == 'lib') || (name == 'node_modules') || name.startsWith('.'))
+    // `ext/init` is the user's own startup extension: its module is normally a
+    // symlink into a private checkout, absent here.
+    if ((name == 'lib') || (name == 'node_modules') || (name == 'init') || name.startsWith('.'))
       return
     walk(path, out)
     return

@@ -23,6 +23,28 @@ function test
 tests = {}
 root = Path.resolve(Path.dirname(new URL(import.meta.url).pathname), '..')
 
+// Every check that walks `ext/` has to skip `init`, and every one of them failed
+// differently before it did: the linter on an unmatched glob, the layering and
+// tree walks on a `statSync` of a dangling link. One list, so a new walker is a
+// one-line miss rather than a surprise in somebody's `npm run check`.
+test('scans', 'every ext/ walker skips the personal init directory',
+     () => {
+       let files, culprits
+
+       files = [ 'bin/check-layering.mjs', 'bin/check-dispatch.mjs', 'bin/check-namespaces.mjs',
+                 'bin/check-mess-args.mjs', 'bin/check-tron-callbacks.mjs', 'bin/check-tron-channels.mjs' ]
+       culprits = files.filter(f => {
+                                 let text
+
+                                 text = Fs.readFileSync(Path.join(root, f), 'utf8')
+                                 return /'ext'\), files/.test(text) ? /\[ 'lib', 'node_modules', 'init' \]/.test(text) == 0 : 0
+                               })
+       equal(culprits.join(','), '', 'these walks still read ext/init: ' + culprits.join(', '))
+       // The drift check has its own walker, with the same rule.
+       equal(/'lib', 'node_modules', 'init'/.test(Fs.readFileSync(Path.join(root, 'test', 'files-doc.mjs'), 'utf8')),
+             true, 'the Files.md drift walk skips it too')
+     })
+
 test('dir', 'the directory is tracked and the module is not',
      () => {
        let ignore, src

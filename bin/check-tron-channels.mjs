@@ -250,7 +250,7 @@ function walk
     let path
 
     path = Path.join(dir, name)
-    if (Fs.statSync(path).isDirectory()) {
+    if (Fs.lstatSync(path).isDirectory()) {
       if (skip.includes(name) || name.startsWith('.'))
         continue
       walk(path, out, skip)
@@ -268,8 +268,8 @@ function collect
   let files
 
   files = []
-  walk(Path.join(root, 'js'), files, [ 'lib', 'node_modules' ])
-  walk(Path.join(root, 'ext'), files, [ 'lib', 'node_modules' ])
+  walk(Path.join(root, 'js'), files, [ 'lib', 'node_modules', 'init' ])
+  walk(Path.join(root, 'ext'), files, [ 'lib', 'node_modules', 'init' ])
   return files.map(f => Path.relative(root, f))
 }
 

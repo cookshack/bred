@@ -74,7 +74,9 @@ function sourceFiles
 
     path = new URL(e.name + (e.isDirectory() ? '/' : ''), dir)
     if (e.isDirectory()) {
-      if ((e.name == 'lib') || (e.name == 'node_modules'))
+      // `init` is the user's own startup extension: its module is normally a
+      // symlink into a private checkout, absent here.
+      if ((e.name == 'lib') || (e.name == 'node_modules') || (e.name == 'init'))
         continue
       out = out.concat(sourceFiles(path))
     }

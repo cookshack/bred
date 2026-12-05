@@ -79,7 +79,7 @@ function visit
 
   p = Path.join(dir, name)
   if (Fs.statSync(p).isDirectory()) {
-    if ([ 'lib', 'node_modules' ].includes(name) || name.startsWith('.'))
+    if ([ 'lib', 'node_modules', 'init' ].includes(name) || name.startsWith('.'))
       return
     walk(p, out)
     return

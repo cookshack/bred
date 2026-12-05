@@ -78,7 +78,7 @@ function sheets
                out[ 'css/' + f ] = strip(Fs.readFileSync(Path.join(root, 'css', f), 'utf8'))
              })
   Fs.readdirSync(Path.join(root, 'ext'))
-    .filter(d => Fs.statSync(Path.join(root, 'ext', d)).isDirectory())
+    .filter(d => (d == 'init') ? 0 : Fs.statSync(Path.join(root, 'ext', d)).isDirectory())
     .forEach(d => {
                let f
 
@@ -232,7 +232,11 @@ function varReaders
 
                                                            p = Path.join(dir, e.name)
                                                            if (e.isDirectory()) {
-                                                             if ([ 'node_modules', '.git', 'out', 'verify-land' ].includes(e.name) == 0)
+                                                             // `init` is the user's own
+                                                             // startup extension: its module is
+                                                             // normally a symlink into a private
+                                                             // checkout, absent here.
+                                                             if ([ 'node_modules', '.git', 'out', 'verify-land', 'init' ].includes(e.name) == 0)
                                                                walk(p)
                                                              return
                                                            }

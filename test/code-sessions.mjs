@@ -553,9 +553,14 @@ test('showSessions', 'the id is short and the age sits between it and the title'
        cells = [ ...l.w.children ]
        equal(cells[1].className, 'code-sessions-id')
        equal(cells[1].textContent, 'dc462d12')
-       equal(cells[1].title, 'ses_dc462d12fffeql04G7PAJTstqe', 'the full id is the hover title')
+       equal(cells[1].getAttribute('data-hover'), 'Open Code Session: ses_dc462d12fffeql04G7PAJTstqe',
+             'the full id is Bred\'s hover text')
+       equal(cells[1].getAttribute('title'), null, 'the browser title is not used')
        equal(cells[2].className, 'code-sessions-age')
        equal(cells[2].textContent, '5m')
+       equal(cells[2].getAttribute('title'), null, 'the browser title is not used')
+       equal(cells[2].getAttribute('data-hover').startsWith('Last activity: '), true,
+             'the absolute time is Bred\'s hover text')
        equal(cells[3].className, 'code-sessions-title')
      })
 

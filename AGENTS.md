@@ -128,6 +128,10 @@ Key rules enforced by the config:
   `color: var(--clr-emph)`, plus a hover fill. Emph colour *is* how the app says
   "you can click this", so an extra `text-decoration: underline` is a second,
   competing signal — don't add one.
+- **Hover text**: use `data-hover`, or let `data-run` supply the command's name,
+  never the browser's `title` attribute. `js/bred.mjs`'s mouse handler sends
+  `[data-hover]` and `[data-run]` to Bred's own hover view (`hover.on`), while
+  `title` draws a browser bubble that does not match the app.
 
 ## Debugging
 

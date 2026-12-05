@@ -345,11 +345,11 @@ function shortID
 }
 
 // The age cell of a session row. The compact age is the visible text and the
-// absolute time is the hover title: a row you are scanning has room for one.
+// absolute time is Bred's hover text: a row you are scanning has room for one.
 function sessionAge
 (ts) {
   return divCl('code-sessions-age', Util.fmtAge(ts),
-               ts ? { title: 'Last activity: ' + Util.fmtSessionStart(ts) } : undefined)
+               ts ? { 'data-hover': 'Last activity: ' + Util.fmtSessionStart(ts) } : undefined)
 }
 
 // The title cell of a session row. Child sessions (started by a subagent call)
@@ -628,7 +628,7 @@ function showSearchResults
                                          'data-session-workspace': workspaceOf(s),
                                          'data-session-agent': s.agent || '',
                                          'data-session-time': s.time_created,
-                                         title: s.id }),
+                                         'data-hover': 'Open Code Session: ' + s.id }),
                                  sessionAge(s.time_updated ?? s.time_created),
                                  sessionTitle(s.parent_id, s.agent, (s.title || '').split('\n')[0]) ]
                       snippet = isTitle ? 'Title: ' + snippet : snippet
@@ -643,7 +643,7 @@ function showSearchResults
                                        'data-session-workspace': workspaceOf(s),
                                        'data-session-agent': s.agent || '',
                                        'data-session-time': s.time_created,
-                                       title: s.id }),
+                                       'data-hover': 'Open Code Session: ' + s.id }),
                                sessionAge(s.time_updated ?? s.time_created),
                                sessionTitle(s.parent_id, s.agent, (s.title || '').split('\n')[0]),
                                divCl('code-sessions-snippet', snippet) ]
@@ -720,7 +720,7 @@ function showSessions
                                      'data-session-workspace': workspaceOf(s),
                                      'data-session-agent': s.agent || '',
                                      'data-session-time': s.time?.created,
-                                     title: s.id }),
+                                     'data-hover': 'Open Code Session: ' + s.id }),
                              sessionAge(s.time?.updated ?? s.time?.created),
                              sessionTitle(s.parentID, s.agent, (s.title || ('New session - ' + new Date(s.time?.created || Date.now()).toISOString())).split('\n')[0], r.depth) ]
                   }))
@@ -769,10 +769,10 @@ function init
     if (h && h.querySelector('.code-sessions-search') == null) {
       h.appendChild(divCl('code-sessions-search', '🔍',
                           { 'data-run': 'search sessions',
-                            title: 'Search sessions' }))
+                            'data-hover': 'Search sessions' }))
       h.appendChild(divCl('code-sessions-subagents', '⊞',
                           { 'data-run': 'toggle subagents',
-                            title: 'Show/hide subagent sessions' }))
+                            'data-hover': 'Show/hide subagent sessions' }))
     }
 
     view.buf.vars('Code Sessions').searchActive = 0

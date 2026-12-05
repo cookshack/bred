@@ -422,7 +422,7 @@ function addOut
                       [ span('Main', 'code-out-main-link',
                              { 'data-run': 'code lane tab',
                                'data-bufid': view.buf.id,
-                               'title': 'Back to the main transcript (m)' }),
+                               'data-hover': 'Back to the main transcript (m)' }),
                         ' ',
                         span(sub.head, 'code-out-head-text') ]),
                 // The model and status, in the bar the main transcript keeps at
@@ -559,8 +559,8 @@ function subagentFilter
               { 'data-run': 'code subagents filter',
                 'data-bufid': view?.buf?.id,
                 'data-viewid': view?.vid,
-                title: active ? 'Showing only running lanes (click for all)'
-                              : 'Showing all lanes (click for running only)' })
+                'data-hover': active ? 'Showing only running lanes (click for all)'
+                                     : 'Showing all lanes (click for running only)' })
 }
 
 // `spec.sessionID` is 0 for Main, so a row knows what it is by the same test the
@@ -1114,7 +1114,7 @@ function subagentLaneLabel
   link = (sessionID && buf) ? { 'data-run': 'code lane tab',
                                 'data-sessionid': sessionID,
                                 'data-bufid': buf.id,
-                                title: 'Open this lane' }
+                                'data-hover': 'Open this lane' }
                             : {}
   return [ span(word, 'code-msg-subagent-task code-msg-tab-link', link),
            // `subagentTitle` is `<word>: <desc> (<agent> agent)`; drop the word,

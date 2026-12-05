@@ -66,6 +66,14 @@ test('dir', 'a checkout with no personal init passes its own scans',
        lint = Fs.readFileSync(Path.join(root, 'package.json'), 'utf8')
        equal(lint.includes("--ignore-pattern 'ext/init/**'"), true,
              'the linter skips the user\'s module, which is not written to this style')
+       // A symlink into a private checkout is normally dangling here, and eslint
+       // fails the whole run on a pattern that matches nothing rather than
+       // skipping it -- so the ignore alone would make `npm run check` fail on
+       // every machine that has not linked an init file. The globs are quoted so
+       // a shell that expands them into the dangling link still hands eslint the
+       // pattern, and `--no-error-on-unmatched-pattern` covers the link missing.
+       equal(lint.includes('--no-error-on-unmatched-pattern'), true,
+             'a dangling or absent module does not fail the lint run')
        free = Fs.readFileSync(Path.join(root, 'test', 'ext-free.mjs'), 'utf8')
        equal(/name == 'init' \? 0 : 1/.test(free), true,
              'and the free scan skips it: its commands belong to the owner, not to free')

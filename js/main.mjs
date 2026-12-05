@@ -96,23 +96,31 @@ function cmdTestThrow
   return {}
 }
 
-// `secrets.json`, beside the profile, for values that must not be in a file the
-// rest of the machine can read. Bred is edited in a checkout that agents and
-// extensions can read; an init extension that hard-codes a token puts it in front
-// of every one of them. The keys are option names (`core.vc.github.token`), and
-// the renderer applies them with `Opt.apply`, which does not write them into the
-// profile.
+// `~/.secrets/bred.json`, for values that must not be in a file the rest of the
+// machine can read. Bred is edited in a checkout that agents and extensions can
+// read; an init extension that hard-codes a token puts it in front of every one
+// of them. The keys are option names (`core.vc.github.token`), and the renderer
+// applies them with `Opt.apply`, which does not write them into the profile.
 //
-// Missing is the normal case: most people keep no secrets here. A file that is
-// present but unparseable is reported without its contents, because the message
-// ends up in a buffer.
+// The file is the user's: usually a symlink into a private checkout. Bred only
+// reads it, never creates it, and a missing one is the ordinary case -- no
+// skeleton, no message. It is resolved from `home` rather than userData so it
+// follows the user rather than the machine.
+//
+// An unparseable file is reported without its contents, because the message ends
+// up in a buffer.
+function secretsFile
+(home) {
+  return (home == undefined) ? 0 : Path.join(home, '.secrets', 'bred.json')
+}
+
 function readSecrets
-(user) {
+(home) {
   let file
 
-  if (user == undefined)
+  file = secretsFile(home)
+  if (file == 0)
     return 0
-  file = Path.join(user, 'secrets.json')
   try {
     return JSON.parse(fs.readFileSync(file, 'utf8'))
   }
@@ -120,7 +128,7 @@ function readSecrets
     // Missing is normal; a file that exists and cannot be parsed is not, and the
     // reason is worth a line (the contents are never logged).
     if ((err.code == 'ENOENT') == 0)
-      log('secrets.json: ' + err.message)
+      log(file + ': ' + err.message)
     return 0
   }
 }
@@ -148,7 +156,8 @@ function onPaths
   return { home,
            app: app.getAppPath(),
            user,
-           secrets: readSecrets(user),
+           secrets: readSecrets(home),
+           secretsFile: secretsFile(home),
            cwd: Process.cwd(),
            shell,
            profile: Profile.name(),

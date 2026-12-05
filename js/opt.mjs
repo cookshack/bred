@@ -115,6 +115,12 @@ function set
 // end up in the Messages buffer. `yell` rather than `warn`, because warn throws
 // once the user's own init has turned `core.throwOnWarn.enabled` on, and a typo
 // in a secrets file must not take the start down.
+//
+// An empty value is not a secret. The keys are usually parked with `""` so the
+// file can be read as a list, and setting one would override the option's own
+// default with an empty string -- `core.vc.github.token` would then be "" rather
+// than unset, and its "not set" check would fire on the wrong value. Skipped,
+// silently: a file that is all placeholders must behave like no file at all.
 export
 function apply
 (values) {
@@ -122,11 +128,16 @@ function apply
 
   applied = []
   Object.keys(values).sort().forEach(name => {
+                                       let value
+
+                                       value = values[ name ]
+                                       if ((value == undefined) || (value == ''))
+                                         return
                                        if (OptUtil.shared().types[ name ] == undefined) {
                                          Mess.yell('secret ' + name + ': no such option, ignored')
                                          return
                                        }
-                                       setMem(name, OptUtil.clean(name, values[ name ]))
+                                       setMem(name, OptUtil.clean(name, value))
                                        applied.push(name)
                                      })
   return applied

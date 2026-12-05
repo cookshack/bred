@@ -1853,6 +1853,7 @@ function start1
   $version = data.version
   $os = data.os
   $skipInit = data.skipInit
+  Loc.secretsFileSet(data.secretsFile)
   $secrets = data.secrets
   Loc.configDirSet(data.user)
   Loc.shellSet(data.shell)

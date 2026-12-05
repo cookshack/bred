@@ -39,6 +39,26 @@ test('dir', 'the directory is tracked and the module is not',
              'and treats a missing module as ordinary')
      })
 
+// The secrets file is the user's, and Bred only reads it: no `mkdir`, no
+// skeleton written on first start, no message when it is absent. Its path is
+// resolved from home rather than userData, so it follows the user between
+// machines.
+test('secrets', 'is read from home and never created',
+     () => {
+       let src, ignore
+
+       src = Fs.readFileSync(Path.join(root, 'js', 'main.mjs'), 'utf8')
+       equal(/\.secrets.*bred\.json/.test(src), true, 'the path is ~/.secrets/bred.json')
+       equal(/writeFileSync/.test(src.slice(src.indexOf('function readSecrets'),
+                                            src.indexOf('function onPaths'))), false,
+             'reading never writes: a missing file stays missing')
+       // The repository's own ignores must not be what keeps it out of git; the
+       // file lives outside the tree. A `secrets` ignore here would be a lie about
+       // where it is.
+       ignore = Fs.readFileSync(Path.join(root, '.gitignore'), 'utf8')
+       equal(/secrets/.test(ignore), false, 'the file is outside the repository, not ignored inside it')
+     })
+
 test('dir', 'a checkout with no personal init passes its own scans',
      () => {
        let lint, free

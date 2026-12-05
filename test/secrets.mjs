@@ -91,6 +91,21 @@ test('apply', 'ignores a name nobody declared, and says so without the value',
                       equal(warned.includes('do-not-print-me'), false, 'and never the value: ' + warned)
                     }))
 
+test('apply', 'an empty value is not applied, so a skeleton file behaves like no file',
+     () => withOpts(() => {
+                      Opt.set('secrets.test.str', 'from-the-ui')
+                      equal(Opt.apply({ 'secrets.test.str': '',
+                                        'secrets.test.flag': '' }).length, 0, 'nothing was applied')
+                      equal(Opt.get('secrets.test.str'), 'from-the-ui', 'the existing value is untouched')
+                    }))
+
+test('apply', 'an undefined value is not applied either',
+     () => withOpts(() => {
+                      Opt.set('secrets.test.str', 'from-the-ui')
+                      equal(Opt.apply({ 'secrets.test.str': undefined }).length, 0)
+                      equal(Opt.get('secrets.test.str'), 'from-the-ui')
+                    }))
+
 test('apply', 'cleans a typed value the way set does',
      () => withOpts(() => {
                       Opt.apply({ 'secrets.test.flag': 1 })

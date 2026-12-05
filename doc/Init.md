@@ -62,8 +62,8 @@ order the old wrapper had.
 
 ## Secrets
 
-**Keep secrets out of every repository, including a private one.** `secrets.json`
-beside the profile holds them:
+**Keep secrets out of every repository, including a private one.** Bred reads
+`~/.secrets/bred.json`, usually a symlink into a private checkout:
 
 ```json
 {
@@ -76,9 +76,13 @@ beside the profile holds them:
 
 The keys are option names, and `js/main.mjs` reads the file at startup while
 `js/bred.mjs` applies it with `Opt.apply`, which is `Opt.set` without the profile
-write -- so a token loaded this way is never copied into the profile as well. A
-name nobody declared is reported by name only, never by value. The file is not
-tracked by anything and lives in the userData directory.
+write -- so a token loaded this way is never copied into the profile as well.
+
+The file is yours: Bred only reads it, never creates it. Missing is the ordinary
+case and silent; so is a key left `""`, which keeps the skeleton readable as a
+list without overriding the option's own default. That is what makes an all-empty
+file behave exactly like no file. A name nobody declared is reported by name only,
+never by value. About has a **Secrets File** row linking the path.
 
 ## What can be taken back
 

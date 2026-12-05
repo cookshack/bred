@@ -2,7 +2,7 @@ import * as Mess from './mess.mjs'
 import * as U from './common-util.mjs'
 //import { d } from './mess.mjs'
 
-let $appDir, $configDir, $iwd, $home, $profile, $shell
+let $appDir, $configDir, $iwd, $home, $profile, $secretFile, $shell
 
 export
 function profileSet
@@ -40,6 +40,21 @@ export
 function configDir
 () {
   return make($configDir)
+}
+
+// Where the user's secrets live: `~/.secrets/bred.json`, resolved by
+// `js/main.mjs` and applied by `Opt.apply`. Here for About, which links it;
+// nothing in the renderer reads it.
+export
+function secretsFileSet
+(p) {
+  $secretFile = p
+}
+
+export
+function secretsFile
+() {
+  return $secretFile
 }
 
 // initial working dir

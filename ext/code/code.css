@@ -901,9 +901,11 @@ div.code-thought:hover {
 
 /* The last-activity column, between the id and the title. Right-aligned so
    the titles start at the same x whatever the age is, and monospace so the
-   column is as wide as its longest value (`now`, `3d`, `3mo`). */
+   column is as wide as its longest value (`now`, `3d`, `3mo`). Syntax3
+   (violet) sets it apart from the id beside it and from the green `@agent`
+   marker in the title column. */
 .code-sessions-age {
-  color: var(--clr-text-light);
+  color: var(--clr-syntax3);
   font-family: var(--font-monospace);
   text-align: right;
   white-space: nowrap;

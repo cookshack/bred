@@ -322,6 +322,20 @@ function clearSuggest
                        })
 }
 
+// A nested prompt's editor is made after an async peer read, so the view exists
+// before there is anything to type in. onReady is where a caller fills the
+// prompt -- Shell Command on File appends the file path and moves to the start
+// of it -- so it has to wait: run early, the append finds no editor and is
+// dropped, and a command aimed through View.current() reaches a view whose
+// `ed` is undefined (wode-bep's vgetBep threw on exactly that).
+function whenEd
+(view, cb) {
+  if (view?.ed)
+    cb()
+  else if (view?.ele)
+    setTimeout(() => whenEd(view, cb), 10)
+}
+
 // The highlighted suggestion, set by next/previous suggestion, is what Enter
 // opens. An untouched list leaves the typed text in charge.
 function pickedSuggestion
@@ -445,7 +459,14 @@ function ask
       setup()
 
     if (spec.onReady)
-      spec.onReady(vars.nest.promptBuf)
+      if (nestedView)
+        whenEd(nestedView,
+               () => {
+                 // A prompt cancelled during the wait must not fill the next
+                 // one, which reuses this buffer and its view.
+                 if (vars.nest.seq == seq)
+                   spec.onReady(vars.nest.promptBuf)
+               })
   }
 
   spec = spec || {}

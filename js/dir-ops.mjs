@@ -279,7 +279,11 @@ function scof
   if (el && el.dataset.path)
     Scib.scib(buf => {
                 buf.append(' ' + el.dataset.path)
-                Cmd.runMo('buffer start', 'Ed', 1)
+                // Move the point before the path in the prompt's own views. The
+                // prompt's editor is made asynchronously, so onReady arrives
+                // after the user could have moved on, and `View.current()` would
+                // then name a view that is not the prompt's.
+                buf.views.forEach(v => v.ed && v.bufStart())
               })
   else
     Mess.say('Move to a file first')

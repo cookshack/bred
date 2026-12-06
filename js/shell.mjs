@@ -797,7 +797,10 @@ function initShell
   }
 
   // The pane whose buffer the context menu was opened on, or 0 for the usual
-  // current pane.
+  // current pane. The command lives on this mode and is dispatched with the
+  // clicked pane's buffer, but js/cmd.mjs hands a command its universal
+  // argument and `we`, never the buffer, so the pane itself still has to be
+  // fetched here -- the confirm and the rerun both act on it, not on the buf.
   function menuPane
   (we) {
     if (we?.mouse && we.e?.target?.closest?.('.bred-context'))
@@ -904,7 +907,7 @@ function initShell
   Cmd.add('line start', () => lineStart(), mo)
   Cmd.add('next', () => next(), mo)
   Cmd.add('previous', () => prev(), mo)
-  Cmd.add('rerun command', rerunCommand)
+  Cmd.add('rerun command', rerunCommand, mo)
   Cmd.add('self insert', selfInsert, mo)
   Cmd.add('quoted insert', quotedInsert, mo)
   Cmd.add('shell run', enter, mo)

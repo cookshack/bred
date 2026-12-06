@@ -1425,11 +1425,19 @@ function initBindings
 export
 function handleMouse
 (name, e) {
-  let target, view
+  let buf, pane, target, view
 
   target = globalThis.document.elementFromPoint(e.clientX, e.clientY)
   view = Pane.holding(target)?.view
-  Em.handle({ mouse: 1, name, e, buf: view?.buf },
+  // A context menu item is not inside a pane, so the click point names none and
+  // `view` is undefined. The menu remembers the pane it was opened on (context
+  // in js/win.mjs), and an item picked from it belongs to that pane's buffer,
+  // not to whichever pane happens to be current. Resolving it here rather than
+  // in js/Em.mjs keeps Win out of Em's imports: Em is imported by Win.
+  if (target?.closest?.('.bred-context'))
+    pane = Win.current().context?.pane
+  buf = pane?.buf || view?.buf
+  Em.handle({ mouse: 1, name, e, buf },
             view)
 }
 

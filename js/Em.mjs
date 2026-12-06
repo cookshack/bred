@@ -320,7 +320,12 @@ function originalHandle
     Mess.echoMore(name)
   }
 
-  buf = view?.buf
+  // A caller may have resolved the buffer already: a click on a context menu
+  // item is outside every pane, so the view names no buffer and the item's own
+  // pane has to be supplied by whoever dispatched the click (js/bred.mjs's
+  // handleMouse). The field was written by js/ed.mjs and js/pane.mjs and read
+  // nowhere until now.
+  buf = we?.buf || view?.buf
 
   if (we.mouse) {
     // Primary (often left)

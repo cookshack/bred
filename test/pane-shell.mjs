@@ -1,6 +1,7 @@
 import { equal } from 'node:assert/strict'
 import Fs from 'node:fs'
 import Path from 'node:path'
+import * as Bred from '../js/bred.mjs'
 import * as Cmd from '../js/cmd.mjs'
 import * as Css from '../js/css.mjs'
 import * as Frame from '../js/frame.mjs'
@@ -337,9 +338,35 @@ test('rerun', 'context menu offers rerun only after the command exits',
        equal(items[0].cmd, 'rerun command')
      })
 
-test('rerun', 'the context menu rerun uses the pane the menu was opened on',
+// The command lives on the Shell mode, so it resolves only for a shell buffer --
+// that is what keeps it out of Execute and out of a file buffer's command list.
+test('rerun', 'the command is a shell command, not a global one',
      async () => {
-       let buf, ctx, f, item, panes
+       let buf, f, panes
+
+       panes = setupPanes()
+       f = fileBuf('plain.txt')
+       buf = await run('echo hi')
+       await emit(panes, buf.vars('Shell').ch, { close: 1, code: 0 })
+
+       equal(Cmd.get('rerun command', buf)?.name, 'Rerun Command',
+             'a shell buffer resolves it')
+       equal(Cmd.get('rerun command', f), undefined,
+             'a file buffer must not resolve it')
+       equal(Cmd.get('rerun command'), undefined,
+             'and it is in no global registry')
+       equal(Cmd.getAll(f).some(c => c.name == 'Rerun Command'), false,
+             'so Execute does not offer it in a file buffer')
+     })
+
+// A context menu item is appended to the window, not to a pane, so the click
+// point names no pane and `handleMouse` used to dispatch with no buffer at all:
+// `Cmd.run` then looked in the global registry, and a mode command would have
+// been "run missing". The menu remembers the pane it was opened on, and the
+// click must be dispatched with that pane's buffer.
+test('rerun', 'a menu click dispatches with the pane the menu was opened on',
+     async () => {
+       let buf, ctx, f, item, panes, restore
 
        panes = setupPanes()
        f = fileBuf('current.txt')
@@ -357,10 +384,24 @@ test('rerun', 'the context menu rerun uses the pane the menu was opened on',
        ctx.appendChild(item)
        globalThis.bredWin.context = { pane: panes.pB }
 
-       Cmd.run('rerun command', 0, 0, { mouse: 1, e: { button: 0, target: item } })
+       // happy-dom answers neither, and the real handlers ask both for the
+       // element under the pointer
+       restore = [ globalThis.document.elementFromPoint,
+                   globalThis.document.elementsFromPoint ]
+       globalThis.document.elementFromPoint = () => item
+       globalThis.document.elementsFromPoint = () => [ item ]
+       try {
+         Bred.handleMouse('click',
+                          { button: 0, clientX: 0, clientY: 0, target: item })
+       }
+       finally {
+         globalThis.document.elementFromPoint = restore[0]
+         globalThis.document.elementsFromPoint = restore[1]
+       }
        await wait(20)
+
        equal(buf.views[0].ele.querySelector('.bred-confirm-w') == null, false,
-             'rerun confirm shown in the menu pane')
+             'rerun confirm shown for the menu pane buffer')
        equal(Pane.current() == panes.pB, true, 'menu pane is focused')
 
        Cmd.run('nested yes', buf)

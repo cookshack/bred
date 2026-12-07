@@ -191,6 +191,18 @@ test('md marks', 'marks bare http links',
        equal(el?.textContent, 'https://example.com/a?b=1')
      })
 
+test('md marks', 'marks bare http links with a port',
+     async () => {
+       let el, view
+
+       view = await make('see http://127.0.0.1:8091/x?y=1 now')
+       el = view.contentDOM.querySelector('.code-md-link')
+
+       equal(el?.dataset.path, 'http://127.0.0.1:8091/x?y=1')
+       equal(el?.dataset.url, 'http://127.0.0.1:8091/x?y=1')
+       equal(el?.textContent, 'http://127.0.0.1:8091/x?y=1')
+     })
+
 test('md marks', 'leaves www and bare emails unmarked',
      async () => {
        let view

@@ -175,6 +175,10 @@ function onPaths
            //
            os: Os.type(),
            version: { bred: version,
+                      // Both are per run or per window: the renderer is the one
+                      // drawing this table, and a second window has its own.
+                      pid: Process.pid,
+                      rendererPid: e.sender.getOSProcessId(),
                       node: Process.versions.node,
                       electron: Process.versions.electron,
                       chrome: Process.versions.chrome,

@@ -58,6 +58,8 @@ function initAbout
                          div([ span('Br', 'bold'), 'owser ', span('ed', 'bold'), 'itor thing.' ]),
                          divCl('bred-about-vw',
                                [ ver('Version', span(v.bred, 'bold')),
+                                 ver('Main PID', v.pid),
+                                 ver('Renderer PID', v.rendererPid),
                                  ver('Node', v.node),
                                  ver('Electron', v.electron),
                                  ver('Chrome', v.chrome),

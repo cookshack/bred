@@ -598,6 +598,8 @@ function _viewInit
                                                          //       DOMObserver in lib/@codemirror/view.js.
                                                          //       Same thing works OK in CM homepage demo in Chromium, so it's related to
                                                          //       running under Electron.
+                                                         //       Wayland skips the write in main (cmdClipSelect): a serial-less
+                                                         //       selection write latches Chromium's primary owner there.
                                                          if (update.selectionSet) {
                                                            let sel, range, str
 

@@ -35,6 +35,31 @@ test('ozonePlatform', 'requires a display to force x11',
        equal(Platform.ozonePlatform({ BRED_XWAYLAND: '1', XDG_SESSION_TYPE: 'wayland' }), 0)
      })
 
+test('wayland', 'native wayland from the session',
+     () => {
+       equal(Platform.wayland({ XDG_SESSION_TYPE: 'wayland' }, ''), 1)
+     })
+
+test('wayland', 'xwayland is not wayland',
+     () => {
+       equal(Platform.wayland({ XDG_SESSION_TYPE: 'wayland' }, 'x11'), 0)
+     })
+
+test('wayland', 'an x11 session is not wayland',
+     () => {
+       equal(Platform.wayland({ XDG_SESSION_TYPE: 'x11', DISPLAY: ':0' }, ''), 0)
+     })
+
+test('wayland', 'falls back to WAYLAND_DISPLAY',
+     () => {
+       equal(Platform.wayland({ WAYLAND_DISPLAY: 'wayland-0' }, ''), 1)
+     })
+
+test('wayland', 'trusts an explicit wayland backend over the session',
+     () => {
+       equal(Platform.wayland({ XDG_SESSION_TYPE: 'x11' }, 'wayland'), 1)
+     })
+
 test('display', 'detects native wayland',
      () => {
        equal(Platform.display({ XDG_SESSION_TYPE: 'wayland',

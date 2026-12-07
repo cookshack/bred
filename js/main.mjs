@@ -75,7 +75,7 @@ async function cmdClipSelect
 (e, ch, onArgs) {
   let [ text ] = onArgs
 
-  await Clip.writeClipboard(Clipboard, text, 1, { wayland: Platform.wayland(Process.env, app.commandLine.getSwitchValue('ozone-platform')) })
+  await Clip.writeClipboard(Clipboard, text, 1)
   return {}
 }
 

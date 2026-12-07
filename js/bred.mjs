@@ -27,6 +27,7 @@ import * as Opt from './opt.mjs'
 import * as OptUi from './opt-ui.mjs'
 import * as Pane from './Pane.mjs'
 import * as Place from './place.mjs'
+import * as Primary from './primary.mjs'
 import * as Prompt from './prompt.mjs'
 import * as Recent from './recent.mjs'
 import * as Scroll from './scroll.mjs'
@@ -1482,6 +1483,9 @@ function initHandlers
         Cmd.run('zoom out')
     }
   }
+
+  Primary.watch(globalThis.document,
+                str => Tron.cmd1('clip.select', [ str ]))
 
   globalThis.onauxclick = handleClick
   globalThis.onclick = handleClick

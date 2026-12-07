@@ -21,7 +21,6 @@ import * as WodeHi from './wode-hi.mjs'
 import * as WodeLang from './wode-lang.mjs'
 import * as WodeMode from './wode-mode.mjs'
 import * as WodePeer from './wode-peer.mjs'
-import * as WodeRange from './wode-range.mjs'
 import * as WodeWatch from './wode-watch.mjs'
 import * as CMAuto from '../lib/@codemirror/autocomplete.js'
 import * as CMCollab from '../lib/@codemirror/collab.js'
@@ -463,7 +462,7 @@ function _viewInit
 (peer, view, text, modeWhenText, lineNum, whenReady, placeholder, spec) {
   let ed, buf, edWW, edW, oldText, opts, domEventHandlers
   let decorator
-  let updateListener, selectTimeout
+  let updateListener
 
   function removeAllKeyBindings
   () {
@@ -490,12 +489,6 @@ function _viewInit
   () {
     if (view?.ele)
       Pane.focusView(view, 1)
-  }
-
-  function tronSelect
-  (str) {
-    selectTimeout = 0
-    Tron.cmd1('clip.select', [ str ])
   }
 
   spec = spec || {}
@@ -591,31 +584,6 @@ function _viewInit
 
                                                          if (view.scrollbar && (update.docChanged || update.viewportChanged || update.geometryChanged))
                                                            view.scrollbar.update()
-
-                                                         // HACK: Past a certain line in big buffers CM has the right window.getSelection()
-                                                         //       but the text is missing from the X primary selection buffer. Maybe due
-                                                         //       to timing or something because CM is tracking its own selection in
-                                                         //       DOMObserver in lib/@codemirror/view.js.
-                                                         //       Same thing works OK in CM homepage demo in Chromium, so it's related to
-                                                         //       running under Electron.
-                                                         //       Wayland skips the write in main (cmdClipSelect): a serial-less
-                                                         //       selection write latches Chromium's primary owner there.
-                                                         if (update.selectionSet) {
-                                                           let sel, range, str
-
-                                                           sel = view.ed.state.selection.main
-                                                           if (sel.head > sel.anchor)
-                                                             range = WodeRange.make(view, sel.anchor, sel.head)
-                                                           else
-                                                             range = WodeRange.make(view, sel.head, sel.anchor)
-                                                           str = range.text
-                                                           if (str && str.length) {
-                                                             if (selectTimeout)
-                                                               clearTimeout(selectTimeout)
-                                                             selectTimeout = setTimeout(() => tronSelect(str),
-                                                                                        100)
-                                                           }
-                                                         }
 
                                                          if (posChanged(update)) {
                                                            let col, p

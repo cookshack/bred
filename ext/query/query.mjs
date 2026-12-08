@@ -24,7 +24,7 @@ import * as View from '../../js/view.mjs'
 import Ollama from './lib/ollama.js'
 import * as CMState from '../../lib/@codemirror/state.js'
 
-let emo, emoAgent, premo, premoAgent, icons
+let emo, emoAgent, premo, premoAgent, webSearchIcon
 
 function snippet
 (item) {
@@ -2398,16 +2398,11 @@ User →
 
   Em.on('C-x i', 'llm insert', 'ed')
 
-  icons = [ div(divCl('mini-icon',
-                      img(Icon.path('search'), 'Web Search', 'filter-clr-text')),
-                'mini-web-search mini-icon onfill mini-em',
-                { 'data-run': 'go' }),
-            div(divCl('mini-icon',
-                      img(Icon.path('robot'), 'Code', 'filter-clr-text')),
-                'mini-chat mini-icon onfill mini-em',
-                { 'data-run': 'code question' }) ]
-  Panel.start('mini-panel', icons[1])
-  Panel.start('mini-panel', icons[0])
+  webSearchIcon = div(divCl('mini-icon',
+                            img(Icon.path('search'), 'Web Search', 'filter-clr-text')),
+                      'mini-web-search mini-icon onfill mini-em',
+                      { 'data-run': 'go' })
+  Panel.start('mini-panel', webSearchIcon)
 }
 
 export
@@ -2432,5 +2427,5 @@ function free
   Mode.remove('Query')
   Mode.remove('Chat')
   Mode.remove('Chat Tool')
-  icons.forEach(i => i.remove())
+  webSearchIcon.remove()
 }

@@ -138,10 +138,6 @@
   margin: 0.5rem;
 }
 
-.mini-web-search .mini-icon {
-  pointer-events: none;
-}
-
 .query-tool-w.retracted {
   display: none;
 }

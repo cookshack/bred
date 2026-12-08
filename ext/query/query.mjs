@@ -14,7 +14,6 @@ import * as Mess from '../../js/mess.mjs'
 import * as Mode from '../../js/mode.mjs'
 import * as Opt from '../../js/opt.mjs'
 import * as Pane from '../../js/Pane.mjs'
-import * as Panel from '../../js/panel.mjs'
 import * as Prompt from '../../js/prompt.mjs'
 import * as Shell from '../../js/shell.mjs'
 import * as Tron from '../../js/tron.mjs'
@@ -24,7 +23,7 @@ import * as View from '../../js/view.mjs'
 import Ollama from './lib/ollama.js'
 import * as CMState from '../../lib/@codemirror/state.js'
 
-let emo, emoAgent, premo, premoAgent, webSearchIcon
+let emo, emoAgent, premo, premoAgent
 
 function snippet
 (item) {
@@ -2397,12 +2396,6 @@ User →
   Em.on('Enter', 'select', mo)
 
   Em.on('C-x i', 'llm insert', 'ed')
-
-  webSearchIcon = div(divCl('mini-icon',
-                            img(Icon.path('search'), 'Web Search', 'filter-clr-text')),
-                      'mini-web-search mini-icon onfill mini-em',
-                      { 'data-run': 'go' })
-  Panel.start('mini-panel', webSearchIcon)
 }
 
 export
@@ -2427,5 +2420,4 @@ function free
   Mode.remove('Query')
   Mode.remove('Chat')
   Mode.remove('Chat Tool')
-  webSearchIcon.remove()
 }

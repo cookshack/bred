@@ -1,8 +1,8 @@
 import { prepend } from './dom.mjs'
 
 // The top bar's two panels are filled once, at start, by the extensions that
-// own an icon: ext/assist, ext/calendar, ext/clock and ext/query import this
-// module only for `start`. An `end` used to sit beside it, meant to append an
+// own an icon: ext/assist, ext/calendar and ext/clock import this module only
+// for `start`. An `end` used to sit beside it, meant to append an
 // icon after the built-in controls; nothing ever called it -- `git grep
 // 'Panel\.end'` over js/, ext/, bin/ and test/ finds no caller -- so its only
 // possible effect was three `Mess.log` lines on the ordinary start path. A

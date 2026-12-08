@@ -6,8 +6,8 @@ import Path from 'node:path'
 // that reads as a live feature.
 //
 // js/panel.mjs attaches things to the top bar's two panels. Its `start` is what
-// ext/assist, ext/calendar, ext/clock and ext/query import the module for; its
-// `end` had no caller at all, and its only effect on the app was three
+// ext/assist, ext/calendar and ext/clock import the module for; its `end` had
+// no caller at all, and its only effect on the app was three
 // `Mess.log` lines ('PANEL end/append/missing') that nothing could reach. The
 // rule is one sentence -- **every export of js/panel.mjs must be named by a
 // `Panel.<name>` use outside the module** -- and it is the sibling of

@@ -92,6 +92,9 @@ function add
     }
     Css.expand(tab.el)
     Css.add(tab.elBar, 'current')
+    // A tab can differ from the one shown before it in which right frames are
+    // open, so the top bar's right toggle follows frame1 again.
+    area.win?.syncDragSpacer?.()
   }
 
   spec = spec || {}

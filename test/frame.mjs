@@ -117,6 +117,32 @@ test('drag', 'frame1 keeps its width when every frame to the right is retracted'
        equal(widthOf(tab.frame1), before, 'nothing to the right can give way, so frame1 must not grow')
      })
 
+// The top bar's right toggle is placed from frame1's right edge, so every path
+// that moves that edge must re-sync it. A spy stands in for the window method.
+test('drag', 'dragging a frame re-syncs the top bar toggle',
+     () => {
+       let calls, frames
+
+       frames = rightFrames().frames
+       calls = 0
+       frames[0].tab.area.win.syncDragSpacer = () => calls++
+       drag(frames[0], 300, 400)
+       equal(calls, 1, 'a drag moves frame1, so the toggle follows')
+     })
+
+test('drag', 'expanding and retracting a right frame re-syncs the toggle',
+     () => {
+       let calls, tab
+
+       tab = fullTab()
+       calls = 0
+       tab.area.win.syncDragSpacer = () => calls++
+       tab.framesRight[0].retract()
+       equal(calls, 1, 'retracting gives the frame width to frame1')
+       tab.framesRight[0].expand()
+       equal(calls, 2, 'expanding takes it back')
+     })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,
                                                                                                      t.cb))))

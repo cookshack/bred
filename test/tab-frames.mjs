@@ -1,4 +1,4 @@
-import { deepEqual } from 'node:assert/strict'
+import { deepEqual, equal } from 'node:assert/strict'
 
 import * as Css from '../js/css.mjs'
 import * as Tab from '../js/tab.mjs'
@@ -60,6 +60,23 @@ test('copy', 'collapsing only the first right frame does not hide the other two 
        got = afterNewTab([ 0 ])
        deepEqual(retracted(got.current), [ 1, 0, 0 ], 'the tab the new one is opened from')
        deepEqual(retracted(got.next), [ 1, 0, 0 ], 'only the frame the current tab hides is hidden')
+     })
+
+// A tab switch can change which right frames are open, so the top bar's toggle
+// is re-synced from the newly shown tab's frame1.
+test('copy', 'showing a tab re-syncs the top bar toggle',
+     () => {
+       let calls, s, a, b
+
+       s = setupPanes()
+       a = Tab.add(s.frame.tab.area, { buf: s.frame.panes[0].buf })
+       b = Tab.add(s.frame.tab.area, { buf: s.frame.panes[0].buf })
+       calls = 0
+       s.frame.tab.area.win.syncDragSpacer = () => calls++
+       a.show()
+       equal(calls, 1, 'the shown tab decides where the toggle sits')
+       b.show()
+       equal(calls, 2, 'and the next one re-syncs again')
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

@@ -46,6 +46,13 @@ function add
       return tab.framesRight.filter(frame => Css.has(frame.el, 'retracted') == 0).length
     }
 
+    // The top bar's right toggle follows frame1's right edge, which a drag
+    // moves, so keep it in step with every width this handler writes.
+    function syncMini
+    () {
+      tab.area.win?.syncDragSpacer?.()
+    }
+
     e.preventDefault()
 
     rect = f.el.getBoundingClientRect()
@@ -77,6 +84,7 @@ function add
                                   fr.el.style.width = width + '%'
                                 })
       }
+      syncMini()
       return
     }
     if (f == tab.frameLeft) {
@@ -89,6 +97,7 @@ function add
         tab.frame1.el.dataset.width = width
         tab.frame1.el.style.width = width + '%'
       }
+      syncMini()
       return
     }
     if (tab.framesRight) {
@@ -125,6 +134,7 @@ function add
         }
       }
     }
+    syncMini()
   }
 
   function handleDown
@@ -302,4 +312,6 @@ function updateSepVisibility
                          if (Css.has(f.el, 'retracted') == 0)
                            f.sep.style.display = ''
                        })
+  // expand and retract both end here, and either moves frame1's right edge.
+  tab.area.win?.syncDragSpacer?.()
 }

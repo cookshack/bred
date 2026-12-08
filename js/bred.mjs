@@ -2007,6 +2007,9 @@ function start3
   Mess.say('Loading init...')
   loadInit()
   Mess.yell('Ready!')
+  // The frames have only just been attached, so the startup expand/retract
+  // above measured nothing; settle the bar's right toggle now that they have.
+  Win.current()?.syncDragSpacer()
   Timing.stop('bred.start3')
 }
 

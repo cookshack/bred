@@ -192,7 +192,7 @@ function add
 (window, spec) { // { devtools, initCss }
   let win, ident
   let areas, context, main, menu
-  let diag, echo, el, outer, frameToggleL, frameToggleR, menuI, hover, mini, tip, winMinimize, winMaximize, winClose
+  let diag, dragSpacer, echo, el, outer, frameToggleL, frameToggleR, menuI, hover, mini, tip, winMinimize, winMaximize, winClose
 
   function addArea
   (area) {
@@ -203,6 +203,23 @@ function add
   function frame1
   () {
     return areas.find(a => Css.has(a.el, 'bred-main'))?.tab?.frame1
+  }
+
+  // The right toggle sits immediately left of the drag spacer, and the spacer's
+  // right edge is fixed by the three window controls after it. So setting the
+  // spacer to the gap between its own right edge and frame1's puts the toggle's
+  // right edge on frame1's -- the frame boundary the sidebar starts at. When no
+  // right frame is open frame1 reaches the window's right edge, the gap is not
+  // positive, and the CSS width comes back.
+  function syncDragSpacer
+  () {
+    let f, w
+
+    f = frame1()
+    if (f == null)
+      return
+    w = dragSpacer.getBoundingClientRect().right - f.el.getBoundingClientRect().right
+    dragSpacer.style.width = w > 0 ? w + 'px' : ''
   }
 
   ident = id()
@@ -252,6 +269,7 @@ function add
 
   hover = divCl('bred-hover')
 
+  dragSpacer = divCl('mini-drag-spacer')
   mini = divIdCl('mini', 'top',
                  [ divIdCl('mini-panel-l', 'mini-panel', frameToggleL),
                    echo,
@@ -272,7 +290,7 @@ function add
                                    { 'data-run': 'restart' }),
                              menuI,
                              frameToggleR,
-                             divCl('mini-drag-spacer'),
+                             dragSpacer,
                              winMinimize,
                              winMaximize,
                              winClose ]) ])
@@ -358,7 +376,8 @@ function add
             return window
           },
           //
-          add: addArea }
+          add: addArea,
+          syncDragSpacer }
 
   context = makeContext(win)
   menu = Menu.make(win)
@@ -415,6 +434,8 @@ function add
            context.el,
            el)
   }
+
+  window.document?.defaultView?.addEventListener?.('resize', syncDragSpacer)
 
   return win
 }

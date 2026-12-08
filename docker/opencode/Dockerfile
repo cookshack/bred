@@ -1,8 +1,11 @@
 FROM node:24
 
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl clangd clang-format cppcheck git file iputils-ping man-db groff-base procps python3-pip ripgrep shellcheck strace traceroute chromium fonts-liberation texlive-latex-base texlive-latex-recommended && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl clangd cppcheck git file iputils-ping man-db groff-base procps python3-pip ripgrep shellcheck strace traceroute chromium fonts-liberation texlive-latex-base texlive-latex-recommended && rm -rf /var/lib/apt/lists/*
 
-RUN pip3 install --break-system-packages --no-cache-dir gersemi
+# gersemi is gvmd's CMake formatter.  clang-format is pinned to the version
+# gvm-libs' CI checks with (ubuntu-26.04 ships 21.1.6); Debian's is 14 and
+# disagrees, so let the wheel's binary in /usr/local/bin be the one on PATH.
+RUN pip3 install --break-system-packages --no-cache-dir clang-format==21.1.6 gersemi
 
 RUN curl -fsSL https://opencode.ai/v2/install | bash -s -- --version 2.4.4 --no-modify-path \
  && mv /root/.opencode/bin/opencode /usr/local/bin/opencode \

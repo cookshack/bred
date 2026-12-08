@@ -2329,6 +2329,84 @@ test('subagent', 's s in a lane tab stops the lane, not main',
        }
      })
 
+// A turn the server starts on its own -- a stopped lane's report waking Main, an
+// answered question, a session another client is running -- leaves `promptSent`
+// at 0, because only this buffer's own send sets it. The busy status sets
+// `turnActive`, so the header still offers a stop, and `s s` has to interrupt
+// that turn rather than say there is nothing to stop.
+test('stop', 'stops a turn the server started, not only a sent prompt',
+     async () => {
+       let created, fake, orig, panes
+
+       ({ panes } = await setupStart())
+       fake = Fake.make({ responses: { 'session.create': { id: 'ses-main', time: { created: 1 } },
+                                       'session.switchAgent': {},
+                                       'session.switchModel': {},
+                                       'session.prompt': {},
+                                       'session.active': {},
+                                       'session.interrupt': { interrupted: true } } })
+       orig = panes.pB.setBuf.bind(panes.pB)
+       panes.pB.setBuf = (b, spec, cb) => {
+                           if (b?.mode?.key == 'code') {
+                             b.vars('code').client = fake
+                             created = b
+                           }
+                           return orig(b, spec, cb)
+                         }
+
+       try {
+         let before, calls, stopEl
+
+         Cmd.run('code', panes.pB.buf, 0, 0, 'hi')
+         await waitFor(() => created?.views[0]?.ele)
+         await waitFor(() => created.vars('code').promptSent)
+         // The sent turn ends, so the buffer is idle: `promptSent` and `busy`
+         // both fall back to 0.
+         fake.push(Fake.event('session.execution.succeeded', { sessionID: created.vars('code').sessionID }))
+         await waitFor(() => created.vars('code').turnActive == 0)
+         equal(created.vars('code').promptSent, 0, 'the send is over')
+
+         // The server starts a new turn on its own. Bred learns of it only from
+         // the busy status.
+         fake.push(Fake.event('session.execution.started', { sessionID: created.vars('code').sessionID }))
+         await waitFor(() => created.vars('code').turnActive)
+         equal(created.vars('code').promptSent, 0, 'no prompt of ours is in flight')
+         equal(created.vars('code').busy, 0, 'and no local work holds the buffer')
+
+         stopEl = created.views[0].ele.querySelector('.code-stop')
+         equal(stopEl.dataset.run, 'skip question or stop',
+               'the header offers the stop for the turn')
+
+         before = Mess.messages().length
+         Cmd.run('stop with caution', created)
+         equal(fake._calls.some(c => c.name == 'session.interrupt'), false,
+               'the first s only warns, as it does for a sent turn')
+         Cmd.run('stop with caution', created)
+         await waitFor(() => fake._calls.some(c => c.name == 'session.interrupt'))
+         calls = fake._calls.filter(c => c.name == 'session.interrupt')
+         equal(calls[ 0 ].input.sessionID, created.vars('code').sessionID,
+               'Main\'s own session is the one interrupted')
+         equal(yellsSince(before).some(t => t.includes('Nothing to stop')), false,
+               'the buffer does not claim there is nothing to stop')
+       }
+       finally {
+         panes.pB.setBuf = orig
+       }
+     })
+
+test('stop', 'says nothing to stop on a buffer with no turn',
+     async () => {
+       let buf, before
+
+       ({ buf } = await setup())
+       // A session exists, but nothing was prompted and no turn is running.
+       buf.vars('code').sessionID = 'ses-idle'
+       before = Mess.messages().length
+       Cmd.run('stop', buf)
+       equal(yellsSince(before).some(t => t.includes('Nothing to stop')), true,
+             'an idle buffer still says there is nothing to stop')
+     })
+
 // A lane stopped by something other than the reader's `s s` -- the server, a
 // process, another client -- has the same ending. The event says the execution
 // was interrupted, so the lane's tab has to say stopped rather than look like it

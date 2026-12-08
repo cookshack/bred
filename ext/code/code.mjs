@@ -608,7 +608,10 @@ async function stopForNet
   state.netStopped = 1
   state.netGone = hasNetwork ? 0 : 1
   Ui.updateStatus(buf, '🔁 stopping', '', '', VopenCode.version)
-  if (state.promptSent == 0) {
+  // Only a send that has not prompted is cancelled here. A turn the server
+  // started on its own has `promptSent` at 0 too, and it still needs the
+  // interrupt below.
+  if (((state.promptSent || 0) == 0) && state.busy) {
     cancelSend(buf)
     return
   }
@@ -2100,12 +2103,20 @@ function stopAgent
     stopLane(buf, sub)
     return
   }
-  if (state.promptSent == 0) {
-    if (state.busy)
+  // `promptSent` only says this buffer's own send left. A turn the server
+  // started by itself -- a stopped lane's report waking Main, an answered
+  // question, a session another client is running -- leaves it at 0 (or unset,
+  // on a session created without a prompt), and a busy status sets `turnActive`
+  // alone. Stopping one of those is still a stop.
+  if ((state.promptSent || 0) == 0) {
+    if (state.busy) {
       cancelSend(buf)
-    else
+      return
+    }
+    if ((state.turnActive || 0) == 0) {
       Mess.yell('Nothing to stop')
-    return
+      return
+    }
   }
   state.agentStopped = 1
   Comm.ensureClient(buf).then(async client => {

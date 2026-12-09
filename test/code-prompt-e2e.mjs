@@ -3420,6 +3420,51 @@ test('status', 'shows the wave as soon as a prompt is sent',
        }
      })
 
+// The context percentage beside the token count comes from the model's catalog
+// entry, and a freshly spawned server publishes an empty catalog until its
+// plugins have activated -- spawn's health check can pass before that, which is
+// why `Comm.waitForPlugins` exists for the picker. Looked up once, early, that
+// empty answer was remembered as "this model has been asked about", and every
+// later message update for the same model skipped the question: the strip showed
+// the token count with no percentage for the rest of the session.
+test('tokens', 'a cold catalog is asked again, so the context percentage arrives',
+     async () => {
+       let fake, panes, turn
+
+       ({ panes } = await setupStart())
+       fake = Fake.make({ responses: { 'session.create': { id: 'ses-cold', time: { created: 1 } },
+                                       'session.switchAgent': {},
+                                       'session.switchModel': {},
+                                       'session.prompt': {},
+                                       // Nothing is published until activation has
+                                       // run, then the provider appears and its model
+                                       // carries the context limit.
+                                       'plugin.list': (input, calls) => ({ data: (calls.filter(c => c.name == 'plugin.list').length > 1) ? [ { id: 'p' } ] : [] }),
+                                       'model.list': (input, calls) => ({ data: (calls.filter(c => c.name == 'plugin.list').length > 1)
+                                                                                    ? [ { providerID: 'goat', modelID: 'test-model', limit: { context: 240 } } ]
+                                                                                    : [] }) } })
+       turn = startTurn(panes, fake, 0)
+       try {
+         let sessionID, tokens
+
+         await waitFor(() => turn.buf()?.vars('code').sessionID)
+         await waitFor(() => turn.buf()?.views[0]?.ele?.querySelector('.code-under-tokens'))
+         sessionID = turn.buf().vars('code').sessionID
+         tokens = () => turn.buf().views[0].ele.querySelector('.code-under-tokens').innerText
+         // The two events that carry the two halves: the model selection is what
+         // names the model to size, and the step's own usage is the token count.
+         fake.push(Fake.event('session.model.selected', { sessionID, model: { id: 'test-model', providerID: 'goat' } }))
+         fake.push(Fake.event('session.step.ended', { sessionID, tokens: { input: 100, output: 20 } }))
+         await waitFor(() => tokens().includes('%'), 3000)
+         equal(tokens().includes('T:120'), true, 'the token count is drawn: ' + tokens())
+         equal(tokens().endsWith(' 50%'), true,
+               'the percentage arrives once the catalog is published: ' + tokens())
+       }
+       finally {
+         panes.pB.setBuf = turn.orig
+       }
+     })
+
 // The suite swaps the DOM globals out from under deferred callbacks (the
 // view ready tick is a setTimeout). Posting an event with no document must
 // not throw out of that timer: it used to fail as an uncaught error in the

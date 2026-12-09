@@ -683,41 +683,69 @@ function startNetWatch
   netWatchOff = Tron.on('net.change', netChanged)
 }
 
+// The catalog entry a model's context limit comes from. The catalog is empty
+// until the location's plugins have activated, and spawn's health check can pass
+// before that (which is what `Comm.waitForPlugins` is for), so a miss is asked
+// again once the plugins are up instead of being remembered: caching "asked"
+// against an empty catalog kept the token strip's percentage off for the rest of
+// the session.
+async function modelContextEntry
+(client, buf, providerID, modelID) {
+  let found, models
+
+  models = await client.model.list({ location: { directory: Util.apiDir(buf) } })
+  found = (models.data || []).find(m => (m.providerID == providerID) && (m.modelID == modelID))
+  if (found == null) {
+    await Comm.waitForPlugins(client, buf)
+    models = await client.model.list({ location: { directory: Util.apiDir(buf) } })
+    found = (models.data || []).find(m => (m.providerID == providerID) && (m.modelID == modelID))
+  }
+  return found
+}
+
 function updateModelContextLimit
 (buf, providerID, modelID) {
-  let client, lastProviderID, lastModelID
+  let client, key
 
   // Do not spawn a deferred buffer just to size its context. send() calls this
   // again once the client exists.
   client = buf.vars('code').client
   if (client?.model?.list == null)
     return
-
-  lastProviderID = buf.vars('code').lastProviderID
-  lastModelID = buf.vars('code').lastModelID
-  if (providerID
-      && modelID
-      && (providerID == lastProviderID)
-      && (modelID == lastModelID))
+  if ((providerID == undefined) || (modelID == undefined))
     return
 
-  buf.vars('code').lastProviderID = providerID
-  buf.vars('code').lastModelID = modelID
-  client.model.list({ location: { directory: Util.apiDir(buf) } }).then(models => {
-                                                                          let model
+  // One lookup per model, so the stream of updates around a turn does not ask the
+  // catalog again per event.
+  key = providerID + '/' + modelID
+  if (key == buf.vars('code').contextLimitKey)
+    return
+  buf.vars('code').contextLimitKey = key
+  lookUpContextLimit(buf, key, client, providerID, modelID)
+}
 
-                                                                          models.data?.some(m => {
-                                                                                              if (m.providerID == providerID && m.modelID == modelID) {
-                                                                                                model = m
-                                                                                                return true
-                                                                                              }
-                                                                                            })
-                                                                          if (model?.limit?.context) {
-                                                                            buf.vars('code').modelContextLimit = model.limit.context
-                                                                            Ui.updateTokens(buf, Util.calculateTokenPercentage(buf))
-                                                                          }
-                                                                        }).catch(() => {
-                                                                                 })
+async function lookUpContextLimit
+(buf, key, client, providerID, modelID) {
+  try {
+    let entry
+
+    entry = await modelContextEntry(client, buf, providerID, modelID)
+    // A miss gives the claim back, because the catalog may simply not be
+    // published yet and the next update has to be allowed to look again.
+    if (entry == null) {
+      if (buf.vars('code').contextLimitKey == key)
+        buf.vars('code').contextLimitKey = 0
+      return
+    }
+    if (entry.limit?.context) {
+      buf.vars('code').modelContextLimit = entry.limit.context
+      Ui.updateTokens(buf, Util.calculateTokenPercentage(buf))
+    }
+  }
+  catch {
+    if (buf.vars('code').contextLimitKey == key)
+      buf.vars('code').contextLimitKey = 0
+  }
 }
 
 function checkForPatch

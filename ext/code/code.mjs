@@ -3085,6 +3085,9 @@ function submitPrompt
   send(buf, text, buf.vars('code').provider, buf.vars('code').model, buf.vars('code').variant)
 }
 
+// Hide the prompt and hand the keys back to the code buffer. `C-g` runs this
+// before the first send too, so `b`/`p` can pick the agent the first prompt goes
+// out with; the same retract is what a send leaves behind.
 function cancelPrompt
 (p) {
   let buf, codeBuf
@@ -3092,42 +3095,34 @@ function cancelPrompt
   p = p || Pane.current()
   buf = p.buf
   codeBuf = buf.parent || buf
-  if (codeBuf.vars('code').firstPromptSent) {
-    buf.views.forEach(view => {
-                        let container
+  buf.views.forEach(view => {
+                      let container
 
-                        container = view.ele.querySelector('.code-prompt-w')
-                        if (container) {
-                          let nestedPane
+                      container = view.ele.querySelector('.code-prompt-w')
+                      if (container) {
+                        let nestedPane
 
-                          Css.retract(container)
-                          nestedPane = view.ele.querySelector('.pane.bred-nested.current')
-                          if (nestedPane)
-                            Css.remove(nestedPane, 'current')
-                        }
-                      })
-
-    p.focus()
-  }
+                        Css.retract(container)
+                        nestedPane = view.ele.querySelector('.pane.bred-nested.current')
+                        if (nestedPane)
+                          Css.remove(nestedPane, 'current')
+                      }
+                    })
+  // Stay hidden: a deferred start keeps startupPending until the first send, so
+  // without this a bury/reopen or a split would open the prompt again.
+  if (codeBuf.vars('code').startupPending)
+    codeBuf.vars('code').startupPending.open = 0
+  p.focus()
 }
 
 function codeCancel
 () {
-  let p, buf, codeBuf, open
+  let p, buf, codeBuf
 
   p = Pane.current()
   buf = p.buf
   codeBuf = buf.parent || buf
-  if (codeBuf.vars('code')?.firstPromptSent)
-    buf.views.forEach(view => {
-                        let container
-
-                        container = view.ele?.querySelector?.('.code-prompt-w')
-                        if (container && Css.has(container, 'retracted') == 0)
-                          open = 1
-                      })
-
-  if (open)
+  if (promptOpen(codeBuf))
     cancelPrompt(p)
   else
     Cmd.run('cancel', buf)

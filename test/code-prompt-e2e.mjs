@@ -355,6 +355,51 @@ test('startup', 'burying before the prompt appears still yields a usable prompt'
        }
      })
 
+// A deferred start keeps startupPending until the first send, and that is what
+// reopens the prompt when the buffer is shown again. Hiding it with C-g is a
+// decision, so it clears the auto-open rather than being undone by the next
+// bury or split.
+test('startup', 'a hidden prompt stays hidden after the buffer is reopened',
+     async () => {
+       let orig, panes, started
+
+       function patchedSetBuf
+       (b, spec, cb) {
+         if (b?.mode?.key == 'code')
+           started = b
+         return orig(b, spec, cb)
+       }
+
+       ({ panes } = await setupStart())
+       orig = panes.pB.setBuf.bind(panes.pB)
+       panes.pB.setBuf = patchedSetBuf
+       try {
+         Cmd.run('code')
+         await waitFor(() => started && started.views[0]?.ele)
+         equal(Css.has(panes.pB.view.ele.querySelector('.code-prompt-w'), 'retracted'), false,
+               'a promptless start opens the prompt')
+
+         Cmd.runMo('cancel prompt', 'Code Prompt')
+         await wait(20)
+         equal(Css.has(panes.pB.view.ele.querySelector('.code-prompt-w'), 'retracted'), true,
+               'C-g hides it')
+         equal(started.vars('code').startupPending.open, 0,
+               'the deferred start will not open it again')
+
+         await setBuf(panes.pB, fileBuf('x.txt'))
+         await setBuf(panes.pB, started)
+         await wait(50)
+         equal(Css.has(panes.pB.view.ele.querySelector('.code-prompt-w'), 'retracted'), true,
+               'reopening the buffer leaves it hidden')
+         equal(nestIds(panes.pB.view).includes(String(started.vars('code').promptBuf.id)),
+               true,
+               'the prompt is still nested in the reopened view')
+       }
+       finally {
+         panes.pB.setBuf = orig
+       }
+     })
+
 test('startup', 'the startup report names the step and probes the server',
      async () => {
        let buf, lines, panes
@@ -3120,8 +3165,8 @@ test('agent', 'the agent name is always nb3',
        await wait(10)
        equal(agent.matches(sel), true, 'the agent stays coloured after focus moves away')
 
-       // cancelPrompt only retracts once a prompt has been sent
-       buf.vars('code').firstPromptSent = 1
+       // the prompt hides before a prompt has been sent too
+       equal(buf.vars('code').firstPromptSent, undefined, 'no prompt has been sent')
        Cmd.runMo('cancel prompt', 'Code Prompt')
        await wait(20)
        equal(Css.has(ww.querySelector('.code-prompt-w'), 'retracted'), true, 'the prompt closes')
@@ -3133,16 +3178,54 @@ test('agent', 'the agent name is always nb3',
 // drive the real dispatch (Em.handle) rather than calling the fallback, so the
 // wiring is what is under test.
 function pressKey
-(view, key, code) {
+(view, key, code, ctrl) {
   Em.handle({ mouse: 0,
               buf: view.buf,
               e: { key,
                    code,
-                   ctrlKey: 0,
+                   ctrlKey: ctrl,
                    altKey: 0,
                    preventDefault: () => {} } },
             view)
 }
+
+// C-g is the key that leaves the prompt for the transcript. Before the first
+// send there was nothing to cancel, so it did nothing and the prompt kept the
+// focus: `b`/`p` went into it as text instead of choosing the agent. It hides
+// the prompt now, and Enter -- the code mode's respond -- opens it again.
+test('focus', 'C-g hides the prompt before the first send and Enter brings it back',
+     async () => {
+       let buf, panes, view
+
+       ({ panes, buf } = await setupPrompt())
+       await waitFor(() => buf.views.find(v => v.ele)?.ele)
+       panes.pB.focus()
+       Cmd.run('respond', buf)
+       await wait(20)
+       view = panes.pB.view
+       equal(Css.has(view.ele.querySelector('.code-prompt-w'), 'retracted'), false,
+             'the prompt is open and current to start')
+       equal(panes.pB.currentNestedView?.buf == buf.vars('code').promptBuf, true,
+             'the prompt has the focus')
+
+       pressKey(panes.pB.currentNestedView, 'g', 'KeyG', 1)
+       await wait(20)
+       equal(Css.has(view.ele.querySelector('.code-prompt-w'), 'retracted'), true,
+             'C-g hides the prompt before a prompt has been sent')
+       equal(panes.pB.currentNestedView == null, true, 'the code buffer has the keys again')
+
+       // `b` is the code mode's set agent build, not a character in the prompt
+       pressKey(view, 'b', 'KeyB')
+       await wait(10)
+       equal(buf.opts.get('code.agent'), 'build', 'b picks the agent the first prompt will use')
+
+       pressKey(view, 'Enter', 'Enter')
+       await wait(20)
+       equal(Css.has(view.ele.querySelector('.code-prompt-w'), 'retracted'), false,
+             'Enter brings the prompt back')
+       equal(panes.pB.currentNestedView?.buf == buf.vars('code').promptBuf, true,
+             'and the prompt has the focus again')
+     })
 
 test('assist', 'Enter in the sidebar focuses the code buffer and opens the prompt',
      async () => {

@@ -581,6 +581,16 @@ function handleWindowOpen
   return { action: 'deny' }
 }
 
+// The splash and the main window share this title so that a window-matching
+// extension (Smart Auto Move and friends) treats the splash as the same
+// window as the profile's main window and puts it in the same saved slot.
+// Native Wayland gives the compositor control of placement, so the title is
+// the only handle such an extension has on which window this is.
+function windowTitle
+() {
+  return 'Bred - ' + Profile.name()
+}
+
 function createWindow
 (html, opts) {
   let win, mode, hover, savedBounds, savedMaximized, windowState, showTimer
@@ -706,6 +716,10 @@ function createWindow
 
   win.once('ready-to-show', () => {
                               clearTimeout(showTimer)
+                              // The page's own <title> is in place by now; an
+                              // earlier setTitle is overwritten when it loads.
+                              if (html == 'bred.html')
+                                win.setTitle(windowTitle())
                               windowState.restore()
                               win.bred.hover.resize()
                             })
@@ -864,7 +878,7 @@ function checkDepsWin
   color = (mode == 'dark') ? '#93a1a1' : '#586e75' // --color-text
   bg = (mode == 'dark') ? '#002b36' : '#fdf6e3' // --color-primary-bg
   fontSize = Profile.stores.opt.get('core.fontSize') || 13
-  html = '<html><head><title>Bred preparing...</title></head><body style="background: ' + bg + '; color: ' + color + '; font-family: monospace; white-space: pre-wrap; overflow-y: scroll; margin: 0; padding: 0.5rem; font-size: ' + fontSize + 'px;">Starting bred...</body></html>'
+  html = '<html><head><title>' + windowTitle() + '</title></head><body style="background: ' + bg + '; color: ' + color + '; font-family: monospace; white-space: pre-wrap; overflow-y: scroll; margin: 0; padding: 0.5rem; font-size: ' + fontSize + 'px;">Starting bred...</body></html>'
   uri = 'data:text/html,' + globalThis.encodeURIComponent(html)
 
   opts = { backgroundColor: bg,

@@ -111,6 +111,12 @@ The extension matches on app_id/title. To find them, open Looking Glass
 global.get_window_actors().map(a => [a.meta_window.get_wm_class(), a.meta_window.get_title()])
 ```
 
+The `Bred preparing...` splash is its own window until the main window exists,
+so an extension would otherwise remember it as a separate app window and put it
+somewhere else (the same place for every profile). Both windows are titled
+`Bred - <profile>` (see `windowTitle()` in `js/main.mjs`) so they land in the
+same saved slot as the profile's main window.
+
 Bred also restores size and maximized state on launch, so an extension that
 restores geometry too can fight with it (visible as the window jumping or the
 size snapping back). Prefer having one side own geometry; if the extension is in

@@ -69,6 +69,39 @@ test('focus', 'pane focus targets the current view editor',
        checkPaneInvariants(panes.frame)
      })
 
+// Pane.nextOrSplit splits from an editor and then the dir, one-line and search
+// paths show a div buffer in the pane it made. The outgoing editor's blur must
+// not move the current pane back: CodeMirror reports a blur as a focusChanged
+// update too (~10ms after the DOM event), and wode's onFocus ran
+// Pane.focusView on it, so the pane just moved to lost the `current` class.
+test('focus', 'a split that shows a div keeps the new pane current',
+     async () => {
+       let d, f, p, panes
+
+       panes = setupPanes()
+       // CodeMirror reports focus only for an editor inside the document.
+       globalThis.document.body.appendChild(panes.frame.tab.area.el)
+       // One pane, so nextOrSplit splits rather than moving.
+       panes.pB.close()
+       f = fileBuf('a.txt')
+       await setBuf(panes.pA, f)
+       await waitFor(() => f.views[0]?.ed)
+       await wait(50)
+
+       panes.pA.focus()
+       f.views[0].ed.focus()
+       p = Pane.nextOrSplit()
+       // What `Pane.nextOrSplit().open(...)` leaves behind: a div in the new pane.
+       d = Buf.add('d', 'div', divCl('x'), '/tmp')
+       await setBuf(p, d)
+       await waitFor(() => p.buf == d)
+       // Let CodeMirror's delayed blur update run on the outgoing editor.
+       await wait(50)
+
+       sameView(Pane.current(panes.frame), p, 'the new pane must stay current')
+       checkPaneInvariants(panes.frame)
+     })
+
 test('focus', 'refocusing a pane focuses an open nested prompt',
      async () => {
        let f, np, panes, rt

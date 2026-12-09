@@ -615,7 +615,13 @@ function _viewInit
                                                            curse = 1
                                                          }
 
-                                                         if (update.focusChanged) {
+                                                         // A blur is a focusChanged update too
+                                                         // (`updateForFocusChange` runs for both), so ask
+                                                         // which: running this on the blur that Pane.add
+                                                         // or Pane.focus leaves behind would move the
+                                                         // current pane back to the editor being left and
+                                                         // undo the move.
+                                                         if (update.focusChanged && update.view.hasFocus) {
                                                            if (view.onFocuss)
                                                              view.onFocuss.forEach(on => {
                                                                                      on.cb && on.cb(update)

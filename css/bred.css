@@ -2113,9 +2113,14 @@ span.bred-search-match > span.bred-search-all > span {
   color: var(--clr-bg);
 }
 
+/* The exit status ("exit 0") is one line: a narrow pane shrinks this to
+   min-content and the browser would break it at the space, spilling out of the
+   fixed-height modeline. The command name gives way first (ed.css's .ml-name). */
 .ml-busy {
   margin-left: auto;
   margin-right: 0.5rem;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .ml-close {

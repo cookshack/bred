@@ -246,6 +246,22 @@ test('view', 'a view created later also shows the modeline busy word',
        equal(viewMlBusy(buf.views[0]), 'exit 0')
      })
 
+// "exit 0" is two words in the DOM, and the modeline is a fixed-height flex
+// row: a narrow pane shrinks .ml-busy to min-content ("exit") and the browser
+// wraps the code onto a second line, which spills out of the row. The command
+// name (ed.css's .ml-name, nowrap + ellipsis) must give way first. happy-dom
+// lays nothing out, so pin the declaration rather than the result.
+test('view', 'the modeline exit code never wraps in a narrow pane',
+     () => {
+       let css
+
+       css = Fs.readFileSync(new URL('../css/bred.css', import.meta.url), 'utf8')
+       equal(cssValue(css, '.ml-busy', 'white-space'), 'nowrap',
+             '.ml-busy must keep "exit 0" on one line')
+       equal(cssValue(css, '.ml-busy', 'flex-shrink'), '0',
+             'and must not give up width to the command name')
+     })
+
 // The channel guard is only set once the view is ready, so two invocations
 // in the same tick must not start two processes on one buffer.
 test('run', 'two quick invocations start only one run',

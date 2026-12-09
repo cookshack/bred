@@ -6,7 +6,7 @@ import * as Win from './win.mjs'
 
 import callsites from '../lib/callsites.mjs'
 
-let $messages
+let $messages, flashMs, flashes
 
 export
 function assert
@@ -215,6 +215,33 @@ function push
     $messages.splice(0, $messages.length - 10000 + 500)
 }
 
+function cool
+(el) {
+  Css.remove(el, 'yell-hot')
+  flashes.delete(el)
+}
+
+// A yell grows the mini bar and inverts its text for a few seconds, then falls
+// back to the quiet red state that stays until the next say. Echoing is held
+// during that window: every keypress calls Mess.say('') (js/Em.mjs), so without
+// the hold a yell raised while typing was wiped by the next character.
+function hot
+(win) {
+  let el, timer
+
+  el = win.mini
+  timer = flashes.get(el)
+  if (timer)
+    clearTimeout(timer)
+  Css.add(el, 'yell-hot')
+  flashes.set(el, setTimeout(() => cool(el), flashMs))
+}
+
+function isHot
+(win) {
+  return flashes.has(win.mini) ? 1 : 0
+}
+
 export
 function echoMore
 (msg) {
@@ -222,8 +249,8 @@ function echoMore
 
   msg = msg || ''
   win = Win.current()
-  if (win?.echo) {
-    Css.remove(win.mini, 'yell')
+  if (win?.echo && (isHot(win) == 0)) {
+    Css.remove(win.mini, 'yell yell-hot')
     win.echo.innerText = msg
   }
   return msg
@@ -247,6 +274,10 @@ function yell
     if (win?.echo) {
       Css.add(win.mini, 'yell')
       win.echo.innerText = msg
+      // The About/search bar replaces the echo and hides it, so growing the bar
+      // there would show no message; the log and console still record the yell.
+      if (Css.has(win.mini, 'active') == 0)
+        hot(win)
     }
     push('yell', msg)
     console.info('yell: ' + msg)
@@ -264,6 +295,8 @@ function messages
 function init
 () {
   $messages = []
+  flashMs = 5000
+  flashes = new WeakMap()
 }
 
 init()

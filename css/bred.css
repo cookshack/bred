@@ -1025,6 +1025,28 @@ div.bred-menu1-item {
   color: var(--clr-nb3);
 }
 
+/* The first few seconds of a yell: a taller bar with the message inverted.
+   `--height-mini` drives both the height and the min-height above, so the bar
+   returns on its own when js/mess.mjs removes the class. The panels keep the
+   normal height so the window icons do not grow with the bar. */
+#mini.yell-hot {
+  --height-mini: 2.2rem;
+  font-size: 1.6rem;
+}
+
+#mini.yell-hot .mini-panel {
+  height: 1.6rem;
+}
+
+#mini.yell-hot > #echo {
+  height: 100%;
+  align-items: center;
+  padding: 0 0.6rem;
+  background-color: var(--clr-nb3);
+  color: var(--clr-emph);
+  font-weight: 600;
+}
+
 #mini {
   width: 100%;
   display: flex;

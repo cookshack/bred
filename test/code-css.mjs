@@ -369,6 +369,22 @@ test('colour', 'the user side has its own accent, and a lane\'s is the agent\'s'
        equal(value(css, '.code-out[data-sessionid] .code-msg-ts-user .code-msg-timestamp', 'color'),
              'var(--clr-syntax3)',
              'and its time does not follow the message into the agent\'s accent')
+       // Everything in a lane is the lane's, its dates included: the hover foot
+       // under a response and the time its bar ends with.
+       equal(value(css, '.code-out[data-sessionid] .code-msg-timestamp', 'color'),
+             'var(--clr-syntax0)',
+             'a lane\'s response date wears the assistant accent, not the lane\'s')
+       equal(value(css, '.code-out-status', 'color'),
+             'var(--clr-syntax0)',
+             'the time a lane ended wears the assistant accent, not the lane\'s')
+       // The strip's version is a fact beside the model, and its tokens are the
+       // user's turn: plain text and the user accent, not the strip's violet.
+       equal(value(css, '.code-under-version', 'color'),
+             'var(--clr-text)',
+             'the version is dressed as an accent instead of plain text')
+       equal(value(css, '.code-under-tokens', 'color'),
+             'var(--clr-syntax1)',
+             'the token count does not wear the user accent')
      })
 
 // A lane's bar is the main strip's peer, so it inherits the app font the main
@@ -388,17 +404,24 @@ test('lane', 'an ended lane lays its time out beside the model',
              'the ended lane keeps the running bar\'s grid, which centres the model away from the time')
        equal(value(css, '.code-out-foot-done .code-out-model', 'text-align'), 'left',
              'the model stays centred in its column instead of sitting beside the time')
+       equal(value(css, '.code-out-foot-done .code-out-status', 'font-size'),
+             '0.9rem',
+             'the time is a different size from the one Main\'s footer shows')
      })
 
-// The scroller's right inset has to include the custom scrollbar's gutter: the
-// gutter is width `.bred-has-scrollbar` takes from the content, and a plain
-// `padding: 0.5rem` replaced it, so a user message's right border drew under the
-// bar as soon as the transcript was long enough to scroll.
-test('scroll', 'the transcript inset keeps the scrollbar\'s gutter',
+// The scroller's right inset has to include the custom scrollbar's gutter, and
+// only while the bar is drawn: the bar is set up for every view and
+// `.bred-has-scrollbar` reserves its gutter permanently, so a constant inset left
+// a 14px hole beside the transcript with nothing to scroll. The bar is a later
+// sibling of the scroller in the pane, and it carries `bred-scrollbar-hidden`
+// when there is nothing to scroll.
+test('scroll', 'the transcript inset keeps the gutter only while the bar is drawn',
      () => {
-       equal(value(css, '.code-w', 'padding-right'),
+       equal(value(css, '.code-w', 'padding-right'), undefined,
+             'the transcript insets itself for a bar that may not be drawn')
+       equal(value(css, '.code-w:has(~ .bred-scrollbar:not(.bred-scrollbar-hidden))', 'padding-right'),
              'calc(0.5rem + var(--scrollbar-size))',
-             'the transcript\'s right inset does not include the scrollbar gutter')
+             'a drawn bar still overlaps the transcript\'s right edge')
      })
 
 test('parser', 'the parser finds and misses selectors honestly',

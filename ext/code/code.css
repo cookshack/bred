@@ -86,15 +86,20 @@ div.code-thought:hover {
   padding: 0.5rem;
   padding-top: 0;
   padding-bottom: 0;
-  /* The custom scrollbar's gutter is width it takes from the content, so the
-     0.5rem inset is added to it. `padding: 0.5rem` alone replaced the gutter
-     `.bred-has-scrollbar` reserves, and a user message's right border then sat
-     under the bar when there was enough transcript to scroll. */
-  padding-right: calc(0.5rem + var(--scrollbar-size));
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
   overflow-y: auto;
+}
+
+/* The custom scrollbar is always set up, and `.bred-has-scrollbar` reserves its
+   gutter for good, so insetting this scroller for the bar unconditionally left a
+   14px hole beside the transcript with nothing to scroll. The bar is a later
+   sibling in the pane, so the gutter is added only while it is actually drawn.
+   A user message's right border then stops short of the bar instead of drawing
+   under it. */
+.code-w:has(~ .bred-scrollbar:not(.bred-scrollbar-hidden)) {
+  padding-right: calc(0.5rem + var(--scrollbar-size));
 }
 
 /* The transcript is split into boxes: the main one, plus one per subagent. The
@@ -156,10 +161,15 @@ div.code-thought:hover {
 
 /* A lane that has ended finishes its bar the way a turn in Main finishes its
    transcript: the time it ended, then the model beside it at the left. While the
-   lane runs the left column is its streaming mark and the model stays centred. */
+   lane runs the left column is its streaming mark and the model stays centred.
+   The time is the size Main's footer gives its own. */
 .code-out-foot-done {
   display: flex;
   gap: 0.5rem;
+}
+
+.code-out-foot-done .code-out-status {
+  font-size: 0.9rem;
 }
 
 .code-out-foot-done .code-out-model {
@@ -178,9 +188,9 @@ div.code-thought:hover {
    bottom of the pane -- which belongs to the main session -- cannot be mistaken
    for the lane's: a lane that is streaming says so here, and one that is between
    steps says nothing, rather than showing whichever turn the main transcript is
-   on. */
+   on. The lane's accent, because everything in its tab is the lane's. */
 .code-out-status {
-  color: var(--clr-syntax3);
+  color: var(--clr-syntax0);
   white-space: nowrap;
 }
 
@@ -205,6 +215,13 @@ div.code-thought:hover {
 .code-out[data-sessionid] .code-msg-ts-user .code-msg-agent,
 .code-out[data-sessionid] .code-msg-ts-user .code-msg-timestamp {
   color: var(--clr-syntax3);
+}
+
+/* The date under a lane's response is the lane's news, like the time its bar
+   shows, so it takes the lane's accent rather than the assistant's. The prompt's
+   own date above is the more specific rule and keeps its violet. */
+.code-out[data-sessionid] .code-msg-timestamp {
+  color: var(--clr-syntax0);
 }
 
 /* A lane is not the session, so a lane tab does not name it. The title belongs
@@ -665,8 +682,17 @@ div.code-thought:hover {
   color: var(--clr-nb3);
 }
 
+/* The version is a fact beside the model, not a warning: plain text, where the
+   rest of the strip is an accent. */
 .code-under-version {
   margin-right: 0.5rem;
+  color: var(--clr-text);
+}
+
+/* Tokens are what the user's own turn cost, so they wear the user's cyan rather
+   than the strip's violet. */
+.code-under-tokens {
+  color: var(--clr-syntax1);
 }
 
 .code-h-right .code-agent,

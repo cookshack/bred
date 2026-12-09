@@ -9,6 +9,11 @@ import { findDataDir } from './main-oc-data.mjs'
 // matches nothing pays for the whole scan. So the search is capped, it says
 // when it hit the cap, and it never returns the 50 it used to quietly pretend
 // was everything.
+//
+// The same store answers a cheaper question for the Code Sessions list: the
+// first prompt each session was given (`firstPrompts`). The server's
+// `session.title` is not that text -- opencode rewrites a title from a later
+// prompt -- so the list reads the original out of the messages instead.
 
 // The newest N matches are shown. Same shape as the session list's cap, but
 // smaller: a match carries a transcript snippet, so a row is heavier than a
@@ -76,6 +81,57 @@ function searchSessions
   return { rows: rows.slice(0, limit), dropped: more }
 }
 
+// The first prompt a session was given: its earliest `user` message. The store
+// keeps every prompt in `session_message` ordered by `seq`, and
+// `session_message_session_type_seq_idx` (session_id, type, seq) serves exactly
+// this lookup -- 618 sessions of the rig's store answer in ~17ms in one pass.
+// A session with no `user` row (a subagent lane the server starts from a
+// synthetic task) has no first prompt to show, so it is simply absent.
+//
+// The statement is prepared once per call and run per row: preparing it per id
+// would dominate the read.
+function firstPromptRows
+(db, rows) {
+  let st
+
+  st = db.prepare(`SELECT json_extract(data, '$.text') AS text
+                   FROM session_message
+                   WHERE session_id = ? AND type = 'user'
+                   ORDER BY seq ASC
+                   LIMIT 1`)
+  for (let row of rows)
+    row.first = st.get(row.id)?.text || undefined
+  return rows
+}
+
+// The first prompt of each session in `ids`, keyed by id, for the Code Sessions
+// list. The list itself comes from the server, so this read is supplementary: a
+// store that is not there, or cannot be read, leaves the column empty rather
+// than stopping the list. The reason travels anyway, for a caller that wants to
+// log it.
+export
+function firstPrompts
+(dir, ids, base) {
+  let db, out
+
+  out = {}
+  try {
+    db = openStore(dir, base)
+    if (db == null)
+      return { data: out }
+    for (let row of firstPromptRows(db, (ids || []).map(id => ({ id }))))
+      if (row.first)
+        out[ row.id ] = row.first
+    return { data: out }
+  }
+  catch (err) {
+    return { data: out, error: err.message }
+  }
+  finally {
+    db?.close()
+  }
+}
+
 // A store that is not there is not an error to report: a directory that has
 // never spawned a server has no sessions, and the search should say so rather
 // than throw a SQLITE_CANTOPEN at the buffer.
@@ -112,10 +168,17 @@ function search
   // it sat on "Searching..." for good. A failure is an answer here, the same
   // way a missing store already was.
   try {
+    let out
+
     db = openStore(dir, base)
     if (db == null)
       return { rows: [], dropped: 0 }
-    return searchSessions(db, phrase, limit)
+    // A hit's first prompt travels with it: a match can be a later prompt in a
+    // session whose title has already been rewritten from another, which is
+    // exactly the row where the two columns differ.
+    out = searchSessions(db, phrase, limit)
+    out.rows = firstPromptRows(db, out.rows)
+    return out
   }
   catch (err) {
     return { rows: [], dropped: 0, error: err.message }

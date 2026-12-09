@@ -125,11 +125,14 @@ for (let dir of [ 'js', 'ext/code' ])
 
 test('rows', 'every class a session row writes has a rule',
      () => {
-       // The four the row writes. A class written and never styled draws as a
-       // plain glyph inside the grid instead of as a cell in it.
+       // The classes the row writes that have no dedicated test below. A class
+       // written and never styled draws as a plain glyph inside the grid instead
+       // of as a cell in it. (`code-sessions-title` and `code-sessions-age` are
+       // pinned by their own tests.)
        [ '.code-sessions-del',
          '.code-sessions-id',
          '.code-sessions-agent',
+         '.code-sessions-first',
          '.code-sessions-snippet' ].forEach(selector => {
                                               equal(blocks(css, selector).length > 0,
                                                     true,
@@ -170,18 +173,18 @@ test('snippet', 'a clipped snippet still gets a row tall enough to read',
      })
 
 // The other half of the snippet's row: it spans every column
-// (`grid-column: 1 / -1`) so it can draw under the title, and its
-// `white-space: nowrap` gives it a max-content width as wide as the whole
-// snippet. A track sized `auto` takes that width, so the grid grows past the
-// pane and the snippet's own `overflow: hidden` never clips anything -- the pane
-// cuts the list instead, and the ellipsis it carries is never drawn. Measured in
-// Chromium with this sheet and the markup `showSearchResults` writes, two hits
-// with snippets in a 720px pane gave a grid of scrollWidth 1139 against
-// clientWidth 720, and the snippet measured 1123px wide: the title column had
-// been squeezed to 29px. Bounding the last track -- `minmax(0, 1fr)` -- brings
-// the grid back to 720 and the snippet to 704px with its ellipsis, and a plain
-// list measured identically before and after (18/29/641), so the search list and
-// the open list agree.
+// (`grid-column: 1 / -1`) so it can draw under the title and the first prompt,
+// and its `white-space: nowrap` gives it a max-content width as wide as the
+// whole snippet. A track sized `auto` takes that width, so the grid grows past
+// the pane and the snippet's own `overflow: hidden` never clips anything -- the
+// pane cuts the list instead, and the ellipsis it carries is never drawn.
+// Measured in Chromium with this sheet and the markup `showSearchResults`
+// writes, two hits with snippets in a 720px pane gave a grid of scrollWidth
+// 1139 against clientWidth 720, and the snippet measured 1123px wide: the title
+// column had been squeezed to 29px. Bounding the last track -- `minmax(0, 1fr)`
+// -- brings the grid back to 720 and the snippet to 704px with its ellipsis, and
+// a plain list measured identically before and after (18/29/641), so the search
+// list and the open list agree. Both text tracks keep that bound.
 //
 // Asserted on the parsed tracks rather than a rendered box, like the rest of
 // this file: the rule is that the track a nowrap, column-spanning snippet shares
@@ -194,15 +197,35 @@ test('snippet', 'a column-spanning snippet does not widen the list past its pane
        tracks = value(css, '.code-sessions-w', 'grid-template-columns')
        equal(typeof tracks, 'string', 'the list has no column template')
        tracks = tracks.split(/\s+(?![^(]*\))/)
-       equal(tracks.length, 4, 'the list is no longer a four-column grid: ' + tracks)
+       equal(tracks.length, 5, 'the list is no longer a five-column grid: ' + tracks)
        equal(tracks[ 0 ], 'min-content', 'the button column changed size')
        equal(tracks[ 1 ], 'minmax(min-content, max-content)', 'the id column changed size')
        equal(tracks[ 2 ], 'min-content', 'the age column changed size')
-       equal(tracks[ 3 ],
+       equal(tracks[ 3 ], 'minmax(0, 1fr)', 'the title track changed size')
+       equal(tracks[ 4 ],
              'minmax(0, 1fr)',
-             'the last track lets a snippet\'s nowrap max-content widen the grid ' +
-             'past the pane, so the snippet is cut by the pane instead of by ' +
-             'its own ellipsis and the title column collapses')
+             'the first-prompt track lets a snippet\'s nowrap max-content widen ' +
+             'the grid past the pane, so the snippet is cut by the pane instead ' +
+             'of by its own ellipsis')
+     })
+
+// The title and the first prompt share what the fixed columns leave. Each one
+// clips its own text: the title is no longer the last column, so text that ran
+// past it would cover the first-prompt cell, and a prompt that ran past itself
+// would widen the grid.
+test('first prompt', 'both text columns clip to one line inside their track',
+     () => {
+       [ '.code-sessions-title', '.code-sessions-first' ].forEach(selector => {
+                                                                    equal(value(css, selector, 'overflow'),
+                                                                          'hidden',
+                                                                          selector + ' does not clip, so its text spills into the next cell')
+                                                                    equal(value(css, selector, 'text-overflow'),
+                                                                          'ellipsis',
+                                                                          selector + ' is clipped with no ellipsis to mark it')
+                                                                    equal(value(css, selector, 'white-space'),
+                                                                          'nowrap',
+                                                                          selector + ' wraps, so a long text makes the row tall')
+                                                                  })
      })
 
 test('delete', 'the delete button is a control, not a stray glyph',

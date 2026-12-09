@@ -16,8 +16,10 @@ function test
 }
 
 // A store in the shape the server writes: session rows plus a message row per
-// session, which is what the LIKE walks. `rows` is [ id, title, parentID,
-// messages... ].
+// session, which is what the LIKE walks and what `firstPrompts` reads for the
+// earliest `user` row. `rows` is [ id, title, parentID, messages... ]; the
+// messages are prompts, in order, so the first one is the session's first
+// prompt.
 function store
 (rows, spec) {
   let db
@@ -31,17 +33,21 @@ function store
            Number(row[0].slice(4)) || 1, row[2] || null, 'build',
            spec.metadata == undefined ? null : spec.metadata)
     for (i = 0; i < row.slice(3).length; i++)
-      db.prepare('INSERT INTO session_message VALUES (?,?,?)')
-        .run(row[0] + '-m' + i, row[0], row.slice(3)[i])
+      db.prepare('INSERT INTO session_message VALUES (?,?,?,?,?)')
+        .run(row[0] + '-m' + i, row[0], 'user', i + 1,
+             JSON.stringify({ time: { created: i + 1 }, text: row.slice(3)[i] }))
   }
 
   spec = spec || {}
-  db = new Database(':memory:')
+  // `spec.file` writes the store where `findDataDir` resolves a directory to,
+  // so a test can drive the by-directory reads (`search`, `firstPrompts`).
+  db = new Database(spec.file || ':memory:')
   db.exec(`
     CREATE TABLE session_v2 (id TEXT PRIMARY KEY, title TEXT, directory TEXT,
                              time_created INTEGER, time_updated INTEGER, parent_id TEXT,
                              agent TEXT, metadata TEXT);
-    CREATE TABLE session_message (id TEXT PRIMARY KEY, session_id TEXT, data TEXT);
+    CREATE TABLE session_message (id TEXT PRIMARY KEY, session_id TEXT, type TEXT,
+                                  seq INTEGER, data TEXT);
   `)
   rows.forEach(row => insert(row))
   return db
@@ -247,6 +253,85 @@ test('search', 'a store that cannot be read is answered, not thrown',
        Fs.rmSync(base, { recursive: true, force: true })
      })
 
+// The store file `findDataDir` resolves for the temporary tree, so a test can
+// write one and let `firstPrompts`/`search` open it by directory.
+function storeFile
+(base) {
+  return Path.join(base, 'code-data-1.0.0/w/opencode.db')
+}
+
+test('firstPrompts', 'the earliest user message is the session\'s first prompt',
+     () => {
+       let base, db, out
+
+       base = tree()
+       db = store([ [ 'ses_1', 'a title', null, 'the first thing', 'a later thing' ] ],
+                  { file: storeFile(base) })
+       db.close()
+       out = Search.firstPrompts('/w', [ 'ses_1' ], base)
+       equal(out.data.ses_1, 'the first thing', 'not the later prompt the title may name')
+       Fs.rmSync(base, { recursive: true, force: true })
+     })
+
+// The store's sequence also carries agent/model switches and the assistant's
+// own rows; only `user` rows are prompts. A subagent lane has none at all (it is
+// started from a synthetic task), so its id is simply absent and the row draws
+// that column empty.
+test('firstPrompts', 'only user rows count, and a session without one is absent',
+     () => {
+       let base, db, out
+
+       base = tree()
+       db = store([ [ 'ses_1', 'a title', null ],
+                    [ 'ses_2', 'a subagent lane', 'ses_1' ] ],
+                  { file: storeFile(base) })
+       db.prepare('INSERT INTO session_message VALUES (?,?,?,?,?)')
+         .run('ses_1-m0', 'ses_1', 'agent-switched', 1,
+              JSON.stringify({ agent: 'build' }))
+       db.prepare('INSERT INTO session_message VALUES (?,?,?,?,?)')
+         .run('ses_1-m1', 'ses_1', 'user', 2,
+              JSON.stringify({ text: 'the real first prompt' }))
+       db.prepare('INSERT INTO session_message VALUES (?,?,?,?,?)')
+         .run('ses_1-m2', 'ses_1', 'assistant', 3,
+              JSON.stringify({ text: 'an answer' }))
+       db.close()
+       out = Search.firstPrompts('/w', [ 'ses_1', 'ses_2' ], base)
+       equal(out.data.ses_1, 'the real first prompt')
+       equal('ses_2' in out.data, false, 'a lane with no user row has no first prompt')
+       Fs.rmSync(base, { recursive: true, force: true })
+     })
+
+test('firstPrompts', 'a store that is not there or cannot be read still answers',
+     () => {
+       let base, out
+
+       base = tree()
+       out = Search.firstPrompts('/w', [ 'ses_1' ], base)
+       equal(Object.keys(out.data).length, 0)
+       Fs.writeFileSync(storeFile(base), 'garbage, not a database')
+       out = Search.firstPrompts('/w', [ 'ses_1' ], base)
+       equal(Object.keys(out.data).length, 0)
+       equal(/not a database/.test(out.error), true, 'and says why, got: ' + out.error)
+       Fs.rmSync(base, { recursive: true, force: true })
+     })
+
+// The search list carries the same column: a hit can be a later prompt in a
+// session whose title has been rewritten from another, which is the pair of
+// columns disagreeing.
+test('search', 'a hit carries the session\'s first prompt',
+     () => {
+       let base, db, out
+
+       base = tree()
+       db = store([ [ 'ses_1', 'retitled', null, 'the original ask', 'render the thing' ] ],
+                  { file: storeFile(base) })
+       db.close()
+       out = Search.search('/w', 'render', undefined, base)
+       equal(out.rows.length, 1)
+       equal(out.rows[0].first, 'the original ask')
+       Fs.rmSync(base, { recursive: true, force: true })
+     })
+
 test('showSearchResults', 'a failed search leaves the spinner and says why',
      async () => {
        let dom, p, prev
@@ -283,6 +368,7 @@ test('showSearchResults', 'a result draws its rows and its count',
                                                     agent: 'build',
                                                     time_created: 1,
                                                     time_updated: Date.now() - (5 * 60000),
+                                                    first: 'the original ask',
                                                     snippet_source: 'please render this' } ],
                                           dropped: 0 }))
          Sessions.showSearchResults(p.buf, 'render')
@@ -292,6 +378,8 @@ test('showSearchResults', 'a result draws its rows and its count',
          equal(p.w.querySelectorAll('.code-sessions-age').length, 1,
                'the hit carries its last activity')
          equal(p.w.querySelector('.code-sessions-age').textContent, '5m')
+         equal(p.w.querySelector('.code-sessions-first').textContent, 'the original ask',
+               'the hit carries its first prompt beside the title')
          equal(p.w.textContent.includes('please render this'), true,
                'the row carries the matching snippet, got: ' + p.w.textContent)
        }

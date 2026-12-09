@@ -89,6 +89,42 @@ test('sessionTitle', 'nested child indents further',
        equal(el.style.paddingLeft, '2rem')
      })
 
+// The initial-prompt cell. The store keeps a prompt exactly as it was typed --
+// newlines, indentation and all -- and the cell is one line, so the whitespace
+// is collapsed for display. The hover is the same line cut short: the hover
+// window is a nowrap popup sized to its text, so the whole prompt would open it
+// meters wide.
+test('sessionFirst', 'a prompt is one collapsed line with the full text as hover',
+     () => {
+       let el
+
+       el = Sessions.sessionFirst('  first line\n\tsecond   line  ')
+       equal(el.className, 'code-sessions-first')
+       equal(el.textContent, 'first line second line')
+       equal(el.getAttribute('data-hover'), 'First prompt: first line second line')
+     })
+
+test('sessionFirst', 'an absent prompt is an empty cell, not a hover',
+     () => {
+       let el
+
+       el = Sessions.sessionFirst(undefined)
+       equal(el.className, 'code-sessions-first')
+       equal(el.textContent, '')
+       equal(el.getAttribute('data-hover'), null)
+     })
+
+test('sessionFirst', 'a long prompt is cut before the hover window sizes to it',
+     () => {
+       let el, hover
+
+       el = Sessions.sessionFirst('x'.repeat(400))
+       hover = el.getAttribute('data-hover')
+       equal(hover.startsWith('First prompt: ' + 'x'.repeat(140)), true)
+       equal(hover.endsWith('…'), true, 'the cut is marked')
+       equal(hover.length < 200, true, 'the hover stays a readable popup')
+     })
+
 // The list is scanned by the first eight characters of the id, the way it was
 // read on screen. The full id still names the session in `data-session-id`,
 // which is what opening and deleting use.
@@ -453,6 +489,18 @@ function listView
                    buf: { dir: '/tmp', vars: () => ({ showSubagents: 0 }) } } }
 }
 
+// fetchSessionList asks the store for the rows' first prompts through the tron
+// bridge. `answer` is what that call resolves to; the bridge is restored after,
+// because a list of one chat's sessions must not leak into the next test.
+function firstPromptBridge
+(answer) {
+  let prev
+
+  prev = globalThis.tron
+  globalThis.tron = { acmd: name => Promise.resolve(name == 'code.firstPrompts' ? answer : {}) }
+  return () => (globalThis.tron = prev)
+}
+
 // A store that cannot be read is an answer, not a silence: the list sits on
 // "Fetching..." when the fetch only draws on resolve, and a reader cannot tell
 // that from a fetch still running.
@@ -483,6 +531,48 @@ test('fetchSessionList', 'a store that answers draws its rows and clears Fetchin
        equal(l.w.querySelectorAll('.code-sessions-id').length, 1)
      })
 
+// The first prompt is a store read beside the server's list, so it must never
+// take the rows down with it: a store that cannot be read (or an older server
+// with no such channel) answers nothing, and the list is still the list.
+test('fetchSessionList', 'the first prompts are drawn with the rows',
+     async () => {
+       let l, restore
+
+       l = listView()
+       l.view.buf.vars = () => ({ showSubagents: 0,
+                                  client: { session: { list: async () => ({ data: [ session('ses_a') ],
+                                                                            cursor: undefined }) } } })
+       restore = firstPromptBridge({ data: { ses_a: 'the original ask' } })
+       try {
+         await Sessions.fetchSessionList(l.view, 0)
+       }
+       finally {
+         restore()
+       }
+       equal(l.w.querySelectorAll('.code-sessions-id').length, 1, 'the list still drew')
+       equal(l.w.querySelector('.code-sessions-first').textContent, 'the original ask')
+     })
+
+test('fetchSessionList', 'a failed first-prompt read leaves the column empty, not the list',
+     async () => {
+       let l, prev
+
+       l = listView()
+       l.view.buf.vars = () => ({ showSubagents: 0,
+                                  client: { session: { list: async () => ({ data: [ session('ses_a') ],
+                                                                            cursor: undefined }) } } })
+       prev = globalThis.tron
+       globalThis.tron = { acmd: () => Promise.reject(new Error('no such channel')) }
+       try {
+         await Sessions.fetchSessionList(l.view, 0)
+       }
+       finally {
+         globalThis.tron = prev
+       }
+       equal(l.w.querySelectorAll('.code-sessions-id').length, 1, 'the list still drew')
+       equal(l.w.querySelector('.code-sessions-first').textContent, '')
+     })
+
 // The message log is what the user reads when something goes wrong, so a list
 // that answers must add nothing to it. `d()` is not silent: it pushes a 'debug'
 // message js/about.mjs draws like any other, and fetchSessionList logged the
@@ -505,7 +595,7 @@ function sessionsDebris
 
 test('log', 'a session list that answers writes no sessions debug line',
      async () => {
-       let l, before, debris
+       let l, before, debris, restore
 
        l = listView()
        l.view.buf.vars = () => ({ showSubagents: 0,
@@ -513,7 +603,13 @@ test('log', 'a session list that answers writes no sessions debug line',
                                                                                 session('ses_b', 'ses_a', 'explore') ],
                                                                             cursor: undefined }) } } })
        before = Mess.messages().length
-       await Sessions.fetchSessionList(l.view, 0)
+       restore = firstPromptBridge({ data: {} })
+       try {
+         await Sessions.fetchSessionList(l.view, 0)
+       }
+       finally {
+         restore()
+       }
        equal(l.w.querySelectorAll('.code-sessions-id').length, 2, 'the list did not draw')
        debris = sessionsDebris(before)
        equal(debris.length, 0, 'fetching the list wrote: ' + debris.join(' | '))
@@ -531,6 +627,23 @@ test('showSessions', 'rows are drawn and the file label counts them',
        equal(l.label.innerText, 'Code Sessions: 2')
      })
 
+// The first prompt is drawn from the map the fetch passed in, beside the title.
+// A row the store did not answer for draws the cell empty rather than shifting
+// the row or borrowing another session's prompt.
+test('showSessions', 'each row draws its own first prompt, or an empty cell',
+     () => {
+       let cells, l
+
+       l = listView()
+       Sessions.showSessions(l.view, { data: [ session('ses_a'), session('ses_b', 'ses_a', 'explore') ], dropped: 0 },
+                             { ses_a: 'the original ask' })
+       cells = [ ...l.w.children ]
+       equal(cells[4].className, 'code-sessions-first')
+       equal(cells[4].textContent, 'the original ask')
+       equal(cells[9].className, 'code-sessions-first', 'the child row has its own cell')
+       equal(cells[9].textContent, '')
+     })
+
 test('showSessions', 'a cut list says how much was shown',
      () => {
        let l
@@ -540,8 +653,9 @@ test('showSessions', 'a cut list says how much was shown',
        equal(l.w.querySelector('.code-sessions-more').textContent, '… newest 1 root sessions shown')
      })
 
-// The row reads delete, id, age, title: the age is between the id and the
-// title so the title starts at the same x on every row.
+// The row reads delete, id, age, title, first prompt: the age is between the id
+// and the title so the title starts at the same x on every row, and the first
+// prompt follows the title.
 test('showSessions', 'the id is short and the age sits between it and the title',
      () => {
        let cells, l, s
@@ -562,6 +676,7 @@ test('showSessions', 'the id is short and the age sits between it and the title'
        equal(cells[2].getAttribute('data-hover').startsWith('Last activity: '), true,
              'the absolute time is Bred\'s hover text')
        equal(cells[3].className, 'code-sessions-title')
+       equal(cells[4].className, 'code-sessions-first')
      })
 
 // A session is identified by its id, not by the directory it lives in. The list

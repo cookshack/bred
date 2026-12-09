@@ -98,6 +98,17 @@ function onSearchSessions
   return Search.search(dir, search)
 }
 
+// The first prompt of each listed session, read from the same store. It rides
+// beside the list rather than inside it: the list is the server's answer and
+// this is the store's, so a store that cannot be read leaves the column blank.
+export
+function onFirstPrompts
+(e, args) {
+  let [ dir, ids ] = args
+
+  return Search.firstPrompts(dir, ids)
+}
+
 // opencode stores one entry per provider id in auth.json, with an api key
 // under `.key` for api providers (oauth providers keep a different shape).
 function getAuthKey

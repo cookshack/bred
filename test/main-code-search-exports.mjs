@@ -6,17 +6,18 @@ import Url from 'node:url'
 // A module's exports are its surface, and a surface nothing calls is dead code
 // that reads as a live feature.
 //
-// js/main-code-search.mjs is the session-store search behind the Code Sessions
+// js/main-code-search.mjs is the session-store reads behind the Code Sessions
 // buffer: `maxMatches` caps a scan, `sessionTable` picks the v2 or v1 table,
-// `searchSessions` runs the LIKE, and `search` opens the store and answers. Five
-// names are exported and four are read by somebody outside the file --
-// `search` from js/main-code.mjs, and `maxMatches`, `sessionTable` and
+// `searchSessions` runs the LIKE, `search` opens the store and answers, and
+// `firstPrompts` opens the same store for the list's initial-prompt column. Six
+// names are exported and five are read by somebody outside the file -- `search`
+// and `firstPrompts` from js/main-code.mjs, and `maxMatches`, `sessionTable` and
 // `searchSessions` from test/main-code-search.mjs, which drives a temporary DB
 // through them.
 //
-// `openStore` is the fifth. It resolves a directory to the `opencode.db` under
-// its code-data tree and returns null when there is no store, and its only
-// caller is `search` five lines below it in the same file. Nothing in js/, ext/,
+// `openStore` is the sixth. It resolves a directory to the `opencode.db` under
+// its code-data tree and returns null when there is no store, and its callers
+// are `search` and `firstPrompts` in the same file. Nothing in js/, ext/,
 // bin/ or test/ names it: no `Search.openStore`, no named import of it, and no
 // `Search[ 'openStore' ]`. So the `export` said a caller may reach in and open a
 // store on its own, and no caller does -- the same shape ch336, ch340, ch342,

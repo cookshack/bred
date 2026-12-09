@@ -866,8 +866,10 @@ div.code-thought:hover {
      ellipsis is never drawn. `minmax(0, 1fr)` lets the track shrink to what is
      left: two hits with snippets in a 720px pane measured a grid of scrollWidth
      720 and a 704px snippet with its ellipsis, and a plain list measured
-     identically (18/29/641), so the search list and the open list agree. */
-  grid-template-columns: min-content minmax(min-content, max-content) min-content minmax(0, 1fr);
+     identically (18/29/641), so the search list and the open list agree. Both
+     text tracks -- the title and the first prompt -- share the leftover, so both
+     are bounded that way and both clip their own text. */
+  grid-template-columns: min-content minmax(min-content, max-content) min-content minmax(0, 1fr) minmax(0, 1fr);
   grid-gap: 0.5rem;
 }
 
@@ -943,6 +945,30 @@ div.code-thought:hover {
 
 .code-sessions-subagents:hover {
   background-color: var(--clr-bg);
+}
+
+/* The initial-prompt column, after the title: the text the session started
+   with, while the title can name a later prompt the server rewrote it from.
+   Clipped to one line like the title, so a long prompt ellipsizes inside its
+   track instead of spilling over the next cell. Dimmer than the title -- it is
+   context beside the row's label, like a search snippet -- and the full line is
+   Bred's hover text. */
+.code-sessions-first {
+  min-width: 0;
+  color: var(--clr-nb2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The title is one line in its track. It is no longer the last column, so text
+   that runs past it would cover the first-prompt cell instead of the pane
+   edge; clipping is what makes the column boundary mean something. */
+.code-sessions-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .code-sessions-snippet {

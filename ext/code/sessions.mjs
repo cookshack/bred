@@ -370,6 +370,24 @@ function sessionTitle
                indent > 1 ? { style: 'padding-left: ' + indent + 'rem' } : undefined)
 }
 
+// The initial-prompt cell of a session row, after the title. The server's
+// title can name a later prompt -- opencode rewrites it -- so this is the text
+// the session actually started with, read from the store. It is drawn as one
+// line and dimmed: it is context beside the title, not the row's label.
+//
+// The hover carries the same line, cut short. The hover window is sized to its
+// nowrap content (js/main.mjs `hover.on`), so an uncut prompt of a few thousand
+// characters would open a popup meters wide.
+export
+function sessionFirst
+(text) {
+  let one
+
+  one = (text || '').replace(/\s+/g, ' ').trim()
+  return divCl('code-sessions-first', one,
+               one ? { 'data-hover': 'First prompt: ' + (one.length > 140 ? one.slice(0, 140) + '…' : one) } : undefined)
+}
+
 // Sessions arrive in the server's order (most recently updated first) with
 // child sessions mixed in. Group each child under the session that started it
 // so the list's indent means what it looks like. Returns [ { session, depth } ].
@@ -630,7 +648,8 @@ function showSearchResults
                                          'data-session-time': s.time_created,
                                          'data-hover': 'Open Code Session: ' + s.id }),
                                  sessionAge(s.time_updated ?? s.time_created),
-                                 sessionTitle(s.parent_id, s.agent, (s.title || '').split('\n')[0]) ]
+                                 sessionTitle(s.parent_id, s.agent, (s.title || '').split('\n')[0]),
+                                 sessionFirst(s.first) ]
                       snippet = isTitle ? 'Title: ' + snippet : snippet
                       return [ divCl('code-sessions-del', '✗',
                                      { 'data-run': 'delete session',
@@ -646,6 +665,7 @@ function showSearchResults
                                        'data-hover': 'Open Code Session: ' + s.id }),
                                sessionAge(s.time_updated ?? s.time_created),
                                sessionTitle(s.parent_id, s.agent, (s.title || '').split('\n')[0]),
+                               sessionFirst(s.first),
                                divCl('code-sessions-snippet', snippet) ]
                     }))
     if (res.dropped)
@@ -681,7 +701,8 @@ function updateCount
 }
 
 // Draw the session list for a view: its rows, or the reason the store could not
-// be read.
+// be read. `firsts` maps session ids to their first prompt (see
+// `fetchFirstPrompts`); a row whose id is missing draws that column empty.
 //
 // The failure is an answer here for the same reason it is one in
 // `showSearchResults`: the list crosses IPC to a store, and a store that will
@@ -691,7 +712,7 @@ function updateCount
 // buffer was opened, not only after a search.
 export
 function showSessions
-(view, answer) {
+(view, answer, firsts) {
   let rows, w
 
   w = view.eleOrReserved?.querySelector('.code-sessions-w')
@@ -722,16 +743,37 @@ function showSessions
                                      'data-session-time': s.time?.created,
                                      'data-hover': 'Open Code Session: ' + s.id }),
                              sessionAge(s.time?.updated ?? s.time?.created),
-                             sessionTitle(s.parentID, s.agent, (s.title || ('New session - ' + new Date(s.time?.created || Date.now()).toISOString())).split('\n')[0], r.depth) ]
+                             sessionTitle(s.parentID, s.agent, (s.title || ('New session - ' + new Date(s.time?.created || Date.now()).toISOString())).split('\n')[0], r.depth),
+                             sessionFirst(firsts?.[ s.id ]) ]
                   }))
   if (answer.dropped)
     append(w, moreRow(rows.length, view.buf.vars('Code Sessions').showSubagents ? 'sessions' : 'root sessions'))
+}
+
+// The first prompts for the sessions just listed, keyed by id. This is a store
+// read beside the server's list, so it is supplementary: a bridge or a store
+// that fails leaves the column empty and the list alone, rather than replacing
+// rows that are already known with an error.
+export
+function fetchFirstPrompts
+(buf, sessions) {
+  let ids
+
+  ids = (sessions || []).map(s => s.id)
+  if (ids.length == 0)
+    return Promise.resolve({})
+  return Tron.acmd('code.firstPrompts', [ Util.apiDir(buf), ids ])
+    .then(res => res?.data || {}, () => ({}))
 }
 
 // Fetch the list and draw it. This is the whole path from opening the buffer to
 // a drawn pane, so it sets the placeholder and ends in a draw whichever way it
 // goes: a client that will not come up and a store that will not answer are both
 // answers the pane has to show, not silence it sits on.
+//
+// The first prompts are read after the list answers, because they are keyed by
+// the ids it carries; they are drawn with the same pass, so a row never appears
+// without its column and then grows it.
 export
 function fetchSessionList
 (view, showSubagents) {
@@ -743,8 +785,11 @@ function fetchSessionList
   w.innerHTML = 'Fetching...'
   return Comm.ensureClient(view.buf)
     .then(c => fetchSessions(c, listOpts(Util.apiDir(view.buf), showSubagents)))
-    .then(answer => {
-            showSessions(view, answer)
+    .then(async answer => {
+            let firsts
+
+            firsts = await fetchFirstPrompts(view.buf, answer?.data || [])
+            showSessions(view, answer, firsts)
           },
           err => showSessions(view, { error: err?.message || String(err) }))
 }

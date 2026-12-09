@@ -172,6 +172,12 @@ div.code-thought:hover {
   border-left-color: var(--clr-syntax0);
 }
 
+/* A lane's thinking takes the lane's accent too, so a green transcript does not
+   carry violet thoughts. */
+.code-out[data-sessionid] .code-msg-thinking .code-msg-text {
+  color: var(--clr-syntax0);
+}
+
 /* A lane is not the session, so a lane tab does not name it. The title belongs
    to Main -- it is the current session's name, shown in the Assist bar anyway --
    and a lane says what it is in its own head. */
@@ -367,10 +373,14 @@ div.code-thought:hover {
   margin-bottom: 2px;
 }
 
+/* Thinking is the model's own voice for the turn, so it wears the same violet
+   as the assistant message's left border rather than sitting in body text;
+   italic keeps it distinct from the answer. */
 .code-msg-thinking .code-msg-text {
   line-height: 1.4;
   white-space: pre-wrap;
   font-style: italic;
+  color: var(--clr-syntax3);
 }
 
 .code-thinking-hidden .code-msg-thinking {

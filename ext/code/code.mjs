@@ -2311,10 +2311,11 @@ function laneTab
   Ui.setTab(view.buf, view, sessionID)
 }
 
-// The glyph on a live sleep line ends that wait only. It cannot be the session
+// The icon on a live sleep line ends that wait only. It cannot be the session
 // interrupt: that stops every tool in the turn and settles the call as
-// interrupted, while this one asks the sleep plugin to finish the call as if
-// its time had passed, so the model carries on with the next step.
+// interrupted, while this one asks the sleep plugin to end the wait and settle
+// the call completed, so the model carries on with the next step. The result it
+// gets names the user, so the stop does not read as a tool limit.
 //
 // Not exported: the module's own `init` is the only caller (the `Cmd.add`
 // below), and nothing in the tree names `Code.stopSleep`.

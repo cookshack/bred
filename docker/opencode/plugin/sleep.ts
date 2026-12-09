@@ -21,11 +21,11 @@ const description = [
   "Only sleep when waiting is the next step; do not use it to poll for work that will notify you.",
 ].join(" ")
 
-// The client's stop glyph ends one wait early. The turn's own stop cannot say
+// The client's stop control ends one wait early. The turn's own stop cannot say
 // that: it is all-or-nothing, and it settles the call as interrupted. This RPC
-// is the other answer — the wait stops and the call completes as if its time had
-// passed, so the turn carries on. The handler trips the gate the call registered
-// under its own id.
+// is the other answer — the wait ends and the call settles completed, so the
+// turn carries on, while the result says the user ended it. The handler trips
+// the gate the call registered under its own id.
 const Stop = Rpc.define({
   id: "sleep",
   methods: {
@@ -102,8 +102,8 @@ export default Plugin.define({
           const totalMs = Math.round(input.seconds * 1000)
           const startedAt = Date.now()
           // The wait ends early two ways, and they are not the same: the turn
-          // being stopped, and the client's stop glyph. The second settles the
-          // call as if its time had passed, so the turn carries on.
+          // being stopped, and the client's stop control. The second settles the
+          // call completed so the turn carries on, and the result names the user.
           const stop = new AbortController()
           const signal = AbortSignal.any([ context.signal, stop.signal ])
           let interrupted = false
@@ -150,7 +150,8 @@ export default Plugin.define({
             content: interrupted
               ? "Sleep interrupted after " + Math.floor(elapsedMs / 1000) + "s"
               : stopped
-                ? "Slept " + fmtDuration(elapsedMs) + " of " + fmtDuration(totalMs) + " (stopped early)"
+                ? "The user stopped this sleep after " + fmtDuration(elapsedMs) + " of " + fmtDuration(totalMs) +
+                  ", so the wait did not finish. This was the user's choice, not a tool failure; continue with the next step."
                 : "Slept " + input.seconds + "s",
             metadata: { totalMs, elapsedMs, interrupted, stopped },
           }

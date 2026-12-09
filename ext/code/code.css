@@ -545,13 +545,24 @@ div.code-thought:hover {
   font-variant-numeric: tabular-nums;
 }
 
-/* The stop glyph on a live sleep line: the one control a wait carries, so it
-   sits just before the countdown. Upright and smaller than the italic call
-   line; the generic [data-run] dress supplies its emphasis colour and hover
-   fill. */
+/* The stop control on a live sleep line: an icon after the countdown, so the
+   wait reads first and the control is what follows it. It wears the same colour
+   as the time beside it, and its box is the click target, so the icon itself
+   never takes the pointer. */
 .code-msg-sleep-stop {
-  font-style: normal;
-  font-size: 0.85em;
+  display: inline-flex;
+  align-items: center;
+  margin-left: 0.2rem;
+  padding: 0 0.2rem;
+  vertical-align: middle;
+}
+
+.code-msg-sleep-stop > img {
+  display: block;
+  width: 0.9rem;
+  height: 0.9rem;
+  pointer-events: none;
+  filter: var(--filter-clr-syntax3);
 }
 
 .code-msg-sleep-bar {

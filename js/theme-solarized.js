@@ -24,7 +24,8 @@ function fillFilterMeanings
   meanings = meanings || {}
 
   common = { nb3: filters.red,
-             nb0: filters.blue }
+             nb0: filters.blue,
+             syntax3: filters.violet }
 
   Object.assign(meanings, common)
 
@@ -288,4 +289,5 @@ filters = { base03: 'invert(43%) sepia(66%) saturate(355%) hue-rotate(145deg) br
             base1: 'invert(65%) sepia(3%) saturate(1021%) hue-rotate(131deg) brightness(99%) contrast(83%)',
             base3: 'invert(88%) sepia(15%) saturate(539%) hue-rotate(327deg) brightness(112%) contrast(98%)',
             red: 'invert(20%) sepia(50%) saturate(6419%) hue-rotate(351deg) brightness(96%) contrast(79%)',
-            blue: 'invert(52%) sepia(82%) saturate(2190%) hue-rotate(179deg) brightness(86%) contrast(91%)' }
+            blue: 'invert(52%) sepia(82%) saturate(2190%) hue-rotate(179deg) brightness(86%) contrast(91%)',
+            violet: 'invert(87.44%) sepia(72.76%) saturate(3530.77%) hue-rotate(199deg) brightness(187.07%) contrast(16.52%)' }

@@ -1604,10 +1604,12 @@ testDom('sleep', 'a running call shows the time left and a draining bar',
           Ui.appendToolMsg(buf, 'sl1', label)
           equal(Ui.updateSleep(buf, part, label), 1, 'the line is found')
           el = w.querySelector('.code-msg-tool[data-callid="sl1"]')
-          equal(el.querySelector('.code-msg-label').textContent, 'Sleep 2m — gvmd unit suite · ■ 1:30 left')
+          equal(el.querySelector('.code-msg-label').textContent, 'Sleep 2m — gvmd unit suite · 1:30 left')
           stop = el.querySelector('.code-msg-sleep-stop')
-          equal(stop?.dataset.run, 'stop sleep', 'the glyph dispatches the stop command')
+          equal(stop?.dataset.run, 'stop sleep', 'the icon dispatches the stop command')
           equal(stop?.dataset.callid, 'sl1', 'and names the call it ends')
+          equal(stop?.querySelector('img')?.alt, 'Stop sleep', 'it is an icon, not a glyph')
+          equal(el.querySelector('.code-msg-sleep-left').nextElementSibling, stop, 'and it follows the time')
           fill = el.querySelector('.code-msg-sleep-fill')
           equal(fill == null, false, 'the bar is drawn')
           equal(parseFloat(fill.style.width), 75, 'the fill is what is left, not what has passed')
@@ -1631,10 +1633,10 @@ testDom('sleep', 'a finished call states the wait without a countdown',
                             input: { seconds: 90, reason: 'rerun' },
                             metadata: { totalMs: 90000, elapsedMs: 90000 } } }
           equal(Ui.sleepLabel(part, 0), 'Sleep 1m 30s — rerun')
-          // The client's stop glyph ends the wait early, and says so: the call
-          // settled, but it did not wait the time it was asked for.
+          // The client's stop control ends the wait early, and says so plainly:
+          // the call settled, but it did not wait the time it was asked for.
           part.state.metadata.stopped = true
-          equal(Ui.sleepLabel(part, 0), 'Sleep 1m 30s — rerun (stopped early)')
+          equal(Ui.sleepLabel(part, 0), 'Sleep 1m 30s — rerun (stopped by user)')
           // A wait the reader stopped is neither a tick nor a cross.
           part.state.metadata.stopped = false
           part.state.metadata.interrupted = true

@@ -115,3 +115,19 @@ async function ensureClient
   buf.vars('code').spawnPromise = spawnPromise
   return spawnPromise
 }
+
+// End a running sleep early, as if its time had passed. The sleep plugin owns
+// the wait and exposes this as its own RPC, so the call settles completed and
+// the turn carries on; `session.interrupt` would stop every tool in the turn.
+export
+async function stopSleep
+(buf, callID) {
+  let client, res
+
+  client = await ensureClient(buf)
+  res = await client.rpc.call({ rpcID: 'sleep',
+                                method: 'stop',
+                                input: { callID },
+                                location: { directory: Util.apiDir(buf) } })
+  return res?.output || {}
+}

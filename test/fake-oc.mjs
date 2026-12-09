@@ -104,6 +104,7 @@ function make
   client.model = { list: input => respond('model.list', input) }
   client.plugin = { list: input => respond('plugin.list', input) }
   client.permission = { reply: input => respond('permission.reply', input) }
+  client.rpc = { call: input => respond('rpc.call', input) }
   client.event = { subscribe }
 
   return client

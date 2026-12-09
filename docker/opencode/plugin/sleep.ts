@@ -1,4 +1,4 @@
-import { Plugin } from "@opencode/plugin"
+import { Plugin, Rpc } from "@opencode/plugin"
 import { Schema } from "effect"
 
 // Waiting gets a tool of its own instead of `shell: sleep N`, so the client has
@@ -20,6 +20,39 @@ const description = [
   "Use this instead of running `sleep` in the shell: the client shows the time left while it runs.",
   "Only sleep when waiting is the next step; do not use it to poll for work that will notify you.",
 ].join(" ")
+
+// The client's stop glyph ends one wait early. The turn's own stop cannot say
+// that: it is all-or-nothing, and it settles the call as interrupted. This RPC
+// is the other answer — the wait stops and the call completes as if its time had
+// passed, so the turn carries on. The handler trips the gate the call registered
+// under its own id.
+const Stop = Rpc.define({
+  id: "sleep",
+  methods: {
+    stop: {
+      input: Schema.toStandardSchemaV1(Schema.Struct({ callID: Schema.String })),
+      output: Schema.toStandardSchemaV1(Schema.Struct({ stopped: Schema.Boolean })),
+    },
+  },
+  events: {},
+})
+
+// A duration as the client's line states it: `2m`, `1m 30s`, `45s`. The client
+// has the same rule for the wait it draws.
+function fmtDuration
+(ms: number) {
+  let secs, h, m, s
+
+  secs = Math.max(0, Math.round(ms / 1000))
+  h = Math.floor(secs / 3600)
+  m = Math.floor((secs % 3600) / 60)
+  s = secs % 60
+  if (h > 0)
+    return h + "h" + (m > 0 ? " " + m + "m" : "")
+  if (m > 0)
+    return m + "m" + (s > 0 ? " " + s + "s" : "")
+  return s + "s"
+}
 
 function pause
 (ms: number, signal: AbortSignal) {
@@ -46,6 +79,19 @@ function pause
 export default Plugin.define({
   id: "sleep",
   setup: async (ctx) => {
+    let stops: Map<string, () => void>
+
+    stops = new Map()
+    await ctx.rpc.register(Stop, {
+      stop: (input) => {
+        let stop
+
+        stop = stops.get(input.callID)
+        if (stop)
+          stop()
+        return { stopped: Boolean(stop) }
+      },
+    })
     await ctx.tool.transform((tools) => {
       tools.add({
         name: "sleep",
@@ -55,26 +101,47 @@ export default Plugin.define({
         execute: async (input, context) => {
           const totalMs = Math.round(input.seconds * 1000)
           const startedAt = Date.now()
+          // The wait ends early two ways, and they are not the same: the turn
+          // being stopped, and the client's stop glyph. The second settles the
+          // call as if its time had passed, so the turn carries on.
+          const stop = new AbortController()
+          const signal = AbortSignal.any([ context.signal, stop.signal ])
           let interrupted = false
+          let stopped = false
 
-          // Report before the first second so the line shows the countdown at
-          // once, then after each second so it stays honest.
-          for (;;) {
-            const remaining = totalMs - (Date.now() - startedAt)
+          stops.set(context.id, () => stop.abort())
 
-            await context.progress({ totalMs, remainingMs: Math.max(0, remaining) })
-            if (remaining <= 0)
-              break
-            if (context.signal.aborted) {
-              interrupted = true
-              break
+          try {
+            // Report before the first second so the line shows the countdown at
+            // once, then after each second so it stays honest.
+            for (;;) {
+              const remaining = totalMs - (Date.now() - startedAt)
+
+              await context.progress({ totalMs, remainingMs: Math.max(0, remaining) })
+              if (remaining <= 0)
+                break
+              if (context.signal.aborted) {
+                interrupted = true
+                break
+              }
+              if (stop.signal.aborted) {
+                stopped = true
+                break
+              }
+
+              await pause(Math.min(1000, remaining), signal)
+              if (context.signal.aborted) {
+                interrupted = true
+                break
+              }
+              if (stop.signal.aborted) {
+                stopped = true
+                break
+              }
             }
-
-            await pause(Math.min(1000, remaining), context.signal)
-            if (context.signal.aborted) {
-              interrupted = true
-              break
-            }
+          }
+          finally {
+            stops.delete(context.id)
           }
 
           const elapsedMs = Math.min(totalMs, Date.now() - startedAt)
@@ -82,8 +149,10 @@ export default Plugin.define({
           return {
             content: interrupted
               ? "Sleep interrupted after " + Math.floor(elapsedMs / 1000) + "s"
-              : "Slept " + input.seconds + "s",
-            metadata: { totalMs, elapsedMs, interrupted },
+              : stopped
+                ? "Slept " + fmtDuration(elapsedMs) + " of " + fmtDuration(totalMs) + " (stopped early)"
+                : "Slept " + input.seconds + "s",
+            metadata: { totalMs, elapsedMs, interrupted, stopped },
           }
         },
       })

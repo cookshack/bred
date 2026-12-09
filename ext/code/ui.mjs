@@ -1194,9 +1194,11 @@ function sleepReason
 
 // The line for a sleep call. `live` adds the countdown the server's progress
 // carries; a finished call, and the stored-history label, state only the wait.
+// `stop` adds the glyph that ends the wait early; only the live transcript draws
+// it, since a rendered stored session has no run to stop.
 export
 function sleepLabel
-(part, live) {
+(part, live, stop) {
   let label, reason
 
   label = 'Sleep ' + Util.fmtSleepTotal(sleepTotal(part))
@@ -1205,9 +1207,14 @@ function sleepLabel
     label += ' — ' + reason
   if (part.state?.metadata?.interrupted)
     label += ' (stopped)'
+  else if (part.state?.metadata?.stopped)
+    label += ' (stopped early)'
   if (live == 0)
     return label
-  return [ label, span(' · ' + Util.fmtSleepLeft(sleepRemaining(part)) + ' left', 'code-msg-sleep-left') ]
+  return [ label,
+           span(' · ', 'code-msg-sleep-left'),
+           stop ? span('■ ', 'code-msg-sleep-stop', { 'data-run': 'stop sleep', 'data-callid': part.callID }) : '',
+           span(Util.fmtSleepLeft(sleepRemaining(part)) + ' left', 'code-msg-sleep-left') ]
 }
 
 // Update a live sleep line: its label (which carries the countdown) and the bar

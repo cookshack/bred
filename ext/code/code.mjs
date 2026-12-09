@@ -1140,17 +1140,19 @@ function handleMessageUpdated
 // bar. A part whose input is still streaming has no duration to state yet.
 function drawSleep
 (buf, part) {
-  let input, label, status
+  let ended, input, label, status
 
   input = part.state?.input || {}
   if ((input.seconds == null) && (part.state?.metadata?.totalMs == null))
     return
   status = part.state?.status
-  label = Ui.sleepLabel(part, [ 'pending', 'running' ].includes(status) ? 1 : 0)
+  ended = part.state?.metadata?.interrupted || part.state?.metadata?.stopped
+  label = Ui.sleepLabel(part, [ 'pending', 'running' ].includes(status) ? 1 : 0,
+                        status == 'running' ? 1 : 0)
   if (status == 'completed')
-    // A stopped sleep is settled, not a failure, and not a completed wait
-    // either: its line says "(stopped)" and gets no tick.
-    label = [ label, Ui.toolMarkSpan(part.state?.metadata?.interrupted ? 'stopped' : 'completed') ]
+    // A sleep the reader stopped is settled, not a failure, and not a completed
+    // wait either: its line says "(stopped)"/"(stopped early)" and gets no tick.
+    label = [ label, Ui.toolMarkSpan(ended ? 'stopped' : 'completed') ]
   else if (status == 'error')
     label = [ label, Ui.toolMarkSpan('error') ]
   if (Ui.updateSleep(buf, part, label) == 0) {
@@ -2307,6 +2309,35 @@ function laneTab
   if (view == null)
     return
   Ui.setTab(view.buf, view, sessionID)
+}
+
+// The glyph on a live sleep line ends that wait only. It cannot be the session
+// interrupt: that stops every tool in the turn and settles the call as
+// interrupted, while this one asks the sleep plugin to finish the call as if
+// its time had passed, so the model carries on with the next step.
+//
+// Not exported: the module's own `init` is the only caller (the `Cmd.add`
+// below), and nothing in the tree names `Code.stopSleep`.
+async function stopSleep
+(u, we) {
+  let buf, callID, el
+
+  // Its own command name, so a click on another link can not end a wait.
+  el = we?.e?.target?.closest?.('[data-run="stop sleep"]')
+  if (el == null)
+    return
+  // A label is built without a view, so the line's buffer is the one whose pane
+  // the click landed in, exactly as the lane-tab word resolves its own.
+  buf = Pane.holding(el)?.buf
+  callID = el.dataset.callid
+  if ((buf == null) || (callID == null))
+    return
+  try {
+    await Comm.stopSleep(buf, callID)
+  }
+  catch (err) {
+    Mess.yell('Stop sleep failed: ' + (err?.message || err))
+  }
 }
 
 // The view of `buf` a bare command acts on: the focused pane's when it shows
@@ -3940,6 +3971,7 @@ function init
   // back to Main from `m`.
   Cmd.add('code lane tab', (u, we) => laneTab(u, we))
   Cmd.add('code main tab', buf => toMain(buf), mo)
+  Cmd.add('stop sleep', stopSleep, mo)
 
   Cmd.add('respond', () => next(), mo)
 

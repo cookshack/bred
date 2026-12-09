@@ -545,6 +545,15 @@ div.code-thought:hover {
   font-variant-numeric: tabular-nums;
 }
 
+/* The stop glyph on a live sleep line: the one control a wait carries, so it
+   sits just before the countdown. Upright and smaller than the italic call
+   line; the generic [data-run] dress supplies its emphasis colour and hover
+   fill. */
+.code-msg-sleep-stop {
+  font-style: normal;
+  font-size: 0.85em;
+}
+
 .code-msg-sleep-bar {
   height: 2px;
   margin-left: calc(var(--cm-pad) + 1.1rem);

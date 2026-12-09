@@ -3,6 +3,7 @@ import Fs from 'node:fs'
 import Path from 'node:path'
 import Url from 'node:url'
 import * as Code from '../ext/code/code.mjs'
+import * as Comm from '../ext/code/comm.mjs'
 import * as Mess from '../js/mess.mjs'
 import * as Ev from '../ext/code/event.mjs'
 import * as Sessions from '../ext/code/sessions.mjs'
@@ -1591,7 +1592,7 @@ testDom('scroll', 'the prompt the reader sends still brings itself into view',
 // place rather than having the call redrawn every second.
 testDom('sleep', 'a running call shows the time left and a draining bar',
         () => {
-          let buf, el, fill, label, part, w
+          let buf, el, fill, label, part, stop, w
 
           w = scrollableW()
           buf = readableBuf(w)
@@ -1599,11 +1600,14 @@ testDom('sleep', 'a running call shows the time left and a draining bar',
                    state: { status: 'running',
                             input: { seconds: 120, reason: 'gvmd unit suite' },
                             metadata: { totalMs: 120000, remainingMs: 90000 } } }
-          label = Ui.sleepLabel(part, 1)
+          label = Ui.sleepLabel(part, 1, 1)
           Ui.appendToolMsg(buf, 'sl1', label)
           equal(Ui.updateSleep(buf, part, label), 1, 'the line is found')
           el = w.querySelector('.code-msg-tool[data-callid="sl1"]')
-          equal(el.querySelector('.code-msg-label').textContent, 'Sleep 2m — gvmd unit suite · 1:30 left')
+          equal(el.querySelector('.code-msg-label').textContent, 'Sleep 2m — gvmd unit suite · ■ 1:30 left')
+          stop = el.querySelector('.code-msg-sleep-stop')
+          equal(stop?.dataset.run, 'stop sleep', 'the glyph dispatches the stop command')
+          equal(stop?.dataset.callid, 'sl1', 'and names the call it ends')
           fill = el.querySelector('.code-msg-sleep-fill')
           equal(fill == null, false, 'the bar is drawn')
           equal(parseFloat(fill.style.width), 75, 'the fill is what is left, not what has passed')
@@ -1612,6 +1616,7 @@ testDom('sleep', 'a running call shows the time left and a draining bar',
           part.state.metadata.remainingMs = 0
           Ui.updateSleep(buf, part, [ Ui.sleepLabel(part, 0), Ui.toolMarkSpan('completed') ])
           equal(el.querySelector('.code-msg-sleep-bar'), null, 'the bar is dropped when the wait ends')
+          equal(el.querySelector('.code-msg-sleep-stop'), null, 'and so is the stop glyph')
           equal(el.querySelector('.code-msg-label').textContent, 'Sleep 2m — gvmd unit suite ✔')
         })
 
@@ -1626,11 +1631,37 @@ testDom('sleep', 'a finished call states the wait without a countdown',
                             input: { seconds: 90, reason: 'rerun' },
                             metadata: { totalMs: 90000, elapsedMs: 90000 } } }
           equal(Ui.sleepLabel(part, 0), 'Sleep 1m 30s — rerun')
+          // The client's stop glyph ends the wait early, and says so: the call
+          // settled, but it did not wait the time it was asked for.
+          part.state.metadata.stopped = true
+          equal(Ui.sleepLabel(part, 0), 'Sleep 1m 30s — rerun (stopped early)')
           // A wait the reader stopped is neither a tick nor a cross.
+          part.state.metadata.stopped = false
           part.state.metadata.interrupted = true
           equal(Ui.sleepLabel(part, 0), 'Sleep 1m 30s — rerun (stopped)')
           equal(Ui.toolMarkSpan('stopped'), '', 'a stopped call carries no end mark')
         })
+
+// The glyph and the RPC are one contract: the command names the call, and the
+// request goes to the buffer's own location, where the sleep plugin registered.
+test('sleep', 'stopping a wait asks the plugin for that call',
+     async () => {
+       let buf, calls, fake, out
+
+       buf = makeBuf()
+       buf.dir = '/tmp/repo/'
+       fake = Fake.make({ responses: { 'rpc.call': { output: { stopped: true } } } })
+       buf.vars('code').client = fake
+       out = await Comm.stopSleep(buf, 'sl1')
+       calls = fake._calls
+       equal(out.stopped, true, 'the plugin reports the call it ended')
+       equal(calls.length, 1, 'one RPC, not a session interrupt')
+       equal(calls[ 0 ].name, 'rpc.call')
+       equal(calls[ 0 ].input.rpcID, 'sleep', 'the sleep plugin')
+       equal(calls[ 0 ].input.method, 'stop', 'its stop method')
+       equal(calls[ 0 ].input.input.callID, 'sl1', 'for the clicked call')
+       equal(calls[ 0 ].input.location.directory, '/tmp/repo', 'at the buffer\'s location')
+     })
 
 // A skill the model loads is a transcript event, not state: the reference
 // client inserts a skill item naming it, because that is how the reader knows

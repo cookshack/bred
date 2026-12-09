@@ -83,7 +83,10 @@ export default Plugin.define({
 
     stops = new Map()
     await ctx.rpc.register(Stop, {
-      stop: (input) => {
+      // Async on purpose: the promise adapter wraps a handler in
+      // `Effect.tryPromise`, which calls `.then` on the result. A plain object
+      // dies there, and the call reaches the client as "RPC call failed".
+      stop: async (input) => {
         let stop
 
         stop = stops.get(input.callID)

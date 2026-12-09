@@ -31,11 +31,9 @@ COPY bin /usr/local/bin
 # Global skill so agents discover the render helper in every session
 COPY skills /home/matt/.config/opencode/skills
 
-# Global agent definitions: an agent belongs to the image, not to whichever
-# checkout a chat happens to open.  A project-local .opencode/agent only
-# resolves when the chat's project is that checkout, so the rigs' agents
-# (sweeper, fixer) would otherwise need copying into every clone.
-COPY agent /home/matt/.config/opencode/agent
+# Agent definitions are not baked: a chat mounts the working repo's agents/
+# at ~/.config/opencode/agent (js/main-code-mounts.mjs), so editing an agent
+# needs neither an image rebuild nor a checkout copy per clone.
 
 # Global rules so every session knows the agent cannot push
 COPY global-AGENTS.md /home/matt/.config/opencode/AGENTS.md

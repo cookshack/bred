@@ -81,6 +81,22 @@ test('infra', 'state and credentials live under the container home',
        equal(Mounts.containerAuthPath(), Mounts.containerHome() + '/.local/share/opencode/auth.json')
      })
 
+test('argList', "mounts the working dir's agents at opencode's global agent path",
+     () => {
+       let args
+
+       args = Mounts.argList('/w', '/d', '/a', [], home, () => 1)
+       equal(args.includes('/w/agents:' + Mounts.containerHome() + '/.config/opencode/agent:ro'), true)
+     })
+
+test('argList', 'omits agents when the working dir has none',
+     () => {
+       let args
+
+       args = Mounts.argList('/w', '/d', '/a', [], home, p => (p == '/w/agents') ? 0 : 1 )
+       equal(args.some(a => a.includes('/.config/opencode/agent')), false)
+     })
+
 test('worktreeRoot', 'is a host path under ~/worktrees',
      () => {
        equal(Mounts.worktreeRoot(home, 'run-1'), home + '/worktrees/run-1')

@@ -79,7 +79,7 @@ function worktreeRoot
 
 // Always mounted, never offered as a choice.
 function infra
-(home, dataDir, authPath, exists, worktreeDir) {
+(home, dataDir, authPath, exists, worktreeDir, workingDir) {
   let list, configFile
 
   list = [ { src: home + '/.gitignore', dest: containerHome() + '/.gitignore', ro: 1 },
@@ -90,6 +90,11 @@ function infra
   configFile = home + '/.config/opencode/opencode.json'
   if (exists(configFile))
     list.push({ src: configFile, dest: containerHome() + '/.config/opencode/opencode.json', ro: 1 })
+  // Agent definitions come from the repo, not the image: the working dir's
+  // agents/ is mounted at opencode's global agent path, so an edit there is
+  // live in every session and a repo opts in simply by adding the directory.
+  if (workingDir && exists(workingDir + '/agents'))
+    list.push({ src: workingDir + '/agents', dest: containerHome() + '/.config/opencode/agent', ro: 1 })
   return list
 }
 
@@ -163,6 +168,6 @@ function argList
     .filter(m => exists(m.src))
     .filter(m => (m.src == workingDir) ? 0 : 1)
     .filter(m => picked(selected, m)))
-  list.push(...infra(home, dataDir, authPath, exists, worktreeDir))
+  list.push(...infra(home, dataDir, authPath, exists, worktreeDir, workingDir))
   return list.flatMap(m => [ '-v', argFor(m) ])
 }

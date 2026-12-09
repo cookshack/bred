@@ -1099,4 +1099,12 @@ Contains executable scripts and utilities:
   Takes a container name or just the buffer id; no argument means the newest.
   A failed Code startup runs it before closing the container
   (`js/main-code-server.mjs`'s `diag`), so one implementation serves both.
+- `check-modules.mjs` - node_modules against package-lock.json: names every
+  package whose installed version differs, or that the lock does not list, and
+  exits 1. `--fix` runs `npm install`, exiting 1 when that repaired the tree (a
+  caller with a window open restarts) and 2 when it did not settle it. Part of
+  `npm run check`; `bin/bred` and the launch check in `js/main.mjs` run it with
+  `--fix`. It is the gate for `overrides` and transitive bumps, which
+  `check-dependencies` does not read (it scans dependencies and
+  devDependencies only).
 

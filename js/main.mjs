@@ -964,12 +964,36 @@ function checkDeps
                        }
 
                        runMakeOc(() => {
+                                   let res
+
                                    if (lastCheckCommit && currentCommit && (lastCheckCommit == currentCommit)) {
                                      setTimeout(() => {
                                                   logWindow = null
                                                   win.close()
                                                 })
                                      cb()
+                                     return
+                                   }
+
+                                   // `check-dependencies` reads package.json's
+                                   // dependencies and devDependencies, so a version
+                                   // that moved in `overrides` (or a transitive dep)
+                                   // is invisible to it. Compare the installed tree
+                                   // with the lock first: --fix installs, and exits 1
+                                   // when it did, so the app has to restart.
+                                   res = spawnSync('node',
+                                                   [ Path.join(app.getAppPath(), 'bin', 'check-modules.mjs'), '--fix' ],
+                                                   { cwd: app.getAppPath(), encoding: 'utf8' })
+                                   if (res.stdout)
+                                     console.log(res.stdout.trimEnd())
+                                   if (res.stderr)
+                                     console.log(res.stderr.trimEnd())
+                                   if (res.status == 1) {
+                                     relaunch()
+                                     return
+                                   }
+                                   if (res.status) {
+                                     app.quit()
                                      return
                                    }
 

@@ -4,6 +4,22 @@ check_modules_changed() {
   CURRENT_HASH=$(sha256sum package-lock.json 2>/dev/null | cut -d' ' -f1)
   STORED_HASH=$(cat .bred-module-hash 2>/dev/null || echo "")
 
+  # npm is the only thing that can move node_modules, and make prep copies
+  # whatever is there into lib/, so answering a moved lock with make prep used
+  # to copy the old tree into lib and then stamp the new hash as current. Ask
+  # the installed tree first: --fix installs when it is stale, and that
+  # install's postinstall runs make prep and writes the hash.
+  node bin/check-modules.mjs --fix
+  MODULES=$?
+  if [ "$MODULES" = "2" ]; then
+    echo "ERR modules are stale and npm install did not settle them"
+    exit 1
+  fi
+  if [ "$MODULES" = "1" ]; then
+    # npm install repaired it
+    return
+  fi
+
   if [ "$CURRENT_HASH" != "$STORED_HASH" ]; then
     echo "Modules changed, running make prep..."
     make prep

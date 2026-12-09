@@ -122,6 +122,7 @@ test('argList', 'no selection skips unticked extras',
 
        args = Mounts.argList('/w', '/d', '/a', null, home, () => 1)
        equal(args.some(a => a.startsWith(home + '/4:')), false)
+       equal(args.some(a => a.startsWith(home + '/src/infra:')), false)
      })
 
 test('argList', 'an explicit selection can include an unticked extra',
@@ -130,6 +131,9 @@ test('argList', 'an explicit selection can include an unticked extra',
 
        args = Mounts.argList('/w', '/d', '/a', [ home + '/4' ], home, () => 1)
        equal(args.includes(home + '/4:' + home + '/4'), true)
+
+       args = Mounts.argList('/w', '/d', '/a', [ home + '/src/infra' ], home, () => 1)
+       equal(args.includes(home + '/src/infra:' + home + '/src/infra'), true)
      })
 
 test('references', 'no selection skips unticked extras',
@@ -138,6 +142,16 @@ test('references', 'no selection skips unticked extras',
 
        refs = Mounts.references(null, '/w', home, () => 1)
        equal(Object.values(refs).some(r => r.path == home + '/4'), false)
+       equal(Object.values(refs).some(r => r.path == home + '/src/infra'), false)
+     })
+
+test('references', 'a ticked unticked extra is named and writable',
+     () => {
+       let refs
+
+       refs = Mounts.references([ home + '/src/infra' ], '/w', home, () => 1)
+       equal(refs['src-infra'].path, home + '/src/infra')
+       equal(refs['src-infra'].description.includes('Writable'), true)
      })
 
 test('references', 'only the selected extras',
@@ -164,11 +178,12 @@ test('candidateList', 'labels use ~ and read-only is marked',
 
 test('candidateList', 'unticked extras are offered but start off',
      () => {
-       let list
+       let list, unticked
 
        list = Mounts.candidateList('/w', home, () => 1)
-       equal(list.some(c => (c.path == home + '/4') && c.unticked), true, '~/4 is offered')
-       equal(list.filter(c => c.unticked).length, 1, 'only ~/4 starts off')
+       unticked = list.filter(c => c.unticked).map(c => c.path).sort()
+       equal(unticked.join(','), [ home + '/4', home + '/src/infra' ].join(','),
+             'the unticked extras are exactly ~/4 and ~/src/infra')
        equal(list.some(c => (c.path == home + '/src/bred') && c.unticked == 0), true)
      })
 

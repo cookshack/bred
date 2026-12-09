@@ -60,6 +60,7 @@ function extras
            { src: home + '/src/conventions' },
            { src: home + '/sessions' },
            { src: home + '/4', unticked: 1 },
+           { src: home + '/src/infra', unticked: 1 },
            { src: home + '/alts/main/openvas/plugins', ro: 1 },
            { src: home + '/alts/main/gvm/cert-data', ro: 1 },
            { src: home + '/alts/main/gvm/scap-data', ro: 1 },

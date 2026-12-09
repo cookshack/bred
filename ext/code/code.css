@@ -863,13 +863,16 @@ div.code-thought:hover {
 
 .code-md-math math {
   font-family: 'Latin Modern Math', 'STIX Two Math', math;
+  /* Chromium centres the content of a block maths element inside its own box,
+     so the box has to be the content's width for the block to sit left. */
+  width: fit-content;
 }
 
 .code-md-math-block {
   display: block;
   max-width: 100%;
   padding: 0.25rem 0;
-  text-align: center;
+  text-align: left;
   overflow-x: auto;
   word-break: normal;
   overflow-wrap: normal;

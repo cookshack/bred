@@ -86,6 +86,11 @@ div.code-thought:hover {
   padding: 0.5rem;
   padding-top: 0;
   padding-bottom: 0;
+  /* The custom scrollbar's gutter is width it takes from the content, so the
+     0.5rem inset is added to it. `padding: 0.5rem` alone replaced the gutter
+     `.bred-has-scrollbar` reserves, and a user message's right border then sat
+     under the bar when there was enough transcript to scroll. */
+  padding-right: calc(0.5rem + var(--scrollbar-size));
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
@@ -149,6 +154,18 @@ div.code-thought:hover {
   text-align: center;
 }
 
+/* A lane that has ended finishes its bar the way a turn in Main finishes its
+   transcript: the time it ended, then the model beside it at the left. While the
+   lane runs the left column is its streaming mark and the model stays centred. */
+.code-out-foot-done {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.code-out-foot-done .code-out-model {
+  text-align: left;
+}
+
 /* The main session's status strip is the last thing in the scroller, so it would
    otherwise be drawn at the bottom of whichever lane tab is showing: a second
    model and status line, for a different session, under the lane's own bar. A
@@ -176,6 +193,18 @@ div.code-thought:hover {
    carry violet thoughts. */
 .code-out[data-sessionid] .code-msg-thinking .code-msg-text {
   color: var(--clr-syntax0);
+}
+
+/* In a lane the "user" side is this app's agent: a lane's prompt is sent by the
+   turn that started it, so it wears the assistant's violet. Cyan is the person at
+   the keyboard, and only Main has one of those. */
+.code-out[data-sessionid] .code-msg-user .code-msg-text {
+  border-right-color: var(--clr-syntax3);
+}
+
+.code-out[data-sessionid] .code-msg-ts-user .code-msg-agent,
+.code-out[data-sessionid] .code-msg-ts-user .code-msg-timestamp {
+  color: var(--clr-syntax3);
 }
 
 /* A lane is not the session, so a lane tab does not name it. The title belongs
@@ -250,12 +279,12 @@ div.code-thought:hover {
   align-self: flex-end;
 }
 
-/* The agent name and time under a user message keep that message's own blue, so
+/* The agent name and time under a user message keep that message's own cyan, so
    the row reads as part of the prompt rather than as transcript metadata. The
    turn footer keeps the violet date beside the red model and the cost. */
 .code-msg-ts-user .code-msg-agent,
 .code-msg-ts-user .code-msg-timestamp {
-  color: var(--clr-syntax2);
+  color: var(--clr-syntax1);
 }
 
 .code-nav {
@@ -359,11 +388,12 @@ div.code-thought:hover {
   display: none;
 }
 
-/* The user's voice is blue, the same blue the prompt box's top border uses, so a
-   sent prompt wears the colour of the input it came from. Violet belongs to the
-   assistant and its thinking. */
+/* The user's voice is cyan, so a sent prompt is told apart from the assistant's
+   violet at a glance. Blue is the prompt box's border and the app's point colour,
+   so it stays out of this: a message wearing it read as "nb0", which is more
+   meaning than a border can carry. */
 .code-msg-user .code-msg-text {
-  border-right: 0.25rem solid var(--clr-syntax2);
+  border-right: 0.25rem solid var(--clr-syntax1);
   background: var(--clr-fill);
 }
 

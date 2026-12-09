@@ -1941,8 +1941,14 @@ test('subagent', 'a session created with a parent becomes a lane that ends',
          // the child's turn ends
          fake.push(Fake.event('session.execution.succeeded', { sessionID: 'ses-sub' }))
          await waitFor(() => box.querySelector('.code-out-head-text').textContent.includes('✔'))
-         equal(box.querySelector('.code-out-status').textContent, '',
-               'a lane that has ended says nothing, so a finished lane never reads as working')
+         // A finished lane ends its bar the way a turn in Main ends its
+         // transcript: the time it ended, then the model beside it. The left
+         // column said nothing once a lane ended, so a reader could not tell when
+         // it did.
+         equal(/^\d{2}h\d{2}:\d{2}$/.test(box.querySelector('.code-out-status').textContent), true,
+               'a finished lane names the time it ended: ' + box.querySelector('.code-out-status').textContent)
+         equal(Css.has(box.querySelector('.code-out-foot'), 'code-out-foot-done'), true,
+               'and lays the time out beside the model, as Main\'s footer does')
          equal(box.querySelector('.code-out-head-text').textContent.includes('◌'), false,
                'the tab head stops saying running')
 
@@ -2920,9 +2926,30 @@ test('tabs', 'm goes back to Main from a lane tab',
        Cmd.run('code main tab', buf, 1, {})
        equal(view.vars('code').tab, 0, 'm comes back to the main transcript')
 
-       // and from Main it is a no-op rather than a scroll reset
+       // and Main with no lane to show is left alone, not scrolled
        Cmd.run('code main tab', buf, 1, {})
        equal(view.vars('code').tab, 0, 'm on Main leaves it alone')
+     })
+
+// The other direction of the same key: from Main, `m` opens the work. One lane
+// may still be running while another has finished, and the key has to reach the
+// one worth watching.
+test('tabs', 'm on Main opens the first lane still running',
+     async () => {
+       let buf, panes, view
+
+       ({ panes, buf } = await setup())
+       view = panes.pB.view
+       buf.vars('code').subagents =
+         new Map([ [ 'ses-done', { sessionID: 'ses-done', status: 'done' } ],
+                   [ 'ses-live', { sessionID: 'ses-live', status: 'running', idle: 0 } ] ])
+
+       Cmd.run('code main tab', buf, 1, {})
+       equal(view.vars('code').tab, 'ses-live',
+             'm on Main opens the lane that is running, not the one that ended')
+
+       Cmd.run('code main tab', buf, 1, {})
+       equal(view.vars('code').tab, 0, 'and from the lane it comes back to Main')
      })
 
 // The crash this guards: `m` read `buf.views[0]` where `buf` was the universal

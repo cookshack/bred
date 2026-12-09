@@ -452,7 +452,7 @@ function renderHistory
 
   function renderChild
   (childID) {
-    let msgs, cur
+    let at, msgs, cur
 
     msgs = children.get(childID)
     if (msgs == null)
@@ -468,6 +468,9 @@ function renderHistory
           Subagent.notePrompt(buf, childID, msg.text, msg.id, msg.id)
       }
       else if (msg.type == 'assistant') {
+        // The last thing the lane said is the end its bar names: a reopened lane
+        // has no live status event to stamp one.
+        at = msg.time?.created ?? at
         buf.vars('code').curMessageID = msg.id
         // Index the parts so several text/reasoning parts of one stored
         // message stay separate (live parts get their own id from the server).
@@ -487,6 +490,7 @@ function renderHistory
           }
       }
     buf.vars('code').curMessageID = cur
+    Subagent.noteAt(buf, childID, at)
   }
 
   function renderTool

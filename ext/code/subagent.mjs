@@ -56,6 +56,10 @@ function setStatus
   if (sub.status == status)
     return
   sub.status = status
+  // The time the lane ended, for the bar that finishes its tab the way Main's
+  // turn footer opens with its own time. Running again (a steered lane) clears
+  // it, so the tab never carries an end that is not one.
+  sub.at = (status == 'running') ? 0 : Date.now()
   sub.head = head(sub)
   Ui.updateOut(buf, sub.sessionID)
   redrawCall(buf, sub)
@@ -234,6 +238,23 @@ function noteText
   sub = (text == null) ? 0 : all(buf).get(sessionID)
   if (sub)
     sub.lastText = text
+}
+
+// When the lane ended, for a lane rebuilt from storage: a reopened session has no
+// live status event to stamp, so the time of the last thing the lane said is its
+// end. `setStatus` stamps a live lane; this corrects the one replay built. A
+// stored lane whose messages carry no times at all gets no time: the stamp
+// `finish` gave it was the replay's clock, which is not when it ended.
+export
+function noteAt
+(buf, sessionID, at) {
+  let sub
+
+  sub = all(buf).get(sessionID)
+  if (sub == null)
+    return
+  sub.at = at
+  Ui.updateOut(buf, sessionID)
 }
 
 export

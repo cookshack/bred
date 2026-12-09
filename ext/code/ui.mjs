@@ -481,7 +481,7 @@ function updateOut
   sub = subs?.get(sessionID)
   if (sub)
     Util.eachCodeW(buf, (view, w) => {
-                          let box, el, modelEl, statusEl
+                          let box, el, foot, modelEl, statusEl
 
                           box = w.querySelector('.code-out[data-sessionid="' + sessionID + '"]')
                           el = box?.querySelector('.code-out-head-text')
@@ -492,13 +492,25 @@ function updateOut
                           modelEl = box?.querySelector('.code-out-model')
                           if (modelEl && (modelEl.innerText == laneModelText(sub)) == 0)
                             modelEl.innerText = laneModelText(sub)
+                          // A finished lane lays its bar out like a turn's footer in
+                          // Main -- time, then model -- instead of the running one's
+                          // left status beside a centred model.
+                          foot = box?.querySelector('.code-out-foot')
+                          if (foot)
+                            if ((sub.status == 'running') || (sub.at == undefined))
+                              Css.remove(foot, 'code-out-foot-done')
+                            else
+                              Css.add(foot, 'code-out-foot-done')
                           statusEl = box?.querySelector('.code-out-status')
-                          // A lane that is between steps says nothing, rather than
-                          // carrying a mark that would never go out.
+                          // The left column is the lane's news: the mark while it
+                          // streams, nothing between steps, and the time it ended
+                          // once it has, which is where Main's footer starts.
                           if (statusEl) {
                             let text
 
-                            text = Util.isSubagentBusy(sub) ? '🌊' : ''
+                            text = (sub.status == 'running')
+                                     ? (Util.isSubagentBusy(sub) ? '🌊' : '')
+                                     : (sub.at ? ts(sub.at) : '')
                             if ((statusEl.innerText == text) == 0)
                               statusEl.innerText = text
                           }

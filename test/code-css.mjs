@@ -348,6 +348,59 @@ test('patch', 'the patch editor keeps the monospace its dead rule set',
              'the patch editor is no longer monospace after the dead rename was deleted')
      })
 
+// The user's message, the agent name under it and the time beside that name are
+// one voice: they share a colour, and it is the user's own. In a lane the same
+// slot holds the prompt this app's agent sent, so it wears the agent's violet
+// there -- cyan is the person at the keyboard, and a lane has none of those.
+test('colour', 'the user side has its own accent, and a lane\'s is the agent\'s',
+     () => {
+       equal(value(css, '.code-msg-user .code-msg-text', 'border-right'),
+             '0.25rem solid var(--clr-syntax1)',
+             'the user message border is not the user accent')
+       equal(value(css, '.code-msg-ts-user .code-msg-timestamp', 'color'),
+             'var(--clr-syntax1)',
+             'the date under a user message does not share its accent')
+       equal(value(css, '.code-msg-ts-user .code-msg-agent', 'color'),
+             'var(--clr-syntax1)',
+             'the agent name under a user message does not share its accent')
+       equal(value(css, '.code-out[data-sessionid] .code-msg-user .code-msg-text', 'border-right-color'),
+             'var(--clr-syntax3)',
+             'a lane\'s prompt keeps the user cyan, which says a human sent it')
+       equal(value(css, '.code-out[data-sessionid] .code-msg-ts-user .code-msg-timestamp', 'color'),
+             'var(--clr-syntax3)',
+             'and its time does not follow the message into the agent\'s accent')
+     })
+
+// A lane's bar is the main strip's peer, so it inherits the app font the main
+// strip inherits. Setting monospace here made the same model read as a different
+// kind of readout in a lane tab.
+test('lane', 'a lane\'s bar inherits the app font like the main strip',
+     () => {
+       equal(value(css, '.code-out-foot', 'font-family'), undefined,
+             'the lane bar has a font of its own, so its model reads differently from the main one')
+     })
+
+// And a lane that has ended finishes it the way a turn's footer in Main does:
+// the time it ended, then the model beside it, at the left.
+test('lane', 'an ended lane lays its time out beside the model',
+     () => {
+       equal(value(css, '.code-out-foot-done', 'display'), 'flex',
+             'the ended lane keeps the running bar\'s grid, which centres the model away from the time')
+       equal(value(css, '.code-out-foot-done .code-out-model', 'text-align'), 'left',
+             'the model stays centred in its column instead of sitting beside the time')
+     })
+
+// The scroller's right inset has to include the custom scrollbar's gutter: the
+// gutter is width `.bred-has-scrollbar` takes from the content, and a plain
+// `padding: 0.5rem` replaced it, so a user message's right border drew under the
+// bar as soon as the transcript was long enough to scroll.
+test('scroll', 'the transcript inset keeps the scrollbar\'s gutter',
+     () => {
+       equal(value(css, '.code-w', 'padding-right'),
+             'calc(0.5rem + var(--scrollbar-size))',
+             'the transcript\'s right inset does not include the scrollbar gutter')
+     })
+
 test('parser', 'the parser finds and misses selectors honestly',
      () => {
        // A parser that returned declarations for anything would make the tests

@@ -2300,7 +2300,9 @@ function paneView
   return view || buf.views?.[0]
 }
 
-// Back to the main transcript.
+// Back to the main transcript. From Main, `m` goes the other way: to the first
+// lane still running, so the key that leaves a lane also opens one -- the work a
+// prompt started is one press away rather than a hunt through the tabs.
 //
 // Takes the buffer only when a caller has one; `m` does not. `Cmd.run` passes the
 // universal argument as the first param and the pinned twin is never touched by a
@@ -2310,8 +2312,16 @@ function toMain
   let view
 
   view = paneView((typeof buf?.vars == 'function') ? buf : 0)
-  if (view)
-    Ui.setTab(view.buf, view, 0)
+  if (view == null)
+    return
+  if ((view.vars('code').tab || 0) == 0) {
+    let sub
+
+    sub = Util.subagentsShown(view.buf.vars('code').subagents, 1)[ 0 ]
+    if (sub)
+      return Ui.setTab(view.buf, view, sub.sessionID)
+  }
+  Ui.setTab(view.buf, view, 0)
 }
 
 function toggleThinking

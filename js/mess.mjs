@@ -217,14 +217,20 @@ function push
 
 function cool
 (el) {
+  let timer
+
+  timer = flashes.get(el)
+  if (timer)
+    clearTimeout(timer)
   Css.remove(el, 'yell-hot')
   flashes.delete(el)
 }
 
 // A yell grows the mini bar and inverts its text for a few seconds, then falls
-// back to the quiet red state that stays until the next say. Echoing is held
-// during that window: every keypress calls Mess.say('') (js/Em.mjs), so without
-// the hold a yell raised while typing was wiped by the next character.
+// back to the quiet red state that stays until the next say. The window is cut
+// short by an echo: every keypress calls Mess.say('') or echoes the pending
+// sequence (js/Em.mjs), and both run echoMore, so typing takes the bar back and
+// shows what was typed, as it did before the flash existed.
 function hot
 (win) {
   let el, timer
@@ -237,11 +243,6 @@ function hot
   flashes.set(el, setTimeout(() => cool(el), flashMs))
 }
 
-function isHot
-(win) {
-  return flashes.has(win.mini) ? 1 : 0
-}
-
 export
 function echoMore
 (msg) {
@@ -249,8 +250,9 @@ function echoMore
 
   msg = msg || ''
   win = Win.current()
-  if (win?.echo && (isHot(win) == 0)) {
-    Css.remove(win.mini, 'yell yell-hot')
+  if (win?.echo) {
+    cool(win.mini)
+    Css.remove(win.mini, 'yell')
     win.echo.innerText = msg
   }
   return msg

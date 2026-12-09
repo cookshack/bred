@@ -1,14 +1,15 @@
 // A yell used to be a quiet 1.2rem line in the top bar, cleared by the next
 // keypress: every key calls `Mess.say('')` (js/Em.mjs), which ran
-// `Mess.echoMore('')`, so a yell raised while typing was wiped by the next
-// character. `Mess.yell` now adds `yell-hot` to `#mini` for five seconds (the
-// bar grows, the message inverts) and `echoMore` leaves the bar alone while
-// that timer is live, then the quiet red `yell` state remains.
+// `Mess.echoMore('')`. `Mess.yell` now adds `yell-hot` to `#mini` for five
+// seconds (the bar grows, the message inverts), then the quiet red `yell` state
+// remains. Typing still takes the bar back at once: `echoMore` cools the flash,
+// so a typed key or the pending `a-` sequence shows in the echo as before.
 //
 // No child in the suite has a layout engine, so this pin drives the classes and
 // the timer: it boots the real window like test/win-mini.mjs, captures the
-// five-second timer, and asserts that a say during it changes nothing, that
-// firing it drops only `yell-hot`, and that a second yell replaces the timer.
+// five-second timer, and asserts that an echo during it ends the flash and
+// shows the typed text, that firing the timer drops only `yell-hot`, and that a
+// second yell replaces the timer.
 
 import { equal } from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
@@ -178,13 +179,26 @@ function boot
                     text: win.echo.innerText,
                     timers: live().length }
 
-      // A key press or progress message during the hot window must not erase it.
+      // A key press during the hot window takes the bar back: every key calls
+      // Mess.say(''), and that must show what was typed, not hold the yell.
       Mess.say('')
-      out.held = { hot: win.mini.classList.contains('yell-hot'),
-                   yell: win.mini.classList.contains('yell'),
-                   text: win.echo.innerText }
+      out.typed = { hot: win.mini.classList.contains('yell-hot'),
+                    yell: win.mini.classList.contains('yell'),
+                    text: win.echo.innerText,
+                    timers: live().length }
 
-      // The timer fires: only the loud state ends, the quiet yell stays.
+      // The reported case: a yell, then a pending sequence echo (a starts a map,
+      // and js/Em.mjs echoes the spec), which must replace the message.
+      Mess.yell('boom')
+      Mess.echoMore('a-')
+      out.pending = { hot: win.mini.classList.contains('yell-hot'),
+                      yell: win.mini.classList.contains('yell'),
+                      text: win.echo.innerText,
+                      timers: live().length }
+
+      // A yell nobody types through runs its full window, then only the quiet
+      // red state remains.
+      Mess.yell('boom')
       if (live().length)
         live()[0].cb()
       pending.forEach(t => {
@@ -222,10 +236,13 @@ function boot
            err: (res.stderr || '').slice(-3000) }
 }
 
-test('hot window', 'a yell inverts the message for five seconds, then stays quiet',
-     () => {
+test('hot window', 'a yell inverts the message for five seconds, unless typed through',
+     function
+     () {
        let res, m
 
+       // The check boots the real initialiser in a child.
+       this.timeout(120000)
        res = boot()
        m = res.marker
        equal(res.status, 0, res.err)
@@ -236,9 +253,15 @@ test('hot window', 'a yell inverts the message for five seconds, then stays quie
        equal(m.start.text, 'boom', 'the message is shown')
        equal(m.start.timers, 1, 'one five-second timer is armed')
 
-       equal(m.held.hot, true, 'a say during the window keeps the bar hot')
-       equal(m.held.yell, true, 'a say during the window keeps the yell')
-       equal(m.held.text, 'boom', 'a say during the window does not replace the message')
+       equal(m.typed.hot, false, 'a key ends the hot state')
+       equal(m.typed.yell, false, 'a key clears the yell as it always did')
+       equal(m.typed.text, '', 'a key empties the echo')
+       equal(m.typed.timers, 0, 'the early end cancels the timer')
+
+       equal(m.pending.hot, false, 'a sequence echo ends the hot state')
+       equal(m.pending.yell, false, 'a sequence echo clears the yell')
+       equal(m.pending.text, 'a-', 'typing during a yell shows what was typed')
+       equal(m.pending.timers, 0, 'a sequence echo cancels the timer')
 
        equal(m.expired.hot, false, 'the timer ends the hot state')
        equal(m.expired.yell, true, 'the quiet yell survives the timer')

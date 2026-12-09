@@ -28,8 +28,12 @@ permissions:
   - { action: edit, resource: "gvmd/**/CMakeLists.txt", effect: deny }
   - { action: edit, resource: "*", effect: deny }
   # Shell: enough to commit.  The resource is the command text, so each rule
-  # matches the program as it is typed.  gvmd's own sources are not
-  # clang-format clean, so no formatter is allowed here.
+  # matches the program as it is typed.  gvmd's sources are not clang-format
+  # clean, so clang-format is not allowed here.
+  # The first shell rule is a catch-all, so only the programs listed below
+  # run: grep, sed, find and cd are refused and reading uses the file tools
+  # (a command chained onto an allowed one is still the prompt's job).
+  - { action: shell, resource: "*", effect: deny }
   - { action: shell, resource: "git add*", effect: allow }
   - { action: shell, resource: "git commit*", effect: allow }
   - { action: shell, resource: "git status*", effect: allow }

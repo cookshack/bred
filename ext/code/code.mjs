@@ -2472,28 +2472,17 @@ function byLowerId
   return 0
 }
 
-// The providers in a model catalog, in display order, each with how many models
-// it has. `current` marks the buffer's own provider so the first step says
-// where it already is.
+// The providers in a model catalog, in display order. `current` marks the
+// buffer's own provider so the first step says where it already is.
 function providersOf
 (catalog, provider) {
   let byID, out, i
 
   byID = new Map()
-  for (i = 0; i < catalog.length; i++) {
-    let id, entry
-
-    id = catalog[ i ].providerID
-    entry = byID.get(id)
-    if (entry == null) {
-      entry = { id, count: 0 }
-      byID.set(id, entry)
-    }
-    entry.count++
-  }
-  out = [ ...byID.values() ].map(p => ({ id: p.id,
-                                         count: p.count,
-                                         current: (p.id == provider) ? 1 : 0 }))
+  for (i = 0; i < catalog.length; i++)
+    byID.set(catalog[ i ].providerID, 1)
+  out = [ ...byID.keys() ].map(id => ({ id,
+                                        current: (id == provider) ? 1 : 0 }))
   out.sort((a, b) => byLowerId(a.id, b.id))
   return out
 }
@@ -2523,11 +2512,10 @@ function chooseProvider
   choices = []
   providers = providersOf(catalog, buf.vars('code').provider)
   for (i = 0; i < providers.length; i++) {
-    let p, name, shown
+    let p, shown
 
     p = providers[ i ]
-    name = p.id + '  ' + p.count + (p.count == 1 ? ' model' : ' models')
-    shown = p.current ? [ name, span('◀ current', 'code-model-current') ] : name
+    shown = p.current ? [ p.id, span('◀ current', 'code-model-current') ] : p.id
     choices.push({ name: shown, value: p.id })
   }
 

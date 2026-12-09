@@ -3495,8 +3495,8 @@ test('models', 'the picker asks for the provider first, then its models',
        equal(step1.length, 2, 'one row per provider, not per model')
        equal(step1[0].includes('deepinfra'), true, 'providers are ordered by id')
        equal(step1[1].includes('goat'), true)
-       equal(step1[1].includes('2 models'), true, 'the count says how long step two is')
        equal(step1[1].includes('◀ current'), true, 'the current provider is marked')
+       equal(step1[1].includes('model'), false, 'the row is just the provider id')
 
        // pick goat
        pickChoice(area.el, 1)

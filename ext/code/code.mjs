@@ -2390,27 +2390,30 @@ function toggleThinking
   p = Pane.current()
   p.buf.vars('code').thinkingHidden = p.buf.vars('code').thinkingHidden ? 0 : 1
   p.buf.views.forEach(view => {
-                        if (view.eleOrReserved) {
-                          let w
+                        let w
 
-                          w = view.eleOrReserved.querySelector('.code-w')
-                          if (w) {
-                            let img, h
+                        w = view.eleOrReserved?.querySelector('.code-w')
+                        if (w == null)
+                          return
+                        // Showing the blocks grows the transcript above the reader,
+                        // so a view that was following the end has to follow it
+                        // again; one scrolled up keeps the place it was reading.
+                        Ui.withScroll(w, () => {
+                                           let img, h
 
-                            h = view.eleOrReserved.querySelector('.code-h')
-                            img = h?.querySelector('.code-thought img')
-                            if (p.buf.vars('code').thinkingHidden) {
-                              Css.add(w, 'code-thinking-hidden')
-                              if (img)
-                                img.src = Icon.path('thinking.zen')
-                            }
-                            else {
-                              Css.remove(w, 'code-thinking-hidden')
-                              if (img)
-                                img.src = Icon.path('thinking.active')
-                            }
-                          }
-                        }
+                                           h = view.eleOrReserved.querySelector('.code-h')
+                                           img = h?.querySelector('.code-thought img')
+                                           if (p.buf.vars('code').thinkingHidden) {
+                                             Css.add(w, 'code-thinking-hidden')
+                                             if (img)
+                                               img.src = Icon.path('thinking.zen')
+                                           }
+                                           else {
+                                             Css.remove(w, 'code-thinking-hidden')
+                                             if (img)
+                                               img.src = Icon.path('thinking.active')
+                                           }
+                                         })
                       })
 }
 

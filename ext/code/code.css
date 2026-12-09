@@ -545,10 +545,12 @@ div.code-thought:hover {
   font-variant-numeric: tabular-nums;
 }
 
-/* The stop control on a live sleep line: an icon after the countdown, so the
-   wait reads first and the control is what follows it. It wears the same colour
-   as the time beside it, and its box is the click target, so the icon itself
-   never takes the pointer. */
+/* The stop control on a live sleep line: the square stop icon after the
+   countdown, so the wait reads first and the control is what follows it. It
+   wears the same colour as the time beside it, and its box is the click target,
+   so the icon itself never takes the pointer. The box is roomier than the icon
+   looks because the square fills only part of its viewBox; at this size it
+   matches the line's height without making the line taller. */
 .code-msg-sleep-stop {
   display: inline-flex;
   align-items: center;
@@ -559,8 +561,8 @@ div.code-thought:hover {
 
 .code-msg-sleep-stop > img {
   display: block;
-  width: 0.9rem;
-  height: 0.9rem;
+  width: 1.4rem;
+  height: 1.4rem;
   pointer-events: none;
   filter: var(--filter-clr-syntax3);
 }

@@ -1609,7 +1609,9 @@ testDom('sleep', 'a running call shows the time left and a draining bar',
           equal(stop?.dataset.run, 'stop sleep', 'the icon dispatches the stop command')
           equal(stop?.dataset.callid, 'sl1', 'and names the call it ends')
           equal(stop?.querySelector('img')?.alt, 'Stop sleep', 'it is an icon, not a glyph')
-          equal(el.querySelector('.code-msg-sleep-left').nextElementSibling, stop, 'and it follows the time')
+          equal(stop?.querySelector('img')?.getAttribute('src'), 'img/stop-square.svg',
+                'and it is the square stop icon')
+          equal(el.querySelector('.code-msg-sleep-left').nextElementSibling, stop, 'it follows the time')
           fill = el.querySelector('.code-msg-sleep-fill')
           equal(fill == null, false, 'the bar is drawn')
           equal(parseFloat(fill.style.width), 75, 'the fill is what is left, not what has passed')

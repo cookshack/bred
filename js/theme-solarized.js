@@ -290,4 +290,4 @@ filters = { base03: 'invert(43%) sepia(66%) saturate(355%) hue-rotate(145deg) br
             base3: 'invert(88%) sepia(15%) saturate(539%) hue-rotate(327deg) brightness(112%) contrast(98%)',
             red: 'invert(20%) sepia(50%) saturate(6419%) hue-rotate(351deg) brightness(96%) contrast(79%)',
             blue: 'invert(52%) sepia(82%) saturate(2190%) hue-rotate(179deg) brightness(86%) contrast(91%)',
-            violet: 'invert(87.44%) sepia(72.76%) saturate(3530.77%) hue-rotate(199deg) brightness(187.07%) contrast(16.52%)' }
+            violet: 'invert(55.42%) sepia(13.74%) saturate(2219.42%) hue-rotate(199deg) brightness(80.95%) contrast(86.79%)' }

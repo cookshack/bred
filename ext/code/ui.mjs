@@ -1213,7 +1213,7 @@ function sleepLabel
     return label
   return [ label,
            span(' · ' + Util.fmtSleepLeft(sleepRemaining(part)) + ' left', 'code-msg-sleep-left'),
-           stop ? span(img(Icon.path('stop'), 'Stop sleep'),
+           stop ? span(img('img/stop-square.svg', 'Stop sleep'),
                        'code-msg-sleep-stop',
                        { 'data-run': 'stop sleep', 'data-callid': part.callID }) : '' ]
 }

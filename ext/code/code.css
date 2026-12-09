@@ -131,10 +131,10 @@ div.code-thought:hover {
    left, the model in the middle column, an empty third so the model stays
    centred rather than drifting right.
 
-   No font-size of its own: the main strip sets none either and inherits the
-   root size, so the two bars' models read at the same size. */
+   No font of its own: the main strip sets none either and inherits the app's
+   proportional font, so the two bars' models read alike. The lane's head above
+   is the monospace part. */
 .code-out-foot {
-  font-family: var(--font-monospace);
   display: grid;
   grid-template-columns: 1fr min-content 1fr;
   gap: 0.5rem;
@@ -250,6 +250,14 @@ div.code-thought:hover {
   align-self: flex-end;
 }
 
+/* The agent name and time under a user message keep that message's own blue, so
+   the row reads as part of the prompt rather than as transcript metadata. The
+   turn footer keeps the violet date beside the red model and the cost. */
+.code-msg-ts-user .code-msg-agent,
+.code-msg-ts-user .code-msg-timestamp {
+  color: var(--clr-syntax2);
+}
+
 .code-nav {
   display: flex;
   flex-direction: row;
@@ -351,8 +359,11 @@ div.code-thought:hover {
   display: none;
 }
 
+/* The user's voice is blue, the same blue the prompt box's top border uses, so a
+   sent prompt wears the colour of the input it came from. Violet belongs to the
+   assistant and its thinking. */
 .code-msg-user .code-msg-text {
-  border-right: 0.25rem solid var(--clr-syntax3);
+  border-right: 0.25rem solid var(--clr-syntax2);
   background: var(--clr-fill);
 }
 

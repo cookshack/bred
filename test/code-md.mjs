@@ -564,6 +564,38 @@ test('md math', 'renders TeX in a table cell',
              '\\left\\{ x \\right\\}')
      })
 
+test('md math', 'renders a math fence as display maths',
+     async () => {
+       let doc, view
+
+       doc = 'before\n\n```math\n\\nabla \\cdot \\mathbf{E} = \\frac{\\rho}{\\varepsilon_0}\n```\n\nafter'
+       view = await make(doc)
+
+       equal(view.contentDOM.querySelector('.code-md-math-block math[display="block"]') == undefined, false)
+       equal(rendered(view).includes('```'), false, 'no fence markers')
+       equal(view.state.doc.toString(), doc, 'doc text unchanged')
+     })
+
+test('md math', 'renders a latex fence too',
+     async () => {
+       let view
+
+       view = await make('```latex\n\\int_0^1 x \\, dx\n```')
+
+       equal(view.contentDOM.querySelector('.code-md-math-block math') == undefined, false)
+       equal(view.contentDOM.querySelector('.code-md-code') == undefined, true, 'not drawn as code')
+     })
+
+test('md math', 'leaves other fences as code',
+     async () => {
+       let view
+
+       view = await make('```js\nconst a = 1\n```')
+
+       equal(view.contentDOM.querySelector('.code-md-math') == undefined, true)
+       equal(rendered(view).includes('const a = 1'), true)
+     })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => {
                                                              globalThis.beforeEach(setup)

@@ -7,7 +7,7 @@ import { create } from '../../js/dom.mjs'
 // Mark nodes whose punctuation is hidden in rendered markdown (eg the ** of
 // bold). The syntax tree and highlighting stay, only the marks disappear.
 // Code also gets a fill background so it stands out from prose.
-let decorationCode, decorationCodeStart, decorationHidden, decorationInline, hiddenNodes, excludedNodes
+let decorationCode, decorationCodeStart, decorationHidden, decorationInline, hiddenNodes, excludedNodes, mathLangs
 
 decorationCode = CMView.Decoration.line({ class: 'code-md-code' })
 decorationCodeStart = CMView.Decoration.line({ class: 'code-md-code code-md-code-start' })
@@ -17,6 +17,10 @@ hiddenNodes = [ 'EmphasisMark', 'CodeMark', 'HeaderMark', 'StrikethroughMark' ]
 // Code spans, fences and tables are not math, and a table is drawn by its own
 // widget: decorating inside one would fight that widget's block replace.
 excludedNodes = [ 'InlineCode', 'FencedCode', 'CodeBlock', 'Table' ]
+// A fence that says it holds maths is display maths, the fence being the
+// delimiter: `math` is the common one (GitHub renders it), the others are what
+// models reach for.
+mathLangs = [ 'math', 'latex', 'tex' ]
 
 // middle click opens a link (via auxclick); don't let it paste the primary
 // selection into whatever editable buf currently has focus
@@ -287,16 +291,65 @@ function mathSkip
   return out
 }
 
+// The fence body: the lines between the opening marker and the closing one,
+// which may be indented with the fence. An unterminated fence has no closing
+// line, so its last line is content.
+function fenceBody
+(state, node) {
+  let first, last
+
+  first = state.doc.lineAt(node.from)
+  last = state.doc.lineAt(node.to)
+  if (/^[ \t]*(```|~~~)/.test(last.text))
+    return state.doc.sliceString(first.to, last.from).trim()
+  return state.doc.sliceString(first.to, last.to).trim()
+}
+
+// ```math (and its aliases) is display maths, the fence being the delimiter.
+// A fence inside a quote or a list keeps its markers, the way a table there
+// does: the block widget would swallow them.
+function fenceMath
+(state) {
+  let out
+
+  out = []
+  syntaxTree(state).iterate({ enter
+                              (node) {
+                                if (node.name == 'FencedCode') {
+                                  let from, info
+
+                                  info = node.node.getChild('CodeInfo')
+                                  from = state.doc.lineAt(node.from).from
+                                  if (info && mathLangs.includes(state.doc.sliceString(info.from, info.to).trim().toLowerCase())
+                                      && (state.doc.sliceString(from, node.from).trim() == ''))
+                                    out.push({ from, to: state.doc.lineAt(node.to).to, src: fenceBody(state, node) })
+                                  return false
+                                }
+                              } })
+  return out
+}
+
+function blockMath
+(src) {
+  return CMView.Decoration.replace({ block: true, widget: new MathWidget(src, 1) })
+}
+
+function inlineMath
+(src) {
+  return CMView.Decoration.replace({ widget: new MathWidget(src, 0) })
+}
+
 function mathDeco
 (state) {
-  let added, builder, skip, spans, text
+  let added, decos, skip, text
 
   added = -1
-  builder = new CMState.RangeSetBuilder()
+  decos = []
   skip = mathSkip(state)
   text = state.doc.toString()
-  spans = mathSpans(text)
-  for (let span of spans) {
+  for (let span of fenceMath(state))
+    decos.push({ from: span.from, to: span.to, deco: blockMath(span.src) })
+  for (let span of mathSpans(text)) {
     let block, from, to
 
     if (overlaps(skip, span.from, span.to))
@@ -309,17 +362,16 @@ function mathDeco
     // claiming the same line start twice.
     block = span.display && (state.doc.sliceString(from, span.from).trim() == '') && (from >= added)
     if (block) {
-      builder.add(from, to,
-                  CMView.Decoration.replace({ block: true, widget: new MathWidget(span.src, 1) }))
+      decos.push({ from, to, deco: blockMath(span.src) })
       added = to
     }
     else if (state.doc.lineAt(span.from).number == state.doc.lineAt(span.to).number) {
-      builder.add(span.from, span.to,
-                  CMView.Decoration.replace({ widget: new MathWidget(span.src, 0) }))
+      decos.push({ from: span.from, to: span.to, deco: inlineMath(span.src) })
       added = span.to
     }
   }
-  return builder.finish()
+  decos.sort((a, b) => a.from - b.from)
+  return CMView.Decoration.set(decos.map(d => d.deco.range(d.from, d.to)), true)
 }
 
 export let extMath

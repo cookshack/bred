@@ -2437,82 +2437,157 @@ function listModels
   }
 
   Comm.ensureClient(buf).then(async c => {
-                                let res, providers, choices, byChoice
+                                let res, catalog
 
-                                async function build
-                                () {
-                                  let entries
-
-                                  entries = []
-                                  providers.forEach(m => {
-                                                      let fullId, active
-
-                                                      fullId = m.providerID + '/' + m.modelID
-                                                      active = m.providerID == buf.vars('code').provider
-            && m.modelID == buf.vars('code').model
-                                                      entries.push({ fullId,
-                                                                     active,
-                                                                     providerID: m.providerID,
-                                                                     modelID: m.modelID,
-                                                                     sortKey: fullId.toLowerCase() })
-                                                    })
-                                  entries.sort((a, b) => a.sortKey < b.sortKey ? -1 : a.sortKey > b.sortKey ? 1 : 0)
-                                  choices = entries.map(e => (e.active
-                                    ? { name: [ e.fullId, span('◀ current', 'code-model-current') ],
-                                        value: e.fullId }
-                                    : e.fullId))
-                                  byChoice = new Map(entries.map(e => [ e.fullId, e ]))
-                                }
-
+                                // Two steps: the catalog is one long flat list of
+                                // every provider/model, which is slow to scan when
+                                // the answer is "the model on goat". Step one is the
+                                // providers that own a model, step two their models.
                                 Mess.yell('Loading models...')
                                 await Comm.waitForPlugins(c, buf)
                                 res = await c.model.list({ location: { directory: Util.apiDir(buf) } })
                                 Mess.yell('')
-                                providers = res.data || []
-                                if (providers.length == 0) {
+                                catalog = res.data || []
+                                if (catalog.length == 0) {
                                   Mess.yell('No models available yet')
                                   return
                                 }
-
-                                choices = []
-                                byChoice = new Map()
-                                await build()
-
-                                Prompt.choose(Util.iconAgent() + ' Set code model',
-                                              choices,
-                                              {},
-                                              sel => {
-                                                if (sel) {
-                                                  let info
-
-                                                  info = byChoice.get(sel)
-                                                  if (info) {
-                                                    let model, variantKeys
-
-                                                    model = providers.find(m => m.providerID == info.providerID && m.modelID == info.modelID)
-                                                    variantKeys = (model?.variants || []).map(v => v.id)
-                                                    if (variantKeys.length == 0) {
-                                                      setModel(buf, info.providerID, info.modelID, '')
-                                                      return
-                                                    }
-
-                                                    Prompt.choose(Util.iconAgent() + ' Set variant',
-                                                                  [ '(default)', ...variantKeys ],
-                                                                  {},
-                                                                  vsel => {
-                                                                    let variant
-
-                                                                    if (vsel == null)
-                                                                      return
-                                                                    variant = vsel == '(default)' ? '' : vsel
-                                                                    setModel(buf, info.providerID, info.modelID, variant)
-                                                                  })
-                                                  }
-                                                }
-                                              })
+                                chooseProvider(buf, catalog)
                               }).catch(err => {
                                          Mess.yell('Failed: ' + err.message)
                                        })
+}
+
+// A stable, case-insensitive ordering for provider and model ids.
+function byLowerId
+(a, b) {
+  let ka, kb
+
+  ka = a.toLowerCase()
+  kb = b.toLowerCase()
+  if (ka < kb)
+    return -1
+  if (ka > kb)
+    return 1
+  return 0
+}
+
+// The providers in a model catalog, in display order, each with how many models
+// it has. `current` marks the buffer's own provider so the first step says
+// where it already is.
+function providersOf
+(catalog, provider) {
+  let byID, out, i
+
+  byID = new Map()
+  for (i = 0; i < catalog.length; i++) {
+    let id, entry
+
+    id = catalog[ i ].providerID
+    entry = byID.get(id)
+    if (entry == null) {
+      entry = { id, count: 0 }
+      byID.set(id, entry)
+    }
+    entry.count++
+  }
+  out = [ ...byID.values() ].map(p => ({ id: p.id,
+                                         count: p.count,
+                                         current: (p.id == provider) ? 1 : 0 }))
+  out.sort((a, b) => byLowerId(a.id, b.id))
+  return out
+}
+
+// The models of one provider, ordered by id, with `current` on the buffer's own
+// model. Kept separate from the chooser so a test can state the rule without a
+// dialog.
+function modelsOf
+(catalog, providerID, modelID) {
+  let out
+
+  out = catalog
+    .filter(m => m.providerID == providerID)
+    .map(m => ({ providerID: m.providerID,
+                 modelID: m.modelID,
+                 current: (m.modelID == modelID) ? 1 : 0 }))
+  out.sort((a, b) => byLowerId(a.modelID, b.modelID))
+  return out
+}
+
+// Step one of the two-step picker: the provider, then its models, then the
+// variant, which is still the shortest list and the same question as before.
+function chooseProvider
+(buf, catalog) {
+  let choices, providers, i
+
+  choices = []
+  providers = providersOf(catalog, buf.vars('code').provider)
+  for (i = 0; i < providers.length; i++) {
+    let p, name, shown
+
+    p = providers[ i ]
+    name = p.id + '  ' + p.count + (p.count == 1 ? ' model' : ' models')
+    shown = p.current ? [ name, span('◀ current', 'code-model-current') ] : name
+    choices.push({ name: shown, value: p.id })
+  }
+
+  Prompt.choose(Util.iconAgent() + ' Set code provider',
+                choices,
+                {},
+                providerID => {
+                  if (providerID)
+                    chooseModel(buf, catalog, providerID)
+                })
+}
+
+// Step two: the models of the provider chosen in step one.
+function chooseModel
+(buf, catalog, providerID) {
+  let choices, models
+
+  choices = []
+  models = modelsOf(catalog, providerID, buf.vars('code').model)
+  models.forEach(m => {
+                   if (m.current)
+                     choices.push({ name: [ m.modelID, span('◀ current', 'code-model-current') ],
+                                    value: m.modelID })
+                   else
+                     choices.push(m.modelID)
+                 })
+
+  Prompt.choose(Util.iconAgent() + ' Set code model in ' + providerID,
+                choices,
+                {},
+                modelID => {
+                  if (modelID)
+                    chooseVariant(buf, catalog, { providerID, modelID })
+                })
+}
+
+// The variant list for a model, or straight to the model when it has none, so
+// the common case is two picks rather than three.
+function chooseVariant
+(buf, catalog, info) {
+  let model, variantKeys
+
+  model = catalog.find(m => m.providerID == info.providerID && m.modelID == info.modelID)
+  variantKeys = (model?.variants || []).map(v => v.id)
+  if (variantKeys.length == 0) {
+    setModel(buf, info.providerID, info.modelID, '')
+    return
+  }
+
+  Prompt.choose(Util.iconAgent() + ' Set variant in ' + info.providerID + '/' + info.modelID,
+                [ '(default)', ...variantKeys ],
+                {},
+                vsel => {
+                  let variant
+
+                  if (vsel == null)
+                    return
+                  variant = vsel == '(default)' ? '' : vsel
+                  setModel(buf, info.providerID, info.modelID, variant)
+                })
 }
 
 function openPrompt

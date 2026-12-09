@@ -16,6 +16,7 @@ import * as Mode from '../js/mode.mjs'
 import * as Pane from '../js/Pane.mjs'
 import * as Scib from '../js/scib.mjs'
 import * as Sessions from '../ext/code/sessions.mjs'
+import * as Prompt from '../js/prompt.mjs'
 import * as Ui from '../ext/code/ui.mjs'
 import * as View from '../js/view.mjs'
 import * as Fake from './fake-oc.mjs'
@@ -39,6 +40,10 @@ function test
   tests[group] = tests[group] || []
   tests[group].push({ name, cb })
 }
+
+// bred.mjs registers this, and the harness does not load it. Choosing a row
+// runs `close demand` before the callback, so a test that picks needs it.
+Cmd.add('close demand', () => Prompt.close())
 
 // setupPanes swaps in happy-dom and a fake tron; save the globals so other
 // test files that run later keep the ones they installed at load time
@@ -3442,7 +3447,7 @@ function coldPlugins
 // opencode 2.4 registers providers in a forked activation pass, so a cold
 // server answers model.list with an empty catalog. Building the picker from
 // that one answer left it empty until the first prompt had warmed the server.
-test('models', 'a cold catalog still offers the models after activation',
+test('models', 'a cold catalog still offers the providers after activation',
      async () => {
        let area, buf, choices, fake, pluginCalls, w
 
@@ -3462,10 +3467,119 @@ test('models', 'a cold catalog still offers the models after activation',
        choices = [ ...w.querySelectorAll('.float-choice') ]
        pluginCalls = fake._calls.filter(c => c.name == 'plugin.list').length
        equal(pluginCalls, 3, 'the picker waited for activation')
-       equal(choices.length, 1, 'the model is offered')
-       equal(choices[0].textContent.includes('goat/test-model'), true,
-             'by its provider/model id')
+       equal(choices.length, 1, 'the provider is offered, not the model')
+       equal(choices[0].dataset.choice, 'goat', 'by its provider id')
      })
+
+// The catalog is one flat list of every provider/model, which is slow to scan.
+// The first step is the provider, so the second step is a handful of models.
+test('models', 'the picker asks for the provider first, then its models',
+     async () => {
+       let area, buf, fake, step1, step2
+
+       ({ buf } = await setupPrompt())
+       fake = Fake.make({ responses: { 'plugin.list': { data: [ { id: 'p', state: { status: 'active' } } ] },
+                                       'model.list': { data: [ { providerID: 'goat', modelID: 'b' },
+                                                               { providerID: 'deepinfra', modelID: 'x' },
+                                                               { providerID: 'goat', modelID: 'a' } ] } } })
+       buf.vars('code').provider = 'goat'
+       buf.vars('code').model = 'a'
+       buf.vars('code').client = fake
+
+       Cmd.run('set code model', buf)
+       await waitFor(() => {
+                       area = Area.getByName(globalThis.bredWin, 'bred-float')
+                       return area?.el.querySelector('.float-choice')
+                     })
+       step1 = [ ...area.el.querySelectorAll('.float-choice') ].map(el => el.textContent)
+       equal(step1.length, 2, 'one row per provider, not per model')
+       equal(step1[0].includes('deepinfra'), true, 'providers are ordered by id')
+       equal(step1[1].includes('goat'), true)
+       equal(step1[1].includes('2 models'), true, 'the count says how long step two is')
+       equal(step1[1].includes('◀ current'), true, 'the current provider is marked')
+
+       // pick goat
+       pickChoice(area.el, 1)
+       await waitFor(() => {
+                       area = Area.getByName(globalThis.bredWin, 'bred-float')
+                       return area?.el.querySelector('.float-choice')
+                     })
+       step2 = [ ...area.el.querySelectorAll('.float-choice') ].map(el => el.textContent)
+       equal(step2.length, 2, 'only the chosen provider\'s models are offered')
+       equal(step2[0].startsWith('a'), true, 'models are ordered by id')
+       equal(step2[0].includes('◀ current'), true, 'the current model is marked')
+       equal(step2[1], 'b')
+     })
+
+// Two picks for a model with no variants: provider, then model. The provider is
+// not goat or synthetic so the starting usage refresh stays out of the way.
+test('models', 'a model with no variants is set after two picks',
+     async () => {
+       let buf, fake, catalog
+
+       ({ buf } = await setupPrompt())
+       catalog = [ { providerID: 'acme', modelID: 'busy', variants: [ { id: 'max' } ] },
+                   { providerID: 'acme', modelID: 'plain' } ]
+       fake = Fake.make({ responses: { 'plugin.list': { data: [ { id: 'p', state: { status: 'active' } } ] },
+                                       'model.list': { data: catalog } } })
+       buf.vars('code').provider = 'other'
+       buf.vars('code').model = 'other'
+       buf.vars('code').client = fake
+
+       Cmd.run('set code model', buf)
+       await waitFor(() => Area.getByName(globalThis.bredWin, 'bred-float')?.el.querySelector('.float-choice'))
+       pickChoice(Area.getByName(globalThis.bredWin, 'bred-float').el, 0)
+       await waitFor(() => Area.getByName(globalThis.bredWin, 'bred-float')?.el.querySelectorAll('.float-choice').length == 2)
+       // busy has variants, plain does not; pick the second row
+       pickChoice(Area.getByName(globalThis.bredWin, 'bred-float').el, 1)
+
+       equal(buf.vars('code').provider, 'acme')
+       equal(buf.vars('code').model, 'plain')
+       equal(buf.vars('code').variant, '')
+       equal(Css.has(Area.getByName(globalThis.bredWin, 'bred-float').el, 'retracted'), true,
+             'the dialog closed')
+     })
+
+// A model with variants still asks the third, short question.
+test('models', 'a model with variants asks variant after the two steps',
+     async () => {
+       let buf, fake, texts, rows, catalog
+
+       ({ buf } = await setupPrompt())
+       catalog = [ { providerID: 'acme', modelID: 'busy', variants: [ { id: 'max' } ] } ]
+       fake = Fake.make({ responses: { 'plugin.list': { data: [ { id: 'p', state: { status: 'active' } } ] },
+                                       'model.list': { data: catalog } } })
+       buf.vars('code').provider = 'acme'
+       buf.vars('code').model = 'busy'
+       buf.vars('code').client = fake
+       texts = []
+       rows = () => [ ...Area.getByName(globalThis.bredWin, 'bred-float').el.querySelectorAll('.float-choice') ]
+
+       Cmd.run('set code model', buf)
+       await waitFor(() => Area.getByName(globalThis.bredWin, 'bred-float')?.el.querySelector('.float-choice'))
+       pickChoice(Area.getByName(globalThis.bredWin, 'bred-float').el, 0)
+       await waitFor(() => rows().length == 1)
+       pickChoice(Area.getByName(globalThis.bredWin, 'bred-float').el, 0)
+       await waitFor(() => rows().length == 2)
+       texts = rows().map(el => el.textContent)
+
+       equal(texts.join(','), '(default),max', 'the variant list')
+       pickChoice(Area.getByName(globalThis.bredWin, 'bred-float').el, 1)
+       equal(buf.vars('code').provider, 'acme')
+       equal(buf.vars('code').model, 'busy')
+       equal(buf.vars('code').variant, 'max')
+     })
+
+// A click on a choice is a `choose` command whose event target is the row, the
+// same path a real mouse takes (`bred.mjs` runs the command with
+// `{ e: { target: el } }`).
+function pickChoice
+(el, n) {
+  let row
+
+  row = el.querySelectorAll('.float-choice')[ n ]
+  Cmd.run('choose', Pane.current()?.buf, 0, { e: { target: row } })
+}
 
 function mochaIt
 (cb) {

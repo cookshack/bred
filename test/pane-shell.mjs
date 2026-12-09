@@ -48,6 +48,11 @@ function mlBusy
   return buf.views[0].ele.querySelector('.ml-busy').innerText
 }
 
+function viewMlBusy
+(view) {
+  return view.ele.querySelector('.ml-busy').innerText
+}
+
 function exitDir
 (buf) {
   return buf.views[0].ele.querySelector('.shell-exit-dir').textContent
@@ -217,6 +222,28 @@ test('view', 'a view created after the command finished shows its exit code',
        equal(buf.views.length, 2)
        equal(panes.pA.view.ele.querySelector('.shell-exit-status').textContent, '✅ 0')
        equal(buf.views[0].ele.querySelector('.shell-exit-status').textContent, '✅ 0')
+     })
+
+// The modeline's busy/exit word is buffer state, not view chrome: a view
+// cloned from the template (a split, or the buffer opened in a second pane)
+// must show it too, not come up empty while the exit bar shows the right code.
+test('view', 'a view created later also shows the modeline busy word',
+     async () => {
+       let buf, ch, panes, view
+
+       panes = setupPanes()
+       await wait(50)
+       buf = await run('echo hi')
+       ch = buf.vars('Shell').ch
+
+       await setBuf(panes.pA, buf)
+       view = panes.pA.view
+       equal(buf.views.length, 2)
+       equal(viewMlBusy(view), 'busy')
+
+       await emit(panes, ch, { close: 1, code: 0 })
+       equal(viewMlBusy(view), 'exit 0')
+       equal(viewMlBusy(buf.views[0]), 'exit 0')
      })
 
 // The channel guard is only set once the view is ready, so two invocations

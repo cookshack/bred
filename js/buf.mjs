@@ -489,23 +489,29 @@ function make
   mode = Mode.getOrAdd(spec.modeKey)
 
   {
+    function setField
+    (ele, name, co) {
+      let el
+
+      // b.co is the .edWW itself; a view element wraps one
+      el = ele?.querySelector('.edWW .ml') || ele?.querySelector('.ml')
+      if (el) {
+        let field
+
+        field = el.querySelector('.ml-' + name)
+        if (field) {
+          field.innerHTML = ''
+          Dom.append(field, co)
+        }
+      }
+    }
+
     function set
     (name, co) {
-      b.views.forEach(v => {
-                        // eleOrReserved so a stashed (closed) view is updated too
-                        let el
-
-                        el = v.eleOrReserved?.querySelector('.edWW .ml')
-                        if (el) {
-                          let field
-
-                          field = el.querySelector('.ml-' + name)
-                          if (field) {
-                            field.innerHTML = ''
-                            Dom.append(field, co)
-                          }
-                        }
-                      })
+      // b.co is the template new views clone (eg a split), and a closed view
+      // keeps a stashed copy, so all three must be updated
+      setField(b.co, name, co)
+      b.views.forEach(v => setField(v.eleOrReserved, name, co))
     }
 
     ml = { set }

@@ -93,6 +93,7 @@ sync-others:
 	cp node_modules/escape-string-regexp/index.js lib/escape-string-regexp.js
 	cp node_modules/fast-word-wrap/index.js lib/fast-word-wrap.js
 	cp node_modules/get-current-line/edition-es2022-esm/index.js lib/get-current-line.js
+	cp node_modules/katex/dist/katex.mjs lib/katex.mjs
 	mkdir -p lib/typescript-language-server/lib/
 	cp node_modules/typescript-language-server/lib/cli.mjs lib/typescript-language-server/lib/cli.mjs
 	cp node_modules/typescript-language-server/package.json lib/typescript-language-server/package.json # cli.mjs reads version from here

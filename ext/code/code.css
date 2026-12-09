@@ -857,6 +857,24 @@ div.code-thought:hover {
   cursor: pointer;
 }
 
+.code-md-math {
+  padding: 0 0.1rem;
+}
+
+.code-md-math math {
+  font-family: 'Latin Modern Math', 'STIX Two Math', math;
+}
+
+.code-md-math-block {
+  display: block;
+  max-width: 100%;
+  padding: 0.25rem 0;
+  text-align: center;
+  overflow-x: auto;
+  word-break: normal;
+  overflow-wrap: normal;
+}
+
 .code-md-table {
   word-break: normal;
   overflow-wrap: normal;

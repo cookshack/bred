@@ -1,6 +1,7 @@
 import * as CMState from '../../lib/@codemirror/state.js'
 import * as CMView from '../../lib/@codemirror/view.js'
 import { syntaxTree } from '../../lib/@codemirror/language.js'
+import { mathFrom, mathHTML } from './md.mjs'
 import { append, create } from '../../js/dom.mjs'
 
 function splitCells
@@ -157,20 +158,49 @@ function linkAttrs
            'data-url': href }
 }
 
+// A node's children with its math cut out of the source text. A cell's TeX
+// cannot be rebuilt from the tokens: markdown eats a backslash before
+// punctuation, so `\{` arrives as `{` and the TeX would be mangled before it
+// was ever rendered. The span is taken from the raw text instead, and the
+// children it covers are skipped with it.
 function appendInlineChildren
 (state, node, out, skip) {
-  let pos
+  let pos, text
 
+  text = state.doc.sliceString(node.from, node.to)
   pos = node.from
   for (let child = node.firstChild; child; child = child.nextSibling) {
+    let span
+
+    if (child.to <= pos)
+      continue
+    span = mathFrom(text, pos - node.from, node.to - node.from)
+    if (span && (span.from + node.from <= child.from)) {
+      if (span.from + node.from > pos)
+        out.push(text.slice(pos - node.from, span.from))
+      out.push({ math: span.src })
+      pos = span.to + node.from
+      continue
+    }
     if (child.from > pos)
-      out.push(state.doc.sliceString(pos, child.from))
+      out.push(text.slice(pos - node.from, child.from - node.from))
     if (skip.includes(child.name) == 0)
       appendInline(state, child, out)
     pos = child.to
   }
-  if (node.to > pos)
-    out.push(state.doc.sliceString(pos, node.to))
+  while (pos < node.to) {
+    let span
+
+    span = mathFrom(text, pos - node.from, node.to - node.from)
+    if (span == undefined) {
+      out.push(text.slice(pos - node.from))
+      break
+    }
+    if (span.from + node.from > pos)
+      out.push(text.slice(pos - node.from, span.from))
+    out.push({ math: span.src })
+    pos = span.to + node.from
+  }
 }
 
 function appendInline
@@ -252,6 +282,13 @@ function appendTokens
   for (let token of tokens)
     if (typeof token == 'string')
       appendBreakable(parent, token)
+    else if (token.math) {
+      let el
+
+      el = create('span', '', 'code-md-math')
+      el.innerHTML = mathHTML(token.math, 0)
+      append(parent, el)
+    }
     else if (token.code == null) {
       let el
 

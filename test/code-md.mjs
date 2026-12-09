@@ -2,7 +2,7 @@ import { equal } from 'node:assert/strict'
 import * as CMState from '../lib/@codemirror/state.js'
 import * as CMView from '../lib/@codemirror/view.js'
 import * as CMMarkdown from '../lib/@codemirror/lang-markdown.js'
-import { hideMarks } from '../ext/code/md.mjs'
+import { extMath, hideMarks } from '../ext/code/md.mjs'
 import { extTables, padTableText } from '../ext/code/tables.mjs'
 import { makeMarkdown } from '../js/wode-lang-md.mjs'
 import { setupDom } from './dom-help.mjs'
@@ -70,7 +70,8 @@ async function make
                                        extensions: [ makeMarkdown(CMMarkdown,
                                                                   { base: CMMarkdown.markdownLanguage }),
                                                      hideMarks,
-                                                     extTables ] })
+                                                     extTables,
+                                                     extMath ] })
   view = new CMView.EditorView({ state, parent })
   views.push(view)
   // let CM flush its scheduled render
@@ -472,6 +473,95 @@ test('md enter', 'Backspace leaves the doc to bred, not to CM markup',
                                                                 cancelable: 1 }))
 
        equal(view.state.doc.toString(), doc, 'no quote markup is deleted')
+     })
+
+test('md math', 'renders inline TeX and hides its delimiters',
+     async () => {
+       let doc, view
+
+       doc = 'sum is \\(\\frac{1}{2}\\) here'
+       view = await make(doc)
+
+       equal(view.contentDOM.querySelector('.code-md-math math') == undefined, false, 'a math element')
+       equal(rendered(view).includes('\\('), false, 'no opening delimiter')
+       equal(rendered(view).includes('\\)'), false, 'no closing delimiter')
+       equal(view.state.doc.toString(), doc, 'doc text unchanged')
+     })
+
+test('md math', 'cuts the span out of the source, not the tokens',
+     async () => {
+       let view, ann
+
+       // markdown eats the backslash of `\{`, so the TeX has to come from the
+       // raw text or KaTeX is handed a different formula
+       view = await make('a \\(\\left\\{ x \\right\\}\\) b')
+       ann = view.contentDOM.querySelector('annotation')
+
+       equal(ann?.textContent.trim(), '\\left\\{ x \\right\\}')
+     })
+
+test('md math', 'gives a display span a block of its own',
+     async () => {
+       let doc, view
+
+       doc = 'before\n\n\\[\n\\frac{1}{3}\n\\]\n\nafter'
+       view = await make(doc)
+
+       equal(view.contentDOM.querySelector('.code-md-math-block math[display="block"]') == undefined, false)
+       equal(rendered(view).includes('\\]'), false)
+       equal(view.state.doc.toString(), doc, 'doc text unchanged')
+     })
+
+test('md math', 'takes $$ $$ as display maths',
+     async () => {
+       let view
+
+       view = await make('x\n\n$$a+b$$\n\ny')
+
+       equal(view.contentDOM.querySelector('.code-md-math-block math[display="block"]') == undefined, false)
+       equal(rendered(view).includes('$$'), false)
+     })
+
+test('md math', 'leaves code alone',
+     async () => {
+       let view
+
+       view = await make('```\n\\(x\\)\n```')
+       equal(view.contentDOM.querySelector('.code-md-math') == null, true, 'no maths in a fence')
+
+       view = await make('a `\\(x\\)` b')
+       equal(view.contentDOM.querySelector('.code-md-math') == null, true, 'no maths in inline code')
+     })
+
+test('md math', 'shows an unterminated opener as the text it is',
+     async () => {
+       let doc, view
+
+       doc = 'a \\(x b'
+       view = await make(doc)
+
+       equal(view.contentDOM.querySelector('.code-md-math') == null, true)
+       equal(rendered(view).includes('\\(x'), true)
+     })
+
+test('md math', 'leaves single dollar amounts alone',
+     async () => {
+       let view
+
+       view = await make('it costs $5 and $10')
+       equal(view.contentDOM.querySelector('.code-md-math') == null, true)
+     })
+
+test('md math', 'renders TeX in a table cell',
+     async () => {
+       let doc, view
+
+       doc = '| n | T |\n| --- | --- |\n| 2 | \\(\\left\\{ x \\right\\}\\) |\n'
+       view = await make(padTableText(doc))
+
+       equal(view.contentDOM.querySelector('.code-md-table .code-md-math math') == undefined, false)
+       equal(view.contentDOM.querySelector('.code-md-table annotation')?.textContent.trim(),
+             '\\left\\{ x \\right\\}')
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

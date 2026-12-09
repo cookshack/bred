@@ -15,7 +15,7 @@ import { makeMarkdown } from '../../js/wode-lang-md.mjs'
 import { modeFor } from '../../js/wode-mode.mjs'
 import { themeExtension } from '../../js/wode-theme.mjs'
 
-import { hideMarks } from './md.mjs'
+import { extMath, hideMarks } from './md.mjs'
 
 import { atEnd, makeStick, nextMsgIndex, prevMsgIndex, visibleOnly } from './scroll.mjs'
 
@@ -658,7 +658,7 @@ function makeMarkdownEd
                           codeLanguages: langs }),
            themeExtension ]
   if (decorate)
-    exts.push(hideMarks, extTables)
+    exts.push(hideMarks, extTables, extMath)
   el = divCl('code-markdown-ed')
   state = CMState.EditorState.create({ doc: padTableText(text),
                                        extensions: exts })

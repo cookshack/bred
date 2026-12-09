@@ -79,7 +79,8 @@ let sticks
 sticks = new WeakMap()
 
 // whether w should stay pinned to the end (until the user scrolls away)
-function stick
+export
+function pinned
 (w) {
   let fn
 
@@ -108,7 +109,7 @@ function withScroll
 
   anchor = scrollAnchor(w)
 
-  wasVisible = stick(w)
+  wasVisible = pinned(w)
 
   if (cb)
     cb(anchor)
@@ -1069,7 +1070,7 @@ function appendServerLog
                         beforeH = w.scrollHeight
                         for (let i = 0; i < excess; i++)
                           els[i].remove()
-                        if (stick(w))
+                        if (pinned(w))
                           return
                         afterH = w.scrollHeight
                         w.scrollTop = beforeTop - (beforeH - afterH)
@@ -1536,7 +1537,7 @@ function flushThink
 
 function laterTick
 (underW, w) {
-  if (stick(w))
+  if (pinned(w))
     scroll(underW)
 }
 
@@ -1578,7 +1579,7 @@ function flushText
                               delta = chunks[partID]
                               tr = { changes: { from: ed.state.doc.length, to: ed.state.doc.length, insert: delta } }
                               underW = w.querySelector('.code-under-w')
-                              wasVisible = underW && stick(w)
+                              wasVisible = underW && pinned(w)
                               ed.dispatch(tr)
                               // CM defers DOM writes; re-check scroll next frame
                               if (wasVisible && underW)

@@ -2946,14 +2946,22 @@ function viewReopen
 (view, lineNum, whenReady) {
 
   if (view.ele)
-    // timeout so behaves like viewInit
-    setTimeout(() => {
-                 bufEnd(view)
-                 applyNav(view)
-                 finishStartup(view.buf)
-                 if (whenReady)
-                   whenReady(view)
-               })
+    // timeout so behaves like viewInit, owned by the view so close() cancels it
+    view.deferReady(() => {
+                      let w
+
+                      w = view.ele?.querySelector?.('.code-w')
+                      // `reopen` restored the scrollTop it saved when the view
+                      // closed. A reader who had scrolled up keeps that place;
+                      // only one who was following the end follows it again,
+                      // since the transcript may have grown while it was hidden.
+                      if (w && Ui.pinned(w))
+                        bufEnd(view)
+                      applyNav(view)
+                      finishStartup(view.buf)
+                      if (whenReady)
+                        whenReady(view)
+                    })
   else
     // probably buf was switched out before init happened.
     viewInit(view,

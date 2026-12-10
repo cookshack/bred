@@ -172,9 +172,13 @@ function boot
 }
 
 test('log', 'building the window writes no WIN debug lines',
-     () => {
+     function
+     () {
        let res
 
+       // The check boots the real initialiser in a child, which is over a
+       // second of work: mocha's two-second default would race it.
+       this.timeout(120000)
        res = boot()
        equal(res.status, 0, res.err)
        equal(res.marker.built, 1, 'the initialiser built no window: ' + res.out)

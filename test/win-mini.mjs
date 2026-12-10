@@ -177,9 +177,13 @@ function boot
 }
 
 test('drag spacer', 'the spacer is the gap from its right edge to frame1',
-     () => {
+     function
+     () {
        let res
 
+       // The check boots the real initialiser in a child, which is over a
+       // second of work: mocha's two-second default would race it.
+       this.timeout(120000)
        res = boot()
        equal(res.status, 0, res.err)
        equal(res.marker.built, 1, 'the initialiser built no window: ' + res.out)

@@ -1646,6 +1646,111 @@ testDom('sleep', 'a finished call states the wait without a countdown',
           equal(Ui.toolMarkSpan('stopped'), '', 'a stopped call carries no end mark')
         })
 
+// A tool line's leading word is also its handle: it runs the arrow's own
+// command, so the details open from where the eye already is. The phrase a colon
+// ends is the word when the label states one, because "Web" on its own names
+// half the line and "Tool" names none of it.
+testDom('tool line', 'the leading word opens the details, as the arrow does',
+        () => {
+          let buf, el, label, w
+
+          w = scrollableW()
+          buf = readableBuf(w)
+          label = 'shell: $ cd /home/matt/fresh/main/gvmd && ls -la build'
+          Ui.appendToolMsg(buf, 'sh1', label, 'total 0')
+          el = w.querySelector('.code-msg-tool[data-callid="sh1"]')
+          equal(el.querySelector('.code-msg-word')?.textContent, 'shell:',
+                'the word is the phrase its colon ends, not just "shell"')
+          equal(el.querySelector('.code-msg-word')?.dataset.run, 'toggle details',
+                'and it runs the arrow\'s command')
+          equal(el.querySelector('.code-msg-arrow')?.dataset.run, 'toggle details',
+                'the arrow still runs it too')
+          equal(el.querySelector('.code-msg-label').textContent, label,
+                'while the line still reads as a whole')
+          equal(buf.vars('code').callLabels.sh1, label,
+                'and the label a permission prompt replays stays plain text')
+        })
+
+testDom('tool line', 'a two-word phrase ending in a colon is one word',
+        () => {
+          let buf, el, w
+
+          w = scrollableW()
+          buf = readableBuf(w)
+          Ui.appendToolMsg(buf, 'ws1', 'Web search: gvmd 22.04', 'a result')
+          Ui.appendToolMsg(buf, 'tc1', 'Tool call: read (pending)', 'output')
+          el = w.querySelector('.code-msg-tool[data-callid="ws1"] .code-msg-word')
+          equal(el?.textContent, 'Web search:', 'both words, not "Web"')
+          el = w.querySelector('.code-msg-tool[data-callid="tc1"] .code-msg-word')
+          equal(el?.textContent, 'Tool call:', 'and the fallback line names the call it opens')
+        })
+
+// The arrow is drawn only when the line has something under it, and the word is
+// the same offer: a line with no details must not look clickable.
+testDom('tool line', 'a line with nothing under it has no handle',
+        () => {
+          let buf, el, w
+
+          w = scrollableW()
+          buf = readableBuf(w)
+          Ui.appendToolMsg(buf, 'sh2', 'shell: $ ls')
+          el = w.querySelector('.code-msg-tool[data-callid="sh2"]')
+          equal(el.querySelector('.code-msg-word'), null, 'no word link')
+          equal(el.querySelector('.code-msg-arrow')?.dataset.run, undefined, 'and no toggle arrow')
+        })
+
+// A word drawn before the filename must not swallow its link: the path keeps its
+// own command, which opens the file.
+testDom('tool line', 'the word leaves a link further along the label alone',
+        () => {
+          let buf, el, pathEl, w
+
+          w = scrollableW()
+          buf = readableBuf(w)
+          pathEl = globalThis.document.createElement('span')
+          pathEl.dataset.run = 'open link'
+          pathEl.textContent = 'js/x.mjs'
+          Ui.appendToolMsg(buf, 'ed1', [ 'Edit file ', pathEl ], 'diff')
+          el = w.querySelector('.code-msg-tool[data-callid="ed1"]')
+          equal(el.querySelector('.code-msg-word')?.textContent, 'Edit', 'the word is the tool')
+          equal(el.querySelector('[data-run="open link"]')?.textContent, 'js/x.mjs',
+                'the filename still dispatches its own command')
+        })
+
+// Execute's nested call count streams, so its line is redrawn; the handle has to
+// survive that, or the word works until the first update and then stops.
+testDom('tool line', 'a redrawn label keeps the handle',
+        () => {
+          let buf, el, w
+
+          w = scrollableW()
+          buf = readableBuf(w)
+          Ui.appendToolMsg(buf, 'ex1', 'Execute', 'one call')
+          Ui.updateToolLabel(buf, 'ex1', 'Execute (3 calls)')
+          el = w.querySelector('.code-msg-tool[data-callid="ex1"]')
+          equal(el.querySelector('.code-msg-label').textContent, 'Execute (3 calls)', 'the count grew')
+          equal(el.querySelector('.code-msg-word')?.textContent, 'Execute', 'and the word is still the handle')
+          equal(el.querySelector('.code-msg-word')?.dataset.run, 'toggle details', 'with the arrow\'s command')
+        })
+
+// A lane's line already has a link on its first node: the word opens the lane's
+// tab. Wrapping the text after it would hand the toggle a word that is not the
+// line's name, so that shape is left untouched.
+testDom('tool line', 'a lane\'s word keeps opening its tab',
+        () => {
+          let buf, el, lane, w
+
+          w = scrollableW()
+          buf = readableBuf(w)
+          lane = { sessionID: 'c1', desc: 'the task', agent: 'build', status: 'running' }
+          Ui.appendToolMsg(buf, 'c1', Ui.subagentLaneLabel(lane, buf), 'output')
+          Ui.updateToolLabel(buf, 'c1', Ui.subagentLaneLabel(lane, buf))
+          el = w.querySelector('.code-msg-tool[data-callid="c1"]')
+          equal(el.querySelector('.code-msg-word'), null, 'the title is not turned into a handle')
+          equal(el.querySelector('.code-msg-tab-link')?.dataset.run, 'code lane tab',
+                'the lane word still opens its tab')
+        })
+
 // The glyph and the RPC are one contract: the command names the call, and the
 // request goes to the buffer's own location, where the sleep plugin registered.
 test('sleep', 'stopping a wait asks the plugin for that call',

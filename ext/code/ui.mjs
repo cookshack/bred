@@ -1273,6 +1273,52 @@ function cloneLabel
   return (typeof label == 'string') ? label : label.cloneNode(true)
 }
 
+// The first text a label draws, or 0 when it draws a node first.
+function leadingText
+(label) {
+  if (typeof label == 'string')
+    return label
+  if (Array.isArray(label))
+    return label.length ? leadingText(label[ 0 ]) : 0
+  return 0
+}
+
+// The word a tool line is opened by: the phrase its colon ends, when the label
+// states one ("shell: $ ...", "Web search: ...", "Tool call: ..."), the first
+// word otherwise.
+function leadingWord
+(text) {
+  let m
+
+  m = text.match(/^[\w-]+(?: [\w-]+)?:/) || text.match(/^\S+/)
+  return m ? m[ 0 ] : 0
+}
+
+// Replace a label's first text with the word and the rest of that text. Only
+// the element of the label holding that text changes; every later node, a
+// filename or a URL with its own link, is left as it was.
+function splitLeading
+(label, word, run) {
+  if (typeof label == 'string')
+    return [ span(word, 'code-msg-word', { 'data-run': run }), label.slice(word.length) ]
+  return [ splitLeading(label[ 0 ], word, run), ...label.slice(1) ]
+}
+
+// A tool line's head is also its handle: the leading word runs `run`, the
+// arrow's own command, so the details open from where the eye already is.
+//
+// A label that begins with a node of its own already carries a link there (a
+// lane's word opens its tab), and is left alone: wrapping the text after it
+// would put the toggle on a word that is not the line's name.
+function toolLabel
+(label, run) {
+  let text, word
+
+  text = run ? leadingText(label) : 0
+  word = text ? leadingWord(text) : 0
+  return word ? splitLeading(label, word, run) : label
+}
+
 // The plain text of a label, for places that only remember what a call said
 // (the logger, a permission prompt) rather than drawing it.
 export
@@ -1401,7 +1447,7 @@ function appendToolMsg
                                                  [ divCl('code-msg-text',
                                                          [ ((underEl || resultEl) ? divCl('code-msg-arrow', '', { 'data-run': 'toggle details' }) : Util.iconRightArrow()),
                                                            ' ',
-                                                           span(cloneLabel(label), 'code-msg-label') ]),
+                                                           span(cloneLabel(toolLabel(label, (underEl || resultEl) ? 'toggle details' : 0)), 'code-msg-label') ]),
                                                    alwaysEl,
                                                    underEl,
                                                    resultEl ],
@@ -1454,11 +1500,17 @@ export
 function updateToolLabel
 (buf, callID, label) {
   Util.eachCodeW(buf, (view, w) => {
-                        let el
+                        let detailEl, el, run
 
                         el = w.querySelector('.code-msg-tool[data-callid="' + callID + '"] .code-msg-label')
-                        if (el)
-                          setLabel(el, label)
+                        if (el == null)
+                          return
+                        // A line with nothing under it has no arrow, so its word
+                        // is not a handle either; the query is the same test the
+                        // arrow is drawn by in appendToolMsg.
+                        detailEl = el.closest('.code-msg-tool')?.querySelector('.code-msg-under, .code-code-ed, .code-patch-ed')
+                        run = detailEl ? 'toggle details' : 0
+                        setLabel(el, toolLabel(label, run))
                       })
 }
 

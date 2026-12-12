@@ -30,8 +30,9 @@ function rm
   Fs.rmSync(dir, { recursive: true, force: true })
 }
 
-// packages is { name: version }; a version of null is a lock entry with no
-// version (a `link`), which the check has nothing to compare for.
+// packages is { name: version } or { name: { version, optional } }; a version
+// of null is a lock entry with no version (a `link`), which the check has
+// nothing to compare for.
 function write
 (dir, name, versions) {
   let out, names
@@ -39,11 +40,16 @@ function write
   out = {}
   names = Object.keys(versions)
   for (let i = 0; i < names.length; i += 1) {
-    let entry
+    let entry, want
 
+    want = versions[ names[ i ] ]
     entry = {}
-    if (versions[ names[ i ] ])
-      entry.version = versions[ names[ i ] ]
+    if (want == null) {
+    }
+    else if (typeof want == 'object')
+      entry = { ...want }
+    else
+      entry.version = want
     out[ 'node_modules/' + names[ i ] ] = entry
   }
   Fs.writeFileSync(Path.join(dir, name), JSON.stringify({ packages: out }))
@@ -142,9 +148,30 @@ function lockOnlyEntryPasses
 () {
   let dir
 
-  dir = fixture({ a: '1.0.0', '@rollup/rollup-darwin-arm64': '4.60.4' }, { a: '1.0.0' })
+  dir = fixture({ a: '1.0.0', '@rollup/rollup-darwin-arm64': { version: '4.60.4', optional: true } }, { a: '1.0.0' })
   try {
     equal(check(dir).length, 0)
+  }
+  finally {
+    rm(dir)
+  }
+}
+
+// The katex shape: a commit moved the lock and the tree was never installed
+// after it. The old one-way walk saw nothing to report, so bin/bred treated the
+// moved hash as a `make prep` case and the cp for the missing package failed.
+function missingLockEntryIsNamed
+() {
+  let dir
+
+  dir = fixture({ a: '1.0.0', katex: '0.19.1' }, { a: '1.0.0' })
+  try {
+    let errors
+
+    errors = check(dir)
+    equal(errors.length, 1)
+    equal(errors[ 0 ].includes('node_modules/katex'), true, errors[ 0 ])
+    equal(errors[ 0 ].includes('not installed'), true, errors[ 0 ])
   }
   finally {
     rm(dir)
@@ -221,6 +248,28 @@ function fixInstallsAndReports
   }
 }
 
+// --fix on a tree missing a package installs it and reports the repair, which
+// is the bin/bred path: check first, and the install's postinstall preps.
+function fixInstallsMissingPackage
+() {
+  let dir, bin
+
+  dir = fixture({ a: '2.0.0', b: '1.0.0' }, { a: '2.0.0' })
+  bin = stubNpm('cp node_modules/.package-lock.json.fixed node_modules/.package-lock.json')
+  try {
+    let res
+
+    write(dir, Path.join('node_modules', '.package-lock.json.fixed'), { a: '2.0.0', b: '1.0.0' })
+    res = run(dir, bin)
+    equal(res.status, 1, 'a repaired tree exits 1: ' + res.stdout + res.stderr)
+    equal(check(dir).length, 0)
+  }
+  finally {
+    rm(dir)
+    rm(bin)
+  }
+}
+
 function fixThatDoesNothingFails
 () {
   let dir, bin
@@ -262,10 +311,12 @@ test('modules', 'a tree that matches the lock passes', matchPasses)
 test('modules', 'a tree behind the lock is named with both versions', oldTreeIsNamed)
 test('modules', 'a missing install is named with the command to fix it', missingInstallIsNamed)
 test('modules', 'a lock-only optional dep is not stale', lockOnlyEntryPasses)
+test('modules', 'a lock entry the tree never installed is named', missingLockEntryIsNamed)
 test('modules', 'an installed package the lock does not list is named', extraneousIsNamed)
 test('modules', 'an entry with no version is not compared', linkEntryPasses)
 test('modules', 'a missing package-lock.json is named', noLockIsNamed)
 test('modules', '--fix installs and exits 1 so the app restarts', fixInstallsAndReports)
+test('modules', '--fix installs a missing package and exits 1', fixInstallsMissingPackage)
 test('modules', '--fix that settles nothing exits 2', fixThatDoesNothingFails)
 test('modules', '--fix on a clean tree does not run npm', fixOnCleanTreeDoesNotRunNpm)
 

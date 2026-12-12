@@ -17,8 +17,13 @@
 //
 // npm's hidden lockfile records what is installed, so comparing it with
 // package-lock.json needs no network and sees overrides and transitive deps
-// alike. Lock-only entries are skipped: npm records platform-specific
-// optional deps (the @rollup/rollup-* binaries) that it does not install here.
+// alike. The comparison runs both ways. A lock entry the tree never installed
+// used to be skipped along with the optional ones, and that hid exactly this:
+// katex was added to the lock by a commit, node_modules was never installed
+// after it, the check passed, and bin/bred answered the moved lock with
+// `make prep`, whose `cp node_modules/katex/dist/katex.mjs` then failed.
+// Optional entries are still skipped: npm records platform-specific deps (the
+// @rollup/rollup-* binaries, fsevents) that it does not install here.
 //
 // --fix runs npm install when the tree is stale. It exits 1 after a repair, so
 // a caller with a running app knows to restart it, and 2 when the install did
@@ -54,8 +59,32 @@ function check
 
   packages = lock.packages || {}
   onDisk = installed.packages || {}
-  names = Object.keys(onDisk).filter(k => k.startsWith('node_modules/')).sort()
   errors = []
+
+  // The lock's entries the tree is missing. What is installed but the lock does
+  // not list is the second loop's problem.
+  names = Object.keys(packages).filter(k => k.startsWith('node_modules/')).sort()
+
+  for (let i = 0; i < names.length; i += 1) {
+    let name, want, have
+
+    name = names[ i ]
+    want = packages[ name ]
+    have = onDisk[ name ]
+    // a `link` entry has no version of its own to compare
+    if (want.version == null) {
+    }
+    else if (have == null) {
+      // optional deps for other platforms are in the lock and not on disk
+      if (want.optional == null)
+        errors.push(name + ': in package-lock.json but not installed')
+    }
+    else if (want.version && ((want.version == have.version) == 0))
+      errors.push(name + ': node_modules has ' + have.version
+                       + ', package-lock.json wants ' + want.version)
+  }
+
+  names = Object.keys(onDisk).filter(k => k.startsWith('node_modules/')).sort()
 
   for (let i = 0; i < names.length; i += 1) {
     let name, want, have
@@ -68,9 +97,6 @@ function check
     }
     else if (want == null)
       errors.push(name + ': installed, but package-lock.json does not list it')
-    else if (want.version && ((want.version == have.version) == 0))
-      errors.push(name + ': node_modules has ' + have.version
-                       + ', package-lock.json wants ' + want.version)
   }
 
   return errors

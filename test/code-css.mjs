@@ -387,6 +387,52 @@ test('colour', 'the user side has its own accent, and a lane\'s is the agent\'s'
              'the token count does not wear the user accent')
      })
 
+// The under-bar's left cell is the turn's news and the only cell that can be
+// long: a retry carries the provider's whole error, and a backend that answers
+// with a JSON body hands it hundreds of characters with no space in them. It
+// cannot share the strip's single row -- the model and the facts size the tracks
+// by their own min-content first, so the news gets only the leftover, which
+// measured 12 lines tall at 1000px and a two-character column at 700px -- so a
+// retry takes a row of its own and the model and the facts move under it. That
+// split is asserted here, and so is the cell giving way rather than widening the
+// strip: without `min-width: 0` its automatic minimum is its longest token, and
+// without a break opportunity that token spills out of its column.
+test('bar', 'a long retry reason gets a row of its own and wraps there',
+     () => {
+       equal(value(css, '.code-under-status.code-under-retry', 'grid-column'),
+             '1 / -1',
+             'the retry reason keeps one column, so it wraps in the leftover ' +
+             'space the facts leave rather than in the pane')
+       equal(value(css, '.code-under-retry ~ .code-under-model', 'grid-row'),
+             '2',
+             'the model stays on the reason\'s row instead of dropping under it')
+       equal(value(css, '.code-under-retry ~ .code-under-model', 'grid-column'),
+             '2',
+             'the model leaves its centred column, so the strip changes shape')
+       equal(value(css, '.code-under-retry ~ .code-under-end', 'grid-row'),
+             '2',
+             'the facts stay on the reason\'s row instead of dropping under it')
+       equal(value(css, '.code-under-retry ~ .code-under-end', 'grid-column'),
+             '3',
+             'the facts leave their right-hand column, so they no longer end at ' +
+             'the pane\'s edge')
+       equal(value(css, '.code-under-status', 'min-width'),
+             '0',
+             'the news cell keeps its auto minimum, so one long token widens its ' +
+             'track and pushes the right-hand facts out of the pane')
+       equal(value(css, '.code-under-status', 'overflow-wrap'),
+             'anywhere',
+             'the message does not break its unbreakable tokens, so a JSON body ' +
+             'spills out of its column instead of wrapping')
+       equal(value(css, '.code-under-status', 'white-space'),
+             undefined,
+             'the message is forced onto one line, and the retry reason is ' +
+             'exactly the text that does not fit on one')
+       equal(value(css, '.code-under-status', 'overflow'),
+             undefined,
+             'the strip clips the retry text instead of wrapping it')
+     })
+
 // A lane's bar is the main strip's peer, so it inherits the app font the main
 // strip inherits. Setting monospace here made the same model read as a different
 // kind of readout in a lane tab.

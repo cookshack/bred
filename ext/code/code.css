@@ -691,6 +691,43 @@ div.code-thought:hover {
   grid-template-columns: 1fr min-content 1fr
 }
 
+/* A retry is the one status that carries a paragraph: the provider's whole
+   error, which some backends send as a JSON body of hundreds of characters. So
+   it gets a row of its own across the strip, and the model and the facts drop to
+   the row under it. Wrapping it inside its own 1fr cell is not enough: the model
+   and the facts size the tracks by their own min-content first, so the news gets
+   only the leftover -- measured in Chromium with this sheet and the markup
+   `ui.mjs` writes, a 700-character reason in a 1000px pane was 12 lines tall, and
+   at 700px the cell collapsed to two characters wide and 5491px tall. On its own
+   row the same reason is 4 lines at 1000px and 7 at 700px, and the row under it
+   is the single line the facts have always taken. */
+.code-under-status.code-under-retry {
+  grid-column: 1 / -1
+}
+
+/* The row under the reason, in the columns they always occupy: the model centred
+   between the two 1fr tracks and the facts right-aligned in the last, so the
+   strip keeps its shape and only ever gains the reason's lines. */
+.code-under-retry ~ .code-under-model {
+  grid-row: 2;
+  grid-column: 2
+}
+
+.code-under-retry ~ .code-under-end {
+  grid-row: 2;
+  grid-column: 3
+}
+
+/* Whatever the news says, the cell gives way instead of widening the strip. A
+   grid item's automatic minimum is its longest unbreakable token, so a URL in a
+   JSON body would size the 1fr track to that token and push the right-hand facts
+   past the pane; `overflow-wrap: anywhere` lets those tokens break, so the text
+   wraps inside the column. */
+.code-under-status {
+  min-width: 0;
+  overflow-wrap: anywhere
+}
+
 .code-under {
   display: flex;
 }

@@ -74,6 +74,19 @@ function fmtCost
   return ''
 }
 
+// What the under-bar says while the server waits to try the turn again. The
+// attempt number is what makes a second retry visible at all: the same provider
+// error, word for word, writes the same string, so a line carrying only the
+// message sat unchanged while the server retried behind it and a repeat could
+// not be told from a stuck line. The message is kept whole -- it is the whole
+// reason the turn is waiting -- and it is the bar that wraps it (see the rule on
+// `.code-under-status`).
+export
+function retryText
+(status) {
+  return '🔁 retry' + (status.attempt ? ' ' + status.attempt : '') + (status.message ? ': ' + status.message : '')
+}
+
 export
 function makeRelative
 (buf, path) {

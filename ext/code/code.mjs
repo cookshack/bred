@@ -538,6 +538,7 @@ function updateIdle
   buf.vars('code').promptSent = 0
   buf.vars('code').recovering = 0
   buf.vars('code').netHinted = 0
+  buf.vars('code').retryShown = 0
   reconcileQuestions(buf)
   reconcileLanes(buf, stopped)
   // The turn's own state is clear now, so the header control can go back to the
@@ -570,7 +571,21 @@ function reconcileLanes
 // OK left on screen until then reads as a prompt that never went out.
 function showBusy
 (buf) {
+  buf.vars('code').retryShown = 0
   Ui.updateStatus(buf, '🌊', Util.modelName(buf.vars('code').model, buf.vars('code').variant), Util.calculateTokenPercentage(buf), VopenCode.version)
+}
+
+// A scheduled retry leaves its reason in the under-bar, and nothing on the
+// status channel takes it back -- so the line sat there through the thinking and
+// the tool calls that followed, reading as a turn that never resumed. Work
+// arriving is the only proof the wait is over, so the part handlers call this.
+// Only the main session's parts say anything about this bar: a lane streams
+// through the same handlers while the main turn is the one waiting.
+function clearRetry
+(buf) {
+  if ((buf.vars('code').retryShown || 0) == 0)
+    return
+  showBusy(buf)
 }
 
 function updateStatus
@@ -582,8 +597,14 @@ function updateStatus
   }
   else if (req.status?.type == 'idle')
     updateIdle(buf, tokenInfo)
-  else if (req.status?.type == 'retry')
-    Ui.updateStatus(buf, '🔁 retry' + (req.status.message ? ': ' + req.status.message : ''), Util.modelName(buf.vars('code').model, buf.vars('code').variant), tokenInfo, VopenCode.version)
+  else if (req.status?.type == 'retry') {
+    // A waiting turn is still this turn: the server has it and will run it, so
+    // the header keeps the stop control rather than going back to the plus. The
+    // reason gets the strip's own row: it is a paragraph, not a glyph.
+    buf.vars('code').turnActive = 1
+    buf.vars('code').retryShown = 1
+    Ui.updateStatus(buf, Util.retryText(req.status), Util.modelName(buf.vars('code').model, buf.vars('code').variant), tokenInfo, VopenCode.version, { retry: 1 })
+  }
 }
 
 function netMessage
@@ -611,6 +632,7 @@ async function stopForNet
   state.recovering = 1
   state.netStopped = 1
   state.netGone = hasNetwork ? 0 : 1
+  state.retryShown = 0
   Ui.updateStatus(buf, '🔁 stopping', '', '', VopenCode.version)
   // Only a send that has not prompted is cancelled here. A turn the server
   // started on its own has `promptSent` at 0 too, and it still needs the
@@ -1204,6 +1226,9 @@ function handlePart
 
   part = event.properties.part
 
+  if (part.sessionID == buf.vars('code').sessionID)
+    clearRetry(buf)
+
   if (part.messageID && Util.isChildSession(buf, part.sessionID) == 0)
     buf.vars('code').curMessageID = part.messageID
 
@@ -1325,6 +1350,9 @@ function handlePartDelta
   field = event.properties.field
   partID = event.properties.partID
   sessionID = event.properties.sessionID
+
+  if (sessionID == buf.vars('code').sessionID)
+    clearRetry(buf)
 
   // A streaming tool's input is a JSON fragment, not assistant text, so it grows
   // the pending tool line's preview instead of a message box.

@@ -876,6 +876,96 @@ test('nav', 'the header control returns to the plus when the turn ends',
        }
      })
 
+// The under-bar is the turn's now-ness: the wave while it streams, the reason
+// while the server waits to retry it. A retry is scheduled inside an execution
+// that never ended, so no `session.execution.started` follows it and the server
+// publishes no busy status for the attempt it begins -- the line stayed on
+// screen through the thinking and the tool calls of the retried attempt, and
+// read as a turn that never resumed. The first part of the retried attempt is
+// the only proof the wait is over.
+test('retry', 'a retry line clears when the retried attempt arrives, and a repeat names its attempt',
+     async () => {
+       let created, fake, orig, panes
+
+       ({ panes } = await setupStart())
+       fake = Fake.make({ responses: { 'session.create': { id: 'ses-retry', time: { created: 1 } },
+                                       'session.switchAgent': {},
+                                       'session.switchModel': {},
+                                       'session.prompt': {} } })
+       orig = panes.pB.setBuf.bind(panes.pB)
+       panes.pB.setBuf = (b, spec, cb) => {
+                           if (b?.mode?.key == 'code') {
+                             b.vars('code').client = fake
+                             created = b
+                           }
+                           return orig(b, spec, cb)
+                         }
+
+       try {
+         let el
+
+         Cmd.run('code', panes.pB.buf, 0, 0, 'hi')
+         await waitFor(() => created?.views[0]?.ele)
+         await waitFor(() => created.vars('code').streamActive)
+         el = created.views[0].ele.querySelector('.code-under-status')
+
+         fake.push(Fake.event('session.retry.scheduled',
+                              { sessionID: 'ses-retry',
+                                assistantMessageID: 'm1',
+                                attempt: 1,
+                                at: Date.now() + 1000,
+                                error: { type: 'api',
+                                         message: 'Error from inference backend: 524 {"type":' +
+                                                  '"https://developers.cloudflare.com/support/troubleshooting/' +
+                                                  'http-status-codes/cloudflare-5xx-errors/error-524/",' +
+                                                  '"title":"Error 524: A timeout occurred"' } }))
+         await waitFor(() => el.innerText.startsWith('🔁 retry 1:'))
+         equal(el.innerText.includes('Error 524: A timeout occurred'),
+               true,
+               'the bar keeps the whole reason the turn is waiting')
+         equal(Css.has(el, 'code-under-retry'),
+               true,
+               'the reason is left in the strip\'s own cell, where the facts\' ' +
+               'min-content leaves it only a sliver to wrap in')
+
+         // A lane's output runs through the same handler while the main turn is
+         // the one waiting, so it must not take the main bar's line away.
+         created.vars('code').subagentIds = new Map([ [ 'ses-child', 1 ] ])
+         fake.push(Fake.event('session.text.delta', { sessionID: 'ses-child',
+                                                      assistantMessageID: 'm2',
+                                                      ordinal: 0,
+                                                      delta: 'lane text' }))
+         await wait(50)
+         equal(el.innerText.startsWith('🔁 retry 1:'),
+               true,
+               'a child lane streaming cleared the main turn\'s retry line')
+
+         fake.push(Fake.event('session.step.started', { sessionID: 'ses-retry',
+                                                        assistantMessageID: 'm1',
+                                                        agent: 'build',
+                                                        model: { id: 'test-model', providerID: 'goat' } }))
+         await waitFor(() => el.innerText == '🌊')
+         equal(el.innerText, '🌊',
+               'the retry line stayed after the retried attempt started arriving')
+         equal(Css.has(el, 'code-under-retry'),
+               false,
+               'the strip keeps the retry\'s extra row after the line has gone')
+
+         fake.push(Fake.event('session.retry.scheduled',
+                              { sessionID: 'ses-retry',
+                                assistantMessageID: 'm1',
+                                attempt: 2,
+                                at: Date.now() + 1000,
+                                error: { type: 'api', message: 'rate limited' } }))
+         await waitFor(() => el.innerText.startsWith('🔁 retry 2:'))
+         equal(el.innerText, '🔁 retry 2: rate limited',
+               'a second retry of the same kind of error wrote the same line as the first')
+       }
+       finally {
+         panes.pB.setBuf = orig
+       }
+     })
+
 test('order', 'model line comes after the assistant response',
      async () => {
        let created, fake, orig, panes

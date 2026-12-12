@@ -174,9 +174,14 @@ function translate
     break
   case 'session.retry.scheduled':
     // The server is waiting to try the turn again; updateStatus draws the
-    // reason. The next execution event replaces it with busy or idle.
+    // attempt and the reason. Nothing on the status channel takes it back: the
+    // execution that is retrying never ended, so no `started` follows, and the
+    // server publishes no busy status for the attempt it begins -- the first
+    // part of the retried attempt is what ends the wait (see `clearRetry`).
     out.push(legacy('session.status', { sessionID: data.sessionID,
-                                        status: { type: 'retry', message: data.error?.message } }))
+                                        status: { type: 'retry',
+                                                  attempt: data.attempt,
+                                                  message: data.error?.message } }))
     break
   case 'session.renamed':
     out.push(legacy('session.updated', { info: { id: data.sessionID, title: data.title } }))

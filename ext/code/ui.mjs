@@ -757,11 +757,12 @@ function updateTokens
 
 export
 function updateStatus
-(buf, status, model, tokenInfo, versionInfo) {
+(buf, status, model, tokenInfo, versionInfo, spec) {
   buf.views.forEach(view => {
                       if (view.eleOrReserved) {
-                        let underW
+                        let underW, w
 
+                        w = view.eleOrReserved.querySelector('.code-w')
                         underW = view.eleOrReserved.querySelector('.code-under-w')
                         if (underW) {
                           let statusEl, modelEl, versionEl
@@ -769,8 +770,18 @@ function updateStatus
                           statusEl = underW.querySelector('.code-under-status')
                           modelEl = underW.querySelector('.code-under-model')
                           versionEl = underW.querySelector('.code-under-version')
-                          if (statusEl)
+                          if (statusEl) {
                             statusEl.innerText = status
+                            // A reason the strip cannot share its row with: the
+                            // retry line takes a row of its own across the bar
+                            // (see `.code-under-retry` in code.css). Last writer
+                            // wins, the same way the text does, so every other
+                            // status puts the strip back on one row.
+                            if (spec?.retry)
+                              Css.add(statusEl, 'code-under-retry')
+                            else
+                              Css.remove(statusEl, 'code-under-retry')
+                          }
                           if (modelEl)
                             modelEl.innerText = model
                           if (versionEl)
@@ -779,6 +790,13 @@ function updateStatus
                             else
                               versionEl.innerText = ''
                         }
+                        // The retry line is several lines taller than the glyph
+                        // it replaces, and the strip is the last thing in the
+                        // scroller, so its wrapped lines are laid out below the
+                        // fold: a reader pinned to the end has to follow them,
+                        // the way a streamed message does (see `laterTick`).
+                        if (underW && w && pinned(w))
+                          scroll(underW)
                         updateStop(view)
                       }
                     })

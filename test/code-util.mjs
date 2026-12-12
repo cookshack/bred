@@ -70,6 +70,25 @@ test('fmtCost', 'positive formats to 4 places',
        equal(CodeUtil.fmtCost(1.23456), '$1.2346')
      })
 
+// The retry line is the under-bar's whole reason for being there: what the
+// server is waiting for. The attempt has to be in it, or a second retry of the
+// same error writes the same line and reads as one that never went away.
+test('retryText', 'names the attempt and keeps the message whole',
+     () => {
+       equal(CodeUtil.retryText({ attempt: 1, message: 'rate limited' }),
+             '🔁 retry 1: rate limited')
+       equal(CodeUtil.retryText({ attempt: 3, message: 'Error 524: a timeout occurred' }),
+             '🔁 retry 3: Error 524: a timeout occurred',
+             'a message with a colon of its own keeps its words')
+     })
+
+test('retryText', 'draws whatever of the two it was given',
+     () => {
+       equal(CodeUtil.retryText({ message: 'rate limited' }), '🔁 retry: rate limited')
+       equal(CodeUtil.retryText({ attempt: 2 }), '🔁 retry 2')
+       equal(CodeUtil.retryText({}), '🔁 retry')
+     })
+
 test('fmtSleepTotal', 'states the wait in the unit it was asked for',
      () => {
        equal(CodeUtil.fmtSleepTotal(0), '0s')

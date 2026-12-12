@@ -503,6 +503,9 @@ test('translate', 'a scheduled retry is a retry status',
        equal(leg[0].properties.sessionID, 's1')
        equal(leg[0].properties.status.type, 'retry')
        equal(leg[0].properties.status.message, 'rate limited')
+       // The attempt is carried because it is the only thing that tells one
+       // retry from the next: a repeat writes the same message otherwise.
+       equal(leg[0].properties.status.attempt, 1)
      })
 
 test('translate', 'a scheduled retry with no error message has no message',
@@ -514,6 +517,7 @@ test('translate', 'a scheduled retry with no error message has no message',
        equal(leg[0].type, 'session.status')
        equal(leg[0].properties.status.type, 'retry')
        equal(leg[0].properties.status.message, undefined)
+       equal(leg[0].properties.status.attempt, 2)
      })
 
 test('translate', 'a synthetic note keeps its text and description',

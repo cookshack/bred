@@ -3230,47 +3230,86 @@ function nextHist
 }
 
 function isShownInCurrentTab
-(b) {
-  let f, tab
+(b, tab) {
+  let f
 
   f = 0
-  tab = Pane.current().frame.tab
   Pane.forEach(pane => {
-                 if (pane.buf == b && pane.frame.tab == tab)
+                 // A retracted frame is not on screen. Its pane still holds the
+                 // buffer it had when the frame was hidden, so counting it said
+                 // "No other agent" while that agent was nowhere in sight.
+                 if (pane.buf == b && pane.frame.tab == tab && (Css.has(pane.frame.el, 'retracted') == 0))
                    f = 1
                })
   return f
 }
 
+// Every open agent is a candidate, not only the ones shown since this extension
+// loaded. `Pane.onSetBuf` is the only thing that fills `mostRecentAgents`, so an
+// agent created into a buffer that was never brought up -- or one shown before
+// `Code.init`, or after a reload -- was invisible to the command. The shown
+// order stays in front; the rest follow in the order their buffers exist.
+function seedAgents
+() {
+  let open
+
+  open = Buf.shared().buffers
+  mostRecentAgents = mostRecentAgents.filter(b => open.indexOf(b) >= 0)
+  open.forEach(b => {
+                 if (b.mode.key == 'code' && (mostRecentAgents.indexOf(b) < 0))
+                   mostRecentAgents.push(b)
+               })
+}
+
+// The sidebar is a pane of its own in the same tab, and switching it replaces
+// the sidebar rather than the code view beside it. An agent the cursor is in
+// wins; otherwise the tab's main view is the one to switch.
+function agentPane
+() {
+  let p
+
+  p = Pane.current()
+  if (p?.buf?.mode?.key == 'code')
+    return p
+  return Pane.current(p?.frame?.tab?.frame1) || p
+}
+
 // Snapshot the recency order starting just after cur (cur wraps at the end),
-// dropping buffers already visible elsewhere in the current tab.
+// preferring an agent that is not already on screen in this tab. Visibility is
+// a preference, not a filter: when every agent is on screen the cycle still
+// moves, because telling the reader there is no other agent would be false.
 function startAgentCycle
-(cur) {
-  let i, order
+(cur, tab) {
+  let i, order, start
 
   i = mostRecentAgents.indexOf(cur)
   if (i >= 0)
     order = mostRecentAgents.slice(i + 1).concat(mostRecentAgents.slice(0, i + 1))
   else
     order = mostRecentAgents.slice()
-  order = order.filter(b => (b == cur) || (isShownInCurrentTab(b) == 0))
-  return { list: order, idx: 0, last: 0 }
+  start = order.findIndex(b => ((b == cur) == 0) && (isShownInCurrentTab(b, tab) == 0))
+  if (start > 0)
+    order = order.slice(start).concat(order.slice(0, start))
+  return { list: order, idx: 0, last: 0, tab }
 }
 
 function mostRecentAgent
 () {
-  let buf, cur, list, restart
+  let buf, cur, list, p, restart, tab
 
+  seedAgents()
   if (mostRecentAgents.length == 0) {
     Mess.yell('Run an agent first')
     return
   }
-  cur = Pane.current().buf
-  restart = agentCycle && agentCycle.last == cur ? 0 : 1
+  p = agentPane()
+  cur = p.buf
+  tab = p.frame.tab
+  restart = (agentCycle && (agentCycle.last == cur) && (agentCycle.tab == tab)) ? 0 : 1
   if (restart)
-    agentCycle = startAgentCycle(cur)
+    agentCycle = startAgentCycle(cur, tab)
   list = agentCycle.list
-  if (list.length == 0 || (list.length == 1 && list[0] == cur)) {
+  if (list.every(b => b == cur)) {
     Mess.yell('No other agent')
     agentCycle = 0
     return
@@ -3278,7 +3317,7 @@ function mostRecentAgent
   buf = list[agentCycle.idx]
   agentCycle.idx = (agentCycle.idx + 1) % list.length
   agentCycle.last = buf
-  Pane.current().setBuf(buf)
+  p.setBuf(buf)
 }
 
 export
@@ -3849,6 +3888,9 @@ function init
   chatHist = Hist.ensure('code.chat')
 
   mostRecentAgents = []
+  // The cycle snapshot is module state too, and a reload of the extension would
+  // otherwise continue a list built from the panes of the previous load.
+  agentCycle = 0
 
   Opt.declare('code.agent', 'str', 'planner')
   Opt.declare('code.model.agent', 'str', 'deepseek/deepseek-v4.1-flash')

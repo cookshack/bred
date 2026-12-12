@@ -226,12 +226,53 @@ function onMounts
   return Mounts.candidateList(workingDir)
 }
 
+// Sweep the containers of bred runs that are gone. Called at startup and on an
+// interval: `--rm` removes a container only when it exits, so a bred killed
+// without quitting leaves one live server per open buffer behind, and nothing
+// else would ever stop them.
+export
+async function reapStale
+() {
+  let res
+
+  res = await Server.reapStale()
+  if (res.reaped.length)
+    console.log('CO reaped ' + res.reaped.length + ' orphaned container(s): ' + res.reaped.join(' '))
+  else if (res.why)
+    console.log('CO reap skipped: ' + res.why)
+  return res
+}
+
+// Resolves when every container has been stopped, or after stopTimeout, so the
+// quit that triggered it waits for the stop instead of racing it. `docker stop`
+// is a child process, and the app exiting underneath it used to abandon the
+// stop it had just issued.
+let stopTimeout
+
+stopTimeout = 5000
+
 export
 function closeAll
 () {
+  let all
+
+  all = []
 
   for (let [ , server ] of servers)
-    server.close()
+    all.push(server.close())
 
   servers = new Map()
+
+  return new Promise(resolve => {
+                       let timer
+
+                       timer = setTimeout(() => {
+                                            console.log('CO stop did not finish within ' + stopTimeout + 'ms')
+                                            resolve()
+                                          }, stopTimeout)
+                       Promise.all(all).then(() => {
+                                               clearTimeout(timer)
+                                               resolve()
+                                             })
+                     })
 }

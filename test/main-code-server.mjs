@@ -1,5 +1,5 @@
 import { EventEmitter } from 'node:events'
-import { equal } from 'node:assert/strict'
+import { equal, deepEqual } from 'node:assert/strict'
 import Fs from 'node:fs'
 import Os from 'node:os'
 import Path from 'node:path'
@@ -392,6 +392,91 @@ test('diag', 'a script that cannot be spawned is a missing paragraph, not a thro
        res = await Server.diag('box', spawnFn)
        equal(res.verdict, 'unknown')
        equal(res.text, 'code-diag: no such file')
+     })
+
+// An OOM kill is a SIGKILL, so neither a closed buffer nor a quit gets to stop
+// anything: the name of a container is the only record of which bred made it,
+// and the pid in it is gone. Reading it back is what makes the leftovers
+// collectable at all.
+test('ownerPid', 'a buffer container names the bred that made it',
+     () => {
+       equal(Server.ownerPid('bred-code-4242-17'), 4242)
+       equal(Server.ownerPid('bred-code-4242-a1'), 4242, 'a buffer id with dashes')
+     })
+
+test('ownerPid', 'the tui container from bin/code names its shell',
+     () => {
+       equal(Server.ownerPid('bred-code-tui-4242'), 4242)
+     })
+
+test('ownerPid', 'a name from something else is not ours',
+     () => {
+       equal(Server.ownerPid('opencode-bred'), 0)
+       equal(Server.ownerPid('some-other-box'), 0)
+       equal(Server.ownerPid('bred-code-'), 0, 'no pid')
+       equal(Server.ownerPid('bred-code-abc-1'), 0, 'a pid that is not a number')
+     })
+
+test('staleNames', 'only a container whose owner is gone is reclaimed',
+     () => {
+       let names, alive
+
+       alive = pid => (pid == 4242) ? 1 : 0
+       names = [ 'bred-code-4242-1',
+                 'bred-code-999999-2',
+                 'bred-code-tui-999999',
+                 'opencode-bred',
+                 'bred-code-' ]
+       deepEqual(Server.staleNames(names, alive),
+                 [ 'bred-code-999999-2', 'bred-code-tui-999999' ])
+     })
+
+test('reapStale', 'one docker ps, then a removal per dead owner',
+     async () => {
+       let res, spawnFn
+
+       spawnFn = fakeDocker((args, proc) => {
+                              if (args[0] == 'ps')
+                                proc.stdout.emit('data', 'bred-code-1-mine\nbred-code-2-theirs\nbroken\n')
+                              proc.emit('close', 0)
+                            })
+       res = await Server.reapStale({ spawnFn, alive: pid => (pid == 1) ? 1 : 0 })
+       deepEqual(res.reaped, [ 'bred-code-2-theirs' ])
+       equal(spawnFn.calls.filter(a => a[0] == 'ps').length, 1, 'one listing')
+       deepEqual(spawnFn.calls.filter(a => a[0] == 'rm'),
+                 [ [ 'rm', '-f', 'bred-code-2-theirs' ] ])
+     })
+
+test('reapStale', 'a ps that fails reaps nothing and says why',
+     async () => {
+       let res
+
+       res = await Server.reapStale({ spawnFn: fakeDocker((args, proc) => {
+                                                                 proc.stderr.emit('data', 'daemon down')
+                                                                 proc.emit('close', 1)
+                                                               }) })
+       deepEqual(res.reaped, [])
+       equal(res.why.includes('daemon down'), true, res.why)
+     })
+
+test('reapStale', 'a ps that never answers is killed, and reaps nothing',
+     async () => {
+       let res
+
+       res = await Server.reapStale({ spawnFn: fakeDocker(() => {}), timeout: 20 })
+       deepEqual(res.reaped, [])
+       equal(res.why.includes('did not answer within 20ms'), true, res.why)
+     })
+
+// A leftover is only usefully identifiable on the host if `docker ps` says whose
+// it is, and the label is the half a person can read without parsing the name.
+test('dockerRunArgs', 'labels the container with the bred that made it',
+     () => {
+       let args
+
+       args = runArgs('')
+       equal(args.includes('bred.code=1'), true, 'a person can see it is bred\'s')
+       equal(args.includes('bred.pid=' + process.pid), true, 'and which bred')
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

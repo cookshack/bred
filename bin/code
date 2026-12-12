@@ -44,6 +44,7 @@ fi
 "$BRED/bin/oc-ensure"
 
 exec docker run -it --rm --name "bred-code-tui-$$" \
+  --label bred.code=1 --label "bred.pid=$$" \
   "${ARGS[@]}" \
   -e "BRED_WORKTREE_ROOT=$WT_ROOT" \
   -e "BRED_WORKSPACE=$WORKSPACE" \

@@ -218,11 +218,11 @@ function saveMainWindowState
   }
 }
 
-function quit
+async function quit
 () {
   try {
     saveMainWindowState()
-    Code.closeAll()
+    await Code.closeAll()
     app.quit()
   }
   catch (err) {
@@ -231,7 +231,7 @@ function quit
   }
 }
 
-function relaunch
+async function relaunch
 () {
   // Would be neater, but relaunched process always has "no new privileges" set, preventing it from running sudo.
   //app.relaunch()
@@ -245,7 +245,7 @@ function relaunch
   }
   try {
     saveMainWindowState()
-    Code.closeAll()
+    await Code.closeAll()
     app.exit(7)
   }
   catch (err) {
@@ -1344,11 +1344,17 @@ async function whenReady
   Project.init()
   Code.init()
 
+  // Before any buffer spawns, clear what a bred that died without quitting left
+  // running (one server per open buffer, see reapStale). Repeating it collects a
+  // sibling bred that crashes while this one keeps running; one `docker ps` per
+  // interval costs nothing.
+  Code.reapStale()
+  setInterval(() => Code.reapStale(), 10 * 60 * 1000).unref()
+
   Menu.setApplicationMenu(null) // Apparently good for performance
 
   app.on('window-all-closed', () => {
-                                Code.closeAll()
-                                app.quit()
+                                Code.closeAll().then(() => app.quit())
                               })
 
   checkDeps(() => whenHaveDeps(program))

@@ -10,10 +10,69 @@ import * as Mounts from './main-code-mounts.mjs'
 import { resolveDataDir } from './main-oc-data.mjs'
 import { resolveTz } from './main-oc-tz.mjs'
 
+// Every container bred makes carries this prefix, and the pid of the process
+// that made it: `bred-code-<bred pid>-<buffer id>` from containerName below,
+// `bred-code-tui-<pid>` from bin/code. The pid is the only record of who owns a
+// container, which is what lets a later bred ask whether the owner is still
+// there (see reapStale).
+let namePrefix
+
+namePrefix = 'bred-code-'
+
 export
 function containerName
 (bufferID) {
-  return 'bred-code-' + process.pid + '-' + bufferID
+  return namePrefix + process.pid + '-' + bufferID
+}
+
+// The owner's pid from a container name, or 0 when the name is not one of ours.
+export
+function ownerPid
+(name) {
+  let rest, head
+
+  if (name.startsWith(namePrefix) == 0)
+    return 0
+  rest = name.slice(namePrefix.length)
+  if (rest.startsWith('tui-'))
+    rest = rest.slice(4)
+  head = rest.split('-')[0]
+  if (head.length == 0 || /[^0-9]/.test(head))
+    return 0
+  return parseInt(head)
+}
+
+function pidAlive
+(pid) {
+  try {
+    process.kill(pid, 0)
+    return 1
+  }
+  catch (err) {
+    // EPERM: the process exists but is not ours to signal. Only ESRCH proves a
+    // pid is gone, and a wrong "alive" delays a reap instead of killing a live
+    // buffer's container.
+    return err.code == 'EPERM' ? 1 : 0
+  }
+}
+
+// Split from the docker call so the decision can be tested: which of these
+// container names belong to a process that is no longer running.
+export
+function staleNames
+(names, alive) {
+  let out
+
+  alive = alive || pidAlive
+  out = []
+  names.forEach(name => {
+                  let pid
+
+                  pid = ownerPid(name)
+                  if (pid && alive(pid) == 0)
+                    out.push(name)
+                })
+  return out
 }
 
 // A container left behind by an earlier spawn (a wedged server, or a close that
@@ -21,12 +80,84 @@ function containerName
 // name first. Names are per app run and buffer, so this is a no-op normally.
 function removeContainer
 (name) {
+  return removeWith(name, spawn)
+}
+
+function removeWith
+(name, spawnFn) {
   return new Promise(resolve => {
                        let proc
 
-                       proc = spawn('docker', [ 'rm', '-f', name ])
+                       proc = spawnFn('docker', [ 'rm', '-f', name ])
                        proc.on('close', () => resolve())
                        proc.on('error', () => resolve())
+                     })
+}
+
+// `--rm` removes a container when the container exits, and stopping is the only
+// thing bred does on the way out: `code.close` for a closed buffer, closeAll for
+// a quit. A bred that dies without quitting -- the OOM killer, a crash -- is
+// SIGKILL, so neither runs and one server per open buffer is left running, each
+// holding its own pty daemon and memory, with nothing left that knows they are
+// there. Their names still say which pid started them, and that pid is gone, so
+// a sweep reads the names back and removes the ones whose owner is not there.
+let reapTimeout
+
+reapTimeout = 10000
+
+export
+function reapStale
+(spec) {
+  let spawnFn, timeout
+
+  spec = spec || {}
+  spawnFn = spec.spawnFn || spawn
+  timeout = spec.timeout || reapTimeout
+
+  return new Promise(resolve => {
+                       let proc, output, timer, settled
+
+                       function finish
+                       (result) {
+                         if (settled)
+                           return
+                         settled = 1
+                         clearTimeout(timer)
+                         resolve(result)
+                       }
+
+                       settled = 0
+                       output = ''
+                       proc = spawnFn('docker', [ 'ps', '--filter', 'name=' + namePrefix, '--format', '{{.Names}}' ])
+
+                       timer = setTimeout(() => {
+                                            proc.kill()
+                                            finish({ reaped: [],
+                                                     why: 'docker ps did not answer within ' + timeout + 'ms' })
+                                          }, timeout)
+
+                       proc.stdout.on('data', chunk => {
+                                                output += chunk.toString()
+                                              })
+                       proc.stderr.on('data', chunk => {
+                                                output += chunk.toString()
+                                              })
+                       proc.on('error', err => {
+                                          finish({ reaped: [], why: err.message })
+                                        })
+                       proc.on('close', code => {
+                                          let names, stale
+
+                                          if (code) {
+                                            finish({ reaped: [],
+                                                     why: 'docker ps failed with code ' + code + ': ' + output.trim() })
+                                            return
+                                          }
+                                          names = output.split('\n').map(line => line.trim()).filter(line => line.length)
+                                          stale = staleNames(names, spec.alive)
+                                          Promise.all(stale.map(name => removeWith(name, spawnFn)))
+                                            .then(() => finish({ reaped: stale, why: '' }))
+                                        })
                      })
 }
 
@@ -325,6 +456,9 @@ function dockerRunArgs
   // 0.0.0.0, and Docker's published ports bypass UFW, so the Code server
   // would be reachable from the LAN (and the mesh once h is remote).
   args.push('run', '-d', '--rm', '--name', o.name, '-p', '127.0.0.1::4096')
+  // Who made this container, for a person reading `docker ps` on the host and
+  // for a sweep that would rather ask than parse a name.
+  args.push('--label', 'bred.code=1', '--label', 'bred.pid=' + process.pid)
   args.push(...Mounts.argList(o.workingDir, o.dataDir, o.authPath, o.mounts, undefined, undefined, o.worktreeDir))
   args.push('-e', 'BRED_WORKTREE_ROOT=' + o.worktreeDir)
   args.push('-e', 'BRED_WORKSPACE=' + o.workspaceID)
@@ -427,7 +561,18 @@ async function spawnDocker
                                           function stop
                                           () {
                                             stopLogFollower()
-                                            spawn('docker', [ 'stop', name ])
+                                            // Resolves so a quit can wait for the
+                                            // container to be gone: `--rm` only
+                                            // removes it when it exits, and an
+                                            // exit that raced the app's own would
+                                            // leave a server running for good.
+                                            return new Promise(done => {
+                                                                 let stopProc
+
+                                                                 stopProc = spawn('docker', [ 'stop', name ])
+                                                                 stopProc.on('close', () => done())
+                                                                 stopProc.on('error', () => done())
+                                                               })
                                           }
 
                                           clearTimeout(dockerTimer)

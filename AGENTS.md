@@ -79,8 +79,9 @@ Run `npm run check` to verify code style before you're done. This calls eslint w
 ## Testing
 
 Run `npm test` to run every test file, one mocha process per file
-(`bin/run-tests`). It defaults to 3 workers and a 768 MB heap per file; `JOBS=n`
-and `HEAP=n` override them. Separate processes bound what a leaked window,
+(`bin/run-tests`). It defaults to 3 workers, a 768 MB heap per file and a 5 s
+per-test timeout; `JOBS=n`, `HEAP=n` and `TIMEOUT=n` override them. Separate
+processes bound what a leaked window,
 editor or watcher can hold: the old single process kept every file's state and
 grew to ~1.6 GB, enough to get the machine OOM-killed while the editor was open.
 

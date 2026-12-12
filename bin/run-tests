@@ -6,10 +6,12 @@
 # Usage: bin/run-tests [--ignore GLOB]... test/foo.mjs test/bar.mjs
 # JOBS=n overrides the worker count (default 4).
 # HEAP=n overrides the per-file heap cap in MB (default 768).
+# TIMEOUT=n overrides mocha's per-test timeout in ms (default 5000).
 
 set +e
 
 heap=${HEAP:-768}
+timeout=${TIMEOUT:-5000}
 args=()
 ignores=()
 
@@ -37,6 +39,13 @@ done
 case "$heap" in
   ''|*[!0-9]*)
     echo "run-tests: HEAP must be a number of MB, got '$heap'" >&2
+    exit 2
+    ;;
+esac
+
+case "$timeout" in
+  ''|*[!0-9]*)
+    echo "run-tests: TIMEOUT must be a number of milliseconds, got '$timeout'" >&2
     exit 2
     ;;
 esac
@@ -77,7 +86,7 @@ cd "$root" || exit 2
 tmp=$(mktemp -d) || exit 2
 trap 'rm -rf "$tmp"' EXIT
 
-echo "== ${#files[@]} files, $jobs workers, ${heap}MB heap"
+echo "== ${#files[@]} files, $jobs workers, ${heap}MB heap, ${timeout}ms timeout"
 
 start=$(date +%s)
 running=0
@@ -87,7 +96,7 @@ for f in "${files[@]}"; do
     wait -n
     running=$((running-1))
   done
-  node --max-old-space-size="$heap" node_modules/mocha/bin/mocha.js --exit "$f" > "$tmp/$i.out" 2>&1 &
+  node --max-old-space-size="$heap" node_modules/mocha/bin/mocha.js --exit --timeout "$timeout" "$f" > "$tmp/$i.out" 2>&1 &
   i=$((i+1))
   running=$((running+1))
 done

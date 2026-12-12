@@ -1892,6 +1892,32 @@ function send
                                        })
 }
 
+// Steers this buffer is waiting on, by the inbox id the server reports them
+// under, with the session each belongs to. A steer is drawn with an hourglass
+// until the inbox delivers it; the entry is what tells `delivered` and
+// `cancelled` which drawn message to change, and the context menu what it may
+// still cancel.
+function steers
+(buf) {
+  return buf.vars('code').steers || (buf.vars('code').steers = new Map())
+}
+
+// Whether a prompt keyed by this inbox id is already on screen. `steers` only
+// knows the steers this run sent; an ordinary prompt is drawn from its send and
+// keyed by the same id the inbox reports, so a restore has to look at the
+// transcript as well or a reconnect would draw it twice.
+function hasMessage
+(buf, sessionID, inboxID) {
+  let found
+
+  found = 0
+  Util.eachOut(buf, sessionID, (view, w, box) => {
+                                 if (box.querySelector('[data-messageid="' + inboxID + '"]'))
+                                   found = 1
+                               })
+  return found
+}
+
 // Prompt a lane instead of starting this buffer's own turn. It is a steer: the
 // server holds it in the child's inbox and delivers it at the child's next step
 // boundary, so a sub that is working gets the correction in this turn, and an
@@ -1911,8 +1937,10 @@ function steerLane
                                 // nothing after Enter. `ensureUserMsg` updates
                                 // this message when that event arrives, and does
                                 // not add a second one if it arrived first.
-                                if (res?.id)
-                                  Ui.ensureUserMsg(buf, sessionID, text, res.id, res.id)
+                                if (res?.id) {
+                                  steers(buf).set(res.id, { sessionID })
+                                  Ui.ensureUserMsg(buf, sessionID, text, res.id, res.id, { pending: 1 })
+                                }
                               }).catch(err => Mess.yell('Steer failed: ' + (err?.message || err)))
 }
 
@@ -1923,18 +1951,68 @@ function steerLane
 // which is why this does not go through `send`.
 function steerMain
 (buf, sessionID, text) {
-  let agent, tmpID
-
-  agent = Util.getAgent(buf)
-  tmpID = 'tmp_' + uuidv4()
-  Ui.appendMsg(buf, 'user', text, undefined, undefined, { agent, messageID: tmpID })
   Comm.ensureClient(buf).then(async c => {
                                 let res
 
                                 res = await c.session.prompt({ sessionID, text, delivery: 'steer' })
-                                if (res?.id)
-                                  Ui.setMessageID(buf, tmpID, res.id)
+                                // Drawn now and keyed by the inbox id, with the
+                                // hourglass until the delivery clears it: the
+                                // agent does not see it until its next step.
+                                if (res?.id) {
+                                  steers(buf).set(res.id, { sessionID })
+                                  Ui.appendMsg(buf, 'user', text, undefined, undefined, { agent: Util.getAgent(buf),
+                                                                                          messageID: res.id,
+                                                                                          pending: 1 })
+                                }
                               }).catch(err => Mess.yell('Steer failed: ' + (err?.message || err)))
+}
+
+// A steer lives only in the inbox until the agent's next step, so a reconnect, a
+// buffer opened after the fact, or a prompt this run did not send (another
+// client) leaves a message the app never drew. The inbox is the truth for that:
+// list it for the main session and every lane, and draw the entries that are not
+// drawn already.
+async function restoreInbox
+(buf) {
+  let c, sessions, state
+
+  state = buf.vars('code')
+  if (state?.sessionID == null)
+    return
+  sessions = [ state.sessionID ]
+  if (state.subagents)
+    state.subagents.forEach(sub => sessions.push(sub.sessionID))
+  try {
+    c = await Comm.ensureClient(buf)
+  }
+  catch {
+    return
+  }
+  for (let sessionID of sessions)
+    try {
+      let items
+
+      items = await c.session.inbox.list({ sessionID })
+      items.forEach(item => {
+                      let text
+
+                      text = item.payload?.text || ''
+                      // Only a prompt still waiting on the agent is worth a
+                      // message; a synthetic, compaction or move entry is not
+                      // something the reader typed.
+                      if ((item.type == 'user') && (text.length > 0) && (steers(buf).has(item.id) == 0)
+                          && (hasMessage(buf, sessionID, item.id) == 0)) {
+                        steers(buf).set(item.id, { sessionID })
+                        // No scroll: a restored prompt is not the newest thing
+                        // on screen, and the transcript may have filled in since
+                        // it was sent.
+                        Ui.ensureUserMsg(buf, sessionID, text, item.id, item.id,
+                                         { pending: 1 })
+                      }
+                    })
+    }
+    catch {
+    }
 }
 
 function viewMessageJSON
@@ -2002,6 +2080,9 @@ async function reloadTranscript
                                                 { sessionID: buf.vars('code').sessionID, dir: buf.dir })
   await new Promise(resolve => Sessions.renderHistory(buf, fetched.data, loaded.children, resolve, loaded.infos))
   Ui.appendSkipped(buf, fetched.dropped)
+  // A steer is in the inbox, not the transcript, so the reload above drew none
+  // of them; a pending one is still waiting and belongs back on screen.
+  restoreInbox(buf)
 }
 
 // The message element under a click. Assistant and thinking messages hold their
@@ -2103,6 +2184,31 @@ function removeFromHere
             })
 }
 
+// A steer still waiting in an inbox never became a message. The server owns the
+// queue, so this asks it to drop the entry; `inbox.cancelled` is what removes the
+// drawn prompt, so a cancel that loses a race to delivery leaves the message
+// standing rather than hiding one the agent did receive.
+async function cancelSteer
+() {
+  let buf, messageID, rec
+
+  ({ buf, messageID } = menuMessage())
+  rec = (buf && messageID) ? steers(buf).get(messageID) : 0
+  if (rec == null) {
+    Mess.yell('That steer is already delivered')
+    return
+  }
+  try {
+    let c
+
+    c = await Comm.ensureClient(buf)
+    await c.session.inbox.cancel({ sessionID: rec.sessionID, inboxID: messageID })
+  }
+  catch (err) {
+    Mess.yell('Cancel steer failed: ' + (err?.message || err))
+  }
+}
+
 // The message items on the context menu, which is where they belong now that
 // the ⋯ button on each message is gone. A click that is not on a message gets
 // none of them.
@@ -2118,6 +2224,8 @@ function contextItems
   if (el)
     items.push({ name: 'Copy As Markdown', cmd: 'copy message' })
   items.push({ name: 'View JSON', cmd: 'view message json' })
+  if (buf.vars('code').steers?.has(messageID))
+    items.push({ name: 'Cancel Steer', cmd: 'cancel steer' })
   if (el && Css.has(el, 'code-msg-user'))
     items.push({ name: 'Remove From Here',
                  cmd: 'remove from here',
@@ -3949,6 +4057,13 @@ function init
                                  let p
 
                                  p = event.properties
+                                 // The inbox delivered it: a steer can stop
+                                 // saying the agent has not seen it yet. The
+                                 // hourglass is found by the id the message was
+                                 // drawn under, whether or not the entry is still
+                                 // in `steers` -- delivery is the fact either way.
+                                 steers(buf).delete(p.id)
+                                 Ui.steerDelivered(buf, p.sessionID, p.id)
                                  // A child's prompt: the task it was started with.
                                  //
                                  // Only a child, because this buffer appends its own
@@ -3963,6 +4078,16 @@ function init
                                    return
                                  Subagent.notePrompt(buf, p.sessionID, p.text, p.id)
                                } },
+             'inbox.cancelled': { onArrive
+                                  (buf, event) {
+                                    let p
+
+                                    p = event.properties
+                                    // A cancelled entry never became a message,
+                                    // so the prompt drawn for it goes too.
+                                    steers(buf).delete(p.id)
+                                    Ui.steerCancelled(buf, p.sessionID, p.id)
+                                  } },
              'message.part.updated': { onArrive
                                        (buf, event) {
                                          if (Util.isSessionMatch(buf, event.properties.part.sessionID))
@@ -3986,6 +4111,10 @@ function init
                                           catch {
                                           }
                                         })
+                                      // A (re)connect may have missed the whole
+                                      // life of a steer: the entry is still in the
+                                      // inbox, so put its hourglass back.
+                                      restoreInbox(buf)
                                     } },
              'server.heartbeat': {},
              'sync': {} } // workspace sync messages
@@ -4161,6 +4290,7 @@ function init
   Cmd.add('copy message', copyMessage, mo)
   Cmd.add('view message json', viewMessage, mo)
   Cmd.add('remove from here', removeFromHere, mo)
+  Cmd.add('cancel steer', cancelSteer, mo)
   Cmd.add('message prev', (u, we) => Ui.navMsg(we, -1), mo)
   Cmd.add('message next', (u, we) => Ui.navMsg(we, 1), mo)
 

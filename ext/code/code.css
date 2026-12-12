@@ -300,8 +300,16 @@ div.code-thought:hover {
    the row reads as part of the prompt rather than as transcript metadata. The
    turn footer keeps the violet date beside the red model and the cost. */
 .code-msg-ts-user .code-msg-agent,
-.code-msg-ts-user .code-msg-timestamp {
+.code-msg-ts-user .code-msg-timestamp,
+.code-msg-ts-user .code-msg-steer-pending {
   color: var(--clr-syntax1);
+}
+
+/* A steer waits in the session's inbox until the agent's next step, so the
+   prompt is on screen before it has been read. The hourglass in the date line is
+   the whole signal: delivered takes it away, cancelled takes the message. */
+.code-msg-steer-pending {
+  font-size: 0.85em;
 }
 
 .code-nav {

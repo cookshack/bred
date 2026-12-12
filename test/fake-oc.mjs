@@ -86,6 +86,9 @@ function make
   sessionGroup.switchAgent = input => respond('session.switchAgent', input)
   sessionGroup.switchModel = input => respond('session.switchModel', input)
   sessionGroup.message = { get: input => respond('session.message.get', input) }
+  sessionGroup.inbox = { list: input => respond('session.inbox.list', input),
+                         cancel: input => respond('session.inbox.cancel', input),
+                         update: input => respond('session.inbox.update', input) }
   sessionGroup.active = requestOptions => respond('session.active', requestOptions)
   sessionGroup.revert = { stage: input => respond('session.revert.stage', input),
                           clear: input => respond('session.revert.clear', input),
@@ -94,6 +97,7 @@ function make
   client = {}
   client._calls = calls
   client._queue = queue
+  client._responses = responses
   client.push = push
   client.end = end
   client.server = { info: () => respond('server.info') }

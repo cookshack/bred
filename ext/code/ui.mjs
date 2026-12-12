@@ -245,10 +245,12 @@ function laneStopped
 // the server takes it and the inbox reports it again when it is delivered, and
 // either can arrive first, so this updates the message if it is already there
 // rather than appending a second one. A prompt that was never drawn -- the task
-// a tool call gave a lane -- is appended here.
+// a tool call gave a lane -- is appended here. `spec` is the append's own (the
+// pending hourglass, or nothing), and a message that is already drawn keeps the
+// one it has.
 export
 function ensureUserMsg
-(buf, sessionID, text, partID, messageID) {
+(buf, sessionID, text, partID, messageID, spec) {
   let found
 
   found = 0
@@ -264,7 +266,32 @@ function ensureUserMsg
                                  found = 1
                                })
   if (found == 0)
-    appendMsg(buf, 'user', text, partID, undefined, { sessionID, messageID })
+    appendMsg(buf, 'user', text, partID, undefined, { sessionID, messageID, pending: spec?.pending })
+}
+
+// The hourglass on a steer is only true until the inbox delivers it. Delivery
+// repeats the inbox id under `data-messageid`, so the hourglass is found there
+// and dropped; the message itself stays where it was drawn.
+export
+function steerDelivered
+(buf, sessionID, inboxID) {
+  Util.eachOut(buf, sessionID, (view, w, box) => {
+                                 box.querySelectorAll('[data-messageid="' + inboxID + '"] .code-msg-steer-pending')
+                                   .forEach(el => el.remove())
+                               })
+}
+
+// A steer the inbox cancelled never became a message, so the prompt drawn for it
+// goes: keeping it would read as something the agent was given.
+export
+function steerCancelled
+(buf, sessionID, inboxID) {
+  Util.eachOut(buf, sessionID, (view, w, box) => {
+                                 let els
+
+                                 els = box.querySelectorAll('[data-messageid="' + inboxID + '"]')
+                                 withScroll(w, () => els.forEach(el => el.remove()))
+                               })
 }
 
 // The model a lane runs on, as its bar draws it: `model:variant` with no
@@ -971,6 +998,10 @@ function clearMsgs
   buf.vars('code').callLabels = {}
   buf.vars('code').callSessions = {}
   buf.vars('code').subagents = new Map()
+  // The drawn prompts are gone with the transcript, so the steers that point at
+  // them are too; a pending entry that is still in an inbox comes back from
+  // `inbox.list` when the stream reconnects.
+  buf.vars('code').steers = new Map()
   for (let view of buf.views) {
     let w
 
@@ -1087,7 +1118,7 @@ function appendMsg
                                          contentEl = mdResult.el
                                        }
                                        if (role == 'user') {
-                                         let agentEl
+                                         let agentEl, pendingEl
 
                                          appendOut({ w, box },
                                                    divCl('code-msg code-msg-user',
@@ -1095,9 +1126,15 @@ function appendMsg
                                                          { 'data-partid': partID || 0,
                                                            'data-messageid': messageID || '' }))
                                          agentEl = spec?.agent ? span(Util.iconAgent() + spec.agent, 'code-msg-agent') : 0
+                                         // A steer waits in the session's inbox until
+                                         // the agent's next step, so it is drawn
+                                         // before the agent has seen it. The
+                                         // hourglass says so until `steerDelivered`.
+                                         pendingEl = spec?.pending ? span('⏳', 'code-msg-steer-pending') : 0
                                          appendOut({ w, box },
                                                    divCl('code-msg-ts code-msg-ts-user',
-                                                         [ agentEl,
+                                                         [ pendingEl,
+                                                           agentEl,
                                                            span(tsText || ts(),
                                                                 'code-msg-timestamp',
                                                                 { 'data-hover': fullDate(at) }) ],

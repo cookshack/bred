@@ -16,7 +16,6 @@ ignored = { 'session.step.streamed': 'the reference sets assistant.time.streamed
             'session.reasoning.started': 'it opens a reasoning part and draws nothing until the delta or the ended event, which derive the part id from the event',
             'session.compaction.delta': 'the ended event carries the whole summary, so the streamed deltas are not drawn',
             'session.inbox.enqueued': 'the prompt is held until session.inbox.delivered, because a cancellation or revert means it was never a message',
-            'session.inbox.cancelled': 'the prompt never became a message, so there is nothing to draw',
             // The rest of the union's session types, none of which this UI draws.
             // They are here rather than left out because an omission and a decision
             // read the same in the conformance report, and because
@@ -315,9 +314,12 @@ function translate
       delete state.prompts[data.inboxID]
     break
   case 'session.inbox.cancelled':
-    // The prompt never became a message, so there is nothing to draw.
+    // The entry never became a message. A prompt this app steered was drawn when
+    // the inbox took it -- with the hourglass that says it has not been seen --
+    // and the message has to go with the entry.
     if (state.prompts)
       delete state.prompts[data.inboxID]
+    out.push(legacy('inbox.cancelled', { id: data.inboxID, sessionID: data.sessionID }))
     break
   case 'session.tool.input.started':
     state.toolNames = state.toolNames || {}

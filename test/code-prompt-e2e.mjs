@@ -681,6 +681,50 @@ test('message menu', 'a click that is not on a message gets no message items',
        equal(items.length, 0, 'nothing offered off a message')
      })
 
+test('message menu', 'cancel steer is offered only while an entry waits in an inbox',
+     async () => {
+       let buf, items, target
+
+       ({ buf } = await setup())
+       Ui.appendMsg(buf, 'user', 'hi', 'u9', 1, { messageID: 'u9', pending: 1 })
+       buf.vars('code').steers = new Map([ [ 'u9', { sessionID: 'ses-child' } ] ])
+       equal(buf.views[0].ele.querySelector('.code-msg-ts-user .code-msg-steer-pending').textContent,
+             '⏳', 'the hourglass sits before the agent name in the date line')
+
+       target = buf.views[0].ele.querySelector('.code-msg-user .code-msg-text')
+       items = buf.mode.context(buf, target)
+       equal(items.map(i => i.name).includes('Cancel Steer'), true, 'a waiting steer can be cancelled')
+
+       // A delivered steer is a message, and a message cannot be recalled: there
+       // is no entry left in the inbox to drop.
+       buf.vars('code').steers.delete('u9')
+       items = buf.mode.context(buf, target)
+       equal(items.map(i => i.name).includes('Cancel Steer'), false,
+             'once delivered there is nothing to cancel')
+     })
+
+test('message menu', 'cancel steer asks the inbox to drop the entry the message was drawn from',
+     async () => {
+       let buf, call, fake, target
+
+       ({ buf } = await setup())
+       fake = Fake.make({ responses: { 'session.inbox.cancel': {} } })
+       buf.vars('code').client = fake
+       buf.vars('code').sessionID = 'ses-ctx'
+       Ui.appendMsg(buf, 'user', 'hi', 'u9', 1, { messageID: 'u9', pending: 1 })
+       buf.vars('code').steers = new Map([ [ 'u9', { sessionID: 'ses-child' } ] ])
+
+       target = buf.views[0].ele.querySelector('.code-msg-user .code-msg-text')
+       globalThis.bredWin.context = { pane: Pane.holding(target), target }
+
+       Cmd.run('cancel steer', buf)
+       await waitFor(() => fake._calls.some(c => c.name == 'session.inbox.cancel'))
+
+       call = fake._calls.find(c => c.name == 'session.inbox.cancel')
+       equal(call.input.sessionID, 'ses-child', 'the session that owns the entry')
+       equal(call.input.inboxID, 'u9', 'and the entry itself')
+     })
+
 test('message menu', 'remove from here uses the message the menu was opened on',
      async () => {
        let buf, fake, target, stage
@@ -2223,6 +2267,113 @@ test('lane prompt', 'a finished lane takes a prompt again',
          await waitFor(() => rest.buf.vars('code').subagents.get('ses-child').status == 'running')
          equal(rest.buf.vars('code').subagents.get('ses-child').status, 'running',
                'the lane says it is working again')
+       }
+       finally {
+         rest.restore()
+       }
+     })
+
+// A steer is drawn before the agent has seen it: the inbox holds it until the
+// session's next step boundary, which can be the far side of a long tool call.
+// The hourglass in the date line is the whole signal, and delivery takes it away.
+test('steer pending', 'a lane steer shows an hourglass until the inbox delivers it',
+     async () => {
+       let rest, text
+
+       text = 'use the other parser'
+       rest = await setupLane(0)
+       try {
+         let box
+
+         box = await submitLane(rest, text)
+         equal(box.querySelector('.code-msg-ts-user .code-msg-steer-pending')?.textContent, '⏳',
+               'the prompt says the child has not seen it yet')
+         equal(box.querySelectorAll('.code-msg-user').length, 1, 'and is drawn once')
+
+         // The inbox repeats the entry when it delivers it, which is the fact
+         // that the child has read the prompt.
+         rest.fake.push(Fake.event('session.inbox.enqueued', { sessionID: 'ses-child',
+                                                               inboxID: 'u-lane',
+                                                               item: { type: 'user', payload: { text }, delivery: 'steer' } }))
+         rest.fake.push(Fake.event('session.inbox.delivered', { sessionID: 'ses-child',
+                                                                inboxID: 'u-lane' }))
+         await waitFor(() => box.querySelectorAll('.code-msg-steer-pending').length == 0)
+         equal(box.querySelectorAll('.code-msg-user').length, 1,
+               'the delivery leaves the message where it was drawn')
+         equal(rest.buf.vars('code').steers.has('u-lane'), false,
+               'and the buffer stops tracking it')
+       }
+       finally {
+         rest.restore()
+       }
+     })
+
+// A cancelled entry never became a message, so a prompt drawn while it waited has
+// to go with it. The server owns the queue; the event is what removes the
+// message, which keeps a cancel that lost a race to delivery truthful.
+test('steer pending', 'a cancellation takes a drawn prompt away',
+     async () => {
+       let rest, text
+
+       text = 'never mind'
+       rest = await setupLane(0)
+       try {
+         let box
+
+         box = await submitLane(rest, text)
+         equal(box.querySelectorAll('.code-msg-user').length, 1, 'drawn while it waits')
+
+         rest.fake.push(Fake.event('session.inbox.enqueued', { sessionID: 'ses-child',
+                                                               inboxID: 'u-lane',
+                                                               item: { type: 'user', payload: { text }, delivery: 'steer' } }))
+         rest.fake.push(Fake.event('session.inbox.cancelled', { sessionID: 'ses-child',
+                                                                inboxID: 'u-lane' }))
+         await waitFor(() => box.querySelectorAll('.code-msg-user').length == 0)
+         equal(rest.buf.vars('code').steers.has('u-lane'), false,
+               'and the buffer stops tracking it')
+       }
+       finally {
+         rest.restore()
+       }
+     })
+
+// A steer lives in the inbox, not the transcript, until it is delivered, so a
+// reconnect can miss its whole life -- and a prompt another client sent was never
+// drawn at all. The inbox is the truth for what is still waiting, so a connect
+// lists it and draws what is not drawn already.
+test('steer pending', 'a reconnect draws the prompts the inbox still holds',
+     async () => {
+       let rest
+
+       rest = await setupLane(0)
+       try {
+         let box, childItems, mainItems
+
+         // An ordinary prompt is in the inbox too while its turn starts, and
+         // `send` has drawn it already. Restoring it would show the prompt twice.
+         Ui.appendMsg(rest.buf, 'user', 'already sent', undefined, undefined, { messageID: 'u-sent' })
+         childItems = [ { id: 'u-script', sessionID: 'ses-child', type: 'user', payload: { text: 'from another client' }, delivery: 'steer', time: { created: 1 } } ]
+         mainItems = [ { id: 'u-sent', sessionID: 'ses-main', type: 'user', payload: { text: 'already sent' }, delivery: 'steer', time: { created: 1 } } ]
+         rest.fake._responses['session.inbox.list'] = input => (input.sessionID == 'ses-child') ? childItems : mainItems
+         rest.fake.push(Fake.event('server.connected', {}))
+         box = rest.view.ele.querySelector('.code-out[data-sessionid="ses-child"]')
+         await waitFor(() => box.querySelector('.code-msg-user[data-partid="u-script"]'))
+
+         equal(box.querySelector('.code-msg-user[data-partid="u-script"] .code-msg-text').textContent,
+               'from another client', 'the text the inbox held is drawn')
+         equal(box.querySelectorAll('.code-msg-steer-pending').length, 1,
+               'and it is pending, because the child has not seen it')
+         equal(rest.buf.vars('code').steers.get('u-script')?.sessionID, 'ses-child',
+               'so it can be cancelled from its message')
+         equal(rest.view.ele.querySelectorAll('.code-out-main .code-msg-user[data-messageid="u-sent"]').length, 1,
+               'a prompt that is already drawn is not restored a second time')
+
+         // A second connect is the same inbox, and drawing it again would double
+         // the prompt.
+         rest.fake.push(Fake.event('server.connected', {}))
+         await wait(20)
+         equal(box.querySelectorAll('.code-msg-user[data-partid="u-script"]').length, 1,
+               'the entry is drawn once, however often the stream reconnects')
        }
        finally {
          rest.restore()

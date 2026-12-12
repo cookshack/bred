@@ -628,16 +628,15 @@ test('translate', 'a decided drop is named, not silent',
 // The table above is only as good as its coverage: a case that exists to be a
 // no-op, and a type that falls through because the event is state rather than
 // transcript, are both "decided, no legacy event" -- and an unnamed one reads
-// as an unhandled drop to the measure. Each of these four translates to nothing
-// on purpose, so each must say why.
+// as an unhandled drop to the measure. Each of these translates to nothing on
+// purpose, so each must say why.
 test('translate', 'every zero-output case is a named drop',
      () => {
        let names
 
        names = [ 'session.reasoning.started',
                  'session.compaction.delta',
-                 'session.inbox.enqueued',
-                 'session.inbox.cancelled' ]
+                 'session.inbox.enqueued' ]
        names.forEach(name => {
                        equal(typeof Ev.ignoredReason(name), 'string', name + ' has a recorded reason')
                        equal(Ev.translate(makeBuf(), Fake.event(name, { sessionID: 's1' })).length, 0,
@@ -1407,15 +1406,21 @@ test('translate', 'a queued prompt becomes a user message when it is delivered',
      })
 
 // The other half: an entry that never becomes a message must not leave one drawn,
-// and must not leak into the next delivery that reuses nothing.
-test('translate', 'a cancelled prompt is never drawn',
+// and must not leak into the next delivery that reuses nothing. The cancellation
+// itself is an event, because a prompt this app steered is drawn while it waits
+// in the inbox and has to be taken back.
+test('translate', 'a cancelled prompt takes its drawn message with it',
      () => {
        let buf, out
 
        buf = makeBuf()
        Ev.translate(buf, { type: 'session.inbox.enqueued',
                            data: { sessionID: 'ses-child', inboxID: 'u2', item: { type: 'user', payload: { text: 'never mind' } } } })
-       Ev.translate(buf, { type: 'session.inbox.cancelled', data: { sessionID: 'ses-child', inboxID: 'u2' } })
+       out = Ev.translate(buf, { type: 'session.inbox.cancelled', data: { sessionID: 'ses-child', inboxID: 'u2' } })
+       equal(out.length, 1, 'the cancellation is an event')
+       equal(out[ 0 ].type, 'inbox.cancelled', 'named for the entry, not the transcript')
+       equal(out[ 0 ].properties.id, 'u2', 'keyed by the entry the drawn prompt was keyed by')
+       equal(out[ 0 ].properties.sessionID, 'ses-child', 'and it says which session it belonged to')
        equal(buf.vars('code').prompts.u2, undefined, 'the held prompt is forgotten')
 
        out = Ev.translate(buf, { type: 'session.inbox.delivered', data: { sessionID: 'ses-child', inboxID: 'u2' } })

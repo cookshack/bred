@@ -880,6 +880,14 @@ div.code-thought:hover {
   background-color: var(--clr-bg);
 }
 
+/* A tool's markdown sits on the transcript, not on a message's fill, so the code
+   in it takes the fill instead: on a message the snippet is the darker of the
+   two, and here the surrounding is already that darker colour. */
+.code-msg-tool > .code-markdown-ed .code-md-inline,
+.code-msg-tool > .code-markdown-ed .code-md-code {
+  background-color: var(--clr-fill);
+}
+
 .code-md-code-start {
   text-align: right;
   color: var(--clr-syntax3);

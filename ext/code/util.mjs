@@ -126,10 +126,17 @@ function isSubagentId
   return buf?.vars('code')?.subagentIds?.has(id)
 }
 
-// why a prompt can't be sent now, if any
+// why a prompt can't be sent now, if any. `sessionID` is a lane's when the
+// prompt goes to a child session instead of this buffer's own turn.
 export
 function promptBlocked
-(buf) {
+(buf, sessionID) {
+  // A lane prompt steers a child session. The buffer being busy is the moment it
+  // is wanted -- a task call blocks Main for as long as the child runs -- and the
+  // child has its own model and its own pending asks. The server holds the steer
+  // until the child's next step boundary either way.
+  if (sessionID && (sessionID == buf.vars('code')?.sessionID) == 0)
+    return
   if (buf.vars('code').permissions?.length)
     return 'Permission check pending'
   if (buf.vars('code').questions?.length)

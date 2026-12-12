@@ -106,9 +106,10 @@ function setModel
 // does not exist yet (a prompt can arrive before `adopt` made one). `eachOut`
 // falls back rather than dropping it, the same as the rest of a child's output.
 //
-// A called lane gets nothing here: its prompt is already its part's input, and
-// the summariser that draws a Task line summarises the same text. Drawing a
-// message as well would say the same thing twice.
+// A prompt this app steered was drawn when the server took it, keyed by the
+// inbox id the delivery repeats, and either can arrive first. `ensureUserMsg`
+// updates the message that is already there rather than adding a second one; the
+// same guard keeps a replay into a live lane from doubling its first prompt.
 export
 function notePrompt
 (buf, sessionID, text, partID, messageID) {
@@ -118,7 +119,7 @@ function notePrompt
   if ((sub == null) || (text == null) || (text.length == 0))
     return
   sub.prompt = text
-  Ui.appendMsg(buf, 'user', text, partID, undefined, { sessionID, messageID })
+  Ui.ensureUserMsg(buf, sessionID, text, partID, messageID)
 }
 
 // Adopt a child session that no tool call started.

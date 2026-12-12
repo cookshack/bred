@@ -1979,7 +1979,184 @@ test('subagent', 'task prompt stays in main, child output goes to its tab',
        }
      })
 
+// A prompt typed while a lane is showing steers that child session instead of
+// starting Main's turn. The server holds it in the child's inbox and delivers it
+// at the next step boundary, which is the only way to correct a sub that is
+// already working -- and Main is busy for as long as the task call waits on it,
+// so the prompt has to be allowed while it is.
+//
+// A finished lane takes a prompt too: the child is prompted again and the lane
+// reopens (`handleSubagentIdle` keeps it routed for exactly that).
+async function setupLane
+(done) {
+  let buf, created, fake, orig, panes, view
+
+  ({ panes } = await setupStart())
+  fake = Fake.make({ responses: { 'session.create': { id: 'ses-main', time: { created: 1 } },
+                                  'session.update': {},
+                                  'session.switchAgent': {},
+                                  'session.switchModel': {},
+                                  'session.prompt': input => ({ id: (input.sessionID == 'ses-child') ? 'u-lane' : 'u-main' }) } })
+  orig = panes.pB.setBuf.bind(panes.pB)
+  panes.pB.setBuf = (b, spec, cb) => {
+                      if (b?.mode?.key == 'code') {
+                        b.vars('code').client = fake
+                        created = b
+                      }
+                      return orig(b, spec, cb)
+                    }
+  Cmd.run('code', panes.pB.buf, 0, 0, 'hi')
+  await waitFor(() => created?.views[0]?.ele)
+  await waitFor(() => created.vars('code').sessionID)
+  buf = created
+  view = buf.views[0]
+  // A buffer opened with its first prompt has no prompt of its own yet; the app
+  // makes one when the prompt opens. The tests make it here, as `setupPrompt`
+  // does, so everything below is the real widget.
+  CodePrompt.nestBuf(buf)
+  fake.push(Fake.event('session.tool.called', { id: 'call-sub',
+                                                sessionID: 'ses-main',
+                                                assistantMessageID: 'm1',
+                                                name: 'subagent',
+                                                metadata: { sessionID: 'ses-child' },
+                                                input: { description: 'Explore', agent: 'explore', prompt: 'look' } }))
+  await waitFor(() => buf.vars('code').subagents?.get('ses-child'))
+  if (done) {
+    fake.push(Fake.event('session.tool.success', { id: 'call-sub',
+                                                   sessionID: 'ses-main',
+                                                   assistantMessageID: 'm1',
+                                                   name: 'subagent',
+                                                   metadata: {},
+                                                   content: [ { type: 'text', text: 'looked' } ] }))
+    fake.push(Fake.event('session.idle', { sessionID: 'ses-child' }))
+    await waitFor(() => (buf.vars('code').subagents.get('ses-child').status == 'running') == 0)
+  }
+  Ui.setTab(buf, view, 'ses-child')
+  panes.pB.focus()
+  return { buf, fake, panes, view, restore: () => panes.pB.setBuf = orig }
+}
+
+function lanePromptCall
+(fake) {
+  return fake._calls.find(c => (c.name == 'session.prompt') && (c.input.sessionID == 'ses-child'))
+}
+
+// The harness's markdown mode is a stub -- its codemirror language loads async
+// through tron -- so a code prompt has no editor to type into. The send path is
+// what these cases are about, so give the buffer the text the widget would hold.
+function promptWithText
+(buf, text) {
+  let pb
+
+  pb = buf.vars('code').promptBuf
+  pb.text = () => text
+  pb.clear = () => {}
+  return pb
+}
+
+async function submitLane
+(rest, text) {
+  let box, pb
+
+  Cmd.run('respond', rest.buf)
+  await wait(20)
+  equal(Css.has(rest.view.ele.querySelector('.code-prompt-w'), 'retracted'), false,
+        'the prompt opens in a lane tab')
+  pb = promptWithText(rest.buf, text)
+  Cmd.run('submit prompt', pb)
+  await waitFor(() => lanePromptCall(rest.fake))
+  box = rest.view.ele.querySelector('.code-out[data-sessionid="ses-child"]')
+  return box
+}
+
+test('lane prompt', 'a prompt in a lane steers that child, not Main',
+     async () => {
+       let rest, text
+
+       text = 'use the parser, not the regex'
+       rest = await setupLane(0)
+       try {
+         let box, call
+
+         // Main is waiting on the task call, which is why the prompt could not
+         // open before this change.
+         equal(rest.buf.vars('code').busy, 1, 'Main is busy while the child runs')
+
+         box = await submitLane(rest, text)
+         call = lanePromptCall(rest.fake)
+
+         equal(call.input.text, text, 'the text goes to the child')
+         equal(call.input.delivery, 'steer', 'as a steer, so it lands in the running turn')
+         equal(rest.fake._calls.filter(c => /switch/.test(c.name)).every(c => c.input.sessionID == 'ses-main'),
+               true,
+               'the child\'s agent and model are not switched')
+         equal(rest.view.vars('code').tab, 'ses-child', 'the view stays on the lane')
+         equal(box.querySelectorAll('.code-msg-user').length, 1, 'the prompt is drawn in the lane')
+         equal(box.querySelector('.code-msg-user .code-msg-text').textContent, text, 'with the text')
+
+         // The inbox reports the same prompt when it is delivered, and the
+         // message must not be drawn a second time.
+         rest.fake.push(Fake.event('session.inbox.enqueued', { sessionID: 'ses-child',
+                                                               inboxID: 'u-lane',
+                                                               item: { type: 'user', payload: { text }, delivery: 'steer' } }))
+         rest.fake.push(Fake.event('session.inbox.delivered', { sessionID: 'ses-child', inboxID: 'u-lane' }))
+         await wait(20)
+         equal(box.querySelectorAll('.code-msg-user').length, 1, 'the delivery updates it, it is not drawn twice')
+       }
+       finally {
+         rest.restore()
+       }
+     })
+
+test('lane prompt', 'a finished lane takes a prompt again',
+     async () => {
+       let rest, text
+
+       text = 'one more thing'
+       rest = await setupLane(1)
+       try {
+         let box, call
+
+         equal(rest.buf.vars('code').subagents.get('ses-child').status == 'running', false,
+               'the lane has finished')
+
+         box = await submitLane(rest, text)
+         call = lanePromptCall(rest.fake)
+
+         equal(call.input.sessionID, 'ses-child', 'the prompt goes to the finished child')
+         equal(box.querySelectorAll('.code-msg-user').length >= 1, true, 'and is drawn in the lane')
+
+         // The child running again reopens the lane.
+         rest.fake.push(Fake.event('session.status', { sessionID: 'ses-child', status: { type: 'busy' } }))
+         await waitFor(() => rest.buf.vars('code').subagents.get('ses-child').status == 'running')
+         equal(rest.buf.vars('code').subagents.get('ses-child').status, 'running',
+               'the lane says it is working again')
+       }
+       finally {
+         rest.restore()
+       }
+     })
+
+test('lane prompt', 'a prompt on Main still starts Main\'s turn',
+     async () => {
+       let buf, panes, pb
+
+       ({ panes, buf } = await setupPrompt())
+       await waitFor(() => buf.views.find(v => v.ele)?.ele)
+       buf.vars('code').client = Fake.make({ responses: { 'session.prompt': { id: 'u-main' } } })
+       panes.pB.focus()
+       Cmd.run('respond', buf)
+       await wait(20)
+       pb = promptWithText(buf, 'hello')
+       Cmd.run('submit prompt', pb)
+       await waitFor(() => buf.vars('code').client._calls.find(c => c.name == 'session.prompt'))
+       equal(buf.vars('code').client._calls.find(c => c.name == 'session.prompt').input.sessionID,
+             'ses-highlight',
+             'Main is the target when no lane tab is showing')
+     })
+
 // A subsession is created by a script, so nothing in this turn's transcript
+
 // announces it: the only fact the app gets is `session.created` with a parentID.
 // It has to become a tab with the child's own output in it, and it has to stop
 // saying it is running when the child's turn ends.

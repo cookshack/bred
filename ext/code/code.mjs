@@ -467,19 +467,22 @@ function yn
   if (id)
     ynRespond(buf, id, yes)
   else {
-    let codeBuf, promptBuf, block
+    let codeBuf, promptBuf, block, lane
 
     codeBuf = buf.parent || buf
     if (promptOpen(codeBuf)) {
       Mess.yell('Close the prompt first')
       return
     }
-    block = Util.promptBlocked(codeBuf)
+    lane = promptLane(codeBuf, paneView(codeBuf))
+    block = Util.promptBlocked(codeBuf, lane)
     if (block) {
       Mess.yell(block)
       return
     }
-    setAgent(codeBuf, 'build')
+    // A lane has its own agent; picking build is about Main's next turn.
+    if (lane == 0)
+      setAgent(codeBuf, 'build')
     promptBuf = codeBuf.vars('code').promptBuf
     promptBuf.clear()
     promptBuf.append(yes ? 'yes' : 'no')
@@ -1861,6 +1864,30 @@ function send
                                        })
 }
 
+// Prompt a lane instead of starting this buffer's own turn. It is a steer: the
+// server holds it in the child's inbox and delivers it at the child's next step
+// boundary, so a sub that is working gets the correction in this turn, and an
+// idle lane -- a finished one included -- starts a turn of its own. None of the
+// main turn moves: the child has its own agent and model, and the view stays on
+// the lane the reader is in.
+function steerLane
+(buf, sessionID, text) {
+  Comm.ensureClient(buf).then(async c => {
+                                let res
+
+                                res = await c.session.prompt({ sessionID, text, delivery: 'steer' })
+                                // Draw it as soon as the inbox has it, keyed by
+                                // the id the delivery reports: a steer can wait
+                                // behind a long tool call, and waiting for the
+                                // delivered event would leave the reader with
+                                // nothing after Enter. `ensureUserMsg` updates
+                                // this message when that event arrives, and does
+                                // not add a second one if it arrived first.
+                                if (res?.id)
+                                  Ui.ensureUserMsg(buf, sessionID, text, res.id, res.id)
+                              }).catch(err => Mess.yell('Steer failed: ' + (err?.message || err)))
+}
+
 function viewMessageJSON
 (buf, messageID, pane) {
   pane = pane || Pane.current()
@@ -2180,6 +2207,18 @@ function stopTarget
   if (sub && Util.isSubagentActive(sub))
     return sub.sessionID
   return state.sessionID
+}
+
+// The lane a prompt goes to: the child session whose tab the view is showing,
+// or 0 for Main. Unlike `stopTarget` a finished lane is still a target -- the
+// server starts it again (see `handleSubagentIdle`), which is what the plus in a
+// done lane's header offers.
+function promptLane
+(buf, view) {
+  let tab
+
+  tab = view?.vars('code')?.tab
+  return (tab && buf.vars('code').subagents?.get(tab)) ? tab : 0
 }
 
 function stop
@@ -2653,10 +2692,10 @@ function chooseVariant
 }
 
 function openPrompt
-(buf, pane, provider, model, variant) {
+(buf, pane) {
   let wh
 
-  updateModelContextLimit(buf, provider, model)
+  updateModelContextLimit(buf, Util.getProvider(buf), Util.getModel(buf))
   refreshMounts(buf)
   Mess.yell('')
   wh = whichHistFromBuf(buf)
@@ -2680,7 +2719,7 @@ function openPrompt
                           Css.expand(container)
                         mlModel = container.querySelector('.code-prompt-model')
                         if (mlModel)
-                          mlModel.innerText = '🗩 ' + provider + '/' + Util.modelName(model, variant)
+                          mlModel.innerText = Ui.promptModelText(buf, view.vars('code').tab)
                       }
                     })
 
@@ -2715,27 +2754,24 @@ function finishStartup
     return
   Prompt.nestBuf(buf, hist)
   if (pending.open)
-    openPrompt(buf, Pane.holdingView(view), Util.getProvider(buf), Util.getModel(buf), Util.getVariant(buf))
+    openPrompt(buf, Pane.holdingView(view))
 }
 
 function next
 () {
-  let p, buf, block, provider, model, variant
+  let p, buf, block, lane
 
   p = Pane.current()
   buf = p.buf
 
-  block = Util.promptBlocked(buf)
+  lane = promptLane(buf, paneView(buf))
+  block = Util.promptBlocked(buf, lane)
   if (block) {
     Mess.yell(block)
     return
   }
 
-  provider = Util.getProvider(buf)
-  model = Util.getModel(buf)
-  variant = Util.getVariant(buf)
-
-  openPrompt(buf, p, provider, model, variant)
+  openPrompt(buf, p)
 }
 
 function code
@@ -3126,12 +3162,13 @@ function bufStart
 
 function submitPrompt
 () {
-  let buf, p, text, codeBuf, whichHist, block
+  let buf, p, text, codeBuf, whichHist, block, lane
 
   p = Pane.current()
   buf = p.buf
   codeBuf = buf.parent || buf
-  block = Util.promptBlocked(codeBuf)
+  lane = promptLane(codeBuf, paneView(codeBuf))
+  block = Util.promptBlocked(codeBuf, lane)
   if (block) {
     Mess.yell(block)
     return
@@ -3147,7 +3184,7 @@ function submitPrompt
     return
   }
 
-  if (codeBuf.vars('code').firstPromptSent)
+  if (lane || codeBuf.vars('code').firstPromptSent)
     whichHist = chatHist
   else {
     whichHist = hist
@@ -3156,7 +3193,10 @@ function submitPrompt
   cancelPrompt(p)
   whichHist.add(text)
   buf.vars('code').promptBuf.clear()
-  send(buf, text, buf.vars('code').provider, buf.vars('code').model, buf.vars('code').variant)
+  if (lane)
+    steerLane(codeBuf, lane, text)
+  else
+    send(buf, text, buf.vars('code').provider, buf.vars('code').model, buf.vars('code').variant)
 }
 
 // Hide the prompt and hand the keys back to the code buffer. `C-g` runs this

@@ -241,6 +241,32 @@ function laneStopped
   return sessionID ? (buf.vars('code').subagents?.get(sessionID)?.status == 'stopped') : 0
 }
 
+// Draw a child's prompt in its lane, once. A steered prompt is drawn the moment
+// the server takes it and the inbox reports it again when it is delivered, and
+// either can arrive first, so this updates the message if it is already there
+// rather than appending a second one. A prompt that was never drawn -- the task
+// a tool call gave a lane -- is appended here.
+export
+function ensureUserMsg
+(buf, sessionID, text, partID, messageID) {
+  let found
+
+  found = 0
+  Util.eachOut(buf, sessionID, (view, w, box) => {
+                                 let el, textEl
+
+                                 el = box.querySelector('.code-msg-user[data-partid="' + partID + '"]')
+                                 if (el == null)
+                                   return
+                                 textEl = el.querySelector('.code-msg-text')
+                                 if (textEl)
+                                   textEl.innerText = text
+                                 found = 1
+                               })
+  if (found == 0)
+    appendMsg(buf, 'user', text, partID, undefined, { sessionID, messageID })
+}
+
 // The model a lane runs on, as its bar draws it: `model:variant` with no
 // provider, which is what `Util.modelName` gives the main transcript's bar. The
 // provider prefix is load-bearing in the widget that *picks* a model and noise in
@@ -289,7 +315,31 @@ function applyTab
       Css.add(w, 'code-lane-tab')
     else
       Css.remove(w, 'code-lane-tab')
+  // Whose turn a send from the prompt goes to, and on which model. It follows
+  // the tab here, not only when the prompt opens, or the line kept saying
+  // "steer" after a switch back to Main.
+  {
+    let mlModel
+
+    mlModel = view.eleOrReserved?.querySelector('.code-prompt-model')
+    if (mlModel)
+      mlModel.innerText = promptModelText(view.buf, tab)
+  }
   updateStop(view)
+}
+
+// The prompt's modeline. In a lane tab a send steers that child session rather
+// than starting Main's turn, and the line says so; the lane's own model is in its
+// bar. Otherwise it is the model Main's next prompt would run.
+export
+function promptModelText
+(buf, tab) {
+  let sub
+
+  sub = tab ? buf.vars('code')?.subagents?.get(tab) : 0
+  if (sub)
+    return '🗩 steer ' + (sub.agent || 'subagent')
+  return '🗩 ' + Util.getProvider(buf) + '/' + Util.modelName(Util.getModel(buf), Util.getVariant(buf))
 }
 
 // Whether the control belongs in the header at all. A blank buffer has nothing

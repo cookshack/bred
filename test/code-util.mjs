@@ -359,6 +359,30 @@ test('promptBlocked', 'busy',
              'Agent is busy')
      })
 
+// Busy before the prompt went out is the startup chain (container, session
+// create, model switch): there is no turn yet, and a steer admitted then would
+// land before the prompt it means to correct.
+test('promptBlocked', 'a turn that has prompted takes the prompt as a steer',
+     () => {
+       equal(CodeUtil.promptBlocked(bufFor({ code: { sessionID: 's1', busy: 1, promptSent: 1 } })),
+             undefined)
+     })
+
+test('promptBlocked', 'a turn the server started takes a steer',
+     () => {
+       equal(CodeUtil.promptBlocked(bufFor({ code: { sessionID: 's1', turnActive: 1 } })),
+             undefined)
+     })
+
+test('steerTarget', 'only a turn that is running is a target',
+     () => {
+       equal(CodeUtil.steerTarget(bufFor({ code: { sessionID: 's1' } })), 0)
+       equal(CodeUtil.steerTarget(bufFor({ code: { sessionID: 's1', busy: 1, turnActive: 1 } })), 0)
+       equal(CodeUtil.steerTarget(bufFor({ code: { sessionID: 's1', promptSent: 1 } })), 's1')
+       equal(CodeUtil.steerTarget(bufFor({ code: { sessionID: 's1', turnActive: 1 } })), 's1')
+       equal(CodeUtil.steerTarget(bufFor({ code: {} })), 0)
+     })
+
 test('promptBlocked', 'questions pending',
      () => {
        equal(CodeUtil.promptBlocked(bufFor({ code: { sessionID: 's1', questions: [ {} ] } })),

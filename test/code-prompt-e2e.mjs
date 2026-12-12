@@ -2253,7 +2253,7 @@ test('prompt', 'Enter makes the prompt a prompted buffer never had',
 
 test('lane prompt', 'a prompt on Main still starts Main\'s turn',
      async () => {
-       let buf, panes, pb
+       let buf, call, panes, pb
 
        ({ panes, buf } = await setupPrompt())
        await waitFor(() => buf.views.find(v => v.ele)?.ele)
@@ -2264,9 +2264,82 @@ test('lane prompt', 'a prompt on Main still starts Main\'s turn',
        pb = promptWithText(buf, 'hello')
        Cmd.run('submit prompt', pb)
        await waitFor(() => buf.vars('code').client._calls.find(c => c.name == 'session.prompt'))
-       equal(buf.vars('code').client._calls.find(c => c.name == 'session.prompt').input.sessionID,
-             'ses-highlight',
+       call = buf.vars('code').client._calls.find(c => c.name == 'session.prompt')
+       equal(call.input.sessionID, 'ses-highlight',
              'Main is the target when no lane tab is showing')
+       equal(call.input.delivery, undefined, 'and an idle Main starts a new turn, not a steer')
+     })
+
+// A prompt typed while Main's turn is running steers it: the server holds it in
+// the session's inbox and delivers it at the next step boundary, so the agent
+// gets the correction in this turn. None of the turn's own state may move -- the
+// send that started it owns that -- and a steer has no turn to start, so no model
+// or agent switch goes with it.
+test('main steer', 'a prompt in a running turn steers Main',
+     async () => {
+       let buf, call, fake, panes, pb, view
+
+       ({ panes, buf } = await setupPrompt())
+       await waitFor(() => buf.views.find(v => v.ele)?.ele)
+       fake = Fake.make({ responses: { 'session.prompt': { id: 'u-steer' } } })
+       buf.vars('code').client = fake
+       buf.vars('code').busy = 1
+       buf.vars('code').turnActive = 1
+       buf.vars('code').promptSent = 1
+       panes.pB.focus()
+       view = panes.pB.view
+
+       Cmd.run('respond', buf)
+       await wait(20)
+       equal(Css.has(view.ele.querySelector('.code-prompt-w'), 'retracted'), false,
+             'the prompt opens while the turn runs')
+       equal(view.ele.querySelector('.code-prompt-model').innerText.includes('steer'), true,
+             'the modeline says the send steers')
+
+       pb = promptWithText(buf, 'use the other parser')
+       Cmd.run('submit prompt', pb)
+       await waitFor(() => fake._calls.find(c => c.name == 'session.prompt'))
+       call = fake._calls.find(c => c.name == 'session.prompt')
+
+       equal(call.input.sessionID, 'ses-highlight', 'the steer goes to Main\'s own session')
+       equal(call.input.delivery, 'steer', 'delivered at the next step boundary')
+       equal(fake._calls.filter(c => /switch|create/.test(c.name)).length, 0,
+             'no session, model or agent is touched for a steer')
+       equal(buf.vars('code').busy, 1, 'the running turn stays busy')
+       equal(buf.vars('code').promptSent, 1, 'and keeps saying its prompt went out')
+       equal(buf.vars('code').sendGen, undefined, 'the send chain did not run')
+       equal(view.ele.querySelectorAll('.code-msg-user').length, 1, 'the steer is drawn once')
+       equal(view.ele.querySelector('.code-msg-user').dataset.messageid, 'u-steer',
+             'keyed by the message the inbox made')
+
+       // The turn ends while the prompt is still open: the line must stop saying
+       // the next send steers.
+       buf.vars('code').busy = 0
+       buf.vars('code').promptSent = 0
+       buf.vars('code').turnActive = 0
+       Ui.updateStop(view)
+       equal(view.ele.querySelector('.code-prompt-model').innerText.includes('steer'), false,
+             'an idle Main goes back to the plain model line')
+     })
+
+// Busy before the prompt is out is the startup chain, and a steer admitted then
+// would arrive before the prompt it means to correct.
+test('main steer', 'a prompt before the turn has prompted still says busy',
+     async () => {
+       let buf, before, panes
+
+       ({ panes, buf } = await setupPrompt())
+       await waitFor(() => buf.views.find(v => v.ele)?.ele)
+       buf.vars('code').busy = 1
+       buf.vars('code').turnActive = 1
+       panes.pB.focus()
+       before = Mess.messages().length
+
+       Cmd.run('respond', buf)
+       await wait(20)
+       equal(yellsSince(before).includes('Agent is busy'), true, 'it is a startup wait, not a turn')
+       equal(Css.has(panes.pB.view.ele.querySelector('.code-prompt-w'), 'retracted'), true,
+             'and the prompt does not open')
      })
 
 // A subsession is created by a script, so nothing in this turn's transcript

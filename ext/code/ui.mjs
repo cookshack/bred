@@ -315,31 +315,35 @@ function applyTab
       Css.add(w, 'code-lane-tab')
     else
       Css.remove(w, 'code-lane-tab')
-  // Whose turn a send from the prompt goes to, and on which model. It follows
-  // the tab here, not only when the prompt opens, or the line kept saying
-  // "steer" after a switch back to Main.
-  {
-    let mlModel
-
-    mlModel = view.eleOrReserved?.querySelector('.code-prompt-model')
-    if (mlModel)
-      mlModel.innerText = promptModelText(view.buf, tab)
-  }
   updateStop(view)
 }
 
-// The prompt's modeline. In a lane tab a send steers that child session rather
-// than starting Main's turn, and the line says so; the lane's own model is in its
-// bar. Otherwise it is the model Main's next prompt would run.
+// Whose turn a send from the prompt goes to, and on which model. Rebuilt with the
+// stop control: both say what the next key does in this tab, and the tab or the
+// turn's own state can change while the prompt is open.
+function updatePromptTarget
+(view) {
+  let mlModel
+
+  mlModel = view.eleOrReserved?.querySelector('.code-prompt-model')
+  if (mlModel)
+    mlModel.innerText = promptModelText(view.buf, view.vars('code')?.tab)
+}
+
+// The prompt's modeline. In a lane tab a send steers that child session, and in
+// Main while a turn is running it steers that turn; the line says so either way.
+// Otherwise it is the model Main's next prompt would run.
 export
 function promptModelText
 (buf, tab) {
-  let sub
+  let state, sub
 
-  sub = tab ? buf.vars('code')?.subagents?.get(tab) : 0
+  state = buf.vars('code')
+  sub = tab ? state?.subagents?.get(tab) : 0
   if (sub)
     return '🗩 steer ' + (sub.agent || 'subagent')
-  return '🗩 ' + Util.getProvider(buf) + '/' + Util.modelName(Util.getModel(buf), Util.getVariant(buf))
+  return '🗩 ' + (Util.steerTarget(buf) ? 'steer ' : '') +
+               Util.getProvider(buf) + '/' + Util.modelName(Util.getModel(buf), Util.getVariant(buf))
 }
 
 // Whether the control belongs in the header at all. A blank buffer has nothing
@@ -376,11 +380,13 @@ function stopEnabled
 // The header's one control has two states: a stop mark while there is work to
 // stop, and a plus that opens the prompt (what Enter does) when there is not.
 // The header is built once, so every state that changes the target calls this.
+// The prompt's own target line moves with it, for the same reason.
 export
 function updateStop
 (view) {
   let active, el
 
+  updatePromptTarget(view)
   el = view.eleOrReserved?.querySelector('.code-stop')
   if (el == null)
     return

@@ -1916,6 +1916,27 @@ function steerLane
                               }).catch(err => Mess.yell('Steer failed: ' + (err?.message || err)))
 }
 
+// A steer to this buffer's own running turn: the server holds it in the
+// session's inbox and delivers it at the next step boundary, so the agent gets
+// the correction inside the turn. None of the turn's state is touched -- the send
+// that started it owns that -- and the agent and model stay as the turn began,
+// which is why this does not go through `send`.
+function steerMain
+(buf, sessionID, text) {
+  let agent, tmpID
+
+  agent = Util.getAgent(buf)
+  tmpID = 'tmp_' + uuidv4()
+  Ui.appendMsg(buf, 'user', text, undefined, undefined, { agent, messageID: tmpID })
+  Comm.ensureClient(buf).then(async c => {
+                                let res
+
+                                res = await c.session.prompt({ sessionID, text, delivery: 'steer' })
+                                if (res?.id)
+                                  Ui.setMessageID(buf, tmpID, res.id)
+                              }).catch(err => Mess.yell('Steer failed: ' + (err?.message || err)))
+}
+
 function viewMessageJSON
 (buf, messageID, pane) {
   pane = pane || Pane.current()
@@ -3229,8 +3250,15 @@ function submitPrompt
   buf.vars('code').promptBuf.clear()
   if (lane)
     steerLane(codeBuf, lane, text)
-  else
-    send(buf, text, buf.vars('code').provider, buf.vars('code').model, buf.vars('code').variant)
+  else {
+    let steer
+
+    steer = Util.steerTarget(codeBuf)
+    if (steer)
+      steerMain(codeBuf, steer, text)
+    else
+      send(buf, text, buf.vars('code').provider, buf.vars('code').model, buf.vars('code').variant)
+  }
 }
 
 // Hide the prompt and hand the keys back to the code buffer. `C-g` runs this

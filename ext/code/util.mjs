@@ -139,11 +139,32 @@ function isSubagentId
   return buf?.vars('code')?.subagentIds?.has(id)
 }
 
+// The session a prompt from this buffer would steer, or 0 for "no turn to
+// steer": then a prompt starts one. `promptSent` is this buffer's own turn;
+// `turnActive` without `busy` is a turn the server started -- another client,
+// a lane's report waking Main, an answered question. `busy` before `promptSent`
+// is this buffer's startup chain: there is no turn to steer yet, and a steer
+// admitted then would arrive before the prompt it means to correct.
+export
+function steerTarget
+(buf) {
+  let state
+
+  state = buf.vars('code')
+  if (state?.sessionID == null)
+    return 0
+  if (state.promptSent || (((state.busy || 0) == 0) && state.turnActive))
+    return state.sessionID
+  return 0
+}
+
 // why a prompt can't be sent now, if any. `sessionID` is a lane's when the
 // prompt goes to a child session instead of this buffer's own turn.
 export
 function promptBlocked
 (buf, sessionID) {
+  let steer
+
   // A lane prompt steers a child session. The buffer being busy is the moment it
   // is wanted -- a task call blocks Main for as long as the child runs -- and the
   // child has its own model and its own pending asks. The server holds the steer
@@ -159,8 +180,13 @@ function promptBlocked
   }
   else
     return 'ERR session missing'
-  if (buf.vars('code').busy)
+  // A turn that is running takes the prompt as a steer; only a startup chain,
+  // with no turn yet, is busy in a way that blocks.
+  steer = steerTarget(buf)
+  if (buf.vars('code').busy && (steer == 0))
     return 'Agent is busy'
+  if (steer)
+    return
   if (getProvider(buf) && getModel(buf)) {
     // ok
   }

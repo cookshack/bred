@@ -681,6 +681,64 @@ test('message menu', 'a click that is not on a message gets no message items',
        equal(items.length, 0, 'nothing offered off a message')
      })
 
+test('message menu', 'a markdown link offers to open externally',
+     async () => {
+       let buf, item, items, link
+
+       ({ buf } = await setup())
+       Ui.appendMsg(buf, 0, 'see [docs](https://example.com/x) now', 'm2:text:0', 1, { messageID: 'm2' })
+       link = buf.views[0].ele.querySelector('.code-md-link')
+       equal(link?.dataset.url, 'https://example.com/x', 'the link is drawn')
+
+       items = buf.mode.context(buf, link)
+       item = items.find(i => i.name == 'Open Externally')
+       equal(item?.cmd, 'open link externally', 'the item runs the code mode command')
+       equal(items.indexOf(item), 0, 'the link item comes before the message items')
+     })
+
+test('message menu', 'open externally is offered only for a web link',
+     async () => {
+       let buf, items, links
+
+       ({ buf } = await setup())
+       Ui.appendMsg(buf, 0, '[a](js/x.mjs) and [b](https://example.com/y)', 'm2:text:0', 1, { messageID: 'm2' })
+       links = [ ...buf.views[0].ele.querySelectorAll('.code-md-link') ]
+       equal(links.length, 2, 'both links are drawn')
+
+       items = buf.mode.context(buf, links.find(el => (el.dataset.url == 'js/x.mjs')))
+       equal(items.some(i => i.name == 'Open Externally'), false, 'a file link has no browser to go to')
+
+       items = buf.mode.context(buf, links.find(el => (el.dataset.url == 'https://example.com/y')))
+       equal(items.some(i => i.name == 'Open Externally'), true, 'the web link does')
+     })
+
+test('message menu', 'open externally opens the url the link names',
+     async () => {
+       let buf, calls, link, prev
+
+       ({ buf } = await setup())
+       Ui.appendMsg(buf, 0, '[a](https://example.com/z)', 'm2:text:0', 1, { messageID: 'm2' })
+       link = buf.views[0].ele.querySelector('.code-md-link')
+       equal(buf.mode.context(buf, link).some(i => i.name == 'Open Externally'), true)
+
+       // what context.open leaves behind for an item to read
+       globalThis.bredWin.context = { pane: Pane.holding(link), target: link }
+       prev = globalThis.tron.cmd
+       calls = []
+       globalThis.tron.cmd = (name, args) => {
+                               calls.push({ name, args })
+                               return Promise.resolve({ err: 0 })
+                             }
+       try {
+         Cmd.run('open link externally', buf)
+         equal(calls[0]?.name, 'shell.open', 'the desktop gets the request')
+         equal(calls[0]?.args[0], 'https://example.com/z', 'for the url the link names')
+       }
+       finally {
+         globalThis.tron.cmd = prev
+       }
+     })
+
 test('message menu', 'cancel steer is offered only while an entry waits in an inbox',
      async () => {
        let buf, items, target

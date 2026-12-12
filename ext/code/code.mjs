@@ -2118,6 +2118,34 @@ function menuMessage
            messageID: target?.closest?.('[data-messageid]')?.dataset.messageid }
 }
 
+// The markdown link the context menu was opened on. Items are dispatched from
+// the menu, so the click that names the link is the one that opened it, and the
+// item itself carries no url.
+function menuLink
+() {
+  let link
+
+  link = Win.current()?.context?.target?.closest?.('.code-md-link')
+  return link?.dataset.url
+}
+
+// The system browser, the same destination as a middle click on the link. The
+// current pane keeps the buffer it was reading; only the desktop opens.
+function openLinkExternally
+() {
+  let url
+
+  url = menuLink()
+  if (url == null || url.length == 0) {
+    Mess.yell('No link under the menu')
+    return
+  }
+  Tron.cmd('shell.open', [ url ], err => {
+                                    if (err)
+                                      Mess.yell('shell.open: ' + err.message)
+                                  })
+}
+
 // The raw markdown behind a rendered message. The markdown view hides the
 // marks (** and # etc) and replaces tables with widgets, so copying the
 // selection loses them; partTexts keeps what the server sent.
@@ -2209,18 +2237,30 @@ async function cancelSteer
   }
 }
 
+function isWebURL
+(url) {
+  return url?.startsWith('http://') || url?.startsWith('https://')
+}
+
 // The message items on the context menu, which is where they belong now that
 // the ⋯ button on each message is gone. A click that is not on a message gets
 // none of them.
 function contextItems
 (buf, target) {
-  let el, items, messageID
+  let el, items, link, messageID
 
+  items = []
+  // A markdown link already opens on a click; the menu adds the external
+  // browser, which until now only the middle button knew about. Only http(s)
+  // has a browser to go to -- a relative link is a file, and a fragment is a
+  // place in this buffer that `open externally` scrolls to.
+  link = target?.closest?.('.code-md-link')
+  if (isWebURL(link?.dataset.url))
+    items.push({ name: 'Open Externally', cmd: 'open link externally' })
   messageID = target?.closest?.('[data-messageid]')?.dataset.messageid
   if (messageID == null || messageID.length == 0)
-    return []
+    return items
   el = messageEl(target)
-  items = []
   if (el)
     items.push({ name: 'Copy As Markdown', cmd: 'copy message' })
   items.push({ name: 'View JSON', cmd: 'view message json' })
@@ -4290,6 +4330,7 @@ function init
   Cmd.add('copy message', copyMessage, mo)
   Cmd.add('view message json', viewMessage, mo)
   Cmd.add('remove from here', removeFromHere, mo)
+  Cmd.add('open link externally', openLinkExternally, mo)
   Cmd.add('cancel steer', cancelSteer, mo)
   Cmd.add('message prev', (u, we) => Ui.navMsg(we, -1), mo)
   Cmd.add('message next', (u, we) => Ui.navMsg(we, 1), mo)

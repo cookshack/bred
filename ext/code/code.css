@@ -499,6 +499,17 @@ div.code-thought:hover {
   width: auto;
 }
 
+/* The strip down the left of a details block is its handle too: a long output is
+   put away from anywhere along it, not only from the arrow at the top. The strip
+   is as wide as the block's own padding, so a click on it never lands on text. */
+.code-msg-tool .code-msg-rail {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 0.5rem;
+}
+
 .code-msg-tool .code-msg-text.code-msg-result {
   margin-top: 0.5rem;
   padding-top: 0.5rem;

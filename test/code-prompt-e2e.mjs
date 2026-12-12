@@ -1803,6 +1803,8 @@ test('web', 'a search is drawn as results, not as its record stream',
                'the record labels do not survive the render')
          equal(el.querySelector('.cm-content').textContent.includes('**GVM'), false,
                'and neither does the markdown punctuation')
+         equal(el.querySelector('.code-markdown-ed > .code-msg-rail')?.dataset.run, 'toggle details',
+               'the strip down the long result puts it away')
        }
        finally {
          panes.pB.setBuf = orig

@@ -1401,6 +1401,14 @@ function finalizeThinking
     appendThinking(buf, text, partId, at, sessionID)
 }
 
+// The strip down the left of a details block, which runs the arrow's command.
+// It is as wide as the block's own left padding, so a click on it never lands on
+// the text; the bar it covers keeps being drawn by the block's ::before.
+function detailsRail
+() {
+  return divCl('code-msg-rail', '', { 'data-run': 'toggle details' })
+}
+
 export
 function appendToolMsg
 (buf, callID, label, under, spec) {
@@ -1454,6 +1462,13 @@ function appendToolMsg
                                    underEl = divCl('code-msg-text code-msg-under', under)
                                  if (spec.result)
                                    resultEl = divCl('code-msg-text code-msg-under code-msg-result', spec.result)
+                                 // A long output is put away from its own bar: the strip
+                                 // down the block is a handle, so the reader does not
+                                 // have to scroll back up to the arrow.
+                                 if (underEl)
+                                   append(underEl, detailsRail())
+                                 if (resultEl)
+                                   append(resultEl, detailsRail())
                                  appendOut({ w, box },
                                            divCl('code-msg code-msg-tool',
                                                  [ divCl('code-msg-text',
@@ -1520,7 +1535,7 @@ function updateToolLabel
                         // A line with nothing under it has no arrow, so its word
                         // is not a handle either; the query is the same test the
                         // arrow is drawn by in appendToolMsg.
-                        detailEl = el.closest('.code-msg-tool')?.querySelector('.code-msg-under, .code-code-ed, .code-patch-ed')
+                        detailEl = el.closest('.code-msg-tool')?.querySelector('.code-msg-under, .code-code-ed, .code-patch-ed, .code-markdown-ed')
                         run = detailEl ? 'toggle details' : 0
                         setLabel(el, toolLabel(label, run))
                       })
@@ -1546,6 +1561,7 @@ function appendToolResult
                         if (el.querySelector('.code-msg-result'))
                           return
                         resultEl = divCl('code-msg-text code-msg-under code-msg-result', result)
+                        append(resultEl, detailsRail())
                         underEl = el.querySelector('.code-msg-under, .code-code-ed, .code-patch-ed')
                         if (underEl)
                           underEl.after(resultEl)

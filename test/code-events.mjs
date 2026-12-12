@@ -1697,6 +1697,37 @@ testDom('tool line', 'a line with nothing under it has no handle',
           el = w.querySelector('.code-msg-tool[data-callid="sh2"]')
           equal(el.querySelector('.code-msg-word'), null, 'no word link')
           equal(el.querySelector('.code-msg-arrow')?.dataset.run, undefined, 'and no toggle arrow')
+          equal(el.querySelector('.code-msg-rail'), null, 'and no strip to put it away with')
+        })
+
+// A long output is put away from its own bar: the strip down the left of the
+// block runs the toggle, so the reader does not have to scroll back to the top.
+testDom('tool line', 'the strip down a details block closes it',
+        () => {
+          let buf, el, rail, w
+
+          w = scrollableW()
+          buf = readableBuf(w)
+          Ui.appendToolMsg(buf, 'sh4', 'shell: $ long', 'line one\nline two')
+          el = w.querySelector('.code-msg-tool[data-callid="sh4"]')
+          rail = el.querySelector('.code-msg-rail')
+          equal(rail?.dataset.run, 'toggle details', 'the strip runs the arrow\'s command')
+          equal(rail?.parentElement.classList.contains('code-msg-under'), true,
+                'and it sits in the details block it puts away')
+          equal(rail?.parentElement.parentElement, el, 'which is the line\'s own block')
+        })
+
+testDom('tool line', 'a result block has its own strip',
+        () => {
+          let buf, el, w
+
+          w = scrollableW()
+          buf = readableBuf(w)
+          Ui.appendToolMsg(buf, 'ex2', 'Execute', 'the code')
+          Ui.appendToolResult(buf, 'ex2', 'the output')
+          el = w.querySelector('.code-msg-tool[data-callid="ex2"]')
+          equal(el.querySelector('.code-msg-result .code-msg-rail')?.dataset.run, 'toggle details',
+                'the result is put away from its own strip too')
         })
 
 // A word drawn before the filename must not swallow its link: the path keeps its

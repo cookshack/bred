@@ -2010,10 +2010,10 @@ async function setupLane
   await waitFor(() => created.vars('code').sessionID)
   buf = created
   view = buf.views[0]
-  // A buffer opened with its first prompt has no prompt of its own yet; the app
-  // makes one when the prompt opens. The tests make it here, as `setupPrompt`
-  // does, so everything below is the real widget.
-  CodePrompt.nestBuf(buf)
+  // `Code.init` runs once for the file and every test takes its options back, so
+  // a buffer made after the first one has no model of its own to inherit.
+  buf.vars('code').provider = 'goat'
+  buf.vars('code').model = 'test-model'
   fake.push(Fake.event('session.tool.called', { id: 'call-sub',
                                                 sessionID: 'ses-main',
                                                 assistantMessageID: 'm1',
@@ -2062,6 +2062,8 @@ async function submitLane
   await wait(20)
   equal(Css.has(rest.view.ele.querySelector('.code-prompt-w'), 'retracted'), false,
         'the prompt opens in a lane tab')
+  equal(Boolean(rest.buf.vars('code').promptBuf), true,
+        'Enter made the prompt a buffer opened with its first prompt never had')
   pb = promptWithText(rest.buf, text)
   Cmd.run('submit prompt', pb)
   await waitFor(() => lanePromptCall(rest.fake))
@@ -2131,6 +2133,28 @@ test('lane prompt', 'a finished lane takes a prompt again',
          await waitFor(() => rest.buf.vars('code').subagents.get('ses-child').status == 'running')
          equal(rest.buf.vars('code').subagents.get('ses-child').status, 'running',
                'the lane says it is working again')
+       }
+       finally {
+         rest.restore()
+       }
+     })
+
+test('prompt', 'Enter makes the prompt a prompted buffer never had',
+     async () => {
+       let rest
+
+       rest = await setupLane(0)
+       try {
+         rest.buf.vars('code').busy = 0
+         Ui.setTab(rest.buf, rest.view, 0)
+         equal(rest.buf.vars('code').promptBuf, undefined,
+               'a buffer opened with its first prompt has no prompt buffer')
+
+         Cmd.run('respond', rest.buf)
+         await wait(20)
+         equal(Boolean(rest.buf.vars('code').promptBuf), true, 'Enter makes one')
+         equal(Css.has(rest.view.ele.querySelector('.code-prompt-w'), 'retracted'), false,
+               'and opens it')
        }
        finally {
          rest.restore()

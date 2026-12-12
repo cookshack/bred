@@ -2771,6 +2771,12 @@ function next
     return
   }
 
+  // A buffer opened with its first prompt -- bred's `code hi`, or the code
+  // buffer command -- never had a prompt made: `finishStartup` nests one only
+  // for a promptless start. Enter still has to open the input.
+  if (buf.vars('code').promptBuf == null)
+    Prompt.nestBuf(buf, whichHistFromBuf(buf))
+
   openPrompt(buf, p)
 }
 

@@ -1438,6 +1438,18 @@ function appendToolMsg
                                    view.vars('code').eds = view.vars('code').eds || []
                                    view.vars('code').eds.push(patchResult.ed)
                                  }
+                                 else if (under && (spec.format == 'markdown')) {
+                                   let mdResult
+
+                                   // A tool's markdown is rendered like a message's:
+                                   // marks hidden, links clickable, tables as widgets.
+                                   // The result is a detail of the line, not a message,
+                                   // so the stylesheet takes away the message's fill.
+                                   mdResult = makeMarkdownEd(under, 1)
+                                   underEl = mdResult.el
+                                   view.vars('code').eds = view.vars('code').eds || []
+                                   view.vars('code').eds.push(mdResult.ed)
+                                 }
                                  else if (under)
                                    underEl = divCl('code-msg-text code-msg-under', under)
                                  if (spec.result)

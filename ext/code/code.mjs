@@ -23,6 +23,7 @@ import * as Comm from './comm.mjs'
 import * as Ev from './event.mjs'
 import * as PartCache from './part-cache.mjs'
 import * as Prompt from './prompt.mjs'
+import * as Search from './search.mjs'
 import * as Stop from './stop.mjs'
 import * as Subagent from './subagent.mjs'
 import * as Ui from './ui.mjs'
@@ -3576,7 +3577,8 @@ function init
                              Ui.appendToolMsg(buf,
                                               part.callID,
                                               label,
-                                              part.state.output)
+                                              Search.webMarkdown('websearch', part.state.output),
+                                              { format: 'markdown' })
                            }
                          },
                          onErr
@@ -3607,7 +3609,9 @@ function init
                           if (url)
                           Ui.appendToolMsg(buf,
                                            part.callID,
-                                           [ 'Fetch ', span(url, 'code-file', { 'data-run': 'open link', 'data-runaux': 'open link in other pane', 'data-path': url }), size ? ' (' + size + ' bytes)' : '' ])
+                                           [ 'Fetch ', span(url, 'code-file', { 'data-run': 'open link', 'data-runaux': 'open link in other pane', 'data-path': url }), size ? ' (' + size + ' bytes)' : '' ],
+                                           part.state.output,
+                                           { format: 'markdown' })
                         },
                         onErr
                         (buf, part) {

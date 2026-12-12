@@ -473,13 +473,15 @@ div.code-thought:hover {
 }
 
 .code-msg-tool > .code-code-ed,
-.code-msg-tool > .code-patch-ed {
+.code-msg-tool > .code-patch-ed,
+.code-msg-tool > .code-markdown-ed {
   position: relative;
   padding-left: 0.5rem;
 }
 
 .code-msg-tool > .code-code-ed::before,
-.code-msg-tool > .code-patch-ed::before {
+.code-msg-tool > .code-patch-ed::before,
+.code-msg-tool > .code-markdown-ed::before {
   content: '';
   position: absolute;
   left: 0.25rem;
@@ -487,6 +489,14 @@ div.code-thought:hover {
   bottom: 0;
   width: 0.25rem;
   background: var(--clr-fill);
+}
+
+/* Rendered markdown under a tool line is that line's detail, not a message of
+   its own: it keeps the bar above and loses the message's fill, and it takes
+   the line's width rather than hugging its text. */
+.code-msg-tool > .code-markdown-ed {
+  background: transparent;
+  width: auto;
 }
 
 .code-msg-tool .code-msg-text.code-msg-result {
@@ -605,12 +615,14 @@ div.code-thought:hover {
 
 .code-msg-tool.code-closed > .code-patch-ed,
 .code-msg-tool.code-closed > .code-code-ed,
+.code-msg-tool.code-closed > .code-markdown-ed,
 .code-msg-tool.code-closed > .code-msg-under {
   display: none;
 }
 
 .code-msg-tool.code-details-open > .code-patch-ed,
 .code-msg-tool.code-details-open > .code-code-ed,
+.code-msg-tool.code-details-open > .code-markdown-ed,
 .code-msg-tool.code-details-open > .code-msg-under {
   display: block;
 }
@@ -621,6 +633,7 @@ div.code-thought:hover {
 
 .code-thinking-hidden .code-msg-tool:not(.code-details-open):not(.code-closed) > .code-patch-ed,
 .code-thinking-hidden .code-msg-tool:not(.code-details-open):not(.code-closed) > .code-code-ed,
+.code-thinking-hidden .code-msg-tool:not(.code-details-open):not(.code-closed) > .code-markdown-ed,
 .code-thinking-hidden .code-msg-tool:not(.code-details-open):not(.code-closed) > .code-msg-under {
   display: none;
 }

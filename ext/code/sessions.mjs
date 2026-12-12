@@ -17,6 +17,7 @@ import { ask } from '../../js/prompt.mjs'
 import * as Comm from './comm.mjs'
 import * as Ev from './event.mjs'
 import * as Prompt from './prompt.mjs'
+import * as Search from './search.mjs'
 import * as Subagent from './subagent.mjs'
 import * as Ui from './ui.mjs'
 import * as Util from './util.mjs'
@@ -509,7 +510,21 @@ function renderHistory
     }
     // A sleep's line already states the wait, so its "Slept 30s" result would
     // only repeat it under a details arrow.
-    Ui.appendToolMsg(buf, content.id, toolLabel(buf, content), content.name == 'sleep' ? 0 : toolText(content.state))
+    renderStoredTool(content)
+  }
+
+  // A web tool's output is markdown, and a search's records are rewritten as
+  // results so a reopened transcript reads like a live one. An error is not
+  // markdown, so it keeps the plain block.
+  function renderStoredTool
+  (content) {
+    let format, under
+
+    under = (content.name == 'sleep') ? 0 : toolText(content.state)
+    format = (Search.isWebTool(content.name) && (content.state?.error == null)) ? 'markdown' : 0
+    if (format)
+      under = Search.webMarkdown(content.name, under)
+    Ui.appendToolMsg(buf, content.id, toolLabel(buf, content), under, { format })
   }
 
   function processBatch

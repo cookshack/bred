@@ -1735,6 +1735,146 @@ test('execute', 'the end marks are mono ticks in their own upright span',
        }
      })
 
+// A search's output is a record stream and a fetched page is already markdown,
+// so both are drawn as markdown under the line: the labels become a result list,
+// its links open, and its tables are tables. The line's own word is still the
+// handle that opens the block.
+test('web', 'a search is drawn as results, not as its record stream',
+     async () => {
+       let created, fake, orig, panes
+
+       ({ panes } = await setupStart())
+
+       fake = Fake.make({ responses: { 'session.create': { id: 'ses-web', time: { created: 1 } },
+                                       'session.update': {},
+                                       'session.switchAgent': {},
+                                       'session.switchModel': {},
+                                       'session.prompt': {} } })
+
+       orig = panes.pB.setBuf.bind(panes.pB)
+       panes.pB.setBuf = (b, spec, cb) => {
+                           if (b?.mode?.key == 'code') {
+                             b.vars('code').client = fake
+                             created = b
+                           }
+                           return orig(b, spec, cb)
+                         }
+
+       try {
+         let el, out
+
+         out = [ 'Title: GVM 22.04 release notes',
+                 'URL: https://greenbone.github.io/docs/latest/22.04/',
+                 'Published: 2025-01-02T00:00:00.000Z',
+                 'Author: N/A',
+                 'Highlights:',
+                 '## GVM 22.04 release notes',
+                 '',
+                 '| Package | Version |',
+                 '| --- | --- |',
+                 '| gvmd | 22.4 |' ].join('\n')
+         Cmd.run('code', panes.pB.buf, 0, 0, 'hi')
+         await waitFor(() => created?.views[0]?.ele)
+         await waitFor(() => created.vars('code').sessionID)
+         fake.push(Fake.event('session.execution.started', { sessionID: 'ses-web' }))
+         fake.push(Fake.event('session.tool.called', { id: 'call-web',
+                                                       sessionID: 'ses-web',
+                                                       assistantMessageID: 'm1',
+                                                       name: 'websearch',
+                                                       input: { query: 'gvmd 22.04' } }))
+         fake.push(Fake.event('session.tool.success', { id: 'call-web',
+                                                        sessionID: 'ses-web',
+                                                        assistantMessageID: 'm1',
+                                                        name: 'websearch',
+                                                        content: [ { type: 'text', text: out } ],
+                                                        metadata: { results: 1 } }))
+         await waitFor(() => created.views[0].ele.querySelector('.code-msg-tool[data-callid="call-web"] .code-markdown-ed'))
+         el = created.views[0].ele.querySelector('.code-msg-tool[data-callid="call-web"]')
+         equal(el.querySelector('.code-msg-under'), null, 'the record stream is not drawn as plain text')
+         equal(el.querySelector('.code-msg-label').innerText.includes('(1 results)'), true,
+               'the label still says how many hits came back')
+         equal(el.querySelector('.code-msg-word')?.dataset.run, 'toggle details',
+               'and its word still opens the block')
+         equal(el.querySelector('.code-md-link')?.dataset.path, 'https://greenbone.github.io/docs/latest/22.04/',
+               'the hit URL is a link')
+         equal(el.querySelector('.code-md-table th')?.textContent, 'Package',
+               'the hits table is a table widget')
+         equal(el.querySelector('.cm-content').textContent.includes('Highlights:'), false,
+               'the record labels do not survive the render')
+         equal(el.querySelector('.cm-content').textContent.includes('**GVM'), false,
+               'and neither does the markdown punctuation')
+       }
+       finally {
+         panes.pB.setBuf = orig
+       }
+     })
+
+test('web', 'a fetched page is drawn as markdown, and an error stays plain',
+     async () => {
+       let created, fake, orig, panes
+
+       ({ panes } = await setupStart())
+
+       fake = Fake.make({ responses: { 'session.create': { id: 'ses-fetch', time: { created: 1 } },
+                                       'session.update': {},
+                                       'session.switchAgent': {},
+                                       'session.switchModel': {},
+                                       'session.prompt': {} } })
+
+       orig = panes.pB.setBuf.bind(panes.pB)
+       panes.pB.setBuf = (b, spec, cb) => {
+                           if (b?.mode?.key == 'code') {
+                             b.vars('code').client = fake
+                             created = b
+                           }
+                           return orig(b, spec, cb)
+                         }
+
+       try {
+         let el
+
+         Cmd.run('code', panes.pB.buf, 0, 0, 'hi')
+         await waitFor(() => created?.views[0]?.ele)
+         await waitFor(() => created.vars('code').sessionID)
+         fake.push(Fake.event('session.execution.started', { sessionID: 'ses-fetch' }))
+         fake.push(Fake.event('session.tool.called', { id: 'call-fetch',
+                                                       sessionID: 'ses-fetch',
+                                                       assistantMessageID: 'm1',
+                                                       name: 'webfetch',
+                                                       input: { url: 'https://example.com/docs' } }))
+         fake.push(Fake.event('session.tool.success', { id: 'call-fetch',
+                                                        sessionID: 'ses-fetch',
+                                                        assistantMessageID: 'm1',
+                                                        name: 'webfetch',
+                                                        content: [ { type: 'text', text: '# A page\n\nsee [the docs](https://example.com/docs)' } ] }))
+         await waitFor(() => created.views[0].ele.querySelector('.code-msg-tool[data-callid="call-fetch"] .code-markdown-ed'))
+         el = created.views[0].ele.querySelector('.code-msg-tool[data-callid="call-fetch"]')
+         equal(el.querySelector('.code-md-link')?.dataset.path, 'https://example.com/docs',
+               'a link in the page opens')
+         equal(el.querySelector('.cm-content').textContent.includes('# A page'), false,
+               'the heading mark is hidden')
+         // An error is a message, not markdown, so it keeps the plain block.
+         fake.push(Fake.event('session.tool.called', { id: 'call-fetcherr',
+                                                       sessionID: 'ses-fetch',
+                                                       assistantMessageID: 'm1',
+                                                       name: 'webfetch',
+                                                       input: { url: 'https://example.com/gone' } }))
+         fake.push(Fake.event('session.tool.failed', { id: 'call-fetcherr',
+                                                       sessionID: 'ses-fetch',
+                                                       assistantMessageID: 'm1',
+                                                       name: 'webfetch',
+                                                       content: [],
+                                                       error: 'fetch failed' }))
+         await waitFor(() => created.views[0].ele.querySelector('.code-msg-tool[data-callid="call-fetcherr"] .code-msg-under'))
+         el = created.views[0].ele.querySelector('.code-msg-tool[data-callid="call-fetcherr"]')
+         equal(el.querySelector('.code-markdown-ed'), null, 'the failure is not rendered as markdown')
+         equal(el.querySelector('.code-msg-under').textContent, 'fetch failed', 'it is the plain block')
+       }
+       finally {
+         panes.pB.setBuf = orig
+       }
+     })
+
 test('subagent', 'task prompt stays in main, child output goes to its tab',
      async () => {
        let created, fake, orig, panes, prompt

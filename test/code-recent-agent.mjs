@@ -1,4 +1,4 @@
-// `most recent agent` answers "No other agent" while another agent is open.
+// `most recent agent` answers "Only agent" while another agent is open.
 //
 // Two things made it lie. The list it chooses from was built only by
 // `Pane.onSetBuf`, so it held the code buffers shown since `Code.init` and not
@@ -11,7 +11,7 @@
 //
 // The command is a way to get to another agent. It should prefer one that is not
 // already on screen, but when every agent is on screen it still switches to the
-// next one; only a second agent that does not exist is "No other agent".
+// next one; "Only agent" is said only when no second agent exists.
 
 import { equal } from 'node:assert/strict'
 import * as Code from '../ext/code/code.mjs'
@@ -122,7 +122,7 @@ test('most recent agent', 'an agent in a retracted frame is not on screen',
        await press()
 
        equal(Pane.current().buf == B, true, 'the hidden frame\'s agent is reachable')
-       equal(yells().includes('No other agent'), false, 'it did not claim there is no other agent')
+       equal(yells().includes('Only agent'), false, 'it did not claim this was the only agent')
 
        await press()
 
@@ -143,7 +143,7 @@ test('most recent agent', 'an agent that was never shown is still an agent',
        await press()
 
        equal(Pane.current().buf == B, true, 'the open agent that was never shown is reachable')
-       equal(yells().includes('No other agent'), false, 'it did not claim there is no other agent')
+       equal(yells().includes('Only agent'), false, 'it did not claim this was the only agent')
      })
 
 test('most recent agent', 'every agent on screen still cycles to the next one',
@@ -164,7 +164,7 @@ test('most recent agent', 'every agent on screen still cycles to the next one',
        await press()
 
        equal(p.buf == B, true, 'a press with every agent visible still switches')
-       equal(yells().includes('No other agent'), false, 'it did not claim there is no other agent')
+       equal(yells().includes('Only agent'), false, 'it did not claim this was the only agent')
      })
 
 test('most recent agent', 'a tab with a second agent visible prefers the one off screen',
@@ -209,7 +209,7 @@ test('most recent agent', 'a press from the sidebar switches the code view next 
        equal(pR.buf == side, true, 'the sidebar kept its own buffer')
      })
 
-test('most recent agent', 'one agent is the only no other agent',
+test('most recent agent', 'a lone agent is the only agent',
      async () => {
        let A, p, tab
 
@@ -222,7 +222,7 @@ test('most recent agent', 'one agent is the only no other agent',
        await press()
 
        equal(Pane.current().buf == A, true, 'the only agent stays')
-       equal(yells().includes('No other agent'), true, 'and that is the one case that says so')
+       equal(yells().includes('Only agent'), true, 'and that is the one case that says so')
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

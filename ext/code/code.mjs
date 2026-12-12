@@ -3278,7 +3278,7 @@ function isShownInCurrentTab
   Pane.forEach(pane => {
                  // A retracted frame is not on screen. Its pane still holds the
                  // buffer it had when the frame was hidden, so counting it said
-                 // "No other agent" while that agent was nowhere in sight.
+                 // "Only agent" while that agent was nowhere in sight.
                  if (pane.buf == b && pane.frame.tab == tab && (Css.has(pane.frame.el, 'retracted') == 0))
                    f = 1
                })
@@ -3318,7 +3318,7 @@ function agentPane
 // Snapshot the recency order starting just after cur (cur wraps at the end),
 // preferring an agent that is not already on screen in this tab. Visibility is
 // a preference, not a filter: when every agent is on screen the cycle still
-// moves, because telling the reader there is no other agent would be false.
+// moves, because telling the reader this is the only agent would be false.
 function startAgentCycle
 (cur, tab) {
   let i, order, start
@@ -3351,7 +3351,7 @@ function mostRecentAgent
     agentCycle = startAgentCycle(cur, tab)
   list = agentCycle.list
   if (list.every(b => b == cur)) {
-    Mess.yell('No other agent')
+    Mess.yell('Only agent')
     agentCycle = 0
     return
   }

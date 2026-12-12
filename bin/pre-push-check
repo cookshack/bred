@@ -4,9 +4,38 @@
 # see .husky/pre-commit for why the suite moved here. --e2e runs just the e2e
 # files; --quiet logs without the noise; --stamp writes the stamp for a tree
 # another gate already verified (a loop land, whose round ran check and the full
-# suite at the recorded tip).
+# suite at the recorded tip). The suite runs one file per process (bin/run-tests),
+# and the gate runs in a memory-bounded systemd scope when a user session has one.
 
 set +e
+
+# Bound the gate's memory. The per-file runner (bin/run-tests) keeps any one
+# test file small; this puts the whole gate in its own cgroup so a runaway
+# worker is the process the kernel kills, not the editor that started the push.
+# A systemd user session is needed for that. Without one (a container, a CI
+# runner, a shell with no user manager) the gate runs unbounded and says so in
+# its log; the per-file cap is still in force.
+memoryMax=${PRE_PUSH_MEMORY_MAX:-3G}
+memoryHigh=${PRE_PUSH_MEMORY_HIGH:-2G}
+memorySwapMax=${PRE_PUSH_MEMORY_SWAP_MAX:-512M}
+bounded=0
+
+if [ "$BRED_PRE_PUSH_BOUNDED" = 1 ]; then
+  bounded=1
+elif [ -z "$BRED_PRE_PUSH_BOUNDED" ] && command -v systemd-run >/dev/null 2>&1 &&
+     systemd-run --user --scope -q --collect \
+       -p MemoryHigh="$memoryHigh" -p MemoryMax="$memoryMax" \
+       -p MemorySwapMax="$memorySwapMax" true >/dev/null 2>&1; then
+  self=$(cd "$(dirname "$0")" && pwd)/$(basename "$0") || exit 2
+  export BRED_PRE_PUSH_BOUNDED=1
+  export PRE_PUSH_MEMORY_MAX="$memoryMax"
+  export PRE_PUSH_MEMORY_HIGH="$memoryHigh"
+  export PRE_PUSH_MEMORY_SWAP_MAX="$memorySwapMax"
+  exec systemd-run --user --scope -q --collect \
+    -p MemoryHigh="$memoryHigh" -p MemoryMax="$memoryMax" \
+    -p MemorySwapMax="$memorySwapMax" \
+    -- "$self" "$@"
+fi
 
 mode=full
 quiet=0
@@ -53,6 +82,13 @@ verified() {
 }
 
 printf '== %s %s %s %s\n' "$(date -Is)" "$(git rev-parse --abbrev-ref HEAD)" "$(git log -1 --format='%h %s')" "$mode" > "$log"
+
+if [ "$bounded" = 1 ]; then
+  printf 'bounded: systemd scope, MemoryMax=%s MemoryHigh=%s MemorySwapMax=%s\n' \
+    "$memoryMax" "$memoryHigh" "$memorySwapMax" >> "$log"
+else
+  printf 'bounded: no (no systemd user scope)\n' >> "$log"
+fi
 
 if [ "$quiet" = 1 ]; then
   echo "verify: running $mode checks"

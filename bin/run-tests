@@ -1,13 +1,59 @@
 #!/bin/bash
-# Run test files in parallel, one mocha process per file.
-# Usage: bin/run-tests test/foo.mjs test/bar.mjs
-# JOBS=n overrides the worker count (defaults to the cpu count).
+# Run test files in parallel, one mocha process per file, each with a bounded
+# heap. Run the whole suite through this: one process for every file keeps
+# every window and editor a test left behind, and the retained state -- not any
+# one test -- is what used to grow to gigabytes and take the machine down.
+# Usage: bin/run-tests [--ignore GLOB]... test/foo.mjs test/bar.mjs
+# JOBS=n overrides the worker count (default 4).
+# HEAP=n overrides the per-file heap cap in MB (default 768).
 
 set +e
 
+heap=${HEAP:-768}
+args=()
+ignores=()
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --ignore)
+      if [ $# -lt 2 ]; then
+        echo "run-tests: --ignore needs a pattern" >&2
+        exit 2
+      fi
+      ignores+=( "$2" )
+      shift 2
+      ;;
+    -*)
+      echo "run-tests: unknown option $1" >&2
+      exit 2
+      ;;
+    *)
+      args+=( "$1" )
+      shift
+      ;;
+  esac
+done
+
+case "$heap" in
+  ''|*[!0-9]*)
+    echo "run-tests: HEAP must be a number of MB, got '$heap'" >&2
+    exit 2
+    ;;
+esac
+
+# Do not filter on a test's spelling: a file may register with globalThis.it
+# (render-golden) or only through imports (em-order), and a grep for "test('"
+# silently dropped both.
 files=()
-for f in "$@"; do
-  if [ -f "$f" ] && grep -q "test('" "$f"; then
+for f in "${args[@]}"; do
+  [ -f "$f" ] || continue
+  skip=0
+  for pat in "${ignores[@]}"; do
+    case "$f" in
+      $pat) skip=1 ;;
+    esac
+  done
+  if [ "$skip" -eq 0 ]; then
     files+=( "$f" )
   fi
 done
@@ -17,7 +63,7 @@ if [ ${#files[@]} -eq 0 ]; then
   exit 2
 fi
 
-jobs=${JOBS:-$(nproc)}
+jobs=${JOBS:-4}
 if [ "$jobs" -gt "${#files[@]}" ]; then
   jobs=${#files[@]}
 fi
@@ -31,7 +77,7 @@ cd "$root" || exit 2
 tmp=$(mktemp -d) || exit 2
 trap 'rm -rf "$tmp"' EXIT
 
-echo "== ${#files[@]} files, $jobs workers"
+echo "== ${#files[@]} files, $jobs workers, ${heap}MB heap"
 
 start=$(date +%s)
 running=0
@@ -41,17 +87,21 @@ for f in "${files[@]}"; do
     wait -n
     running=$((running-1))
   done
-  node node_modules/mocha/bin/mocha.js --exit "$f" > "$tmp/$i.out" 2>&1 &
+  node --max-old-space-size="$heap" node_modules/mocha/bin/mocha.js --exit "$f" > "$tmp/$i.out" 2>&1 &
   i=$((i+1))
   running=$((running+1))
 done
 wait
 
 status=0
+empty=0
 for ((j=0; j<i; j++)); do
   echo "== ${files[$j]}"
   cat "$tmp/$j.out"
   if grep -qE '^ *[0-9]+ passing' "$tmp/$j.out"; then
+    if grep -qE '^ *0 passing' "$tmp/$j.out"; then
+      empty=$((empty+1))
+    fi
     if grep -qE '^ *[0-9]+ failing' "$tmp/$j.out"; then
       status=1
     fi
@@ -62,6 +112,6 @@ done
 
 passing=$(cat "$tmp"/*.out | grep -oE '^ *[0-9]+ passing' | awk '{s+=$1} END {print s+0}')
 failing=$(cat "$tmp"/*.out | grep -oE '^ *[0-9]+ failing' | awk '{s+=$1} END {print s+0}')
-echo "== $passing passing, $failing failing, $(( $(date +%s) - start ))s"
+echo "== $passing passing, $failing failing, $empty files with no tests, $(( $(date +%s) - start ))s"
 
 exit $status

@@ -1067,7 +1067,11 @@ div.code-thought:hover {
      text tracks -- the title and the first prompt -- share the leftover, so both
      are bounded that way and both clip their own text. */
   grid-template-columns: min-content minmax(min-content, max-content) min-content minmax(0, 1fr) minmax(0, 1fr);
-  grid-gap: 0.5rem;
+  /* No column gap: a selected row paints one background across its cells, and a
+     gap between the tracks would show through it. The cells that used to follow
+     a gap carry it as `padding-left` below, so the columns line up exactly as
+     before. The row gap stays, so rows and a hit's snippet keep their spacing. */
+  grid-gap: 0.5rem 0;
 }
 
 .code-sessions-h {
@@ -1076,21 +1080,30 @@ div.code-thought:hover {
   align-items: center;
 }
 
-/* One row is one element, so the row the keyboard is on can keep a single
-   background across the whole grid instead of one box per cell with the column
-   gaps showing through. The row spans the list's columns and subgrids them, so
-   every cell still lines up with the same track on every row. The row gap is
-   the list's `grid-gap` for the snippet a search hit puts under its cells. */
+/* One row is one element, but it has no box of its own: `display: contents`
+   makes its cells grid items of the list, so every row shares the list's
+   columns. That is what lines the age and title columns up across rows, without
+   relying on a subgrid the app's stylesheet loading cannot be counted on to
+   apply. The element is still the row for the code: its cells are what carry the
+   selected fill. */
 .code-sessions-row {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: subgrid;
-  grid-auto-rows: min-content;
-  row-gap: 0.5rem;
+  display: contents;
 }
 
-/* The selected row: Enter opens it and `n`/`p` move it. The fill is the one
-   Dir marks its current row with and Execute its current command. */
+/* The columns that used to follow a `grid-gap: 0.5rem` carry that gap as
+   padding now that the column gap is zero, so text starts where it did and a
+   selected row's cells meet with no seam. The ✗ has its own padding and needs
+   none. The snippet spans the columns and starts at the row's edge. */
+.code-sessions-id,
+.code-sessions-age,
+.code-sessions-title,
+.code-sessions-first {
+  padding-left: 0.5rem;
+}
+
+/* The selected row's cells: Enter opens the row and `n`/`p` move it. The fill is
+   the one Dir marks its current row with and Execute its current command, and
+   with no column gap it runs the row's whole width. */
 .code-sessions-current {
   background-color: var(--clr-fill);
 }

@@ -302,7 +302,8 @@ test('moreRow', 'names what was cut',
      })
 
 // The list is keyboard-usable: a row is always selected, and a fresh list starts
-// on its first one.
+// on its first one. The fill is on the row's cells, because the row element is
+// `display: contents` and has no box to paint.
 test('showSessions', 'a drawn list selects its first row',
      () => {
        let l, rows
@@ -311,11 +312,12 @@ test('showSessions', 'a drawn list selects its first row',
        Sessions.showSessions(l.view, { data: [ session('ses_a'), session('ses_b', 'ses_a', 'explore') ], dropped: 0 })
        rows = [ ...l.w.querySelectorAll('.code-sessions-row') ]
        equal(rows.length, 2)
-       equal(rows[0].classList.contains('code-sessions-current'), true,
-             'no row is selected when the list is drawn')
-       equal(rows[1].classList.contains('code-sessions-current'), false,
+       equal(rows[0].querySelectorAll('.code-sessions-current').length, 5,
+             'the first row\'s cells are not filled')
+       equal(rows[1].querySelectorAll('.code-sessions-current').length, 0,
              'the second row is selected instead of the first')
-       equal(l.w.querySelectorAll('.code-sessions-current').length, 1,
+       equal([ ...l.w.querySelectorAll('.code-sessions-row') ]
+         .filter(r => r.querySelector('.code-sessions-current')).length, 1,
              'more than one row carries the selection')
      })
 
@@ -388,7 +390,7 @@ function searchView
 function currentRow
 (buf) {
   return [ ...buf.anyView(1).eleOrReserved.querySelectorAll('.code-sessions-row') ]
-    .findIndex(r => r.classList.contains('code-sessions-current'))
+    .findIndex(r => r.querySelector('.code-sessions-current'))
 }
 
 // A real Code Sessions pane holding `sessions`, drawn through the real fetch:
@@ -544,9 +546,9 @@ test('showSessions', 'each row draws its own first prompt, or an empty cell',
        b = session('ses_b', 'ses_a', 'explore')
        Sessions.showSessions(l.view, { data: [ a, b ], dropped: 0 })
        rows = [ ...l.w.querySelectorAll('.code-sessions-row') ]
-       equal(rows[0].querySelector('.code-sessions-first').className, 'code-sessions-first')
+       equal(rows[0].querySelector('.code-sessions-first').classList.contains('code-sessions-first'), true)
        equal(rows[0].querySelector('.code-sessions-first').textContent, 'the original ask')
-       equal(rows[1].querySelector('.code-sessions-first').className, 'code-sessions-first',
+       equal(rows[1].querySelector('.code-sessions-first').classList.contains('code-sessions-first'), true,
              'the child row has its own cell')
        equal(rows[1].querySelector('.code-sessions-first').textContent, '')
      })
@@ -572,18 +574,18 @@ test('showSessions', 'the id is short and the age sits between it and the title'
        s.time = { created: Date.now() - (5 * 60000), updated: Date.now() - (5 * 60000) }
        Sessions.showSessions(l.view, { data: [ s ], dropped: 0 })
        cells = [ ...l.w.querySelector('.code-sessions-row').children ]
-       equal(cells[1].className, 'code-sessions-id')
+       equal(cells[1].classList.contains('code-sessions-id'), true)
        equal(cells[1].textContent, 'dc462d12')
        equal(cells[1].getAttribute('data-hover'), 'Open Code Session: ses_dc462d12fffeql04G7PAJTstqe',
              'the full id is Bred\'s hover text')
        equal(cells[1].getAttribute('title'), null, 'the browser title is not used')
-       equal(cells[2].className, 'code-sessions-age')
+       equal(cells[2].classList.contains('code-sessions-age'), true)
        equal(cells[2].textContent, '5m')
        equal(cells[2].getAttribute('title'), null, 'the browser title is not used')
        equal(cells[2].getAttribute('data-hover').startsWith('Last activity: '), true,
              'the absolute time is Bred\'s hover text')
-       equal(cells[3].className, 'code-sessions-title')
-       equal(cells[4].className, 'code-sessions-first')
+       equal(cells[3].classList.contains('code-sessions-title'), true)
+       equal(cells[4].classList.contains('code-sessions-first'), true)
      })
 
 // The list is driven from the keyboard: `n`/`p` move the selected row, and at
@@ -623,7 +625,7 @@ test('selection', 'moving the selection scrolls the row into view, and recenter 
        buf = await drawnList([ session('ses_a'), session('ses_b'), session('ses_c') ])
        calls = []
        rows = [ ...buf.anyView(1).eleOrReserved.querySelectorAll('.code-sessions-row') ]
-       rows[1].scrollIntoView = opts => calls.push(opts)
+       rows[1].firstElementChild.scrollIntoView = opts => calls.push(opts)
 
        Cmd.run('next session', buf)
        equal(calls.length, 1, 'moving the selection did not scroll the new row into view')
@@ -647,7 +649,7 @@ test('selection', 'PageDown and PageUp move a page, and Home/End reach the ends'
        // Lay the list out as a pane would: a 60px list of 20px rows shows three
        // rows, so a page step is two rows (one row stays on screen).
        Object.defineProperty(w, 'clientHeight', { value: 60, configurable: 1 })
-       first = w.querySelector('.code-sessions-row')
+       first = w.querySelector('.code-sessions-row').firstElementChild
        first.getBoundingClientRect = () => ({ height: 20 })
 
        Cmd.run('scroll down', buf)
@@ -720,9 +722,9 @@ test('search', 'a result list selects its first hit',
 
        rows = [ ...l.w.querySelectorAll('.code-sessions-row') ]
        equal(rows.length, 2, 'the hits did not draw')
-       equal(rows[0].classList.contains('code-sessions-current'), true,
+       equal(rows[0].querySelector('.code-sessions-current') ? 1 : 0, 1,
              'the first hit is not selected')
-       equal(rows[1].classList.contains('code-sessions-current'), false)
+       equal(rows[1].querySelector('.code-sessions-current') ? 1 : 0, 0)
        equal(rows[0].querySelector('.code-sessions-snippet') ? 1 : 0, 1,
              'the hit with a snippet did not draw it inside its row')
      })
@@ -992,9 +994,9 @@ test('deleteSession', 'the delete confirm asks in the pane and removes the row',
        await waitFor(() => w.querySelectorAll('.code-sessions-id').length == 1, 3000)
        equal(removed.join(), 'ses_del_one', 'the row that was clicked was not the one removed')
        equal(w.querySelectorAll('.code-sessions-id').length, 1, 'the deleted row is still listed')
-       equal(w.querySelectorAll('.code-sessions-current').length, 1,
+       equal([ ...w.querySelectorAll('.code-sessions-row') ].filter(r => r.querySelector('.code-sessions-current')).length, 1,
              'no row is selected after the selected row was deleted')
-       equal(w.querySelector('.code-sessions-current .code-sessions-id').textContent, 'del_two',
+       equal(w.querySelector('.code-sessions-current.code-sessions-id').textContent, 'del_two',
              'the next row did not take the deleted row\'s place in the selection')
      })
 

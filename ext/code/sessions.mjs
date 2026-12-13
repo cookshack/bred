@@ -130,9 +130,9 @@ function listRows
   return [ ...w.querySelectorAll('.code-sessions-row') ]
 }
 
-// One list row: the cells as one element, so the row that the keyboard is on
-// can carry a single background across the whole grid instead of one box per
-// cell with the column gaps showing through.
+// One list row: the cells as one element. It is `display: contents` in the
+// stylesheet, so the cells are the list grid's items and every row shares its
+// columns; the element is the row for the code, not a box of its own.
 function sessionRow
 (cells) {
   return divCl('code-sessions-row', cells)
@@ -143,10 +143,14 @@ function sessionRow
 // end stays put and a delete cannot leave the selection off the list, and it is
 // kept on the buffer so the next command can step from where the last one left
 // off.
+//
+// The fill goes on the row's cells, not on the row: a `display: contents` row
+// has no box to paint, and the list has no column gap for the cells to leave a
+// seam through.
 export
 function selectRow
 (view, i, skipScroll) {
-  let all, row, w
+  let all, cell, cells, row, w
 
   w = view.eleOrReserved?.querySelector('.code-sessions-w')
   if (w == null)
@@ -160,9 +164,12 @@ function selectRow
   if (isNaN(i) || (i < 0))
     i = 0
   i = Math.min(i, all.length - 1)
-  all.forEach(r => Css.remove(r, 'code-sessions-current'))
+  all.forEach(r => {
+                [ ...r.children ].forEach(c => Css.remove(c, 'code-sessions-current'))
+              })
   row = all[i]
-  Css.add(row, 'code-sessions-current')
+  cells = [ ...row.children ]
+  cells.forEach(c => Css.add(c, 'code-sessions-current'))
   view.buf.vars('Code Sessions').sel = i
   // The list scrolls in whichever ancestor is taller than the pane, so the
   // browser picks the scroller; the nearest block keeps the row beside the
@@ -170,8 +177,21 @@ function selectRow
   // `skipScroll` so seeding the selection does not move the list.
   if (skipScroll == 1)
     return i
-  row.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+  cell = row.firstElementChild
+  if (cell)
+    cell.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
   return i
+}
+
+// The row the keyboard is on, or 0 when no cell carries the fill yet.
+function selectedRow
+(view) {
+  let w
+
+  w = view.eleOrReserved?.querySelector('.code-sessions-w')
+  if (w == null)
+    return 0
+  return listRows(w).find(r => r.querySelector('.code-sessions-current')) || 0
 }
 
 // Sessions reopened from history store subagent calls as `task` (live events
@@ -1072,7 +1092,7 @@ function init
     w = view.eleOrReserved?.querySelector('.code-sessions-w')
     rows = w ? listRows(w) : []
     h = w?.clientHeight || 0
-    rh = rows[0]?.getBoundingClientRect().height || 0
+    rh = rows[0]?.firstElementChild?.getBoundingClientRect().height || 0
     if ((h <= 0) || (rh <= 0))
       return 1
     return Math.max(1, Math.floor(h / rh) - 1)
@@ -1108,11 +1128,11 @@ function init
   // other buffers give the point.
   function recenterSelected
   () {
-    let row
+    let cell
 
-    row = View.current().eleOrReserved?.querySelector('.code-sessions-current')
-    if (row)
-      row.scrollIntoView?.({ block: 'center', inline: 'nearest' })
+    cell = selectedRow(View.current())?.firstElementChild
+    if (cell)
+      cell.scrollIntoView?.({ block: 'center', inline: 'nearest' })
   }
 
   // Enter on the list opens the row the keyboard is on, through the same path a
@@ -1121,7 +1141,7 @@ function init
   () {
     let cell, row
 
-    row = View.current().eleOrReserved?.querySelector('.code-sessions-current')
+    row = selectedRow(View.current())
     cell = row?.querySelector('.code-sessions-id')
     if (cell)
       openSession(cell)

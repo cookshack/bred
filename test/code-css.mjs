@@ -228,29 +228,28 @@ test('first prompt', 'both text columns clip to one line inside their track',
                                                                   })
      })
 
-// A row is one element so the selected row can carry a single background across
-// the whole grid: the cells are still in the list's columns, because the row
-// spans them and subgrids them, which is what keeps the age and title columns
-// lined up across rows. The row gap repeats the list's gap for the snippet a
-// search hit puts under its cells, and the same `min-content` row sizing keeps
-// that snippet from shrinking away (see the snippet test below).
-test('rows', 'a row is one element that keeps the list columns',
+// A row is one element so the code has a row to select and delete, but it has no
+// box of its own: `display: contents` makes its cells items of the list's one
+// grid, which is what lines the age and title columns up across rows. The list
+// has no column gap, so a selected row's cells paint one continuous fill; the
+// cells that used to follow a gap carry it as padding, which keeps the text
+// where it was.
+test('rows', 'a row is one element whose cells are the list grid items',
      () => {
-       equal(value(css, '.code-sessions-row', 'grid-column'),
-             '1 / -1',
-             'a row does not span the list\'s columns')
        equal(value(css, '.code-sessions-row', 'display'),
-             'grid',
-             'a row is not the grid its cells are laid out in')
-       equal(value(css, '.code-sessions-row', 'grid-template-columns'),
-             'subgrid',
-             'a row does not share the list\'s tracks, so its columns drift from the rows beside it')
-       equal(value(css, '.code-sessions-row', 'grid-auto-rows'),
-             'min-content',
-             'a row leaves its snippet `auto`, which has no automatic minimum')
-       equal(value(css, '.code-sessions-row', 'row-gap'),
-             '0.5rem',
-             'a search hit\'s snippet no longer has the gap its cells had from the list')
+             'contents',
+             'a row is a box of its own, so its cells do not share the list\'s columns')
+       equal(value(css, '.code-sessions-w', 'grid-gap'),
+             '0.5rem 0',
+             'a column gap leaves a seam through the selected row\'s fill')
+       ;[ '.code-sessions-id',
+          '.code-sessions-age',
+          '.code-sessions-title',
+          '.code-sessions-first' ].forEach(selector => {
+                                             equal(value(css, selector, 'padding-left'),
+                                                   '0.5rem',
+                                                   selector + ' lost the gap the column used to have')
+                                           })
      })
 
 // One row is always selected: Enter opens it and n/p move it. The fill is the

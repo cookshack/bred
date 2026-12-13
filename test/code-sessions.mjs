@@ -420,48 +420,22 @@ test('moreRow', 'names what was cut',
        equal(el.textContent, '… newest 1000 root sessions shown')
      })
 
-// A search hit's row has five cells, not four. Deleting by a fixed four
-// children left the snippet behind, under the next session.
-test('rowElements', 'takes a whole list row',
+// The list is keyboard-usable: a row is always selected, and a fresh list starts
+// on its first one.
+test('showSessions', 'a drawn list selects its first row',
      () => {
-       let el, w
+       let l, rows
 
-       w = globalThis.document.createElement('div')
-       w.innerHTML = '<div class="code-sessions-del"></div><div class="code-sessions-id"></div><div class="code-sessions-age"></div><div class="code-sessions-title"></div>'
-              + '<div class="code-sessions-del"></div><div class="code-sessions-id"></div><div class="code-sessions-age"></div><div class="code-sessions-title"></div>'
-       el = w.querySelector('.code-sessions-id')
-       equal(Sessions.rowElements(w, el).length, 4, 'a four-cell row is four elements')
-     })
-
-test('rowElements', 'takes the snippet of a search hit too',
-     () => {
-       let el, w
-
-       w = globalThis.document.createElement('div')
-       w.innerHTML = '<div class="code-sessions-del"></div><div class="code-sessions-id"></div><div class="code-sessions-age"></div><div class="code-sessions-title"></div><div class="code-sessions-snippet"></div>'
-              + '<div class="code-sessions-del"></div><div class="code-sessions-id"></div><div class="code-sessions-age"></div><div class="code-sessions-title"></div><div class="code-sessions-snippet"></div>'
-       el = w.querySelector('.code-sessions-id')
-       equal(Sessions.rowElements(w, el).length, 5, 'the snippet belongs to the hit above it')
-       equal(Sessions.rowElements(w, el).at(-1).className, 'code-sessions-snippet')
-     })
-
-test('rowElements', 'stops at the end of the list',
-     () => {
-       let el, w
-
-       w = globalThis.document.createElement('div')
-       w.innerHTML = '<div class="code-sessions-del"></div><div class="code-sessions-id"></div><div class="code-sessions-age"></div><div class="code-sessions-title"></div>'
-       el = w.querySelector('.code-sessions-id')
-       equal(Sessions.rowElements(w, el).length, 4)
-     })
-
-test('rowElements', 'a stale element is nothing',
-     () => {
-       let el, w
-
-       w = globalThis.document.createElement('div')
-       el = globalThis.document.createElement('div')
-       equal(Sessions.rowElements(w, el).length, 0)
+       l = listView()
+       Sessions.showSessions(l.view, { data: [ session('ses_a'), session('ses_b', 'ses_a', 'explore') ], dropped: 0 })
+       rows = [ ...l.w.querySelectorAll('.code-sessions-row') ]
+       equal(rows.length, 2)
+       equal(rows[0].classList.contains('code-sessions-current'), true,
+             'no row is selected when the list is drawn')
+       equal(rows[1].classList.contains('code-sessions-current'), false,
+             'the second row is selected instead of the first')
+       equal(l.w.querySelectorAll('.code-sessions-current').length, 1,
+             'more than one row carries the selection')
      })
 
 // The pane the list draws into, with its file label. Seeded with a row from an
@@ -499,6 +473,60 @@ function firstPromptBridge
   prev = globalThis.tron
   globalThis.tron = { acmd: name => Promise.resolve(name == 'code.firstPrompts' ? answer : {}) }
   return () => (globalThis.tron = prev)
+}
+
+// A `listView()` a search can draw into: `showSearchResults` finds the pane's
+// view through the buffer, so the fixture has to answer `anyView`.
+function searchView
+() {
+  let l, view
+
+  l = listView()
+  view = l.view
+  view.buf.anyView = () => view
+  return l
+}
+
+// The index of the row the keyboard is on, or -1 when none is marked.
+function currentRow
+(buf) {
+  return [ ...buf.anyView(1).eleOrReserved.querySelectorAll('.code-sessions-row') ]
+    .findIndex(r => r.classList.contains('code-sessions-current'))
+}
+
+// A real Code Sessions pane holding `sessions`, drawn through the real fetch:
+// the movement and Enter commands act on `View.current()`, so a stand-in view
+// would not exercise them.
+async function drawnList
+(sessions) {
+  let buf, server
+
+  if (Mode.get('Code Sessions')?.cmds?.[ 'Open Code Session' ] == null)
+    Sessions.init([], {})
+  setupPanes()
+  server = { session: { list: async () => ({ data: sessions, cursor: {} }) },
+             message: { list: async () => ({ data: [] }) } }
+  Cmd.run('code sessions')
+  await waitFor(() => (Pane.current()?.buf?.mode?.key == 'code sessions'), 2000)
+  buf = Pane.current().buf
+  injectClient(buf, server)
+  Cmd.run('refresh', buf)
+  await waitFor(() => (buf.anyView(1)?.eleOrReserved?.querySelectorAll('.code-sessions-row').length == sessions.length), 3000)
+  return buf
+}
+
+// The server spawn the open path expects, pointed at a port nothing listens on:
+// the load fails and says so, which is past the buffer this test reads.
+function spawnBridge
+() {
+  globalThis.tron.acmd = async name => (name == 'code.mounts') ? [] : { data: {} }
+  globalThis.tron.cmd = async () => 'code-spawn-ch'
+  globalThis.tron.receive = (ch, cb) => {
+                              if (ch == 'code-spawn-ch')
+                                cb({ err: 0, url: 'http://127.0.0.1:9' })
+                              else
+                                cb({ err: 0 })
+                            }
 }
 
 // A store that cannot be read is an answer, not a silence: the list sits on
@@ -632,16 +660,17 @@ test('showSessions', 'rows are drawn and the file label counts them',
 // the row or borrowing another session's prompt.
 test('showSessions', 'each row draws its own first prompt, or an empty cell',
      () => {
-       let cells, l
+       let l, rows
 
        l = listView()
        Sessions.showSessions(l.view, { data: [ session('ses_a'), session('ses_b', 'ses_a', 'explore') ], dropped: 0 },
                              { ses_a: 'the original ask' })
-       cells = [ ...l.w.children ]
-       equal(cells[4].className, 'code-sessions-first')
-       equal(cells[4].textContent, 'the original ask')
-       equal(cells[9].className, 'code-sessions-first', 'the child row has its own cell')
-       equal(cells[9].textContent, '')
+       rows = [ ...l.w.querySelectorAll('.code-sessions-row') ]
+       equal(rows[0].querySelector('.code-sessions-first').className, 'code-sessions-first')
+       equal(rows[0].querySelector('.code-sessions-first').textContent, 'the original ask')
+       equal(rows[1].querySelector('.code-sessions-first').className, 'code-sessions-first',
+             'the child row has its own cell')
+       equal(rows[1].querySelector('.code-sessions-first').textContent, '')
      })
 
 test('showSessions', 'a cut list says how much was shown',
@@ -664,7 +693,7 @@ test('showSessions', 'the id is short and the age sits between it and the title'
        s = session('ses_dc462d12fffeql04G7PAJTstqe')
        s.time = { created: Date.now() - (5 * 60000), updated: Date.now() - (5 * 60000) }
        Sessions.showSessions(l.view, { data: [ s ], dropped: 0 })
-       cells = [ ...l.w.children ]
+       cells = [ ...l.w.querySelector('.code-sessions-row').children ]
        equal(cells[1].className, 'code-sessions-id')
        equal(cells[1].textContent, 'dc462d12')
        equal(cells[1].getAttribute('data-hover'), 'Open Code Session: ses_dc462d12fffeql04G7PAJTstqe',
@@ -677,6 +706,93 @@ test('showSessions', 'the id is short and the age sits between it and the title'
              'the absolute time is Bred\'s hover text')
        equal(cells[3].className, 'code-sessions-title')
        equal(cells[4].className, 'code-sessions-first')
+     })
+
+// The list is driven from the keyboard: `n`/`p` move the selected row, and at
+// either end the selection stays on the last row rather than wrapping.
+test('selection', 'n and p move the selected row and stop at the ends',
+     async () => {
+       let buf
+
+       buf = await drawnList([ session('ses_a'), session('ses_b'), session('ses_c') ])
+       equal(currentRow(buf), 0, 'the list did not start on its first row')
+
+       Cmd.run('next session', buf)
+       equal(currentRow(buf), 1, 'n did not move down one row')
+       Cmd.run('next session', buf)
+       equal(currentRow(buf), 2)
+       Cmd.run('next session', buf)
+       equal(currentRow(buf), 2, 'n ran past the last row')
+
+       Cmd.run('previous session', buf)
+       equal(currentRow(buf), 1, 'p did not move up one row')
+       Cmd.run('previous session', buf)
+       Cmd.run('previous session', buf)
+       equal(currentRow(buf), 0, 'p ran past the first row')
+     })
+
+// Enter opens the row the keyboard is on, without a mouse: the same path a click
+// on the row's id takes.
+test('selection', 'Enter opens the row the list starts on',
+     async () => {
+       let buf, opened
+
+       buf = await drawnList([ session('ses_enter_one'), session('ses_enter_two') ])
+       spawnBridge()
+       opened = () => Buf.find(b => (b.mode.key == 'code') && (b.vars('code').sessionID == 'ses_enter_one'))
+
+       Cmd.run('open selected session', buf)
+       await waitFor(opened, 3000)
+       // Let the open path settle (the fake server's load fails and says so)
+       // before the harness takes this test's document away.
+       await wait(150)
+       equal(opened() ? 1 : 0, 1, 'Enter did not open the selected session')
+     })
+
+test('selection', 'Enter opens the row n moved to',
+     async () => {
+       let buf, opened
+
+       buf = await drawnList([ session('ses_enter_one'), session('ses_enter_two') ])
+       spawnBridge()
+       opened = () => Buf.find(b => (b.mode.key == 'code') && (b.vars('code').sessionID == 'ses_enter_two'))
+
+       Cmd.run('next session', buf)
+       equal(currentRow(buf), 1)
+       Cmd.run('open selected session', buf)
+       await waitFor(opened, 3000)
+       await wait(150)
+       equal(opened() ? 1 : 0, 1, 'Enter opened a row other than the selected one')
+     })
+
+// A result list is the same surface as the session list, so it starts on its
+// first hit and Enter opens that one.
+test('search', 'a result list selects its first hit',
+     async () => {
+       let l, prev, rows
+
+       prev = globalThis.tron
+       globalThis.tron = { acmd: name => Promise.resolve(name == 'code.searchSessions'
+                                                         ? { rows: [ { id: 'ses_hit_one', directory: '/tmp', title: 'one', time_created: 1, snippet_source: 'a needle here' },
+                                                                     { id: 'ses_hit_two', directory: '/tmp', title: 'two', time_created: 2 } ],
+                                                             dropped: 0 }
+                                                         : {}) }
+       try {
+         l = searchView()
+         Sessions.showSearchResults(l.view.buf, 'needle')
+         await wait(100)
+       }
+       finally {
+         globalThis.tron = prev
+       }
+
+       rows = [ ...l.w.querySelectorAll('.code-sessions-row') ]
+       equal(rows.length, 2, 'the hits did not draw')
+       equal(rows[0].classList.contains('code-sessions-current'), true,
+             'the first hit is not selected')
+       equal(rows[1].classList.contains('code-sessions-current'), false)
+       equal(rows[0].querySelector('.code-sessions-snippet') ? 1 : 0, 1,
+             'the hit with a snippet did not draw it inside its row')
      })
 
 // A session is identified by its id, not by the directory it lives in. The list
@@ -943,6 +1059,10 @@ test('deleteSession', 'the delete confirm asks in the pane and removes the row',
        await waitFor(() => w.querySelectorAll('.code-sessions-id').length == 1, 3000)
        equal(removed.join(), 'ses_del_one', 'the row that was clicked was not the one removed')
        equal(w.querySelectorAll('.code-sessions-id').length, 1, 'the deleted row is still listed')
+       equal(w.querySelectorAll('.code-sessions-current').length, 1,
+             'no row is selected after the selected row was deleted')
+       equal(w.querySelector('.code-sessions-current .code-sessions-id').textContent, 'del_two',
+             'the next row did not take the deleted row\'s place in the selection')
      })
 
 // A Code Sessions buffer is a div buffer: its mode binds the movement keys
@@ -960,7 +1080,7 @@ test('deleteSession', 'the delete confirm asks in the pane and removes the row',
 //
 // The pin is the lookup, not a grep: it drives the real Code Sessions map through
 // `Em.look` and asserts the command each arrow lands on is one the app registers.
-test('keys', 'both horizontal arrows resolve to a command a div buffer can run and move by one',
+test('keys', 'the arrows and the row keys resolve to commands a div buffer can run',
      () => {
        let buf
 
@@ -984,26 +1104,29 @@ test('keys', 'both horizontal arrows resolve to a command a div buffer can run a
                minors: [] }
 
        ;[ [ 'ArrowRight', 'Forward' ],
-          [ 'ArrowLeft', 'Backward' ] ].forEach(pair => {
-                                                  let found
+          [ 'ArrowLeft', 'Backward' ],
+          [ 'n', 'Next session' ],
+          [ 'p', 'Previous session' ],
+          [ 'Enter', 'Open selected session' ] ].forEach(pair => {
+                                                           let found
 
-                                                  Em.look([ { e: { key: pair[0],
-                                                                   code: pair[0],
-                                                                   ctrlKey: 0,
-                                                                   altKey: 0,
-                                                                   shiftKey: 0,
-                                                                   preventDefault: () => {} },
-                                                              mouse: 0 } ],
-                                                          Em.mainGetActive(buf),
-                                                          buf,
-                                                          (map, to) => {
-                                                            found = to
-                                                          })
-                                                  equal(found, pair[1].toLowerCase(),
-                                                        pair[0] + ' resolves to ' + JSON.stringify(found) + ', not a command a Code Sessions buffer can run')
-                                                  equal(Cmd.get(found, buf) ? 1 : 0, 1,
-                                                        pair[0] + ' names a command the app does not register')
-                                                })
+                                                           Em.look([ { e: { key: pair[0],
+                                                                            code: pair[0],
+                                                                            ctrlKey: 0,
+                                                                            altKey: 0,
+                                                                            shiftKey: 0,
+                                                                            preventDefault: () => {} },
+                                                                       mouse: 0 } ],
+                                                                   Em.mainGetActive(buf),
+                                                                   buf,
+                                                                   (map, to) => {
+                                                                     found = to
+                                                                   })
+                                                           equal(found, pair[1].toLowerCase(),
+                                                                 pair[0] + ' resolves to ' + JSON.stringify(found) + ', not a command a Code Sessions buffer can run')
+                                                           equal(Cmd.get(found, buf) ? 1 : 0, 1,
+                                                                 pair[0] + ' names a command the app does not register')
+                                                         })
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

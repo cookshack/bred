@@ -228,6 +228,40 @@ test('first prompt', 'both text columns clip to one line inside their track',
                                                                   })
      })
 
+// A row is one element so the selected row can carry a single background across
+// the whole grid: the cells are still in the list's columns, because the row
+// spans them and subgrids them, which is what keeps the age and title columns
+// lined up across rows. The row gap repeats the list's gap for the snippet a
+// search hit puts under its cells, and the same `min-content` row sizing keeps
+// that snippet from shrinking away (see the snippet test below).
+test('rows', 'a row is one element that keeps the list columns',
+     () => {
+       equal(value(css, '.code-sessions-row', 'grid-column'),
+             '1 / -1',
+             'a row does not span the list\'s columns')
+       equal(value(css, '.code-sessions-row', 'display'),
+             'grid',
+             'a row is not the grid its cells are laid out in')
+       equal(value(css, '.code-sessions-row', 'grid-template-columns'),
+             'subgrid',
+             'a row does not share the list\'s tracks, so its columns drift from the rows beside it')
+       equal(value(css, '.code-sessions-row', 'grid-auto-rows'),
+             'min-content',
+             'a row leaves its snippet `auto`, which has no automatic minimum')
+       equal(value(css, '.code-sessions-row', 'row-gap'),
+             '0.5rem',
+             'a search hit\'s snippet no longer has the gap its cells had from the list')
+     })
+
+// One row is always selected: Enter opens it and n/p move it. The fill is the
+// same one Dir marks its current row with and Execute its current command.
+test('rows', 'the selected row is filled like the current row in other lists',
+     () => {
+       equal(value(css, '.code-sessions-current', 'background-color'),
+             'var(--clr-fill)',
+             'the selected row has no fill, so the list does not say which row Enter opens')
+     })
+
 test('delete', 'the delete button is a control, not a stray glyph',
      () => {
        // The row's other two columns are monospace and the grid's first track is

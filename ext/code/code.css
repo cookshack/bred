@@ -1076,6 +1076,25 @@ div.code-thought:hover {
   align-items: center;
 }
 
+/* One row is one element, so the row the keyboard is on can keep a single
+   background across the whole grid instead of one box per cell with the column
+   gaps showing through. The row spans the list's columns and subgrids them, so
+   every cell still lines up with the same track on every row. The row gap is
+   the list's `grid-gap` for the snippet a search hit puts under its cells. */
+.code-sessions-row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-auto-rows: min-content;
+  row-gap: 0.5rem;
+}
+
+/* The selected row: Enter opens it and `n`/`p` move it. The fill is the one
+   Dir marks its current row with and Execute its current command. */
+.code-sessions-current {
+  background-color: var(--clr-fill);
+}
+
 /* The row's delete button. Every sibling in the row is monospace and the grid's
    first track is `min-content`, so the ✗ has to be the same monospace glyph or
    the column sizes itself to a different character than the two beside it. It

@@ -179,34 +179,62 @@ function moreRow
   return divCl('code-sessions-more', '… newest ' + n + ' ' + what + ' shown')
 }
 
-// One list row is not one element: it is the three cells the grid lays out
-// (✗, id, title), and a search hit adds a snippet cell after them. They are
-// siblings, so a row starts at a ✗ and ends where the next ✗ begins. Removing
-// by a fixed offset left the snippet behind after a delete from a search
-// result. The clicked cell can be the id or the title as well as the ✗, so the
-// row is found from whichever one was clicked.
+// One list row is one element (`code-sessions-row`), which holds the cells and
+// shares the list's grid columns (see the rule in ext/code/code.css). A row's
+// cells are found from the row instead of by scanning from one ✗ to the next,
+// so deleting a search hit takes its snippet with it.
 export
-function rowElements
-(w, el) {
-  let all, at, end, i, start
+function rowOf
+(el) {
+  return el?.closest?.('.code-sessions-row') || 0
+}
 
-  all = [ ...w.children ]
-  at = all.indexOf(el)
-  if (at < 0)
-    return []
-  start = at
-  for (i = at; i >= 0; i--)
-    if (all[i].classList?.contains('code-sessions-del')) {
-      start = i
-      break
-    }
-  end = all.length
-  for (i = start + 1; i < all.length; i++)
-    if (all[i].classList?.contains('code-sessions-del')) {
-      end = i
-      break
-    }
-  return all.slice(start, end)
+// The rows of a drawn list, in order.
+function listRows
+(w) {
+  return [ ...w.querySelectorAll('.code-sessions-row') ]
+}
+
+// One list row: the cells as one element, so the row that the keyboard is on
+// can carry a single background across the whole grid instead of one box per
+// cell with the column gaps showing through.
+function sessionRow
+(cells) {
+  return divCl('code-sessions-row', cells)
+}
+
+// Mark row `i` as the one the keyboard is on: the row Enter opens and `n`/`p`
+// move. The index is clamped to the rows that are drawn, so a step past either
+// end stays put and a delete cannot leave the selection off the list, and it is
+// kept on the buffer so the next command can step from where the last one left
+// off.
+export
+function selectRow
+(view, i, skipScroll) {
+  let all, row, w
+
+  w = view.eleOrReserved?.querySelector('.code-sessions-w')
+  if (w == null)
+    return -1
+  all = listRows(w)
+  if (all.length == 0) {
+    view.buf.vars('Code Sessions').sel = -1
+    return -1
+  }
+  i = Number(i)
+  if (isNaN(i) || (i < 0))
+    i = 0
+  i = Math.min(i, all.length - 1)
+  all.forEach(r => Css.remove(r, 'code-sessions-current'))
+  row = all[i]
+  Css.add(row, 'code-sessions-current')
+  view.buf.vars('Code Sessions').sel = i
+  // The list scrolls in whichever ancestor is taller than the pane, so the
+  // browser picks the scroller; the nearest block keeps the row beside the
+  // reader rather than centring the whole list on it.
+  if (skipScroll == 0)
+    row.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+  return i
 }
 
 // Sessions reopened from history store subagent calls as `task` (live events
@@ -626,14 +654,14 @@ function extractSnippet
 export
 function showSearchResults
 (buf, phrase) {
-  let w
+  let view, w
 
   function draw
   (res) {
     let el, rows
 
     w.innerHTML = ''
-    el = buf.anyView(1)?.eleOrReserved?.querySelector('.edMl-file')
+    el = view.eleOrReserved?.querySelector('.edMl-file')
     if (res?.error) {
       if (el)
         el.innerText = 'Search failed: ' + res.error
@@ -654,44 +682,47 @@ function showSearchResults
                         isTitle = 1
                       }
                       if (snippet.length == 0)
-                        return [ divCl('code-sessions-del', '✗',
-                                       { 'data-run': 'delete session',
-                                         'data-session-id': s.id,
-                                         'data-session-dir': s.directory }),
-                                 divCl('code-sessions-id', shortID(s.id),
-                                       { 'data-run': 'open code session',
-                                         'data-session-id': s.id,
-                                         'data-session-dir': s.directory,
-                                         'data-session-workspace': workspaceOf(s),
-                                         'data-session-agent': s.agent || '',
-                                         'data-session-time': s.time_created,
-                                         'data-hover': 'Open Code Session: ' + s.id }),
-                                 sessionAge(s.time_updated ?? s.time_created),
-                                 sessionTitle(s.parent_id, s.agent, (s.title || '').split('\n')[0]),
-                                 sessionFirst(s.first) ]
+                        return sessionRow([ divCl('code-sessions-del', '✗',
+                                                  { 'data-run': 'delete session',
+                                                    'data-session-id': s.id,
+                                                    'data-session-dir': s.directory }),
+                                            divCl('code-sessions-id', shortID(s.id),
+                                                  { 'data-run': 'open code session',
+                                                    'data-session-id': s.id,
+                                                    'data-session-dir': s.directory,
+                                                    'data-session-workspace': workspaceOf(s),
+                                                    'data-session-agent': s.agent || '',
+                                                    'data-session-time': s.time_created,
+                                                    'data-hover': 'Open Code Session: ' + s.id }),
+                                            sessionAge(s.time_updated ?? s.time_created),
+                                            sessionTitle(s.parent_id, s.agent, (s.title || '').split('\n')[0]),
+                                            sessionFirst(s.first) ])
                       snippet = isTitle ? 'Title: ' + snippet : snippet
-                      return [ divCl('code-sessions-del', '✗',
-                                     { 'data-run': 'delete session',
-                                       'data-session-id': s.id,
-                                       'data-session-dir': s.directory }),
-                               divCl('code-sessions-id', shortID(s.id),
-                                     { 'data-run': 'open code session',
-                                       'data-session-id': s.id,
-                                       'data-session-dir': s.directory,
-                                       'data-session-workspace': workspaceOf(s),
-                                       'data-session-agent': s.agent || '',
-                                       'data-session-time': s.time_created,
-                                       'data-hover': 'Open Code Session: ' + s.id }),
-                               sessionAge(s.time_updated ?? s.time_created),
-                               sessionTitle(s.parent_id, s.agent, (s.title || '').split('\n')[0]),
-                               sessionFirst(s.first),
-                               divCl('code-sessions-snippet', snippet) ]
+                      return sessionRow([ divCl('code-sessions-del', '✗',
+                                                { 'data-run': 'delete session',
+                                                  'data-session-id': s.id,
+                                                  'data-session-dir': s.directory }),
+                                          divCl('code-sessions-id', shortID(s.id),
+                                                { 'data-run': 'open code session',
+                                                  'data-session-id': s.id,
+                                                  'data-session-dir': s.directory,
+                                                  'data-session-workspace': workspaceOf(s),
+                                                  'data-session-agent': s.agent || '',
+                                                  'data-session-time': s.time_created,
+                                                  'data-hover': 'Open Code Session: ' + s.id }),
+                                          sessionAge(s.time_updated ?? s.time_created),
+                                          sessionTitle(s.parent_id, s.agent, (s.title || '').split('\n')[0]),
+                                          sessionFirst(s.first),
+                                          divCl('code-sessions-snippet', snippet) ])
                     }))
     if (res.dropped)
       append(w, moreRow(rows.length, 'matches'))
+    // A fresh result list starts on its first hit, like the list does.
+    selectRow(view, 0, 1)
   }
 
-  w = buf.anyView(1)?.eleOrReserved?.querySelector('.code-sessions-w')
+  view = buf.anyView(1)
+  w = view?.eleOrReserved?.querySelector('.code-sessions-w')
   if (w == null)
     return
 
@@ -701,7 +732,7 @@ function showSearchResults
   {
     let searchEl
 
-    searchEl = buf.anyView(1)?.eleOrReserved?.querySelector('.code-sessions-search')
+    searchEl = view.eleOrReserved?.querySelector('.code-sessions-search')
     if (searchEl)
       searchEl.innerText = '✕'
   }
@@ -749,24 +780,26 @@ function showSessions
                     let s
 
                     s = r.session
-                    return [ divCl('code-sessions-del', '✗',
-                                   { 'data-run': 'delete session',
-                                     'data-session-id': s.id,
-                                     'data-session-dir': view.buf.dir }),
-                             divCl('code-sessions-id', shortID(s.id),
-                                   { 'data-run': 'open code session',
-                                     'data-session-id': s.id,
-                                     'data-session-dir': view.buf.dir,
-                                     'data-session-workspace': workspaceOf(s),
-                                     'data-session-agent': s.agent || '',
-                                     'data-session-time': s.time?.created,
-                                     'data-hover': 'Open Code Session: ' + s.id }),
-                             sessionAge(s.time?.updated ?? s.time?.created),
-                             sessionTitle(s.parentID, s.agent, (s.title || ('New session - ' + new Date(s.time?.created || Date.now()).toISOString())).split('\n')[0], r.depth),
-                             sessionFirst(firsts?.[ s.id ]) ]
+                    return sessionRow([ divCl('code-sessions-del', '✗',
+                                              { 'data-run': 'delete session',
+                                                'data-session-id': s.id,
+                                                'data-session-dir': view.buf.dir }),
+                                        divCl('code-sessions-id', shortID(s.id),
+                                              { 'data-run': 'open code session',
+                                                'data-session-id': s.id,
+                                                'data-session-dir': view.buf.dir,
+                                                'data-session-workspace': workspaceOf(s),
+                                                'data-session-agent': s.agent || '',
+                                                'data-session-time': s.time?.created,
+                                                'data-hover': 'Open Code Session: ' + s.id }),
+                                        sessionAge(s.time?.updated ?? s.time?.created),
+                                        sessionTitle(s.parentID, s.agent, (s.title || ('New session - ' + new Date(s.time?.created || Date.now()).toISOString())).split('\n')[0], r.depth),
+                                        sessionFirst(firsts?.[ s.id ]) ])
                   }))
   if (answer.dropped)
     append(w, moreRow(rows.length, view.buf.vars('Code Sessions').showSubagents ? 'sessions' : 'root sessions'))
+  // A fresh list starts on its first row, so one is always selected.
+  selectRow(view, 0, 1)
 }
 
 // The first prompts for the sessions just listed, keyed by id. This is a store
@@ -908,6 +941,14 @@ function init
 
   function openCodeSession
   (u, we) {
+    openSession(we.e.target)
+  }
+
+  // Open the session a row names. The row's id cell carries the session's facts
+  // (`data-session-*`), and both a click on it and Enter on the selected row
+  // hand this the same cell.
+  function openSession
+  (el) {
     let sessionID, sessionDir, sessionWorkspace, sessionAgent, ts, pane, name, existing
 
     function open
@@ -1023,11 +1064,11 @@ function init
       function draw
       () {
         Pane.current().buf.views.forEach(view => {
-                                           let el
+                                           let mountsEl
 
-                                           el = view.ele?.querySelector('.code-prompt-mounts')
-                                           if (el)
-                                             Ui.renderMounts(el, state, draw)
+                                           mountsEl = view.ele?.querySelector('.code-prompt-mounts')
+                                           if (mountsEl)
+                                             Ui.renderMounts(mountsEl, state, draw)
                                          })
       }
 
@@ -1062,11 +1103,11 @@ function init
                                                              })
     }
 
-    sessionID = we.e.target.dataset.sessionId
-    sessionDir = we.e.target.dataset.sessionDir
-    sessionWorkspace = we.e.target.dataset.sessionWorkspace
-    sessionAgent = we.e.target.dataset.sessionAgent
-    ts = we.e.target.dataset.sessionTime
+    sessionID = el.dataset.sessionId
+    sessionDir = el.dataset.sessionDir
+    sessionWorkspace = el.dataset.sessionWorkspace
+    sessionAgent = el.dataset.sessionAgent
+    ts = el.dataset.sessionTime
     if (ts)
       ts = Number(ts)
 
@@ -1086,6 +1127,33 @@ function init
       chooseMounts()
     else
       open(null)
+  }
+
+  // `n`/`p` step the selected row. At either end the selection stays on the
+  // last row rather than wrapping, so a held key cannot run off the list.
+  function moveSelection
+  (delta) {
+    let i, view
+
+    view = View.current()
+    i = view.buf.vars('Code Sessions').sel
+    if ((i == null) || (i < 0))
+      i = 0
+    else
+      i += delta
+    selectRow(view, i)
+  }
+
+  // Enter on the list opens the row the keyboard is on, through the same path a
+  // click on the row's id takes.
+  function openSelected
+  () {
+    let cell, row
+
+    row = View.current().eleOrReserved?.querySelector('.code-sessions-current')
+    cell = row?.querySelector('.code-sessions-id')
+    if (cell)
+      openSession(cell)
   }
 
   function deleteSession
@@ -1112,18 +1180,25 @@ function init
                   Comm.ensureClient(buf)
                     .then(c => c.session.remove({ sessionID }))
                     .then(() => {
+                            let sel
+
+                            // One row stays selected: the deleted row's own
+                            // place, or the row above it when it was the last.
+                            sel = buf.vars('Code Sessions').sel
                             buf.views.forEach(view => {
-                                                let w, el
+                                                let el, idx, row, w
 
                                                 w = view.eleOrReserved?.querySelector('.code-sessions-w')
                                                 el = w?.querySelector('[data-session-id="' + sessionID + '"]')
-                                                if (el) {
-                                                  let n
-
-                                                  rowElements(w, el).forEach(rowEl => rowEl.remove())
-                                                  n = w.querySelectorAll('.code-sessions-id').length
-                                                  updateCount(view, n)
-                                                }
+                                                row = rowOf(el)
+                                                if (row == null)
+                                                  return
+                                                idx = listRows(w).indexOf(row)
+                                                row.remove()
+                                                updateCount(view, w.querySelectorAll('.code-sessions-id').length)
+                                                if ((idx >= 0) && (idx < sel))
+                                                  sel -= 1
+                                                selectRow(view, sel, 1)
                                               })
                           })
               })
@@ -1166,15 +1241,25 @@ function init
 
   Cmd.add('quit search or bury', quitSearchOrBury, mo)
 
+  Cmd.add('next session', () => moveSelection(1), mo)
+
+  Cmd.add('previous session', () => moveSelection(-1), mo)
+
+  Cmd.add('open selected session', () => openSelected(), mo)
+
   Em.on('g', 'refresh', mo)
   Em.on('q', 'quit search or bury', mo)
   Em.on('s', 'search sessions', mo)
-  Em.on('n', 'next line', mo)
-  Em.on('p', 'previous line', mo)
+  // `n`/`p` step the selected row, and Enter opens it, so the list is usable
+  // without the mouse: one row is always selected and the keys move that
+  // selection rather than a text point the redraw would leave behind.
+  Em.on('n', 'next session', mo)
+  Em.on('p', 'previous session', mo)
+  Em.on('Enter', 'open selected session', mo)
   Em.on('Backspace', 'scroll up', mo)
   Em.on(' ', 'scroll down', mo)
-  Em.on('ArrowUp', 'previous line', mo)
-  Em.on('ArrowDown', 'next line', mo)
+  Em.on('ArrowUp', 'previous session', mo)
+  Em.on('ArrowDown', 'next session', mo)
   // `forward`/`backward`, which js/bred.mjs's `initDivMode` registers for every
   // div buffer, not `forward character`/`backward character`: those two are
   // ext/hex's, on Hex's own mode, and no Code Sessions buffer can reach them, so

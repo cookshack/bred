@@ -10,10 +10,10 @@ import { findDataDir } from './main-oc-data.mjs'
 // when it hit the cap, and it never returns the 50 it used to quietly pretend
 // was everything.
 //
-// The same store answers a cheaper question for the Code Sessions list: the
-// first prompt each session was given (`firstPrompts`). The server's
-// `session.title` is not that text -- opencode rewrites a title from a later
-// prompt -- so the list reads the original out of the messages instead.
+// The same store answers the Code Sessions list itself: its rows, ordered as the
+// server ordered them, each carrying the first prompt the session was given.
+// The server's `session.title` is not that text -- opencode rewrites a title
+// from a later prompt -- so the list reads the original out of the messages.
 
 // The newest N matches are shown. Same shape as the session list's cap, but
 // smaller: a match carries a transcript snippet, so a row is heavier than a
@@ -104,32 +104,84 @@ function firstPromptRows
   return rows
 }
 
-// The first prompt of each session in `ids`, keyed by id, for the Code Sessions
-// list. The list itself comes from the server, so this read is supplementary: a
-// store that is not there, or cannot be read, leaves the column empty rather
-// than stopping the list. The reason travels anyway, for a caller that wants to
-// log it.
+// The list is capped rather than paged by a click. A 5000-message transcript is
+// slow to open, but a session row is cheap: the loop rig's 444 sessions at one
+// directory are 300 KB and a few hundred milliseconds in all, so the newest
+// thousand is room to grow and still cannot hang the buffer. `dropped` says the
+// cap was hit, so the list says so instead of looking complete.
 export
-function firstPrompts
-(dir, ids, base) {
-  let db, out
+function maxSessions
+() {
+  return 1000
+}
 
-  out = {}
+// The Code Sessions list, read from the store rather than over the server's
+// `session.list`. Both answer the same rows, but the server answer costs a
+// container: opening the list used to call `Comm.ensureClient`, so merely
+// looking at sessions started a code server for the directory -- a docker run,
+// its health check and, when `docker/opencode/` had changed, an image rebuild.
+// The rows are on disk, in the same file `search` opens.
+//
+// The order is the server's (most recently updated first), and the cap is asked
+// for one row past itself so `dropped` is known rather than assumed. The first
+// prompt rides in the same read, because the column is on every row and a
+// second round trip was only there because the rows came from the server.
+export
+function listSessions
+(dir, showSubagents, limit, base) {
+  let db
+
+  limit = limit || maxSessions()
   try {
+    let out
+
     db = openStore(dir, base)
     if (db == null)
-      return { data: out }
-    for (let row of firstPromptRows(db, (ids || []).map(id => ({ id }))))
-      if (row.first)
-        out[ row.id ] = row.first
-    return { data: out }
+      return { data: [], dropped: 0 }
+    out = sessionRows(db, showSubagents, limit)
+    return { data: out.data, dropped: out.dropped }
   }
   catch (err) {
-    return { data: out, error: err.message }
+    return { data: [], dropped: 0, error: err.message }
   }
   finally {
     db?.close()
   }
+}
+
+function sessionRows
+(db, showSubagents, limit) {
+  let cols, data, dropped, table
+
+  table = sessionTable(db)
+  cols = columns(db, table)
+  data = db.prepare(`
+    SELECT id, title, directory, time_created, time_updated, parent_id, agent,
+           ${cols.metadata ? 'metadata' : 'NULL'} as metadata
+    FROM ${table}
+    ${showSubagents ? '' : 'WHERE parent_id IS NULL'}
+    ORDER BY coalesce(time_updated, time_created) DESC, time_created DESC
+    LIMIT ?
+  `).all(limit + 1)
+  dropped = data.length > limit ? 1 : 0
+  data = data.slice(0, limit)
+  firstPromptRows(db, data)
+  return { data: data.map(serverRow), dropped }
+}
+
+// The shape the server's `session.list` answered, which `showSessions` draws:
+// the store's columns are snake-case and its times are two columns rather than a
+// nested object.
+function serverRow
+(row) {
+  return { id: row.id,
+           title: row.title,
+           directory: row.directory,
+           parentID: row.parent_id,
+           agent: row.agent,
+           metadata: row.metadata,
+           first: row.first,
+           time: { created: row.time_created, updated: row.time_updated } }
 }
 
 // A store that is not there is not an error to report: a directory that has

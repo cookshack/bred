@@ -265,8 +265,8 @@ async function onAcmd
   if (name == 'code.searchSessions')
     return Code.onSearchSessions(e, args)
 
-  if (name == 'code.firstPrompts')
-    return Code.onFirstPrompts(e, args)
+  if (name == 'code.listSessions')
+    return Code.onListSessions(e, args)
 
   if (name == 'code.usage')
     return Code.onUsage(e, args)

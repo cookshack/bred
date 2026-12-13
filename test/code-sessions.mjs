@@ -292,125 +292,6 @@ test('fetchMessages', 'never sends an order with a cursor',
              'each later page walks the cursor')
      })
 
-// A stub session store that serves `total` sessions, `page` at a time when one
-// is named, and hands out a cursor, the way the real one does. With `rootsOnly`
-// it also serves the parentID=null view, so a test can see which query the list
-// asked for.
-function fakeSessions
-(total, rootsOnly) {
-  let calls, all
-
-  function list
-  (params) {
-    let limit, rows, start
-
-    calls.push({ ...params })
-    limit = params.limit || 50
-    rows = (params.parentID == null) ? all.filter(s => s.parentID == null) : all
-    start = params.cursor ? Number(params.cursor) : 0
-    return { data: rows.slice(start, start + limit),
-             cursor: (start + limit) < rows.length ? { next: String(start + limit) } : {} }
-  }
-
-  calls = []
-  all = []
-  for (let i = 0; i < total; i++)
-    all.push({ id: 'ses_' + (total - 1 - i),
-               parentID: (rootsOnly && (i % 3)) ? 'ses_parent' : undefined,
-               title: 's' + (total - 1 - i),
-               time: { created: total - 1 - i } })
-
-  return { calls: () => calls,
-           c: { session: { list: async params => list(params) } } }
-}
-
-// The server serves 50 rows when no size is named, and a directory with the
-// loop rig in it has hundreds, so the list has to ask for more and follow the
-// cursor. A single page was the whole bug: nine of those fifty were roots.
-test('fetchSessions', 'reads past the first page',
-     async () => {
-       let fake, out
-
-       fake = fakeSessions(444)
-       out = await Sessions.fetchSessions(fake.c, { directory: '/w' })
-       equal(out.data.length, 444, 'every session is handed back, not the first 50')
-       equal(out.dropped, 0, 'and nothing was left behind')
-     })
-
-test('fetchSessions', 'asks for a page larger than the server default',
-     async () => {
-       let fake
-
-       fake = fakeSessions(444)
-       await Sessions.fetchSessions(fake.c, { directory: '/w' })
-       equal(fake.calls()[0].limit, 200, 'the first request names its own size')
-       equal(fake.calls()[0].limit > 50, true, 'which is more than the 50 a bare request gets')
-     })
-
-test('fetchSessions', 'stops at the cap and says so',
-     async () => {
-       let fake, out
-
-       fake = fakeSessions(5000)
-       out = await Sessions.fetchSessions(fake.c, { directory: '/w' }, 400)
-       equal(out.data.length, 400, 'capped')
-       equal(out.dropped, 1, 'and knows there is more')
-     })
-
-test('fetchSessions', 'a store under the cap drops nothing',
-     async () => {
-       let fake, out
-
-       fake = fakeSessions(97)
-       out = await Sessions.fetchSessions(fake.c, { directory: '/w' })
-       equal(out.data.length, 97)
-       equal(out.dropped, 0, 'the cursor ran out exactly at the cap')
-     })
-
-test('fetchSessions', 'an empty store is fine',
-     async () => {
-       let fake, out
-
-       fake = fakeSessions(0)
-       out = await Sessions.fetchSessions(fake.c, { directory: '/w' })
-       equal(out.data.length, 0)
-       equal(out.dropped, 0)
-     })
-
-test('fetchSessions', 'later pages carry only the cursor',
-     async () => {
-       let fake
-
-       // The filters travel inside the cursor, so resending them buys nothing;
-       // a page asks for the cursor and the size it wants.
-       fake = fakeSessions(500)
-       await Sessions.fetchSessions(fake.c, { directory: '/w', parentID: null })
-       equal(fake.calls()[0].directory, '/w')
-       equal(fake.calls()[0].parentID, null, 'the first page carries the filter')
-       equal(fake.calls().slice(1).every(c => c.cursor && ('directory' in c) == false && ('parentID' in c) == false),
-             true,
-             'later pages walk only the cursor')
-     })
-
-// Subagents outnumber roots, so the newest fifty rows at a busy directory are
-// mostly workers: filtering after the fetch showed nine roots out of 95. When
-// they are hidden the server filters, so the page is roots.
-test('listOpts', 'hides subagents at the server, not after the fact',
-     () => {
-       equal(Sessions.listOpts('/w', 0).parentID, null,
-             'children are not requested when subagents are hidden')
-       equal('parentID' in Sessions.listOpts('/w', 1), false,
-             'children are requested when subagents are shown')
-       equal(Sessions.listOpts('/w', 0).directory, '/w')
-     })
-
-test('maxSessions', 'is generous enough for a busy loop directory',
-     () => {
-       // 444 sessions at ~/src/bred; 50 was the server default that truncated,
-       // so the cap has to be well clear of a rig's day, not just above it.
-       equal(Sessions.maxSessions() > 500, true)
-     })
-
 test('moreRow', 'names what was cut',
      () => {
        let el
@@ -463,15 +344,31 @@ function listView
                    buf: { dir: '/tmp', vars: () => ({ showSubagents: 0 }) } } }
 }
 
-// fetchSessionList asks the store for the rows' first prompts through the tron
-// bridge. `answer` is what that call resolves to; the bridge is restored after,
-// because a list of one chat's sessions must not leak into the next test.
-function firstPromptBridge
+// A session row as `code.listSessions` answers it: the server's `session.list`
+// shape, with the first prompt the store attaches to it.
+function listRow
+(s) {
+  return { id: s.id,
+           title: s.title,
+           directory: '/tmp',
+           parentID: s.parentID,
+           agent: s.agent,
+           metadata: s.metadata,
+           first: s.first,
+           time: s.time || { created: 1 } }
+}
+
+// `fetchSessionList` asks main for the list through the tron bridge. `answer` is
+// what that call resolves to (a rejected promise makes the call fail too); the
+// bridge is restored after, because a list of one chat's sessions must not leak
+// into the next test.
+function listBridge
 (answer) {
   let prev
 
   prev = globalThis.tron
-  globalThis.tron = { acmd: name => Promise.resolve(name == 'code.firstPrompts' ? answer : {}) }
+  globalThis.tron = { ...prev,
+                      acmd: name => Promise.resolve(name == 'code.listSessions' ? answer : {}) }
   return () => (globalThis.tron = prev)
 }
 
@@ -499,18 +396,16 @@ function currentRow
 // would not exercise them.
 async function drawnList
 (sessions) {
-  let buf, server
+  let answer, buf
 
   if (Mode.get('Code Sessions')?.cmds?.[ 'Open Code Session' ] == null)
     Sessions.init([], {})
   setupPanes()
-  server = { session: { list: async () => ({ data: sessions, cursor: {} }) },
-             message: { list: async () => ({ data: [] }) } }
+  answer = { data: sessions.map(listRow), dropped: 0 }
+  listBridge(answer)
   Cmd.run('code sessions')
   await waitFor(() => (Pane.current()?.buf?.mode?.key == 'code sessions'), 2000)
   buf = Pane.current().buf
-  injectClient(buf, server)
-  Cmd.run('refresh', buf)
   await waitFor(() => (buf.anyView(1)?.eleOrReserved?.querySelectorAll('.code-sessions-row').length == sessions.length), 3000)
   return buf
 }
@@ -534,71 +429,54 @@ function spawnBridge
 // that from a fetch still running.
 test('fetchSessionList', 'a store that rejects says so instead of staying on Fetching',
      async () => {
-       let l
-
-       l = listView()
-       l.view.buf.vars = () => ({ showSubagents: 0,
-                                  client: { session: { list: async () => {
-                                                                           throw new Error('SQLITE_CANTOPEN unable to open database file')
-                                                                         } } } })
-       await Sessions.fetchSessionList(l.view, 0)
-       equal(l.w.textContent.includes('Fetching'), false)
-       equal(l.w.textContent, 'Could not read sessions: SQLITE_CANTOPEN unable to open database file')
-     })
-
-test('fetchSessionList', 'a store that answers draws its rows and clears Fetching',
-     async () => {
-       let l
-
-       l = listView()
-       l.view.buf.vars = () => ({ showSubagents: 0,
-                                  client: { session: { list: async () => ({ data: [ session('ses_a') ],
-                                                                            cursor: undefined }) } } })
-       await Sessions.fetchSessionList(l.view, 0)
-       equal(l.w.textContent.includes('Fetching'), false)
-       equal(l.w.querySelectorAll('.code-sessions-id').length, 1)
-     })
-
-// The first prompt is a store read beside the server's list, so it must never
-// take the rows down with it: a store that cannot be read (or an older server
-// with no such channel) answers nothing, and the list is still the list.
-test('fetchSessionList', 'the first prompts are drawn with the rows',
-     async () => {
        let l, restore
 
        l = listView()
-       l.view.buf.vars = () => ({ showSubagents: 0,
-                                  client: { session: { list: async () => ({ data: [ session('ses_a') ],
-                                                                            cursor: undefined }) } } })
-       restore = firstPromptBridge({ data: { ses_a: 'the original ask' } })
+       restore = listBridge(Promise.reject(new Error('file is not a database')))
        try {
          await Sessions.fetchSessionList(l.view, 0)
        }
        finally {
          restore()
        }
-       equal(l.w.querySelectorAll('.code-sessions-id').length, 1, 'the list still drew')
-       equal(l.w.querySelector('.code-sessions-first').textContent, 'the original ask')
+       equal(l.w.textContent.includes('Fetching'), false)
+       equal(l.w.textContent, 'Could not read sessions: file is not a database')
      })
 
-test('fetchSessionList', 'a failed first-prompt read leaves the column empty, not the list',
+test('fetchSessionList', 'a store that answers draws its rows and clears Fetching',
      async () => {
-       let l, prev
+       let l, restore
 
        l = listView()
-       l.view.buf.vars = () => ({ showSubagents: 0,
-                                  client: { session: { list: async () => ({ data: [ session('ses_a') ],
-                                                                            cursor: undefined }) } } })
-       prev = globalThis.tron
-       globalThis.tron = { acmd: () => Promise.reject(new Error('no such channel')) }
+       restore = listBridge({ data: [ listRow(session('ses_a')) ], dropped: 0 })
        try {
          await Sessions.fetchSessionList(l.view, 0)
        }
        finally {
-         globalThis.tron = prev
+         restore()
        }
-       equal(l.w.querySelectorAll('.code-sessions-id').length, 1, 'the list still drew')
-       equal(l.w.querySelector('.code-sessions-first').textContent, '')
+       equal(l.w.textContent.includes('Fetching'), false)
+       equal(l.w.querySelectorAll('.code-sessions-id').length, 1)
+     })
+
+// The first prompt is in the same answer as the row, so the column is drawn in
+// the same pass and never appears later.
+test('fetchSessionList', 'the first prompts are drawn with the rows',
+     async () => {
+       let a, l, restore
+
+       l = listView()
+       a = session('ses_a')
+       a.first = 'the original ask'
+       restore = listBridge({ data: [ listRow(a) ], dropped: 0 })
+       try {
+         await Sessions.fetchSessionList(l.view, 0)
+       }
+       finally {
+         restore()
+       }
+       equal(l.w.querySelectorAll('.code-sessions-id').length, 1, 'the list drew')
+       equal(l.w.querySelector('.code-sessions-first').textContent, 'the original ask')
      })
 
 // The message log is what the user reads when something goes wrong, so a list
@@ -623,15 +501,13 @@ function sessionsDebris
 
 test('log', 'a session list that answers writes no sessions debug line',
      async () => {
-       let l, before, debris, restore
+       let before, debris, l, restore
 
        l = listView()
-       l.view.buf.vars = () => ({ showSubagents: 0,
-                                  client: { session: { list: async () => ({ data: [ session('ses_a'),
-                                                                                session('ses_b', 'ses_a', 'explore') ],
-                                                                            cursor: undefined }) } } })
        before = Mess.messages().length
-       restore = firstPromptBridge({ data: {} })
+       restore = listBridge({ data: [ listRow(session('ses_a')),
+                                      listRow(session('ses_b', 'ses_a', 'explore')) ],
+                              dropped: 0 })
        try {
          await Sessions.fetchSessionList(l.view, 0)
        }
@@ -655,16 +531,18 @@ test('showSessions', 'rows are drawn and the file label counts them',
        equal(l.label.innerText, 'Code Sessions: 2')
      })
 
-// The first prompt is drawn from the map the fetch passed in, beside the title.
-// A row the store did not answer for draws the cell empty rather than shifting
-// the row or borrowing another session's prompt.
+// The first prompt is a column on the row, beside the title. A row the store did
+// not answer for draws the cell empty rather than shifting the row or borrowing
+// another session's prompt.
 test('showSessions', 'each row draws its own first prompt, or an empty cell',
      () => {
-       let l, rows
+       let a, b, l, rows
 
        l = listView()
-       Sessions.showSessions(l.view, { data: [ session('ses_a'), session('ses_b', 'ses_a', 'explore') ], dropped: 0 },
-                             { ses_a: 'the original ask' })
+       a = session('ses_a')
+       a.first = 'the original ask'
+       b = session('ses_b', 'ses_a', 'explore')
+       Sessions.showSessions(l.view, { data: [ a, b ], dropped: 0 })
        rows = [ ...l.w.querySelectorAll('.code-sessions-row') ]
        equal(rows[0].querySelector('.code-sessions-first').className, 'code-sessions-first')
        equal(rows[0].querySelector('.code-sessions-first').textContent, 'the original ask')
@@ -1066,15 +944,16 @@ test('deleteSession', 'the delete confirm asks in the pane and removes the row',
        if (Mode.get('Code Sessions')?.cmds?.[ 'Delete Session' ] == null)
          Sessions.init([], {})
        setupPanes()
-       rows = [ { id: 'ses_del_one', title: 'one', time: { created: 1 } },
-                { id: 'ses_del_two', title: 'two', time: { created: 2 } } ]
+       rows = [ session('ses_del_one'), session('ses_del_two') ]
        removed = []
-       server = { session: { list: async () => ({ data: rows, cursor: {} }),
-                             remove: async params => {
-                               removed.push(params.sessionID)
-                               return {}
-                             } } }
+       server = { session: { remove: async params => {
+                                         removed.push(params.sessionID)
+                                         return {}
+                                       } } }
 
+       // The list is a store read in main; the remove still goes through the
+       // code server, so both bridges are up before the first click.
+       listBridge({ data: rows.map(listRow), dropped: 0 })
        // The pane has to hold the list the ✗ was clicked on.
        Cmd.run('code sessions')
        await waitFor(() => (Pane.current()?.buf?.mode?.key == 'code sessions'), 2000)

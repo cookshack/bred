@@ -16,7 +16,7 @@ function test
 }
 
 // A store in the shape the server writes: session rows plus a message row per
-// session, which is what the LIKE walks and what `firstPrompts` reads for the
+// session, which is what the LIKE walks and what `listSessions` reads for the
 // earliest `user` row. `rows` is [ id, title, parentID, messages... ]; the
 // messages are prompts, in order, so the first one is the session's first
 // prompt.
@@ -40,7 +40,7 @@ function store
 
   spec = spec || {}
   // `spec.file` writes the store where `findDataDir` resolves a directory to,
-  // so a test can drive the by-directory reads (`search`, `firstPrompts`).
+  // so a test can drive the by-directory reads (`search`, `listSessions`).
   db = new Database(spec.file || ':memory:')
   db.exec(`
     CREATE TABLE session_v2 (id TEXT PRIMARY KEY, title TEXT, directory TEXT,
@@ -254,64 +254,122 @@ test('search', 'a store that cannot be read is answered, not thrown',
      })
 
 // The store file `findDataDir` resolves for the temporary tree, so a test can
-// write one and let `firstPrompts`/`search` open it by directory.
+// write one and let `listSessions`/`search` open it by directory.
 function storeFile
 (base) {
   return Path.join(base, 'code-data-1.0.0/w/opencode.db')
 }
 
-test('firstPrompts', 'the earliest user message is the session\'s first prompt',
+// The Code Sessions list is read from the store rather than asked of a code
+// server. It is the same rows `session.list` answered, so the order (most
+// recently updated first), the roots-only filter and the cap still have to hold,
+// and each row carries its first prompt in the same read.
+test('listSessions', 'reads the rows newest first with their first prompts',
      () => {
        let base, db, out
 
        base = tree()
-       db = store([ [ 'ses_1', 'a title', null, 'the first thing', 'a later thing' ] ],
+       db = store([ [ 'ses_1', 'older', null, 'the older ask' ],
+                    [ 'ses_9', 'newer', null, 'the newer ask' ] ],
                   { file: storeFile(base) })
        db.close()
-       out = Search.firstPrompts('/w', [ 'ses_1' ], base)
-       equal(out.data.ses_1, 'the first thing', 'not the later prompt the title may name')
+       out = Search.listSessions('/w', 0, undefined, base)
+       equal(out.data.map(r => r.id).join(), 'ses_9,ses_1', 'not the store order')
+       equal(out.data[0].first, 'the newer ask')
+       equal(out.data[0].time.created, 9)
+       equal(out.data[0].time.updated, 9)
+       equal(out.dropped, 0)
        Fs.rmSync(base, { recursive: true, force: true })
      })
 
-// The store's sequence also carries agent/model switches and the assistant's
-// own rows; only `user` rows are prompts. A subagent lane has none at all (it is
-// started from a synthetic task), so its id is simply absent and the row draws
-// that column empty.
-test('firstPrompts', 'only user rows count, and a session without one is absent',
+// Children outnumber roots by design, so hiding subagents filters in the query
+// rather than after the cap: a page of everything is mostly workers.
+test('listSessions', 'hides subagents when they are hidden and keeps parent ids',
      () => {
        let base, db, out
 
        base = tree()
-       db = store([ [ 'ses_1', 'a title', null ],
-                    [ 'ses_2', 'a subagent lane', 'ses_1' ] ],
+       db = store([ [ 'ses_1', 'root', null, 'root ask' ],
+                    [ 'ses_2', 'child', 'ses_1', 'child ask' ] ],
                   { file: storeFile(base) })
-       db.prepare('INSERT INTO session_message VALUES (?,?,?,?,?)')
-         .run('ses_1-m0', 'ses_1', 'agent-switched', 1,
-              JSON.stringify({ agent: 'build' }))
-       db.prepare('INSERT INTO session_message VALUES (?,?,?,?,?)')
-         .run('ses_1-m1', 'ses_1', 'user', 2,
-              JSON.stringify({ text: 'the real first prompt' }))
-       db.prepare('INSERT INTO session_message VALUES (?,?,?,?,?)')
-         .run('ses_1-m2', 'ses_1', 'assistant', 3,
-              JSON.stringify({ text: 'an answer' }))
        db.close()
-       out = Search.firstPrompts('/w', [ 'ses_1', 'ses_2' ], base)
-       equal(out.data.ses_1, 'the real first prompt')
-       equal('ses_2' in out.data, false, 'a lane with no user row has no first prompt')
+       out = Search.listSessions('/w', 0, undefined, base)
+       equal(out.data.map(r => r.id).join(), 'ses_1', 'a child was listed with subagents hidden')
+       out = Search.listSessions('/w', 1, undefined, base)
+       equal(out.data.map(r => r.id).sort().join(), 'ses_1,ses_2')
+       equal(out.data.find(r => r.id == 'ses_2').parentID, 'ses_1',
+             'the groupByParent column is missing, so the child would not nest')
        Fs.rmSync(base, { recursive: true, force: true })
      })
 
-test('firstPrompts', 'a store that is not there or cannot be read still answers',
+test('listSessions', 'stops at the cap and says there is more',
+     () => {
+       let base, db, out, rows
+
+       base = tree()
+       rows = []
+       for (let i = 0; i < 120; i++)
+         rows.push([ 'ses_' + String(i).padStart(4, '0'), 'title ' + i, null ])
+       db = store(rows, { file: storeFile(base) })
+       db.close()
+       out = Search.listSessions('/w', 0, 50, base)
+       equal(out.data.length, 50)
+       equal(out.dropped, 1, 'a full page is known to have more behind it')
+       Fs.rmSync(base, { recursive: true, force: true })
+     })
+
+test('maxSessions', 'is generous enough for a busy loop directory',
+     () => {
+       // 444 sessions at ~/src/bred; 50 was the server default that truncated,
+       // so the cap has to be well clear of a rig's day, not just above it.
+       equal(Search.maxSessions() > 500, true)
+     })
+
+test('listSessions', 'a directory with no store is empty, not an error',
      () => {
        let base, out
 
        base = tree()
-       out = Search.firstPrompts('/w', [ 'ses_1' ], base)
-       equal(Object.keys(out.data).length, 0)
+       out = Search.listSessions('/w', 0, undefined, base)
+       equal(out.data.length, 0)
+       equal(out.dropped, 0)
+       equal(out.error, undefined)
+       Fs.rmSync(base, { recursive: true, force: true })
+     })
+
+test('listSessions', 'a store that cannot be read is answered, not thrown',
+     () => {
+       let base, out
+
+       base = tree()
        Fs.writeFileSync(storeFile(base), 'garbage, not a database')
-       out = Search.firstPrompts('/w', [ 'ses_1' ], base)
-       equal(Object.keys(out.data).length, 0)
+       out = Search.listSessions('/w', 0, undefined, base)
+       equal(out.data.length, 0)
+       equal(out.dropped, 0)
        equal(/not a database/.test(out.error), true, 'and says why, got: ' + out.error)
+       Fs.rmSync(base, { recursive: true, force: true })
+     })
+
+test('listSessions', 'a v1 store has no metadata column',
+     () => {
+       let base, db, out
+
+       base = tree()
+       db = new Database(storeFile(base))
+       db.exec(`CREATE TABLE session (id TEXT PRIMARY KEY, title TEXT, directory TEXT,
+                                      time_created INTEGER, time_updated INTEGER,
+                                      parent_id TEXT, agent TEXT);
+                CREATE TABLE session_message (id TEXT PRIMARY KEY, session_id TEXT, type TEXT,
+                                              seq INTEGER, data TEXT);`)
+       db.prepare('INSERT INTO session VALUES (?,?,?,?,?,?,?)')
+         .run('ses_1', 'a title', '/w', 1, 2, null, 'build')
+       db.prepare('INSERT INTO session_message VALUES (?,?,?,?,?)')
+         .run('ses_1-m0', 'ses_1', 'user', 1, JSON.stringify({ text: 'the ask' }))
+       db.close()
+       out = Search.listSessions('/w', 0, undefined, base)
+       equal(out.data.length, 1)
+       equal(out.data[0].metadata, null, 'asked for as NULL rather than a missing column')
+       equal(out.data[0].first, 'the ask')
        Fs.rmSync(base, { recursive: true, force: true })
      })
 

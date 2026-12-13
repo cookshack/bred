@@ -98,15 +98,15 @@ function onSearchSessions
   return Search.search(dir, search)
 }
 
-// The first prompt of each listed session, read from the same store. It rides
-// beside the list rather than inside it: the list is the server's answer and
-// this is the store's, so a store that cannot be read leaves the column blank.
+// The Code Sessions list itself: the store's rows, newest first, each with its
+// first prompt, read in main rather than asked of a code server. Opening the
+// list used to spawn one for data that is on disk.
 export
-function onFirstPrompts
+function onListSessions
 (e, args) {
-  let [ dir, ids ] = args
+  let [ dir, showSubagents ] = args
 
-  return Search.firstPrompts(dir, ids)
+  return Search.listSessions(dir, showSubagents)
 }
 
 // opencode stores one entry per provider id in auth.json, with an api key

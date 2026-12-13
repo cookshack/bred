@@ -9,19 +9,19 @@ import Url from 'node:url'
 // js/main-code-search.mjs is the session-store reads behind the Code Sessions
 // buffer: `maxMatches` caps a scan, `sessionTable` picks the v2 or v1 table,
 // `searchSessions` runs the LIKE, `search` opens the store and answers, and
-// `firstPrompts` opens the same store for the list's initial-prompt column. Six
-// names are exported and five are read by somebody outside the file -- `search`
-// and `firstPrompts` from js/main-code.mjs, and `maxMatches`, `sessionTable` and
-// `searchSessions` from test/main-code-search.mjs, which drives a temporary DB
-// through them.
+// `listSessions` opens the same store for the list itself (`maxSessions` is its
+// cap). Six names are exported and all are read by somebody outside the file --
+// `search` and `listSessions` from js/main-code.mjs, and `maxMatches`,
+// `maxSessions`, `sessionTable` and `searchSessions` from
+// test/main-code-search.mjs, which drives a temporary DB through them.
 //
-// `openStore` is the sixth. It resolves a directory to the `opencode.db` under
-// its code-data tree and returns null when there is no store, and its callers
-// are `search` and `firstPrompts` in the same file. Nothing in js/, ext/,
-// bin/ or test/ names it: no `Search.openStore`, no named import of it, and no
-// `Search[ 'openStore' ]`. So the `export` said a caller may reach in and open a
-// store on its own, and no caller does -- the same shape ch336, ch340, ch342,
-// ch344, ch346, ch347, ch348 and ch350 found in their modules.
+// `openStore` is not exported. It resolves a directory to the `opencode.db`
+// under its code-data tree and returns null when there is no store, and its
+// callers are `search` and `listSessions` in the same file. Nothing in js/,
+// ext/, bin/ or test/ names it: no `Search.openStore`, no named import of it,
+// and no `Search[ 'openStore' ]`. A caller that reached in and opened a store on
+// its own does not exist -- the same shape ch336, ch340, ch342, ch344, ch346,
+// ch347, ch348 and ch350 found in their modules.
 //
 // The rule is one sentence -- **every export of js/main-code-search.mjs must be
 // named by a `Search.<name>` use outside the module** -- and it is the sibling of

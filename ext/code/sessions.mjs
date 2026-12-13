@@ -106,71 +106,6 @@ async function fetchMessages
   return { data, dropped: more }
 }
 
-// The list is capped rather than paged by a click. A 5000-message transcript is
-// slow to open, but a session row is cheap: the loop rig's 444 sessions at one
-// directory are 300 KB and a few hundred milliseconds in all, so the newest
-// thousand is room to grow and still cannot hang the buffer. `dropped` says the
-// cap was hit, so the list says so instead of looking complete.
-export
-function maxSessions
-() {
-  return 1000
-}
-
-// The server serves 50 sessions when a request names no size, and a directory
-// busy enough to matter (the loop makes one root plus dozens of workers a
-// round) has hundreds, so one request is only ever the newest slice. Walk the
-// cursor to read them all, stopping at the cap.
-export
-async function fetchSessions
-(c, opts, limit) {
-  let cursor, data, guard, more
-
-  limit = limit || maxSessions()
-  data = []
-  more = 0
-  guard = 0
-  while (1) {
-    let params, res
-
-    params = { ...opts, limit: Math.min(200, limit - data.length) }
-    // The order and the filters travel inside the cursor, so a later page asks
-    // only for the cursor and the size it wants.
-    if (cursor)
-      params = { cursor, limit: params.limit }
-    res = await c.session.list(params)
-    if ((res.data || []).length == 0)
-      break
-    data = data.concat(res.data)
-    cursor = res.cursor?.next
-    guard++
-    if ((cursor == null) || (guard >= 200))
-      break
-    if (data.length >= limit) {
-      // Another page exists, so there are more sessions than are shown.
-      more = 1
-      break
-    }
-  }
-  data = data.slice(0, limit)
-  return { data, dropped: more }
-}
-
-// The query for the list, not the filter after it. Children outnumber roots by
-// design (a loop round is one root and dozens of workers), so the newest page
-// of everything is mostly subagents: with them hidden the older roots were
-// never even requested. Ask the server for roots instead.
-export
-function listOpts
-(dir, showSubagents) {
-  let opts
-
-  opts = { directory: dir }
-  if (showSubagents == 0)
-    opts.parentID = null
-  return opts
-}
-
 // The last row of a list that stopped at its cap, so a short list is never
 // mistaken for a complete one. It spans the grid, like a search snippet.
 export
@@ -764,7 +699,7 @@ function updateCount
 // buffer was opened, not only after a search.
 export
 function showSessions
-(view, answer, firsts) {
+(view, answer) {
   let rows, w
 
   w = view.eleOrReserved?.querySelector('.code-sessions-w')
@@ -796,7 +731,7 @@ function showSessions
                                                 'data-hover': 'Open Code Session: ' + s.id }),
                                         sessionAge(s.time?.updated ?? s.time?.created),
                                         sessionTitle(s.parentID, s.agent, (s.title || ('New session - ' + new Date(s.time?.created || Date.now()).toISOString())).split('\n')[0], r.depth),
-                                        sessionFirst(firsts?.[ s.id ]) ])
+                                        sessionFirst(s.first) ])
                   }))
   if (answer.dropped)
     append(w, moreRow(rows.length, view.buf.vars('Code Sessions').showSubagents ? 'sessions' : 'root sessions'))
@@ -804,30 +739,17 @@ function showSessions
   selectRow(view, 0, 1)
 }
 
-// The first prompts for the sessions just listed, keyed by id. This is a store
-// read beside the server's list, so it is supplementary: a bridge or a store
-// that fails leaves the column empty and the list alone, rather than replacing
-// rows that are already known with an error.
-export
-function fetchFirstPrompts
-(buf, sessions) {
-  let ids
-
-  ids = (sessions || []).map(s => s.id)
-  if (ids.length == 0)
-    return Promise.resolve({})
-  return Tron.acmd('code.firstPrompts', [ Util.apiDir(buf), ids ])
-    .then(res => res?.data || {}, () => ({}))
-}
-
 // Fetch the list and draw it. This is the whole path from opening the buffer to
 // a drawn pane, so it sets the placeholder and ends in a draw whichever way it
-// goes: a client that will not come up and a store that will not answer are both
-// answers the pane has to show, not silence it sits on.
+// goes: a store that will not answer is an answer the pane has to show, not
+// silence it sits on.
 //
-// The first prompts are read after the list answers, because they are keyed by
-// the ids it carries; they are drawn with the same pass, so a row never appears
-// without its column and then grows it.
+// The list is a store read in main (`js/main-code-search.mjs`), the same SQLite
+// file the search reads, not a server request. It used to go through
+// `Comm.ensureClient` + `session.list`, which meant merely opening Code Sessions
+// started a code server -- a docker run, its health check and sometimes an image
+// rebuild -- for rows that sit on disk. The rows carry their first prompt in the
+// same answer, so a row never appears without its column and then grows it.
 export
 function fetchSessionList
 (view, showSubagents) {
@@ -837,14 +759,8 @@ function fetchSessionList
   if (w == null)
     return
   w.innerHTML = 'Fetching...'
-  return Comm.ensureClient(view.buf)
-    .then(c => fetchSessions(c, listOpts(Util.apiDir(view.buf), showSubagents)))
-    .then(async answer => {
-            let firsts
-
-            firsts = await fetchFirstPrompts(view.buf, answer?.data || [])
-            showSessions(view, answer, firsts)
-          },
+  return Tron.acmd('code.listSessions', [ Util.apiDir(view.buf), showSubagents ? 1 : 0 ])
+    .then(answer => showSessions(view, answer),
           err => showSessions(view, { error: err?.message || String(err) }))
 }
 

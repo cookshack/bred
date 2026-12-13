@@ -1144,6 +1144,48 @@ function init
     selectRow(view, i)
   }
 
+  // How many rows a page covers: what the list shows at once, less one so the
+  // row the page ended on is still on screen after it. A view that has not been
+  // laid out (a closed pane, a test) pages by one row rather than by none.
+  function rowsPerPage
+  (view) {
+    let h, rows, rh, w
+
+    w = view.eleOrReserved?.querySelector('.code-sessions-w')
+    rows = w ? listRows(w) : []
+    h = w?.clientHeight || 0
+    rh = rows[0]?.getBoundingClientRect().height || 0
+    if ((h <= 0) || (rh <= 0))
+      return 1
+    return Math.max(1, Math.floor(h / rh) - 1)
+  }
+
+  // PageUp/PageDown (and Backspace/space) step the selection by a page, so the
+  // row keys reach a session far down a long list.
+  function movePage
+  (delta) {
+    let i, view
+
+    view = View.current()
+    i = view.buf.vars('Code Sessions').sel
+    if ((i == null) || (i < 0))
+      i = 0
+    else
+      i += delta * rowsPerPage(view)
+    selectRow(view, i)
+  }
+
+  // Home/End: the first or last row of the list.
+  function moveTo
+  (last) {
+    let rows, view, w
+
+    view = View.current()
+    w = view.eleOrReserved?.querySelector('.code-sessions-w')
+    rows = w ? listRows(w) : []
+    selectRow(view, last ? rows.length - 1 : 0)
+  }
+
   // Enter on the list opens the row the keyboard is on, through the same path a
   // click on the row's id takes.
   function openSelected
@@ -1246,6 +1288,18 @@ function init
   Cmd.add('previous session', () => moveSelection(-1), mo)
 
   Cmd.add('open selected session', () => openSelected(), mo)
+
+  // The movement names every div buffer binds its paging and start/end keys to
+  // (`js/bred.mjs`'s `initDivMode`, `js/view-mode.mjs`), overridden here the way
+  // Dir overrides them: those keys move the row selection, because the text
+  // point is not what this list is read with.
+  Cmd.add('scroll up', () => movePage(-1), mo)
+
+  Cmd.add('scroll down', () => movePage(1), mo)
+
+  Cmd.add('buffer start', () => moveTo(0), mo)
+
+  Cmd.add('buffer end', () => moveTo(1), mo)
 
   Em.on('g', 'refresh', mo)
   Em.on('q', 'quit search or bury', mo)

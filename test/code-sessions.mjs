@@ -731,6 +731,35 @@ test('selection', 'n and p move the selected row and stop at the ends',
        equal(currentRow(buf), 0, 'p ran past the first row')
      })
 
+// Paging and the ends work on the same selection: PageUp/PageDown move by a
+// page of rows and Home/End jump to the first/last row, so a long list is
+// reachable without stepping n/p through it.
+test('selection', 'PageDown and PageUp move a page, and Home/End reach the ends',
+     async () => {
+       let buf, first, w
+
+       buf = await drawnList([ session('ses_a'), session('ses_b'), session('ses_c'),
+                               session('ses_d'), session('ses_e') ])
+       w = buf.anyView(1).eleOrReserved.querySelector('.code-sessions-w')
+       // Lay the list out as a pane would: a 60px list of 20px rows shows three
+       // rows, so a page step is two rows (one row stays on screen).
+       Object.defineProperty(w, 'clientHeight', { value: 60, configurable: 1 })
+       first = w.querySelector('.code-sessions-row')
+       first.getBoundingClientRect = () => ({ height: 20 })
+
+       Cmd.run('scroll down', buf)
+       equal(currentRow(buf), 2, 'PageDown did not move a page')
+       Cmd.run('scroll down', buf)
+       equal(currentRow(buf), 4, 'PageDown did not stop on the last row')
+       Cmd.run('scroll up', buf)
+       equal(currentRow(buf), 2, 'PageUp did not move a page up')
+
+       Cmd.run('buffer end', buf)
+       equal(currentRow(buf), 4, 'End did not select the last row')
+       Cmd.run('buffer start', buf)
+       equal(currentRow(buf), 0, 'Home did not select the first row')
+     })
+
 // Enter opens the row the keyboard is on, without a mouse: the same path a click
 // on the row's id takes.
 test('selection', 'Enter opens the row the list starts on',
@@ -1107,26 +1136,30 @@ test('keys', 'the arrows and the row keys resolve to commands a div buffer can r
           [ 'ArrowLeft', 'Backward' ],
           [ 'n', 'Next session' ],
           [ 'p', 'Previous session' ],
-          [ 'Enter', 'Open selected session' ] ].forEach(pair => {
-                                                           let found
+          [ 'Enter', 'Open selected session' ],
+          [ 'PageDown', 'Scroll down' ],
+          [ 'PageUp', 'Scroll up' ],
+          [ 'Home', 'Buffer start' ],
+          [ 'End', 'Buffer end' ] ].forEach(pair => {
+                                              let found
 
-                                                           Em.look([ { e: { key: pair[0],
-                                                                            code: pair[0],
-                                                                            ctrlKey: 0,
-                                                                            altKey: 0,
-                                                                            shiftKey: 0,
-                                                                            preventDefault: () => {} },
-                                                                       mouse: 0 } ],
-                                                                   Em.mainGetActive(buf),
-                                                                   buf,
-                                                                   (map, to) => {
-                                                                     found = to
-                                                                   })
-                                                           equal(found, pair[1].toLowerCase(),
-                                                                 pair[0] + ' resolves to ' + JSON.stringify(found) + ', not a command a Code Sessions buffer can run')
-                                                           equal(Cmd.get(found, buf) ? 1 : 0, 1,
-                                                                 pair[0] + ' names a command the app does not register')
-                                                         })
+                                              Em.look([ { e: { key: pair[0],
+                                                               code: pair[0],
+                                                               ctrlKey: 0,
+                                                               altKey: 0,
+                                                               shiftKey: 0,
+                                                               preventDefault: () => {} },
+                                                          mouse: 0 } ],
+                                                      Em.mainGetActive(buf),
+                                                      buf,
+                                                      (map, to) => {
+                                                        found = to
+                                                      })
+                                              equal(found, pair[1].toLowerCase(),
+                                                    pair[0] + ' resolves to ' + JSON.stringify(found) + ', not a command a Code Sessions buffer can run')
+                                              equal(Cmd.get(found, buf) ? 1 : 0, 1,
+                                                    pair[0] + ' names a command the app does not register')
+                                            })
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

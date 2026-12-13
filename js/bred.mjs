@@ -360,29 +360,59 @@ function initCmds
 
   function quitOrRestart
   (quit) {
-    let mods
+    let mods, verb
 
+    function askFiles
+    () {
+      if (mods.length == 0) {
+        Cmd.run(quit ? 'exit' : 'relaunch')
+        return
+      }
+      Prompt.yn('Save these files before ' + verb + '?',
+                { icon: 'save',
+                  under: divCl('float-files', mods) },
+                yes => {
+                  if (yes)
+                    if (quit)
+                      Cmd.run('save and exit')
+                    else
+                      Cmd.run('save and relaunch')
+                  else
+                    if (quit)
+                      Cmd.run('exit')
+                    else
+                      Cmd.run('relaunch')
+                })
+    }
+
+    function askAgents
+    () {
+      let agents, text
+
+      // A running agent is work the quit throws away, and the buffers to name
+      // come from the extension that owns them: js/ has no code state, and an
+      // extension that is not loaded answers nothing (the same live lookup
+      // open.mjs makes of 'rich' and 'query').
+      agents = Ext.get('code')?.busyAgents() || []
+      if (agents.length == 0) {
+        askFiles()
+        return
+      }
+      text = agents.length == 1 ? 'Agent is busy' : agents.length + ' agents are busy'
+      Prompt.yn(text + '. ' + (quit ? 'Quit' : 'Restart') + ' anyway?',
+                { icon: 'robot',
+                  under: divCl('float-files', agents.map(a => [ divCl('float-f-name', a[0]),
+                                                               div(a[1]) ])) },
+                yes => {
+                  if (yes)
+                    askFiles()
+                })
+    }
+
+    verb = quit ? 'quitting' : 'restarting'
     mods = Buf.filter(b => b.file && b.modified).map(b => [ divCl('float-f-name', b.name),
                                                             div(b.path) ])
-    if (mods.length == 0) {
-      Cmd.run(quit ? 'exit' : 'relaunch')
-      return
-    }
-    Prompt.yn('Save these files before ' + (quit ? 'quitting' : 'restarting') + '?',
-              { icon: 'save',
-                under: divCl('float-files', mods) },
-              yes => {
-                if (yes)
-                  if (quit)
-                    Cmd.run('save and exit')
-                  else
-                    Cmd.run('save and relaunch')
-                else
-                  if (quit)
-                    Cmd.run('exit')
-                  else
-                    Cmd.run('relaunch')
-              })
+    askAgents()
   }
 
   Cmd.add('click', click)

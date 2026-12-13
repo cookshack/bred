@@ -727,6 +727,26 @@ test('subagents', 'busy is streaming, not merely alive',
        equal(CodeUtil.isSubagentBusy(undefined), 0, 'and no lane at all is not streaming')
      })
 
+// The quit confirm asks one question of every buffer on the way out: is there
+// agent work a quit would throw away. The flags are the ones the header's stop
+// control reads, and a live lane counts even when Main is idle.
+test('isAgentBusy', 'a send, a turn or a live lane is work in flight',
+     () => {
+       equal(CodeUtil.isAgentBusy({ vars: () => ({}) }), 0,
+             'a buffer with no code state is not busy')
+       equal(CodeUtil.isAgentBusy({ vars: () => ({ code: {} }) }), 0, 'an idle buffer is not busy')
+       equal(CodeUtil.isAgentBusy({ vars: () => ({ code: { busy: 1 } }) }), 1,
+             'the startup chain is work in flight')
+       equal(CodeUtil.isAgentBusy({ vars: () => ({ code: { promptSent: 1 } }) }), 1,
+             'a turn this buffer sent')
+       equal(CodeUtil.isAgentBusy({ vars: () => ({ code: { turnActive: 1 } }) }), 1,
+             'a turn the server started')
+       equal(CodeUtil.isAgentBusy({ vars: () => ({ code: { subagents: new Map([ [ 's1', { status: 'running' } ] ]) } }) }), 1,
+             'a live lane outlives the turn that made it')
+       equal(CodeUtil.isAgentBusy({ vars: () => ({ code: { subagents: new Map([ [ 's1', { status: 'running', idle: 1 } ] ]) } }) }), 0,
+             'a lane that went idle is finished')
+     })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,
                                                                                                      t.cb))))

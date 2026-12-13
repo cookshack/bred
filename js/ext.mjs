@@ -320,6 +320,9 @@ function init
 // The registry a load writes into. A test needs a fresh one without running
 // `init`, which also registers commands, a mode and a key binding in registries
 // that belong to the whole app (and, in one mocha process, to other test files).
+// `put` stands an extension in without importing one: js/bred.mjs asks the live
+// registry on the way out (`Ext.get('code')`), and a fake there is how the quit
+// confirm is driven without loading the real module.
 function reset
 () {
   exts = {}
@@ -327,4 +330,7 @@ function reset
 
 // `unload` is not exported (see its note): the 'remove extension' command is the
 // only caller. A test that wants to check what `free` takes back needs it here.
-_internals = { canon, reset, unload }
+_internals = { canon,
+               reset,
+               unload,
+               put: (name, ext) => exts[name] = ext }

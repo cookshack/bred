@@ -334,6 +334,28 @@ function isSubagentActive
   return (sub?.status == 'running') && ((sub.idle || 0) == 0) ? 1 : 0
 }
 
+// Whether a buffer has agent work in flight, which is what the quit confirm
+// asks before it throws that work away. `busy` is a startup chain or a send
+// that has not left, `promptSent` is this buffer's own turn and `turnActive` a
+// turn the server started by itself (an answered question, a retry, a sleep).
+// A live lane counts on its own: an adopted subsession outlives the turn that
+// made it, so Main can be idle while its child is not.
+export
+function isAgentBusy
+(buf) {
+  let state
+
+  state = buf.vars().code
+  if (state == undefined)
+    return 0
+  if (state.busy || state.promptSent || state.turnActive)
+    return 1
+  for (let sub of state.subagents?.values() || [])
+    if (isSubagentActive(sub))
+      return 1
+  return 0
+}
+
 // Whether a lane is *streaming* right now, which is what its own status line
 // shows.
 //

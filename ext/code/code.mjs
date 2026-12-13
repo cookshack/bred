@@ -2465,6 +2465,16 @@ function stopWithCaution
                            }, 5000)
 }
 
+// One row per buffer with agent work in flight, for the quit confirm: js/ owns
+// no code state, so it asks this through `Ext.get('code')` on the way out and
+// builds the same name/detail list the modified-file confirm uses.
+export
+function busyAgents
+() {
+  return Buf.filter(b => (b.mode?.key == 'code') && Util.isAgentBusy(b))
+    .map(b => [ b.name, b.vars('code').sessionTitle || Util.getAgent(b) ])
+}
+
 // The Assist sidebar lists the tabs; a click there switches the code view the
 // sidebar is describing.
 // The sidebar's filter row: show all subagents, or only the lanes still

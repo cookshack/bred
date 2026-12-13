@@ -231,9 +231,11 @@ function selectRow
   view.buf.vars('Code Sessions').sel = i
   // The list scrolls in whichever ancestor is taller than the pane, so the
   // browser picks the scroller; the nearest block keeps the row beside the
-  // reader rather than centring the whole list on it.
-  if (skipScroll == 0)
-    row.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+  // reader rather than centring the whole list on it. A redraw passes
+  // `skipScroll` so seeding the selection does not move the list.
+  if (skipScroll == 1)
+    return i
+  row.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
   return i
 }
 
@@ -1186,6 +1188,17 @@ function init
     selectRow(view, last ? rows.length - 1 : 0)
   }
 
+  // C-l: put the selected row in the middle of the list, the same recenter the
+  // other buffers give the point.
+  function recenterSelected
+  () {
+    let row
+
+    row = View.current().eleOrReserved?.querySelector('.code-sessions-current')
+    if (row)
+      row.scrollIntoView?.({ block: 'center', inline: 'nearest' })
+  }
+
   // Enter on the list opens the row the keyboard is on, through the same path a
   // click on the row's id takes.
   function openSelected
@@ -1300,6 +1313,15 @@ function init
   Cmd.add('buffer start', () => moveTo(0), mo)
 
   Cmd.add('buffer end', () => moveTo(1), mo)
+
+  // C-n/C-p are bound globally to these two, so the command names are what makes
+  // them work here; they step the same selection `n`/`p` do.
+  Cmd.add('next line', () => moveSelection(1), mo)
+
+  Cmd.add('previous line', () => moveSelection(-1), mo)
+
+  // C-l is bound globally to `recenter`, which here is the selected row.
+  Cmd.add('recenter', () => recenterSelected(), mo)
 
   Em.on('g', 'refresh', mo)
   Em.on('q', 'quit search or bury', mo)

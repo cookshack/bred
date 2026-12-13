@@ -729,6 +729,31 @@ test('selection', 'n and p move the selected row and stop at the ends',
        Cmd.run('previous session', buf)
        Cmd.run('previous session', buf)
        equal(currentRow(buf), 0, 'p ran past the first row')
+
+       Cmd.run('next line', buf)
+       equal(currentRow(buf), 1, 'C-n did not move down one row')
+       Cmd.run('previous line', buf)
+       equal(currentRow(buf), 0, 'C-p did not move up one row')
+     })
+
+// The selection has to be on screen: a move that leaves the row outside the list
+// scrolls it into view, and C-l recenters it.
+test('selection', 'moving the selection scrolls the row into view, and recenter centres it',
+     async () => {
+       let buf, calls, rows
+
+       buf = await drawnList([ session('ses_a'), session('ses_b'), session('ses_c') ])
+       calls = []
+       rows = [ ...buf.anyView(1).eleOrReserved.querySelectorAll('.code-sessions-row') ]
+       rows[1].scrollIntoView = opts => calls.push(opts)
+
+       Cmd.run('next session', buf)
+       equal(calls.length, 1, 'moving the selection did not scroll the new row into view')
+       equal(calls[0].block, 'nearest', 'the moved-to row is not brought into view')
+
+       Cmd.run('recenter', buf)
+       equal(calls.length, 2, 'recenter did not scroll the selected row')
+       equal(calls.at(-1).block, 'center', 'recenter does not centre the selected row')
      })
 
 // Paging and the ends work on the same selection: PageUp/PageDown move by a
@@ -1160,6 +1185,16 @@ test('keys', 'the arrows and the row keys resolve to commands a div buffer can r
                                               equal(Cmd.get(found, buf) ? 1 : 0, 1,
                                                     pair[0] + ' names a command the app does not register')
                                             })
+
+       // C-n, C-p and C-l are bound globally (js/bred.mjs's `initBindings`) to
+       // these names, so the mode has to own them: otherwise the keys keep the
+       // div buffer's point commands, and the point is stale after a redraw. The
+       // global bindings are not loaded in a lone mocha run, so this asks for the
+       // mode's commands rather than looking the keys up.
+       ;[ 'next line', 'previous line', 'recenter' ].forEach(name => {
+                                                               equal(Cmd.getMo(name, 'Code Sessions') ? 1 : 0, 1,
+                                                                     name + ' is not a Code Sessions command')
+                                                             })
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

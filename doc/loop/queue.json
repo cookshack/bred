@@ -10290,14 +10290,16 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "css/ed.css's .edMl padding-top/bottom are dead: 'padding: 0' later in the same block resets them",
       "files": [
         "css/ed.css",
         "test/css-dup.mjs"
       ],
-      "repro": "css/ed.css declares padding-top and padding-bottom 0.3rem on .edMl and then 'padding: 0' in the same block, so both longhands are reset and can never take effect. test/css-dup.mjs only compares a property against itself, so nothing pins the shape; the rule that finds it is 'a block longhand whose shorthand appears later in the same block, neither !important' -- 911 declaration blocks over 34 sheets, and this is the only hit in either direction."
+      "repro": "css/ed.css declares padding-top and padding-bottom 0.3rem on .edMl and then 'padding: 0' in the same block, so both longhands are reset and can never take effect. test/css-dup.mjs only compares a property against itself, so nothing pins the shape; the rule that finds it is 'a block longhand whose shorthand appears later in the same block, neither !important' -- 911 declaration blocks over 34 sheets, and this is the only hit in either direction.",
+      "doneHash": "2f78efc4",
+      "proof": "npx mocha test/css-dup.mjs"
     }
   ],
   "measures": {

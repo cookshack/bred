@@ -10730,6 +10730,22 @@
       "note": "A click on a tab's icon switches to that tab now. The id is on the tab bar element, and Em's click handler climbs to the data-run ancestor for the command while handing we through unchanged, so reading we.e.target.dataset.id found nothing on the icon div (whose img is pointer-events none) and the command ran with no id; the name cell only worked because css/bred.css gives it pointer-events none, so the click reached the bar. The command now climbs to closest('[data-id]'), the shape js/man.mjs's man goto section already uses, and guards we -- the same line threw on 'M-x switch to tab'. Measured: test/tab-switch.mjs 3 passing, two of which fail at base (the icon click and the no-event TypeError); tab-close/tab/tab-frames/em-click/area-close 18 passing; npm run check clean; merge gate red at base, green after, suite ok.",
       "doneHash": "9636987a",
       "proof": "node node_modules/mocha/bin/mocha.js --exit --timeout 5000 test/tab-switch.mjs"
+    },
+    {
+      "id": "ch399",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "only the value cell of an Options row is a click target: a click on an option's name or type cell runs nothing, in the Options page and in the Help: Buffer",
+      "files": [
+        "js/opt-ui.mjs",
+        "js/about.mjs",
+        "css/options.css",
+        "test/options-click.mjs"
+      ],
+      "repro": "Open the Options page (the welcome page's 'More options.' link, or M-x options) and click a boolean option's name: nothing happens, while clicking the same row's value toggles it. The list is one flat three-column grid -- css/options.css's .options-all places name, value and type as sibling cells with no row element -- and js/opt-ui.mjs's viewInit returns the three cells as siblings with data-run 'toggle option' and data-name on the value cell only, so js/Em.mjs's weRun (closest('[data-run]') from the clicked cell) finds no command under the name or the type and the row answers over one column of three. js/about.mjs's opts build the same three classes for the Help: Buffer with the same one-cell command. To see it: draw the Options buffer with a declared bool, dispatch Em.handle({ mouse: 1, name: 'click', e: { button: 0, clientX: 1, clientY: 1, target: <that row's .options-name> }, buf, view }, view) with document.elementsFromPoint stubbed to that cell -- the option stays 0. Give every cell of a bool row the command and its data-name, and keep the cells' own colour so bred.css's div[data-run] does not paint the name and the type in the emph colour."
     }
   ],
   "measures": {

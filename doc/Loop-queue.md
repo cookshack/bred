@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch397 | core | a1 | triage | a click on a Dir row's owner, group, size or date cell runs nothing: only the tick, the mode and the name are click targets | js/dir.mjs, css/dir.css, test/dir-click.mjs |
+| ch399 | core | a3 | triage | only the value cell of an Options row is a click target: a click on an option's name or type cell runs nothing, in the Options page and in the Help: Buffer | js/opt-ui.mjs, js/about.mjs, css/options.css, test/options-click.mjs |
 
 ## Done
 

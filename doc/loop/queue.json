@@ -10334,6 +10334,21 @@
         "package.json"
       ],
       "repro": "ext/*/package.json runs 'bin/postinstall && touch .READY', so .READY is npm's claim that the postinstall finished; ext/*/lib is gitignored, so a lib file the extension's module imports but the postinstall never copied shows in no diff. On this tree 21 extensions carry .READY, 11 of them read 13 files out of their own lib/ (ext/code lib/opencode/{version.json,promise/index.js}, ext/query lib/ollama.js, ext/rich lib/{marked,purify}.js, ext/spell lib/spellchecker-wasm.js + .wasm + the two dictionaries, ext/highlight-indent and ext/minimap their replit builds, ext/minesweeper and ext/2048 their webcomponent). Delete ext/rich/lib/marked.js: npm run check and the suite both stay green, and the only notice is js/ext.mjs's import rejecting into 'Extension: rich: Cannot find module ...' at startup, which reads like a code defect. bin/check-minimap-patch.mjs and bin/check-highlight-indent-patch.mjs guard the patched half of this surface; no check reads whether the generated file is there at all."
+    },
+    {
+      "id": "ch379",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "core's lint free leaves the Tron.on('lsp') listener registered, so an unloaded extension still handles lsp diagnostics and a reload adds a second one",
+      "files": [
+        "ext/core/lint.mjs",
+        "test/ext-free.mjs"
+      ],
+      "repro": "ext/core/lint.mjs's init() calls Tron.on('lsp', ...) and drops the answer, and its free() never takes it back. js/tron.mjs's on() answers a closure that calls ipcRenderer.off (js/preload.js), so the listener lives in the preload's channel map whatever the module does: after Remove Extension on core the 'lsp' channel still dispatches publishDiagnostics into every matching view, and loading core again adds a second listener, so each event is handled twice. Nothing pins it -- test/ext-free.mjs covers Cmd.add, Mode.add, root and foreign Em.on and Pane.onSetBuf handles, and not Tron.on -- and the rule is the same one sentence: an extension's Tron.on must keep its off and call it. It passes on the rest of the tree: ext/code/code.mjs's netWatchOff is called in free and ext/code/comm.mjs's off is called in the spawn callback.",
+      "notes": "Found reading ext/core/lint.mjs's init against js/tron.mjs's 'returns an off fn' and the rules test/ext-free.mjs already enforces, which are the contracts an extension's free() has to keep. Proof: add the Tron.on rule to test/ext-free.mjs, watch it name ext/core/lint.mjs at base, then keep the handle and call it in free."
     }
   ],
   "measures": {

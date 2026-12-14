@@ -40,6 +40,7 @@ busy is `next`, whatever its status was before.
 |----|------|------|--------|-------|-------|
 | th57 | tooling | a2 | triage | the devtools broadcast is sent with no listener, so the channel is dead | js/main.mjs, bin/check-tron-channels.mjs, test/check-tron-channels.mjs |
 | th58 | tooling | a1 | triage | a .READY extension whose generated lib file is missing claims a working install, and npm run check cannot see it | bin/check-ext-libs.mjs, test/check-ext-libs.mjs, package.json |
+| ch379 | core | a3 | triage | core's lint free leaves the Tron.on('lsp') listener registered, so an unloaded extension still handles lsp diagnostics and a reload adds a second one | ext/core/lint.mjs, test/ext-free.mjs |
 
 ## Done
 

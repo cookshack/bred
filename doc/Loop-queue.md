@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch392 | core | a1 | triage | a copy from another app is appended to the previous cut line, and rewrites the clipboard | js/cut.mjs, test/cut.mjs |
+| ch393 | core | a2 | triage | a click on the mode, id or path cell of a switch or Buffers row still runs nothing: only the name cell carries data-run, so weRun never finds the row's command | js/switch.mjs, css/switch.css, js/Buf.mjs, css/buffers.css, test/switch.mjs, test/buffers-open.mjs |
 
 ## Done
 

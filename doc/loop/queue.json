@@ -10618,6 +10618,25 @@
         "test/cut.mjs"
       ],
       "repro": "Cut a line in an editor buffer (C-k, command name 'cut line'), then switch to another app and copy some text. js/main.mjs's watchClip sends clip.new for it (lastClipWrite only suppresses bred's own writes), and js/cut.mjs's clip.new handler calls Cut.add(text). add() merges whenever Cmd.last() is 'Cut Line' and the ring is non-empty, and switching apps runs no bred command, so $last is still 'Cut Line' from the cut. The external copy is appended to the previous cut line's entry (grow), the Cuts buffer shows both glued together, and add() then calls clip.write, overwriting the system clipboard with the merged text. Every later external copy keeps merging into the same head until some other bred command runs. In test/cut.mjs: setRing(['old']), Cmd.add('Cut Line', () => {}), Cmd.exec('Cut Line'), then call the captured clip.new callback with { err: 0, text: 'copied' }; the ring becomes ['oldcopied'] with length 1 instead of ['copied','old']."
+    },
+    {
+      "id": "ch393",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a click on the mode, id or path cell of a switch or Buffers row still runs nothing: only the name cell carries data-run, so weRun never finds the row's command",
+      "files": [
+        "js/switch.mjs",
+        "css/switch.css",
+        "js/Buf.mjs",
+        "css/buffers.css",
+        "test/switch.mjs",
+        "test/buffers-open.mjs"
+      ],
+      "repro": "A switch or Buffers row is one flat CSS grid: js/switch.mjs's refresh and js/Buf.mjs's row return each row's cells as siblings, and only the name cell carries data-run. js/Em.mjs's weRun walks document.elementsFromPoint and returns the first element at the point that has data-run -- a sibling cell is not under the point and an ancestor cell has none -- so a click on the row's icon, mode-icon, mode, id or path runs no command at all and the row answers only over its name. ch388 moved select's climb but the click never reaches it. To see it: stub document.elementsFromPoint to answer [ cell ] for a row's path cell, call Em.handle({ mouse: 1, e: { button: 0, clientX: 1, clientY: 1, target: cell }, buf }, view), and the pane keeps the switch/Buffers buffer instead of opening the row's. Give every cell of a row the row's data-run, and read the row's id/path by walking back with rowName/rowId, the way the keyboard path already does.",
+      "notes": "found by reading ch388's fix (80a6f9e9): it added select's rowName climb but its test calls Cmd.run('select', ...) with a target, so it pins the climb and not whether a click reaches the command"
     }
   ],
   "measures": {

@@ -39,7 +39,6 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | th54 | tooling | a1 | triage | pick --claim says nothing is available and never names the skip, so a worker reads the queue as empty | bin/loop.mjs, test/loop.mjs |
-| ch375 | core | a2 | triage | a dir listing's name and symlink destination carry title=, so the native bubble shows where Bred's hover view should | js/dir.mjs, test/dir-hover.mjs |
 
 ## Done
 
@@ -614,6 +613,7 @@ busy is `next`, whatever its status was before.
 | ch372 | core | a2 | done:1c267e19 | css/bred.css rules #paneStartMarker, an id no element has: the start marker is the startMarker class | css/bred.css |
 | ch373 | core | a1 | done:d76c2438 | the suite's cap test writes 120 sessions one transaction at a time, so it times out under the 2s default and reddens every lane's suite | test/main-code-search.mjs |
 | ch374 | core | a3 | done:d9c636f2 | css/bred.css declares #mini twice, so the first rule's display: grid and grid-template-columns are dead: the later flex rule wins | css/bred.css, test/css-dup.mjs |
+| ch375 | core | a2 | done:65d79e00 | a dir listing's name and symlink destination carry title=, so the native bubble shows where Bred's hover view should | js/dir.mjs, test/dir-hover.mjs |
 
 ## Retired
 

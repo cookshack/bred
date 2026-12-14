@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch380 | core | a1 | triage | AGENTS.md names bin/postinstall, and nothing guards the paths AGENTS.md sends a reader to | AGENTS.md, test/agents-doc.mjs |
+| ch381 | core | a2 | triage | a nested prompt drops its under list, so marked-file Chmod still takes over the window | js/prompt.mjs, js/dir-ops.mjs, test/prompt-nest.mjs |
 
 ## Done
 

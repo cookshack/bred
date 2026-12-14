@@ -10373,6 +10373,21 @@
       ],
       "repro": "Read AGENTS.md's ext/code section: the vendoring script is ext/code/bin/postinstall, but the page says bin/postinstall, and bin/ has no such file. Scanning every bin/, js/, ext/, css/, doc/, test/, docker/ path AGENTS.md names finds 44 references and this one dead, and no test pins any of them, so the next rename leaves the page wrong the same silent way.",
       "notes": "An agent reads AGENTS.md first, so a path it gives that has nothing there spends a turn; test/files-doc.mjs already pins Files.md's bullets and this is the same rule for the file every agent opens."
+    },
+    {
+      "id": "ch381",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a nested prompt drops its under list, so marked-file Chmod still takes over the window",
+      "files": [
+        "js/prompt.mjs",
+        "js/dir-ops.mjs",
+        "test/prompt-nest.mjs"
+      ],
+      "repro": "in Dir with two files marked, chmod opens a float that replaces the listing, and Prompt.ask({ nest: 1, under }) shows nothing under the prompt row: nest() fills .bred-prompt-under only for spec.suggest, then clears it"
     }
   ],
   "measures": {

@@ -51,13 +51,11 @@ function primary
   return Path.dirname(out.trimEnd())
 }
 
-export
 function stampFile
 (dir) {
   return Path.join(primary(dir), '.pre-push.stamp')
 }
 
-export
 function headFile
 (dir) {
   return Path.join(primary(dir), '.pre-push.head')

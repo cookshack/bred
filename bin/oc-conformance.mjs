@@ -21,7 +21,6 @@ import * as Ev from '../ext/code/event.mjs'
 
 // One legacy event is consumable when it has a type and a properties object.
 // Anything else is a shape the handlers cannot use.
-export
 function valid
 (le) {
   if (le == null)
@@ -33,7 +32,6 @@ function valid
   return 0
 }
 
-export
 function empty
 () {
   return { total: 0, translated: 0, ignored: 0, dropped: 0, malformed: 0, types: {} }
@@ -93,7 +91,6 @@ function classify
   return record
 }
 
-export
 function merge
 (into, from) {
   Object.keys(from.types).forEach(name => {
@@ -162,7 +159,6 @@ function readEvents
 
 // The CLI's translator: one buffer state per recording, so the fixture's
 // text.delta finds the part id that its text.started set.
-export
 function makeTranslator
 () {
   let buf, state
@@ -178,7 +174,6 @@ function usage
   return 2
 }
 
-export
 function cli
 (argv) {
   let files, json, record, i

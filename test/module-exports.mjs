@@ -138,6 +138,19 @@ import Path from 'node:path'
 // over. The three that remain are the surface the rig really calls: `spawn` from
 // bin/loop-prompt.mjs, bin/loop-child.mjs and test/loop-subagent.mjs, `start`
 // from bin/loop-run.mjs, and `client` from bin/loop-prompt.mjs.
+//
+// bin/loop-stamp.mjs and bin/oc-conformance.mjs (th51) are the next two the same
+// rule found, and they lose seven names between them. `stampFile` and `headFile`
+// are the two paths `state` reads and `state` is their only caller, so no
+// `Stamp.stampFile` exists. `valid` refuses a record that is not an object,
+// `empty` is the zero record `classify` starts from, `merge` folds one file's
+// counts into the run's, and `makeTranslator` is the default translator `cli`
+// hands to `classify` -- the conformance test builds its own translator, which
+// is why the module's own default has no reader; `cli` in turn is the tool's
+// entry, called by the `import.meta.url` guard at the foot of the file and
+// named by nothing outside it. All seven are real functions the module needs,
+// so the fix is the `export` word and the functions stay: the shape
+// ch342-ch353 fixed in js/ and th49 fixed one directory over.
 
 let root, modules, tests
 
@@ -167,7 +180,11 @@ modules = [ { file: Path.join('js', 'vc.mjs'), alias: 'Vc' },
             // th49: the rig's own spawner, and the first `bin/` module in this
             // list. The walk has always included bin/, but the list is hand
             // written, so the loop's tooling sat outside the rule.
-            { file: Path.join('bin', 'loop-subagent.mjs'), alias: 'Child' } ]
+            { file: Path.join('bin', 'loop-subagent.mjs'), alias: 'Child' },
+            // th51: the rig's stamp and the conformance tool, the two `bin/`
+            // modules this rule had still left outside its hand-written list.
+            { file: Path.join('bin', 'loop-stamp.mjs'), alias: 'Stamp' },
+            { file: Path.join('bin', 'oc-conformance.mjs'), alias: 'Conf' } ]
 
 function test
 (group, name, cb) {

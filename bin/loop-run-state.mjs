@@ -21,7 +21,7 @@
 //   beat(job, extra)       put() with a fresh timestamp -- the liveness signal
 //   del(job)               remove it
 //   all()                  every job record, for status
-//   live(record, now, ms)  1 when its heartbeat is recent enough
+//   live(record, now, ms)  1 when its heartbeat is recent and it has not stopped
 //   label(repo, slot)      the next sidebar name for a worker in `slot`
 //   log(event)             append one line to out/loop/log.jsonl, capped
 //   lines(n)               the last n log records, oldest first
@@ -147,12 +147,21 @@ function all
   return out.sort((a, b) => String(a.job).localeCompare(String(b.job)))
 }
 
+// A clean stop is the supervisor's last act, and it writes a beat as fresh as a
+// running one -- so an age rule alone reads a finished run as a working one for
+// the whole window: `status` printed "supervisor alive 44s ago 3 worker(s)" with
+// a worker table, while `bin/hours`, which asks `step` first, said there was no
+// run. `hours` is the command a person arms the clock against, so the two
+// disagreeing about the same record is the bug; the stop is read as a stop here,
+// which is where both of them ask.
 export
 function live
 (record, now, staleMs) {
   let ms
 
   if (record == undefined)
+    return 0
+  if (record.step == 'stopped')
     return 0
   ms = (now || Date.now()) - Date.parse(record.at)
   return (ms >= 0) && (ms < (staleMs || defaultStaleMs)) ? 1 : 0

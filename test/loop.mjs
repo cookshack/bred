@@ -282,6 +282,47 @@ function staleRunReadsAsNone
 test('status', 'reads an old supervisor record as no run, not as a stale one',
      withRepo(staleRunReadsAsNone))
 
+// A clean stop is not an age: `bin/loop-run.mjs` beats `step: 'stopped'` on its
+// way out, so for the next five minutes `live()` -- which asked only how old the
+// beat was -- said the rig was up. `status` printed "supervisor alive 44s ago 3
+// worker(s)" beside a worker table, while `bin/hours` (which asks `stopped`
+// first, and is the command a person arms the clock against) said there was no
+// run: two commands disagreeing about the same record. The stop is read as a
+// stop, and both commands agree about it, which is the observable the row is
+// about -- not the word `status` prints for a record that is not live.
+function stoppedIsNotAlive
+(dir) {
+  let out
+
+  loop(dir, [ 'lanes-up' ])
+  Fs.mkdirSync(Path.join(dir, 'out', 'loop'), { recursive: true })
+  Fs.writeFileSync(Path.join(dir, 'out', 'loop', 'supervisor.json'),
+                   JSON.stringify({ job: 'supervisor',
+                                    at: new Date().toISOString(),
+                                    workers: 3,
+                                    running: 0,
+                                    step: 'stopped',
+                                    rounds: 2 }) + '\n')
+
+  out = loop(dir, [ 'status' ])
+  equal(out.includes('supervisor alive'), false, 'a stopped run is not a live one: ' + out)
+  equal(out.includes('supervisor STALE'), true, 'and it is not silently dropped: ' + out)
+
+  out = loop(dir, [ 'drain' ])
+  equal(out.includes('no live rig'), true, 'drain refuses to ask a stopped rig: ' + out)
+  equal(Fs.existsSync(Path.join(dir, 'out', 'loop', 'drain')), false, 'and writes no request')
+
+  equal(hours(dir, [ '8' ]).code, 0, 'hours agrees it may arm a new run')
+
+  // The control: the same age, one word different, is a live rig again. Without
+  // it this test would pass on a `live()` that returned 0 for everything.
+  RunState.beat(dir, 'supervisor', { workers: 3, running: 2, step: 'running' })
+  out = loop(dir, [ 'status' ])
+  equal(out.includes('supervisor alive'), true, 'a running rig still reads as one: ' + out)
+}
+
+test('status', 'a cleanly stopped supervisor is not a live one', withRepo(stoppedIsNotAlive))
+
 // `pick` refuses a lane whose worktree holds uncommitted work -- it says
 // `skip lane a2: dirty: ...` -- so `status` has to say so too. Without it a lane
 // that no worker can take prints the same `at main` line as a lane waiting for
@@ -3462,6 +3503,17 @@ function runStateStaleness
   equal(RunState.age(rec, Date.now()) < 10000, true, 'age is reported so a reader can judge')
 }
 
+// The one beat that is not a liveness signal however fresh it is. The supervisor
+// writes it as its last act, so an age rule reads a finished run as a working one
+// for the whole window -- and `status` prints a worker table under it.
+function runStateStoppedIsNotLive
+(dir) {
+  RunState.beat(dir, 'supervisor', { step: 'stopped', workers: 3 })
+  equal(RunState.live(RunState.all(dir)[ 0 ]), 0, 'a fresh stop beat is not live')
+  RunState.beat(dir, 'supervisor', { step: 'running', workers: 3 })
+  equal(RunState.live(RunState.all(dir)[ 0 ]), 1, 'the same age with no stop is live')
+}
+
 function runStateLog
 (dir) {
   RunState.log(dir, { event: 'claim', item: 'p1' })
@@ -3527,6 +3579,8 @@ test('run state', 'lives in the repo so another container can read it', withRepo
 test('run state', 'skips a torn record', withRepo(runStateIgnoresTorn))
 test('run state', 'skips a lane-keyed map such as carry.json', withRepo(runStateSkipsCarry))
 test('run state', 'a worker is live by heartbeat age, not by pid', withRepo(runStateStaleness))
+test('run state', 'a stopped supervisor beat is not a live one',
+     withRepo(runStateStoppedIsNotLive))
 test('run state', 'gives each turn in a slot a distinct title', withRepo(runStateLabelsAreUnique))
 test('run state', 'a torn label count starts over rather than refusing to start',
      withRepo(runStateLabelSurvivesTornCount))
@@ -4312,7 +4366,12 @@ function supervisorStoppedRecord
   equal(rec.step, 'stopped')
   equal(rec.running, 0)
   equal(rec.rounds, 1)
-  equal(RunState.live(rec), 1, 'and it is still recent, so `status` can show when it ended')
+  // Age, not `live`: the record has to be recent enough for `status` to show
+  // when the run ended, and that is the question `age` answers. `live` answers
+  // whether a rig is up, and this one has stopped -- asking it for freshness is
+  // how a finished run read as alive for the whole stale window (th53).
+  equal(RunState.age(rec) < 10000, true, 'and it is still recent, so `status` can show when it ended')
+  equal(RunState.live(rec), 0, 'a stopped record is not a live rig')
 }
 
 // A park is recorded work, not a failure: the worker keeps its commit and its

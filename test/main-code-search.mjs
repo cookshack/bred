@@ -49,7 +49,10 @@ function store
     CREATE TABLE session_message (id TEXT PRIMARY KEY, session_id TEXT, type TEXT,
                                   seq INTEGER, data TEXT);
   `)
-  rows.forEach(row => insert(row))
+  // One transaction for the whole store, not one per row: each `run` outside a
+  // transaction is its own commit, so a real file costs an fsync per row. The
+  // cap test writes 120 sessions, which was 3.7s of setup and a 2s timeout.
+  db.transaction(() => rows.forEach(insert))()
   return db
 }
 

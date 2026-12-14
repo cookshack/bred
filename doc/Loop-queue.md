@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch389 | core | a1 | triage | a marked Dir row's tick and fill are lost when the row scrolls out and back, and a cleared mark comes back, though the mark set is unchanged | js/dir.mjs, test/dir-marks.mjs |
+| ch390 | core | a2 | triage | markdown italics and bold are not styled: *x* and **x** render in the same flat emph colour, with no slant and no weight | js/wode-theme.mjs, test/wode-theme.mjs |
 
 ## Done
 

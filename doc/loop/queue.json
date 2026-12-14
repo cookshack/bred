@@ -10567,6 +10567,20 @@
       ],
       "repro": "in a dir with more files than fit the pane: press m on a file, scroll it out of view and back: its tick and row fill are gone although the file is still marked (the clear button is still shown and d would delete it). The other direction: press t (toggle marks), then U (clear marks), then scroll: ticks and fills come back although nothing is marked. The mark class lives in two places: js/dir.mjs's appendLines sets scroll.renderItem to clone the cells stored in vars('dir').lines, while mark/unmark/clear write the live DOM row and toggle writes the stored cells; only fill derives the class from the marked set.",
       "notes": "read js/dir.mjs end to end; the virtualized listing renders rows from the cells stored at fill time, so a mark applied to a drawn row (or cleared from one) disagrees with what a later render shows"
+    },
+    {
+      "id": "ch390",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "markdown italics and bold are not styled: *x* and **x** render in the same flat emph colour, with no slant and no weight",
+      "files": [
+        "js/wode-theme.mjs",
+        "test/wode-theme.mjs"
+      ],
+      "repro": "open a markdown buffer with *italic* and **bold** on one line: both come out in the same colour, neither slanted nor heavy. themeStyles in js/wode-theme.mjs maps tags.emphasis and tags.strong to the identical entry { tag, color: Theme.fg('bold') } and sets no fontStyle or fontWeight, so the CSS the highlighter emits is a colour and nothing else. Measured with CMLang.highlightingFor over the real theme extension plus the HighlightStyle module rules: emphasis -> .x {color: #002b36;} and strong -> .y {color: #002b36;}"
     }
   ],
   "measures": {

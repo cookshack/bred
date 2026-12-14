@@ -10036,7 +10036,8 @@
       "repro": "js/wode.mjs turns each name in a register spec's reconfOpts into an Opt.onSet/onSetBuf listener; a name nothing declares (a typo, say core.theme.modes) registers a listener for an opt that is never set, so the one it meant never reconfigures and no existing check reports it: test/check-reconf-opts.mjs only diffs make()'s reads against that list, and test/opt-read.mjs's declares-vs-lookups scan does not read reconfOpts at all. A scan of all 40 distinct reconfOpts names in js/ and ext/ against the 64 declares is 0 dead today, so the payload is null and the guard is the deliverable",
       "notes": "Hunt, source hunt: recorded as a nil in doc/loop/hunts.jsonl. Rule: a name in a Wode.register spec's reconfOpts must be an option the tree declares.",
       "doneHash": "e1e490b4",
-      "proof": "npx mocha test/opt-read.mjs"
+      "proof": "npx mocha test/opt-read.mjs",
+      "note": "Added the reconfOpts surface to test/opt-read.mjs: Wode.register (js/wode.mjs) turns each name in a register spec's reconfOpts into an Opt.onSet/onSetBuf listener, so a name nothing declares is a listener no opt can fire. Measured 44 reconfOpts refs / 40 distinct names in js/ and ext/ against 64 declares: 0 dead, so this is a nil hunt graduated to a check (recorded in doc/loop/hunts.jsonl as paid because it filed this row). The scan is the declares map opt-read already builds, and a planted typo in a scratch ext file made the tree test fail naming core.nope and its file, so the guard can fail. Proof: npx mocha test/opt-read.mjs, 11 passing; landed at 54a6ad6b with suite ok."
     },
     {
       "id": "th51",

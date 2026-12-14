@@ -66,6 +66,16 @@ div.switch-name {
   margin-left: 0.5rem;
 }
 
+/* Every cell of a row carries the row's command (js/switch.mjs's `refresh`), so
+   `bred.css`'s `[data-run]` emph colour would turn each column into a link. A
+   row is one click target, not five: the cells keep the colour they had. */
+.switch-icon[data-run],
+.switch-mode-icon[data-run],
+.switch-mode[data-run],
+.switch-path[data-run] {
+  color: inherit;
+}
+
 .switch-path span[data-run] {
   color: var(--clr-text);
 }

@@ -51,3 +51,18 @@
   /* A mode's name is a label beside the buffer's, not part of it. */
   color: var(--clr-text-light);
 }
+
+/* Every cell of a row carries the row's command (js/Buf.mjs's `row`), so
+   `bred.css`'s `[data-run]` emph colour would turn each column into a link. A
+   row is one click target: the cells keep the colour they had, and only the
+   pointer and the hover fill say the row answers. */
+.buffers-icon[data-run],
+.buffers-id[data-run],
+.buffers-mode-icon[data-run],
+.buffers-path[data-run] {
+  color: inherit;
+}
+
+.buffers-mode[data-run] {
+  color: var(--clr-text-light);
+}

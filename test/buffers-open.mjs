@@ -2,6 +2,7 @@ import { equal } from 'node:assert/strict'
 
 import * as Buf from '../js/Buf.mjs'
 import * as Cmd from '../js/cmd.mjs'
+import * as Em from '../js/Em.mjs'
 import * as Pane from '../js/Pane.mjs'
 import { setupPanes, wait, waitFor } from './pane-helpers.mjs'
 
@@ -61,6 +62,33 @@ async function openedBy
   return Pane.current().buf.name
 }
 
+// A left click, as the app delivers one: js/bred.mjs's `handleMouse` hands the
+// event to `Em.handle`, and `weRun` (js/Em.mjs) reads the elements under the
+// point and runs the command of the first one carrying `data-run`. `open`'s
+// click path is a different branch from the keyboard one above, and it read the
+// id off the element under the pointer, so it needed the id in the cell rather
+// than a walk back to it.
+async function clickedCell
+(cell) {
+  let p, saved
+
+  p = Pane.current()
+  saved = globalThis.document.elementsFromPoint
+  globalThis.document.elementsFromPoint = () => [ cell ]
+  try {
+    Em.handle({ mouse: 1,
+                name: 'click',
+                e: { button: 0, clientX: 1, clientY: 1, target: cell },
+                buf: p.buf },
+              p.view)
+    await wait(50)
+  }
+  finally {
+    globalThis.document.elementsFromPoint = saved
+  }
+  return Pane.current().buf.name
+}
+
 let tests
 
 function test
@@ -95,6 +123,30 @@ test('open', 'Enter over a marked row\'s marker cell opens that row',
 
        p = await listWith(1)
        equal(await openedBy(cellsOf(p, 'beta')[ 0 ]), 'beta')
+     })
+
+// A click on the mode cell -- the fourth of the row's six -- used to run
+// nothing: only the name cell carried `data-run`, so `weRun` found no command
+// under the pointer, and a click on the row's id, mode or path was dead while
+// the name opened the buffer.
+test('open', 'a click on a row\'s mode cell opens that row',
+     async () => {
+       let p, mode, row
+
+       p = await listWith(0)
+       row = cellsOf(p, 'beta')
+       mode = row[ 3 ]
+       equal(mode.className, 'buffers-mode', 'the fourth cell is the mode')
+       equal(await clickedCell(mode), 'beta')
+     })
+
+test('open', 'a click on a row\'s path cell opens that row',
+     async () => {
+       let p, row
+
+       p = await listWith(0)
+       row = cellsOf(p, 'beta')
+       equal(await clickedCell(row[ 5 ]), 'beta')
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[ 0 ],

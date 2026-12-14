@@ -100,20 +100,29 @@ function forEach
 // One row of the Buffers list.  The two icon columns are the switch prompt's:
 // the shell/code marker and the buffer's mode icon, drawn with the same source
 // so the two lists agree about a buffer at a glance.
+//
+// Every cell carries the row's command, not just the name: a click runs the
+// `data-run` of an element under the pointer (`js/Em.mjs`'s `weRun`), and the
+// cells beside the name are neither under the point nor above it, so a command
+// on the name alone left the rest of the row dead -- a row that looked clickable
+// and answered only over its name. `open` reads the row's id by walking back to
+// the first cell, so a cell needs no id of its own.
 export
 function row
 (b) {
   return [ divCl('buffers-icon',
-                 b.vars('Shell')?.ch ? '🌊' : b.mode?.key == 'code' ? '🤖' : ''),
-           divCl('buffers-id', b.id),
+                 b.vars('Shell')?.ch ? '🌊' : b.mode?.key == 'code' ? '🤖' : '',
+                 { 'data-run': 'open buffer' }),
+           divCl('buffers-id', b.id, { 'data-run': 'open buffer' }),
            divCl('buffers-mode-icon',
-                 img(Icon.modePath(b.mode.key, 1), b.mode.key, 'filter-clr-text')),
-           divCl('buffers-mode', b.mode.name),
+                 img(Icon.modePath(b.mode.key, 1), b.mode.key, 'filter-clr-text'),
+                 { 'data-run': 'open buffer' }),
+           divCl('buffers-mode', b.mode.name, { 'data-run': 'open buffer' }),
            divCl('buffers-name',
                  b.name,
                  { 'data-id': b.id,
                    'data-run': 'open buffer' }),
-           divCl('buffers-path', Ed.makeMlDir(b.path)) ]
+           divCl('buffers-path', Ed.makeMlDir(b.path), { 'data-run': 'open buffer' }) ]
 }
 
 export
@@ -173,7 +182,10 @@ function init
     p = Pane.current()
 
     if (we?.e && (we.e.button == 0)) {
-      go(we.e.target.dataset.id || Mess.toss('Missing buffer id'))
+      // `rowId` first: a click lands on the cell under the pointer, and only
+      // the name cell carries the id. The walk back to the row's first cell is
+      // the same one the keyboard path below uses.
+      go(rowId(we.e.target) || we.e.target.dataset?.id || Mess.toss('Missing buffer id'))
       return
     }
 

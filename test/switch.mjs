@@ -321,6 +321,66 @@ test('click', 'the needle inside the selected name selects that row\'s buffer',
        }
      })
 
+// A left click as the app delivers one: js/bred.mjs's `handleMouse` hangs on
+// the document's click, and `weRun` (js/Em.mjs) reads the elements under the
+// pointer and runs the command of the first one carrying `data-run`. The cells
+// beside the name are neither under the point nor ancestors of what is there,
+// so a row that carries `data-run` on its name cell alone answers only over its
+// name: the rest of the row runs no command at all, which `clickAt` above
+// cannot see because it calls `select` directly.
+async function realClick
+(el) {
+  let p, saved
+
+  p = Pane.current()
+  saved = globalThis.document.elementsFromPoint
+  globalThis.document.elementsFromPoint = () => [ el ]
+  try {
+    Em.handle({ mouse: 1,
+                name: 'click',
+                e: { button: 0, clientX: 1, clientY: 1, target: el },
+                buf: p.buf },
+              p.view)
+    await wait(100)
+  }
+  finally {
+    globalThis.document.elementsFromPoint = saved
+  }
+}
+
+// The cells beside the name are the row too. `data-run` on the name alone left
+// them dead: a click on the mode icon, the mode or the path reaches `weRun`
+// with that cell, finds no command on it or above it, and the prompt stays open.
+test('click', 'a click on the mode cell selects that row\'s buffer',
+     async () => {
+       let saved
+
+       saved = globalThis.DOMParser
+       globalThis.DOMParser = class {
+         parseFromString
+         () {
+           return { querySelectorAll: () => [] }
+         }
+       }
+
+       try {
+         let cells, mode, row
+
+         cells = await switchWith([ 'one', 'two' ])
+         row = cells.find(c => c.textContent.trim() == 'one')
+         equal(Boolean(row), true, 'the list shows the one buffer')
+         mode = row.nextElementSibling.nextElementSibling
+         equal(mode.classList.contains('switch-mode'), true,
+               'the cell after the mode icon is the mode')
+         await realClick(mode)
+         equal(Pane.current().buf.name, 'one',
+               'the buffer of the row whose mode cell was clicked is shown')
+       }
+       finally {
+         globalThis.DOMParser = saved
+       }
+     })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,
                                                                                                      t.cb))))

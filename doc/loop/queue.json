@@ -10319,6 +10319,21 @@
         "test/check-tron-channels.mjs"
       ],
       "repro": "in js/main.mjs the devtools-opened and devtools-closed handlers call webContents.send('devtools', ...) four times, and no Tron.on('devtools') exists in js/ or ext/ since d9e1b707 removed the toggle button; a broadcast nobody listens to is a message that only costs a wakeup, and the rule is webContents.send('<literal>') must have a Tron.on('<literal>') in js/ or ext/"
+    },
+    {
+      "id": "th58",
+      "area": "tooling",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a .READY extension whose generated lib file is missing claims a working install, and npm run check cannot see it",
+      "files": [
+        "bin/check-ext-libs.mjs",
+        "test/check-ext-libs.mjs",
+        "package.json"
+      ],
+      "repro": "ext/*/package.json runs 'bin/postinstall && touch .READY', so .READY is npm's claim that the postinstall finished; ext/*/lib is gitignored, so a lib file the extension's module imports but the postinstall never copied shows in no diff. On this tree 21 extensions carry .READY, 11 of them read 13 files out of their own lib/ (ext/code lib/opencode/{version.json,promise/index.js}, ext/query lib/ollama.js, ext/rich lib/{marked,purify}.js, ext/spell lib/spellchecker-wasm.js + .wasm + the two dictionaries, ext/highlight-indent and ext/minimap their replit builds, ext/minesweeper and ext/2048 their webcomponent). Delete ext/rich/lib/marked.js: npm run check and the suite both stay green, and the only notice is js/ext.mjs's import rejecting into 'Extension: rich: Cannot find module ...' at startup, which reads like a code defect. bin/check-minimap-patch.mjs and bin/check-highlight-indent-patch.mjs guard the patched half of this surface; no check reads whether the generated file is there at all."
     }
   ],
   "measures": {

@@ -1014,8 +1014,8 @@ div.bred-menu1-item {
   background-color: var(--clr-fill);
   color: var(--clr-emph);
 
-  display: grid;
-  grid-template-columns: minmax(min-content, max-content) auto minmax(min-content, max-content);
+  display: flex;
+  align-items: center;
 
   -webkit-app-region: drag;
 }
@@ -1045,12 +1045,6 @@ div.bred-menu1-item {
   background-color: var(--clr-nb3);
   color: var(--clr-emph);
   font-weight: 600;
-}
-
-#mini {
-  width: 100%;
-  display: flex;
-  align-items: center;
 }
 
 #mini.active {

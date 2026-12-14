@@ -347,6 +347,29 @@ function pickedSuggestion
   return sug0?.dataset.href
 }
 
+// The list a prompt shows under its line. The float appends `spec.under` below
+// the row, the confirm below its buttons, and the nested ask -- which has no
+// row of its own -- puts it in the prompt buffer's `.bred-prompt-under`.
+//
+// It may be a node or a function returning a fresh one per view, like the
+// confirm's: the prompt buffer has a view in each of the parent's, and one node
+// cannot be in two panes at once.
+function fillUnder
+(promptBuf,
+ spec) {
+  promptBuf.views.forEach(view => {
+                            let under
+
+                            under = view.ele?.querySelector('.bred-prompt-under')
+                            if (under == undefined)
+                              return
+                            under.innerHTML = ''
+                            if (spec.under)
+                              append(under,
+                                     (typeof spec.under == 'function') ? spec.under() : spec.under)
+                          })
+}
+
 // a yes/no confirm shown as a row inside the pane (no text entry) instead of
 // a float; the parent buf gets a minor mode so y/n/c work from the keyboard
 //
@@ -444,8 +467,8 @@ function ask
                     vars.nest.promptBuf.on('change', onChange)
                     refresh('')
                   }
-                  else if (under)
-                    under.innerHTML = ''
+                  else
+                    fillUnder(vars.nest.promptBuf, spec)
                 }
               }
             }

@@ -5,6 +5,7 @@ import * as About from '../js/about.mjs'
 import * as Area from '../js/Area.mjs'
 import * as Buf from '../js/Buf.mjs'
 import * as Cmd from '../js/cmd.mjs'
+import * as DirCommon from '../js/dir-common.mjs'
 import * as DirOps from '../js/dir-ops.mjs'
 import * as Ed from '../js/ed.mjs'
 import * as Mode from '../js/mode.mjs'
@@ -442,6 +443,78 @@ test('nest', 'a confirm with an under list puts it below the row, not beside it'
        equal(under?.parentElement == w, true, 'the under wrapper is not in the confirm row')
 
        Cmd.run('nested cancel', buf)
+     })
+
+// `spec.under` is the list a prompt has to show below its line: the float path
+// appends it under the row, and the confirm path appends it under the buttons.
+// The nested ask filled `.bred-prompt-under` only for `spec.suggest` and cleared
+// it otherwise, so a caller that nested and passed `under` showed nothing -- the
+// prompt asked its question over a list nobody could see. `yn` and `ask` take
+// the same spec; this is the half `ask` never did.
+test('nest', 'a nested ask shows the under list it was given',
+     async () => {
+       let buf, under
+
+       setupPanes()
+       buf = Buf.add('a.txt', 'ed', Ed.divW('/tmp', 'a.txt'), '/tmp', { file: 'a.txt' })
+       await setBuf(Pane.current(), buf)
+
+       Prompt.ask({ text: 'Update mode of these files',
+                    nest: 1,
+                    under: () => divCl('the-under', 'a.txt') },
+                  () => {})
+       await wait(20)
+
+       under = buf.views.find(v => v.ele)?.ele?.querySelector('.bred-prompt-under')
+
+       equal(under?.querySelector('.the-under') ? 1 : 0, 1,
+             'the under list did not reach the nested prompt')
+       equal(under?.textContent, 'a.txt', 'the under list is not the one given')
+
+       Cmd.run('cancel', buf)
+     })
+
+// Chmod on marked files is the same question as Chmod on one entry, with the
+// files it will change listed under it. The listing is why its prompt stayed a
+// float: it had something to show, and a nested ask dropped it. With the list
+// carried, marking files and asking for a mode must leave the directory listing
+// you marked them in on screen, like every other Dir prompt that asks one string.
+function markOn
+(p, names) {
+  let marked
+
+  marked = DirCommon.getMarked(p.buf)
+  names.forEach(name => marked.add(name, 'f'))
+}
+
+test('nest', 'marked-file chmod asks in the pane with the files it will change',
+     async () => {
+       let after, before, float, p, panes, under
+
+       panes = dirPane()
+       markOn(panes.pB, [ 'a.txt', 'b.txt' ])
+       before = Pane.current().buf
+       DirOps.chmod()
+
+       await waitFor(prompted, 3000)
+       await wait(100)
+
+       p = Pane.current()
+       after = nestOf(p)
+       float = Area.getByName(Win.current(), 'bred-float')
+       under = after.promptView?.ele?.querySelector('.bred-prompt-under')
+
+       equal(p.buf == before, true,
+             'the pane kept its buffer: the prompt was ' + p.buf?.name)
+       equal(float ? 1 : 0, 0, 'the prompt went to a float area, replacing the listing')
+       equal(after.promptView?.ed ? 1 : 0, 1,
+             'the prompt buffer is not a view nested in the pane')
+       equal(under?.querySelector('.float-files') ? 1 : 0, 1,
+             'the files it will change are not under the prompt')
+       equal(under?.textContent.includes('b.txt'), true,
+             'the file list under the prompt does not name the marked file')
+
+       Cmd.run('cancel', after.nest.promptBuf)
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

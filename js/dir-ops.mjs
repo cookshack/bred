@@ -51,7 +51,10 @@ function chmodMarked
 
   Prompt.ask({ text: 'Update mode of these files',
                hist,
-               under: divCl('float-files', list.divs) },
+               nest: 1,
+               // Rebuilt per view: the prompt has a view in each of the dir
+               // buf's, and one list of nodes cannot be in two panes.
+               under: () => divCl('float-files', DirCommon.under(dir, marked).divs) },
              mode => {
                hist.add(mode)
                list.paths.forEach(item => {

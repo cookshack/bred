@@ -45,7 +45,7 @@ function literalRe
   return new RegExp(pre + '\\(\\s*\'([\\w.]+)\'(?!\\s*\\+)', 'g')
 }
 
-let declaresRe, readsRe, consultsRe
+let declaresRe, readsRe, consultsRe, reconfRe
 
 // Opt.declare in an extension, and js/opt.mjs's own local `declare` alias. A
 // check that knew only the qualified spelling would report every core opt dead.
@@ -71,6 +71,13 @@ consultsRe = [ 'get', 'type', 'toggle', 'onSet', 'onSet1', 'onSetBuf', 'onSetBuf
   .map(fn => literalRe('Opt\\.' + fn))
 consultsRe.push(literalRe('[\\w$]+\\.opt'))
 consultsRe.push(literalRe('[\\w$]+\\.opts\\.get'))
+// A register spec's `reconfOpts` is a list of names rather than a call, so none
+// of the readers above see it. `Wode.register` (js/wode.mjs) makes an `Opt.onSet`
+// and an `Opt.onSetBuf` for each name, so a name outside the declared set is a
+// listener no opt can fire and the opt it meant never reconfigures -- silently.
+// A `set` on an undeclared name does not save it: that is a write with no type
+// and no default, which is why declaring is the question and setting is not.
+reconfRe = /reconfOpts:\s*\[([^\]]*)\]/g
 
 function walk
 (dir, out) {
@@ -130,6 +137,14 @@ function collect
               })
 }
 
+// The names inside every `reconfOpts: [ ... ]` list in `text`.
+function collectReconf
+(map, text, file) {
+  for (let m of text.matchAll(reconfRe))
+    for (let one of m[ 1 ].matchAll(/'([\w.]+)'/g))
+      addName(map, one[ 1 ], file)
+}
+
 function scan
 () {
   let res
@@ -163,6 +178,26 @@ function unconsumed
 
   res = scan()
   return [ ...res.declared.keys() ].filter(n => res.consult.has(n) == 0).sort()
+}
+
+// The names a register spec listens to, with the files that list them.
+function reconfNames
+() {
+  let map
+
+  map = new Map()
+  files().forEach(file => collectReconf(map, Fs.readFileSync(Path.join(root, file), 'utf8'), file))
+  return map
+}
+
+// A reconfOpts name is dead when nothing declares it: the listener exists and
+// the opt it names does not, so the one it meant is never reconfigured.
+function deadReconf
+() {
+  let res
+
+  res = scan()
+  return [ ...reconfNames().keys() ].filter(n => res.declared.has(n) == 0).sort()
 }
 
 // The scan has to see the files the test is about, or "clean" means nothing.
@@ -210,6 +245,34 @@ function realTreeConsumes
 }
 
 test('options', 'every declared opt is consulted, not merely written', realTreeConsumes)
+
+// The scan has to see the reconfOpts lists the test is about, including the one
+// spec in js/ (`js/wode-theme.mjs`), or "clean" means nothing.
+function scanSeesReconf
+() {
+  let named
+
+  named = reconfNames()
+  equal(named.has('core.theme.mode'), true, 'the spec in js/wode-theme.mjs is read')
+  equal(named.get('core.theme.mode').includes('js/wode-theme.mjs'), true, 'and it names the file')
+  equal(named.has('blankLines.includeActiveLine'), true, 'a spec under ext/ is read too')
+}
+
+test('options', 'the reconfOpts scan reads js/ and ext/', scanSeesReconf)
+
+// The gate for the listener list: a name there that nothing declares is a typo,
+// and it is the one spelling of this defect no other surface in this file sees.
+function realReconfTreeIsDeclared
+() {
+  let names
+
+  names = deadReconf()
+  equal(names.length, 0,
+        'every opt a reconfOpts list names is declared; these are not: ' + names.join(', '))
+}
+
+test('options', 'every opt a reconfOpts list names is declared somewhere',
+     realReconfTreeIsDeclared)
 
 // A planted write-only opt is caught and named, so this half is shown to be able
 // to fail rather than only ever passing. `Opt.set` writes; it does not consult.
@@ -289,6 +352,26 @@ function plantedOptionalChainIsCaught
 
 test('options', 'a planted optional-chained buf opt is caught',
      plantedOptionalChainIsCaught)
+
+// A name in a `reconfOpts` list is a listener, not a lookup: `Wode.register`
+// (js/wode.mjs) turns each one into an `Opt.onSet` and an `Opt.onSetBuf`, so a
+// name nothing declares is a listener no opt can fire -- a typo in the list, and
+// the opt it meant never reconfigures. `readsRe` does not see these, because the
+// list is an object key rather than a call.
+function plantedReconfTypoIsCaught
+() {
+  let named, res, names
+
+  res = { declared: new Map() }
+  named = new Map()
+  collect(res.declared, "Opt.declare('samples.enabled', 'bool', 1)\n", declaresRe, 'ext/samples/samples.mjs')
+  collectReconf(named, "Ed.register({ backend: 'cm',\n             reconfOpts: [ 'samples.enabled', 'samples.enable' ] })\n", 'ext/samples/samples.mjs')
+  names = [ ...named.keys() ].filter(n => res.declared.has(n) == 0).sort()
+  equal(names.length, 1, 'the typo is caught, and only the typo')
+  equal(names[ 0 ], 'samples.enable', 'a name one letter short of the declared one')
+}
+
+test('options', 'a planted undeclared reconfOpts name is caught', plantedReconfTypoIsCaught)
 
 // A name built by concatenation is not a literal name, and must not be read as
 // one: `'query.model.' + type` is several declared names, not a name.

@@ -39,7 +39,6 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch387 | core | a1 | triage | compare buffers with a buffer that has no editor (Messages, About, Dir) diffs it as an empty file instead of refusing | js/compare.mjs, test/compare.mjs |
-| th60 | tooling | a2 | triage | check-dispatch and check-cmd-names still scan data-afteraux, a data-* value js/Em.mjs stopped running in ch307, so a value there passes the check and does nothing | bin/check-dispatch.mjs, bin/check-cmd-names.mjs, test/check-dispatch.mjs, test/check-cmd-names.mjs |
 | ch388 | core | a3 | triage | in the switch list only the name cell of a row is a click target: the mode icon, mode name and path cells of every row do nothing, and the needle inside the selected name does nothing | js/switch.mjs, test/switch.mjs |
 
 ## Done
@@ -633,6 +632,7 @@ busy is `next`, whatever its status was before.
 | ch384 | core | a3 | done:ae9ba326 | the marked-file Copy, Move and Delete prompts replace the listing with a float, where marked Chmod nests | js/dir-ops.mjs, test/prompt-nest.mjs, test/pane-dir-ops.mjs |
 | ch385 | core | a1 | done:3d338597 | the Messages log jumps to the newest line while you are scrolled up | js/about.mjs, js/scroll.mjs, test/scroll.mjs |
 | ch386 | core | a2 | done:7d7a2190 | an edit after a revert never marks the buffer modified: revertV clears reverting to 0, and the change listener only accepts == null | js/wode-view.mjs, test/ed-revert.mjs |
+| th60 | tooling | a2 | done:d6b7a3b2 | check-dispatch and check-cmd-names still scan data-afteraux, a data-* value js/Em.mjs stopped running in ch307, so a value there passes the check and does nothing | bin/check-dispatch.mjs, bin/check-cmd-names.mjs, test/check-dispatch.mjs, test/check-cmd-names.mjs |
 
 ## Retired
 

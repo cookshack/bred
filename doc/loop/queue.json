@@ -10520,7 +10520,7 @@
       "area": "tooling",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "check-dispatch and check-cmd-names still scan data-afteraux, a data-* value js/Em.mjs stopped running in ch307, so a value there passes the check and does nothing",
       "files": [
@@ -10530,7 +10530,8 @@
         "test/check-cmd-names.mjs"
       ],
       "repro": "git grep afteraux finds only prose and test fixtures: js/Em.mjs's originalHandle runs targets[i].dataset.after after the data-run command and dataset.runaux for data-runaux, and ch307 deleted the dataset.afteraux read ('delete the data-afteraux read nothing writes'), yet bin/check-dispatch.mjs's collectData and bin/check-cmd-names.mjs's refs both still scan (?:run|after)(?:aux)?, and test/check-dispatch.mjs says the aux spelling is 'read by the same handling'. Plant { 'data-afteraux': 'savee' } in a scratch js/a.mjs and check() reports it, or plant { 'data-afteraux': 'save' } and check() accepts a spelling that runs nothing -- the silent dead click both checks exist to catch. Rule: the data-* attributes the two checks scan must be exactly the ones js/Em.mjs runs as commands.",
-      "note": "ch307 deleted js/Em.mjs's data-afteraux read and left both command-name checks scanning the spelling: collectData in bin/check-dispatch.mjs and refs in bin/check-cmd-names.mjs both built their attribute pattern from data-(?:run|after)(?:aux)?, so a data-afteraux value ran nothing while a misspelling there was reported as a dead command and a correct name there passed as checked -- the false green this check exists to prevent. The three attributes Em.originalHandle actually runs (data-run, its data-after, data-runaux) are now one exported list both checks build from, and test/check-dispatch.mjs pins that list against Em's own source (every dataset.x read and [data-x] selector, kebab-cased), which is the pin ch307 was missing. Measured: the two test files 29 passing / 3 failing at base -- data-afteraux reported as a dispatch attribute, no exported list, six attribute refs where five expected -- and 32 passing after; dropping data-after from the list turns the pin red (2 failing); npm run check clean and both checks clean on the tree. Landed main -> 64862a3d."
+      "doneHash": "d6b7a3b2",
+      "proof": "npx mocha --exit test/check-dispatch.mjs test/check-cmd-names.mjs"
     },
     {
       "id": "ch388",

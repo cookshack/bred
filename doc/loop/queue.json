@@ -10481,6 +10481,21 @@
       "note": "The Messages log followed every new line from the wrong element. js/about.mjs's add() measured view.ele.parentNode -- the .pane -- for the 'is the reader at the end' question, and the pane never scrolls: its only in-flow child is .bred-view-w at height 100% and the head is position:absolute, so I measured scrollHeight == clientHeight (594 == 594 at 80 drawn rows) in the container's Chromium, which made the test true whatever the reader did. The scroller is the .mess-w surface Scroll.make was given (2552 of 551 at the same viewport), the one updateItemCount/render/scrollTo already acted on. So js/scroll.mjs now exports atEnd(surf) (the old inline few-pixel slack) and gives the scroll a follow(n) step that counts, redraws and jumps only when atEnd says so, asked before the redraw changes the surface's size; add() calls it. test/scroll.mjs pins both halves in the app's own nesting: a reader scrolled up stays put, one at the end follows the new last item, and a fractional stop inside the slack follows. Check green; npx mocha test/scroll.mjs 30 passing; test/about-log.mjs still green after the change.",
       "doneHash": "3d338597",
       "proof": "npx mocha test/scroll.mjs"
+    },
+    {
+      "id": "ch386",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "an edit after a revert never marks the buffer modified: revertV clears reverting to 0, and the change listener only accepts == null",
+      "files": [
+        "js/wode-view.mjs",
+        "test/ed-revert.mjs"
+      ],
+      "repro": "open a file, C-c A-r (revert buffer) on an unmodified buffer, wait for the reload, then type: buf.modified stays 0, the mode line keeps the blank mod icon, and closing the buffer asks nothing, so the edit is lost with no prompt. The same poison follows 'revert hunk' in Vc (js/vc.mjs:1871 calls Ed.Backend.revertV, then every further edit is unmarked). revertV sets buf.reverting = 1 and clears it to 0; onChange's guard is 'view.ready && buf.reverting == null' (js/wode-view.mjs:477), so after one revert the guard is false for every later change. Headless proof: test/ed-revert.mjs drives the real revert in the pane harness and then dispatches a change -- red at base (modified 0). The harness fake's peer.push must answer { version: args[1] - 1, updates: args[2] } the way js/main-peer.mjs onPush does, or flushPeer waits on an unconfirmed batch forever and the revert never completes.",
+      "notes": "found by reading js/wode-view.mjs for a guard that cannot fire after pick --claim exited 2 (ch384 held lane a3), TRY.md had no new entry and the hunts ledger's surfaces were clean. The flag's idle state is undefined; the guard tests == null; the 0 revertV writes makes the guard false for the life of the buffer. 4628cd72 added both the guard and the = 0."
     }
   ],
   "measures": {

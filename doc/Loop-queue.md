@@ -34,6 +34,12 @@ last two hours, not counting the loop's own commits. An item whose files are
 busy is `next`, whatever its status was before.
 
 <!-- loop:queue -->
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch386 | core | a2 | triage | an edit after a revert never marks the buffer modified: revertV clears reverting to 0, and the change listener only accepts == null | js/wode-view.mjs, test/ed-revert.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

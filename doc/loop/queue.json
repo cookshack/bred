@@ -10172,7 +10172,8 @@
       ],
       "repro": "Run npx mocha test/main-code-search.mjs at main (39e6ff28): listSessions > 'stops at the cap and says there is more' fails with 'Timeout of 2000ms exceeded' and passes only with --timeout 30000, taking 3.7s. The cost is the setup: test/main-code-search.mjs's store() runs one db.prepare().run() per row, each its own transaction, so 120 sessions cost 120 fsyncs. Measured against this tree's better-sqlite3 on the same filesystem: 120 rows inserted one transaction at a time = 8582ms, the same 120 in one db.transaction() = 36ms, and the first-prompt SELECTs for all 120 = 4ms. bin/run-tests gives 5s per test, which this exceeds under the load of three workers running suites, so bin/loop.mjs merge fails at 'suite failed at <tip>' for items that did not touch this file. Fix: wrap store()'s rows.forEach in db.transaction(...), or set the timeout on this test, and the whole setup is 36ms.",
       "doneHash": "d76c2438",
-      "proof": "npx mocha test/main-code-search.mjs"
+      "proof": "npx mocha test/main-code-search.mjs",
+      "note": "wrapped test/main-code-search.mjs's store() setup in a single db.transaction() instead of one transaction per row. Measured on the lane: at base (39e6ff28) npx mocha test/main-code-search.mjs fails with 'Timeout of 2000ms exceeded' on listSessions > stops at the cap, 22 passing / 1 failing, whole file 4.0-5.2s; with the change the cap test is 104ms and the file is 23 passing in 0.64s, so the 120-session setup drops from ~3.7s to ~0.1s and bin/run-tests' 5s per-test budget is clear even with three workers' suites running. First merge parked with 'the proof already passes at base': the fix is the test file itself and the gate checks the lane's tests out onto the base, so the commit carries a Loop-not-red trailer saying why, and the gate accepted it as a test-only row (not red at base, green after rebase, suite ok at d76c2438)."
     }
   ],
   "measures": {

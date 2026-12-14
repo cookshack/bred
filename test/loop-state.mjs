@@ -377,6 +377,42 @@ test('queue', 'report renders a table that matches the json',
        equal(text, again)
      })
 
+// The view and `status` have to agree about what a row is. A withdrawal is
+// `retired` however it was spelled, and a row that landed is `done` even if a
+// later withdrawal note sits on it -- grouping by the stored status put 40 dead
+// rows under `## Backlog`, which reads as supply.
+test('queue', 'report groups a withdrawal as retired and a landed row as done',
+     () => {
+       let queue, text, rows
+
+       queue = Queue.empty()
+       queue.items = [ item('p1', [ 'a.mjs' ], { status: 'retired', retracted: 'superseded' }),
+                       item('p2', [ 'b.mjs' ], { status: 'next', retracted: 'superseded' }),
+                       item('p3', [ 'c.mjs' ], { status: 'next', notes: 'RETRACTED: a test probe' }),
+                       item('p4', [ 'd.mjs' ], { status: 'done', doneHash: 'abc12345', retracted: 'taken by a peer' }) ]
+       text = Queue.report(queue)
+       equal(text.includes('## Backlog'), false, 'no dead row is backlog: ' + text)
+       equal(text.includes('| p4 | man | a1 | done:abc12345 | p4 | d.mjs |'), true)
+       rows = text.split('\n').filter(l => /^\| p[123] /.test(l))
+       equal(rows.length, 3)
+       rows.forEach(line => equal(line.includes('| retired |'), true, 'a withdrawal reads as retired: ' + line))
+       equal(text.indexOf('## Retired') > 0, true)
+     })
+
+// The reason is the whole record of a retirement, and `retract` is the only
+// thing that writes the status, so a row that lost it is a row nobody can judge.
+test('queue', 'check reports a retired row with no reason',
+     () => {
+       let queue, problems
+
+       queue = Queue.empty()
+       queue.items = [ item('p1', [ 'a.mjs' ], { status: 'retired' }),
+                       item('p2', [ 'b.mjs' ], { status: 'retired', retracted: 'superseded' }),
+                       item('p3', [ 'c.mjs' ], { status: 'next', retracted: 'superseded' }) ]
+       problems = Queue.check(queue)
+       deepEqual(problems, [ 'p1: retired without a reason' ])
+     })
+
 test('queue', 'check names a missing area, an unknown type and a bad source',
      () => {
        let queue, problems

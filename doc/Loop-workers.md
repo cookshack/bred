@@ -374,6 +374,13 @@ unproven, and the next supply must be found by running a hunt, not assumed.**
 The lesson is the one `doc/loop/laws.md` records for laws: a mechanism can be
 sound and still return nothing, and finding that out costs a day.
 
+Every attempt is recorded in `doc/loop/hunts.jsonl`, one line per hunt with the
+surface, the oracle it was diffed against, the population and the rows it filed
+— nil included. `bin/loop.mjs hunts` prints them and `status` counts them. The
+nil lines are the point: a hunt that fails files no queue row, so without the
+ledger the queue cannot say a surface was tried, and the next session pays for
+the same day a second time.
+
 ### `hunt` versus `check`
 
 A nil result does not mean the *guard* is worthless; it means the supply is

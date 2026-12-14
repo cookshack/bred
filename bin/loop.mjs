@@ -156,6 +156,8 @@ function main
     return fileCmd()
   case 'try':
     return tryCmd()
+  case 'hunts':
+    return huntsCmd()
   case 'land':
     return landCmd()
   case 'measure':
@@ -179,7 +181,7 @@ function main
 
 function usage
 () {
-  console.log('usage: bin/loop.mjs [status|lanes-up|carry|pick|claim|release|reap|check|round|merge|land|measure|mark|note|outcome|retract|settle|apply|file|try|report|help]')
+  console.log('usage: bin/loop.mjs [status|lanes-up|carry|pick|claim|release|reap|check|round|merge|land|measure|mark|note|outcome|retract|settle|apply|file|try|hunts|report|help]')
   return 2
 }
 
@@ -234,7 +236,7 @@ function help
   console.log('              available, failed); the supervisor reads it because a turn\'s')
   console.log('              process exit is 0 whenever the turn finished at all')
   console.log('  retract <id> --why "..."  retire a row this session holds the claim on')
-  console.log('              (or --force): status next plus the reason, so pick stops')
+  console.log('              (or --force): status retired plus the reason, so pick stops')
   console.log('              offering it and its stranded commit parks the lane')
   console.log('  settle      apply doc/loop/merges.jsonl to the queue, idempotently')
   console.log('  file --title "..." --files a,b [--area x] [--lane a1] [--repro "..."]')
@@ -244,6 +246,8 @@ function help
   console.log('              the repro, so `try` can say what became of it (source: try)')
   console.log('  try         TRY.md\'s entries and what the queue says about each: new,')
   console.log('              filed, a verdict, or landed (--json). One entry per line')
+  console.log('  hunts       every recorded hunt attempt, nil included, with the oracle it')
+  console.log('              was diffed against and the rows it filed (--json)')
   console.log('  land <n>    fast-forward main to loop/r<n>, only once its tip carries')
   console.log('              the round record (`Loop-verify:`); never a force')
   console.log('  measure     --area man (default) or --area all, at --tip: each area in a')
@@ -564,10 +568,14 @@ function status
   console.log('queue      ' + queueSummary())
   if (queueDry())
     console.log('           no ready row: the next pick hands out a row whose failing test is not written yet')
-  if (queueEmpty())
-    console.log('           no open row: a rig would idle; supply is `bin/loop.mjs try` and a hunt (doc/Loop-workers.md)')
+  if (queueEmpty()) {
+    console.log('           no open row: a rig would idle; supply is `bin/loop.mjs try` and a hunt,')
+    console.log('           and `bin/loop.mjs hunts` lists what every earlier one measured')
+  }
   if (areaSummary())
     console.log('areas      ' + areaSummary())
+  if (huntSummary())
+    console.log('hunts      ' + huntSummary())
   console.log('claims     ' + claimsSummary())
   console.log('parked     ' + (parked.length > 0 ? '' : 'none'))
   parked.forEach(b => console.log('           ' + b))
@@ -986,13 +994,11 @@ function countStatuses
     let item, key
 
     item = items[ i ]
-    // A retired row is a record, not work. `retract` leaves it `next` on
-    // purpose -- no pick opens it -- so counting that status made a queue of
-    // retired rows read as a stocked one, and the dry line below then said the
-    // pick would hand out a row whose test is unwritten while `pick --triage`
-    // refused every row. Both spellings count: the `retracted` field, and the
-    // `RETRACTED` notes prefix rows retired before the field existed.
-    key = Queue.isRetracted(item) ? 'retired' : item.status
+    // `Queue.keyOf` is the one answer for what a row is read as: a landed row
+    // is done even with a withdrawal note on it (ch225 was filed on a leased
+    // lane, refiled, and landed), and a withdrawal is retired however it was
+    // spelled -- the status now, the field or the notes prefix from before.
+    key = Queue.keyOf(item)
     counts[ key ] = (counts[ key ] || 0) + 1
     i += 1
   }
@@ -2152,6 +2158,116 @@ function lockPath
   return Path.join(loopDir, 'round.lock')
 }
 
+// A hunt is a surface diffed against an oracle, and its deliverable is queue
+// rows -- so a hunt that returns none files nothing and leaves no trace in the
+// queue. That is the half worth keeping: the rig's supply rule is "find a hunt
+// by running one", and without a record of the nil attempts the next session
+// re-runs the surface somebody already diffed. One JSONL line per attempt, nil
+// included; `hunts` reads it and `status` counts it.
+function huntsFile
+() {
+  return Path.join(root, 'doc', 'loop', 'hunts.jsonl')
+}
+
+// Read defensively. A hand-edited line that will not parse is counted and
+// skipped, never thrown: `status` is the command a session runs first, and a
+// ledger it cannot read must not be the reason it cannot answer.
+function loadHunts
+() {
+  let text, linesOf, records, bad, i
+
+  records = []
+  bad = 0
+  i = 0
+  try {
+    text = Fs.readFileSync(huntsFile(), 'utf8')
+  }
+  catch {
+    return { records: [], bad: 0, file: huntsFile() }
+  }
+  linesOf = lines(text)
+
+  while (i < linesOf.length) {
+    let record
+
+    i += 1
+    try {
+      record = JSON.parse(linesOf[ i - 1 ])
+    }
+    catch {
+      bad += 1
+      continue
+    }
+    if ((record == undefined) || (Array.isArray(record)) || (typeof record == 'object') == 0 ||
+        (String(record.surface || '').length == 0)) {
+      bad += 1
+      continue
+    }
+    records.push(record)
+  }
+  return { records, bad, file: huntsFile() }
+}
+
+function huntSummary
+() {
+  let hunts, counts, parts, i
+
+  hunts = loadHunts()
+  if (hunts.records.length == 0)
+    return ''
+  counts = {}
+  i = 0
+
+  while (i < hunts.records.length) {
+    let verdict
+
+    verdict = String(hunts.records[ i ].verdict || 'unjudged')
+    counts[ verdict ] = (counts[ verdict ] || 0) + 1
+    i += 1
+  }
+  parts = Object.keys(counts).sort().map(k => counts[ k ] + ' ' + k)
+  return hunts.records.length + ' recorded (' + parts.join(', ') + ')' +
+         (hunts.bad > 0 ? '; ' + hunts.bad + ' unreadable line(s)' : '')
+}
+
+// One attempt, four lines: when, verdict and how many rows it filed, then the
+// oracle and population it was diffed against -- the two facts a reader needs to
+// decide whether to run the surface again.
+function huntLines
+(r) {
+  let rows, out
+
+  rows = Array.isArray(r.rows) ? r.rows : []
+  out = [ String(r.when || 'unknown').padEnd(11) + String(r.verdict || 'unjudged').padEnd(10) +
+          String(rows.length).padStart(2) + ' row(s)  ' + r.surface,
+          '           oracle      ' + (r.oracle || '-'),
+          '           population  ' + (r.population || '-') ]
+  if (rows.length > 0)
+    out.push('           rows        ' + rows.join(' '))
+  if (String(r.note || '').length > 0)
+    out.push('           note        ' + r.note)
+  return out.join('\n')
+}
+
+function huntsCmd
+() {
+  let hunts
+
+  hunts = loadHunts()
+  if (flag('--json')) {
+    console.log(JSON.stringify(hunts, null, 2))
+    return 0
+  }
+  if (hunts.records.length == 0) {
+    console.log('hunts      none recorded in ' + hunts.file)
+    return 0
+  }
+  hunts.records.forEach(r => console.log(huntLines(r)))
+  console.log('')
+  console.log(huntSummary())
+  return 0
+}
+
 // The round's own duration, so the printed budget fits a measured round rather
 // than a guessed one. `round` writes the start; `land` writes the duration.
 function lastRoundFile
@@ -3209,7 +3325,7 @@ function retractCmd
     return 1
   }
   item.retracted = why.trim()
-  item.status = 'next'
+  item.status = 'retired'
   item.notes = ((item.notes || '').replace(/\s+$/, '').length > 0
                   ? item.notes.replace(/\s+$/, '') + ' '
                   : '') + 'RETRACTED: ' + why.trim()

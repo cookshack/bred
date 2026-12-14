@@ -24,9 +24,9 @@ fails when they drift from it.
 
 Statuses: `ready` (dispatchable), `next` (queued after a decision or another
 item), `triage` (needs evidence before it can be called a bug), `done:<hash>`
-(merged on `main`). An item that turned out to be a measurement error is `done`
-too, with the verdict in its title, and `retract` retires a row without
-pretending it was fixed.
+(merged on `main`), `retired` (withdrawn, with the reason on the row; no pick
+opens it). An item that turned out to be a measurement error is `done` too, with
+the verdict in its title.
 
 `files` is the item's file set, and it is authoritative: the loop checks it for
 two lanes overlapping, and against the dirty tree and the files touched in the
@@ -34,51 +34,6 @@ last two hours, not counting the loop's own commits. An item whose files are
 busy is `next`, whatever its status was before.
 
 <!-- loop:queue -->
-## Backlog
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch53 | core | a2 | next | the welcome page's Recent commands list is always empty: js/welcome.mjs indexes the command history with Hist.at(-i), which is plain array indexing, so every item is undefined | js/welcome.mjs, test/welcome.mjs |
-| ch56 | core | a1 | next | RETRACTED: test probe filed by mistake, not a symptom -- the filer was checking whether `loop file` worked, then withdrew it. Do not pick. | js/css.mjs |
-| ch59 | core | a2 | next | RETRACTED: the filed symptom was false -- saveWindowState does clear 'maximized' on unmaximize, and the window reopens unmaximized. Do not pick. | js/main-window-state.mjs, test/window-bounds.mjs |
-| ch70 | code | a1 | next | code-msg-tab-link is a dead class: the word already reads as a link through data-run, so the name goes rather than gaining a rule | ext/code/ui.mjs |
-| ch92 | core | a3 | next | x | a, b |
-| ch93 | core | a3 | next | t | a |
-| ch103 | core | a1 | next | the switch prompt hides one of two buffers that share a name: it moves the current buffer to the end by comparing names, so both twins leave the ring list and only the last one comes back | js/switch.mjs, test/switch.mjs |
-| ch106 | core | a1 | next | a directory holding a symlink loop never lists: onGet's stat follows the link with statSync, so ELOOP escapes the readdir callback and no reply is sent | js/main-dir.mjs, test/main-dir.mjs |
-| ch117 | core | a2 | next | the welcome page's two Recent sections share one budget: the every() that fills Recent dirs stops the scan, so ten recent local paths hide every recent link | js/welcome.mjs, test/welcome.mjs |
-| th38 | tooling | a3 | next | a worker's lease can name no pid, so a dead worker keeps its lane for the whole ttl: th31's finished commit sat on a3 while pick said nothing available | bin/loop.mjs, bin/loop-run.mjs, bin/loop-claims.mjs, test/loop.mjs |
-| ch129 | core | a1 | next | test/clock-timer.mjs re-inits Cmd and Em in beforeEach, wiping state later test files installed at load, so one mocha process fails test/vc.mjs and test/pane-dir-ops.mjs | test/clock-timer.mjs |
-| ch149 | core | a2 | next | every pane switch and nested buffer writes nest-PANE/nest debug lines to the user's message log | js/buf.mjs, js/pane.mjs, js/bred.mjs, test/buf-nest.mjs |
-| ch167 | core | a3 | next | undo and redo read the modified flag from the undo history instead of the text on disk: undo after a save leaves the buffer unmodified, and redo back to the saved text leaves it modified | js/wode.mjs, js/wode-view.mjs, test/ed-modified.mjs |
-| ch170 | core | a1 | next | every keystroke writes five EM debug lines to the message log: Em.handle logs the event, view and buffer, and originalHandle logs again plus the binding it matched | js/Em.mjs, test/em-log.mjs |
-| ch179 | core | a2 | next | the .darkButton icon is showing up as the missing image indicator (on the Welcome page) | js/icon.mjs, js/welcome.mjs, test/welcome.mjs, test/icon.mjs |
-| ch182 | core | a3 | next | the Chmod prompt in Dir should also be nested | js/dir-ops.mjs, test/prompt-nest.mjs |
-| ch183 | core | a3 | next | every start writes two debug lines per stylesheet to the message log | js/style.mjs, test/style-log.mjs |
-| ch185 | core | a3 | next | every start writes two debug lines per stylesheet to the message log | js/style.mjs, test/style-log.mjs |
-| ch189 | core | a1 | next | opening the context menu on a text buffer writes five vregion debug lines to the message log | js/wode.mjs, test/wode-region-log.mjs |
-| ch214 | core | a2 | next | closing a text buffer writes a 'WODE handling remove of buf <name>' debug line to the message log | js/wode.mjs, test/wode-log.mjs |
-| ch226 | core | a2 | next | stepping back through an incremental search writes two 'redecorate' debug lines to the message log | js/wode.mjs, test/wode-search-log.mjs |
-| ch227 | core | a3 | next | flush lines asks in the float area and replaces the text buffer it is about to filter: js/ed.mjs calls Prompt.ask with no nest for a one-string prompt with nothing under it | js/ed.mjs, test/prompt-nest-flush.mjs |
-| ch234 | core | a2 | next | the query extension's one-string prompts ask in the float area and replace the buffer you were reading | ext/query/query.mjs, test/prompt-nest.mjs |
-| ch245 | core | a2 | next | Code Sessions search sessions cmd should use a nested prompt | js/ed.mjs, test/prompt-revert.mjs |
-| ch256 | code | a1 | next | the "Open session in" dialog from Open Code Session should open in a nested prompt | ext/code/sessions.mjs, js/prompt.mjs, test/code-sessions.mjs |
-| ch260 | core | a2 | next | the query extension's 'go' (web search) prompt opens as a float in bred-float and replaces the buffer you were reading instead of nesting in the pane | ext/query/query.mjs, test/prompt-nest-query.mjs |
-| ch268 | code | a1 | next | left and right arrows do nothing in a Code Sessions buffer | ext/code/sessions.mjs |
-| ch269 | code | a1 | next | a query chat whose message ends in ? gets Browse and External links for '??' | ext/query/query.mjs, test/query-path.mjs |
-| ch270 | code | a2 | next | a query chat whose message ends in a question mark gets Browse and External links for a doubled mark | ext/query/query.mjs, test/query-path.mjs |
-| ch272 | core | a1 | next | A-% is bound in the root map to 'query replace', which only Ed mode registers, so in every div buffer it resolves to a command Cmd.get cannot find | js/bred.mjs, test/root-bindings.mjs |
-| ch282 | core | a2 | next | vc reset asks 'Reset Git dir?' in the float area, so the confirm replaces the VC buffer you are reading | js/vc.mjs, test/prompt-nest-reset.mjs |
-| ch283 | core | a2 | next | the vc confirms ask in the float area and replace the log behind them: vc reset and the hub's mark done call Prompt.yn with no nest | js/vc.mjs, test/prompt-nest.mjs |
-| ch286 | core | a1 | next | the welcome page's Home link is a dead click: it names 'home', which only the Dir mode registers, so Cmd.run warns and the page does not change | js/welcome.mjs, test/welcome.mjs |
-| ch288 | core | a1 | next | four icon names in js/icon.mjs's `if (have)` block can never fire: the img/ returns above it answer assist, menu, shell and welcome first, so installing all-the-icons never upgrades them | js/icon.mjs, test/icon.mjs |
-| ch302 | code | a1 | next | Subagent.setPrompt is exported with a comment but nothing calls it | ext/code/subagent.mjs |
-| ch337 | core | a1 | next | cmd add | a |
-| mh10 | man | a1 | next | js/man-char.mjs exports charByNumber and js/opt-util.mjs exports d, and neither is named anywhere outside its own file | js/man-char.mjs, js/opt-util.mjs, test/module-exports.mjs |
-| ch353 | core | a1 | next | js/wode-view.mjs exports vonFocus and voffFocus, which nothing outside the module names: both are called only from the module's own init | js/wode-view.mjs, test/module-exports.mjs |
-| ch356 | core | a2 | next | two functions are referenced only from a branch that cannot run: ext/core/lang.mjs's autocompleteTags sits behind '0 && (autocomplete = autocompleteTags)', and js/wode-view.mjs's ensureCursorVisible behind 'if (0)' | ext/core/lang.mjs, js/wode-view.mjs, test/dead-branch-exports.mjs |
-| th48 | tooling | a1 | next | four exports of bin/loop-subagent.mjs are named only inside their own module: childPrefix, authHeaders, parent, modelRef and watch are dead surface | bin/loop-subagent.mjs, test/subagent-exports.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -639,5 +594,50 @@ busy is `next`, whatever its status was before.
 | ch365 | core | a3 | done:91ab05ed | css/bred.css dresses .filter-clr-emph, a class no source writes; the css test's filter-clr- exemption conflates the class with the --filter-clr-* custom property and hides it | css/bred.css, test/bred-css.mjs |
 | ch366 | core | a1 | done:b76188e8 | five extension exports are named only inside their own module: ascii's make, hex's open, minimap's overCap and syntax-tree's isTree and make are dead surface | ext/ascii/ascii.mjs, ext/hex/hex.mjs, ext/minimap/minimap.mjs, ext/syntax-tree/syntax-tree.mjs, test/extension-exports.mjs |
 | th49 | tooling | a3 | done:f62fe55a | five exports of bin/loop-subagent.mjs are named only inside their own module: childPrefix, authHeaders, parent, modelRef and watch say 'reach in' and nothing does | bin/loop-subagent.mjs, test/module-exports.mjs |
+
+## Retired
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch53 | core | a2 | retired | the welcome page's Recent commands list is always empty: js/welcome.mjs indexes the command history with Hist.at(-i), which is plain array indexing, so every item is undefined | js/welcome.mjs, test/welcome.mjs |
+| ch56 | core | a1 | retired | RETRACTED: test probe filed by mistake, not a symptom -- the filer was checking whether `loop file` worked, then withdrew it. Do not pick. | js/css.mjs |
+| ch59 | core | a2 | retired | RETRACTED: the filed symptom was false -- saveWindowState does clear 'maximized' on unmaximize, and the window reopens unmaximized. Do not pick. | js/main-window-state.mjs, test/window-bounds.mjs |
+| ch70 | code | a1 | retired | code-msg-tab-link is a dead class: the word already reads as a link through data-run, so the name goes rather than gaining a rule | ext/code/ui.mjs |
+| ch92 | core | a3 | retired | x | a, b |
+| ch93 | core | a3 | retired | t | a |
+| ch103 | core | a1 | retired | the switch prompt hides one of two buffers that share a name: it moves the current buffer to the end by comparing names, so both twins leave the ring list and only the last one comes back | js/switch.mjs, test/switch.mjs |
+| ch106 | core | a1 | retired | a directory holding a symlink loop never lists: onGet's stat follows the link with statSync, so ELOOP escapes the readdir callback and no reply is sent | js/main-dir.mjs, test/main-dir.mjs |
+| ch117 | core | a2 | retired | the welcome page's two Recent sections share one budget: the every() that fills Recent dirs stops the scan, so ten recent local paths hide every recent link | js/welcome.mjs, test/welcome.mjs |
+| th38 | tooling | a3 | retired | a worker's lease can name no pid, so a dead worker keeps its lane for the whole ttl: th31's finished commit sat on a3 while pick said nothing available | bin/loop.mjs, bin/loop-run.mjs, bin/loop-claims.mjs, test/loop.mjs |
+| ch129 | core | a1 | retired | test/clock-timer.mjs re-inits Cmd and Em in beforeEach, wiping state later test files installed at load, so one mocha process fails test/vc.mjs and test/pane-dir-ops.mjs | test/clock-timer.mjs |
+| ch149 | core | a2 | retired | every pane switch and nested buffer writes nest-PANE/nest debug lines to the user's message log | js/buf.mjs, js/pane.mjs, js/bred.mjs, test/buf-nest.mjs |
+| ch167 | core | a3 | retired | undo and redo read the modified flag from the undo history instead of the text on disk: undo after a save leaves the buffer unmodified, and redo back to the saved text leaves it modified | js/wode.mjs, js/wode-view.mjs, test/ed-modified.mjs |
+| ch170 | core | a1 | retired | every keystroke writes five EM debug lines to the message log: Em.handle logs the event, view and buffer, and originalHandle logs again plus the binding it matched | js/Em.mjs, test/em-log.mjs |
+| ch179 | core | a2 | retired | the .darkButton icon is showing up as the missing image indicator (on the Welcome page) | js/icon.mjs, js/welcome.mjs, test/welcome.mjs, test/icon.mjs |
+| ch182 | core | a3 | retired | the Chmod prompt in Dir should also be nested | js/dir-ops.mjs, test/prompt-nest.mjs |
+| ch183 | core | a3 | retired | every start writes two debug lines per stylesheet to the message log | js/style.mjs, test/style-log.mjs |
+| ch185 | core | a3 | retired | every start writes two debug lines per stylesheet to the message log | js/style.mjs, test/style-log.mjs |
+| ch189 | core | a1 | retired | opening the context menu on a text buffer writes five vregion debug lines to the message log | js/wode.mjs, test/wode-region-log.mjs |
+| ch214 | core | a2 | retired | closing a text buffer writes a 'WODE handling remove of buf <name>' debug line to the message log | js/wode.mjs, test/wode-log.mjs |
+| ch226 | core | a2 | retired | stepping back through an incremental search writes two 'redecorate' debug lines to the message log | js/wode.mjs, test/wode-search-log.mjs |
+| ch227 | core | a3 | retired | flush lines asks in the float area and replaces the text buffer it is about to filter: js/ed.mjs calls Prompt.ask with no nest for a one-string prompt with nothing under it | js/ed.mjs, test/prompt-nest-flush.mjs |
+| ch234 | core | a2 | retired | the query extension's one-string prompts ask in the float area and replace the buffer you were reading | ext/query/query.mjs, test/prompt-nest.mjs |
+| ch245 | core | a2 | retired | Code Sessions search sessions cmd should use a nested prompt | js/ed.mjs, test/prompt-revert.mjs |
+| ch256 | code | a1 | retired | the "Open session in" dialog from Open Code Session should open in a nested prompt | ext/code/sessions.mjs, js/prompt.mjs, test/code-sessions.mjs |
+| ch260 | core | a2 | retired | the query extension's 'go' (web search) prompt opens as a float in bred-float and replaces the buffer you were reading instead of nesting in the pane | ext/query/query.mjs, test/prompt-nest-query.mjs |
+| ch268 | code | a1 | retired | left and right arrows do nothing in a Code Sessions buffer | ext/code/sessions.mjs |
+| ch269 | code | a1 | retired | a query chat whose message ends in ? gets Browse and External links for '??' | ext/query/query.mjs, test/query-path.mjs |
+| ch270 | code | a2 | retired | a query chat whose message ends in a question mark gets Browse and External links for a doubled mark | ext/query/query.mjs, test/query-path.mjs |
+| ch272 | core | a1 | retired | A-% is bound in the root map to 'query replace', which only Ed mode registers, so in every div buffer it resolves to a command Cmd.get cannot find | js/bred.mjs, test/root-bindings.mjs |
+| ch282 | core | a2 | retired | vc reset asks 'Reset Git dir?' in the float area, so the confirm replaces the VC buffer you are reading | js/vc.mjs, test/prompt-nest-reset.mjs |
+| ch283 | core | a2 | retired | the vc confirms ask in the float area and replace the log behind them: vc reset and the hub's mark done call Prompt.yn with no nest | js/vc.mjs, test/prompt-nest.mjs |
+| ch286 | core | a1 | retired | the welcome page's Home link is a dead click: it names 'home', which only the Dir mode registers, so Cmd.run warns and the page does not change | js/welcome.mjs, test/welcome.mjs |
+| ch288 | core | a1 | retired | four icon names in js/icon.mjs's `if (have)` block can never fire: the img/ returns above it answer assist, menu, shell and welcome first, so installing all-the-icons never upgrades them | js/icon.mjs, test/icon.mjs |
+| ch302 | code | a1 | retired | Subagent.setPrompt is exported with a comment but nothing calls it | ext/code/subagent.mjs |
+| ch337 | core | a1 | retired | cmd add | a |
+| mh10 | man | a1 | retired | js/man-char.mjs exports charByNumber and js/opt-util.mjs exports d, and neither is named anywhere outside its own file | js/man-char.mjs, js/opt-util.mjs, test/module-exports.mjs |
+| ch353 | core | a1 | retired | js/wode-view.mjs exports vonFocus and voffFocus, which nothing outside the module names: both are called only from the module's own init | js/wode-view.mjs, test/module-exports.mjs |
+| ch356 | core | a2 | retired | two functions are referenced only from a branch that cannot run: ext/core/lang.mjs's autocompleteTags sits behind '0 && (autocomplete = autocompleteTags)', and js/wode-view.mjs's ensureCursorVisible behind 'if (0)' | ext/core/lang.mjs, js/wode-view.mjs, test/dead-branch-exports.mjs |
+| th48 | tooling | a1 | retired | four exports of bin/loop-subagent.mjs are named only inside their own module: childPrefix, authHeaders, parent, modelRef and watch are dead surface | bin/loop-subagent.mjs, test/subagent-exports.mjs |
 
 <!-- /loop:queue -->

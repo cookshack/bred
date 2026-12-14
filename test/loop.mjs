@@ -2303,7 +2303,7 @@ test('lanes-up', 'parks a lane whose stranded commit names a row that is already
 // handing it out, and the stranded commit kept its lane reserved to a row that
 // could never take the commit off the branch.
 //
-// `retract` is the missing verb: status `next` (a pick never opens it, and the
+// `retract` is the missing verb: status `retired` (a pick never opens it, and the
 // row stays for the record) plus the reason, and a lane whose unmerged commit
 // names a retired row is parked like one whose owner is done -- so the lane comes
 // back into service and the commit stays reachable by name.
@@ -2330,7 +2330,7 @@ function retractRetires
   equal(out.includes('retracted p1'), true, 'the row is retired: ' + out)
 
   q = queueOf(dir)
-  equal(q.items[ 0 ].status, 'next', 'a retired row is not offered by any pick')
+  equal(q.items[ 0 ].status, 'retired', 'a retired row is not offered by any pick')
   equal(q.items[ 0 ].retracted, 'fixed by p9', 'the reason travels with the row')
   equal(q.items[ 0 ].notes.includes('RETRACTED: fixed by p9'), true,
         'and it is in the notes, where the next reader looks: ' + q.items[ 0 ].notes)
@@ -2377,7 +2377,7 @@ function retractRefusesALiveClaim
 
   res = loopRaw(dir, [ 'retract', 'p1', '--why', 'superseded', '--force' ])
   equal(res.status, 0, 'force is the operator\'s override: ' + res.out)
-  equal(queueOf(dir).items[ 0 ].status, 'next', 'and then the row is retired')
+  equal(queueOf(dir).items[ 0 ].status, 'retired', 'and then the row is retired')
 }
 
 test('retract', 'refuses a row a live claim holds, unless forced',
@@ -3139,6 +3139,39 @@ function tryFromLane
 }
 
 test('try', 'answers from the main checkout when run in a lane', withRepo(tryFromLane))
+
+// A hunt that finds nothing files no row, so the queue cannot say it was tried.
+// The ledger can, and `status` counts it -- the nil line is the one that stops
+// the next session re-diffing the surface somebody already diffed. A line that
+// will not parse is counted, never thrown: `status` is what a session runs
+// first, and an unreadable ledger must not be why it cannot answer.
+function huntsLedger
+(dir) {
+  let out
+
+  Fs.writeFileSync(Path.join(dir, 'doc', 'loop', 'hunts.jsonl'),
+                   [ '{"when":"2026-11-25","surface":"the event union",' +
+                     '"oracle":"types.d.ts against translate()","population":"94 types",' +
+                     '"rows":["c10","c11"],"verdict":"paid","note":"three rows"}',
+                     '{"when":null,"surface":"Cmd names","oracle":"Cmd.add",' +
+                     '"population":"26 uses","rows":[],"verdict":"nil"}',
+                     'not json at all' ].join('\n') + '\n')
+
+  out = loop(dir, [ 'hunts' ])
+  equal(out.includes('the event union'), true, out)
+  equal(out.includes('Cmd.add'), true, 'the oracle is printed: ' + out)
+  equal(out.includes('c10 c11'), true, 'the rows a hunt filed: ' + out)
+  equal(out.includes('2 recorded (1 nil, 1 paid); 1 unreadable line(s)'), true, out)
+
+  out = loop(dir, [ 'status' ])
+  equal(out.includes('hunts      2 recorded (1 nil, 1 paid); 1 unreadable line(s)'), true, out)
+
+  out = loop(dir, [ 'hunts', '--json' ])
+  equal(out.includes('"bad": 1'), true, 'the machine-readable form counts it too: ' + out)
+}
+
+test('hunts', 'records every attempt, nil included, and counts a bad line',
+     withRepo(huntsLedger))
 
 test('note', 'writes one paragraph onto the row', withRepo(noteWrites))
 

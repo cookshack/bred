@@ -25,7 +25,7 @@ import Path from 'node:path'
 let schema, statuses, types, sources
 
 schema = 1
-statuses = [ 'ready', 'in-round', 'next', 'triage', 'done' ]
+statuses = [ 'ready', 'in-round', 'next', 'triage', 'done', 'retired' ]
 types = [ 'fix', 'triage', 'verify', 'measure', 'hunt', 'infra' ]
 sources = [ 'measure', 'lane', 'triage', 'hunt', 'human', 'try' ]
 
@@ -101,11 +101,10 @@ function touches
 // stays a "there is finished work" signal for anything that wants one.
 //
 // `next` is open to the same opt-in because it is where a row that is blocked on
-// a proof waits, and a proof is exactly what a triage worker writes. It is also
-// where `retract` puts a withdrawal, so the picker has to tell the two apart:
-// `isRetracted` excludes the withdrawal, and the row that is merely blocked
-// stays visible. Without that, a queue of blocked rows looked empty and a queue
-// of withdrawals looked full (th43).
+// a proof waits, and a proof is exactly what a triage worker writes. A
+// withdrawal is `retired`, which is never in `open`; the `isRetracted` check
+// below still matters for a hand-edited row or a queue written before the status
+// existed, where the marker is only in the field or the notes.
 //
 // `landed` is the ids that `doc/loop/merges.jsonl` already records. A merge is
 // landed and logged before the queue is derived from it, so between the two the
@@ -171,14 +170,21 @@ function pick
   return { picked, skipped }
 }
 
-// A withdrawal the queue keeps for its reason but no worker may take. `retract`
-// sets the field; rows retired before it existed carry the marker at the front
-// of their notes. The marker is anchored on purpose: a live row's note may talk
-// about a retraction (this one does) without becoming one.
+// A withdrawal the queue keeps for its reason but no worker may take. The
+// status is `retired`, and the older spellings are still read: `retract` used to
+// leave the row `next` and mark it with the `retracted` field, before that with a
+// `RETRACTED` marker at the front of its notes. The marker is anchored on
+// purpose: a live row's note may talk about a retraction without becoming one.
+//
+// The three spellings exist because the status alone did not say it. `next` is
+// also where a row blocked on a proof waits, so every reader had to ask this
+// function, and the generated view did not: 40 dead rows rendered as `Backlog`
+// while `status` counted them retired.
 export
 function isRetracted
 (item) {
-  return (item.retracted || /^\s*RETRACTED\b/i.test(item.notes || '')) ? 1 : 0
+  return ((item.status == 'retired') || item.retracted ||
+          /^\s*RETRACTED\b/i.test(item.notes || '')) ? 1 : 0
 }
 
 // The lane a row is dispatched on. A row with no lane is on a1, which is the
@@ -229,6 +235,13 @@ function check
                           ids.push(item.id)
                           if (statuses.includes(item.status) == 0)
                             problems.push(item.id + ': unknown status ' + item.status)
+                          // A retirement without its reason is a row nobody can
+                          // judge later: the reason is the whole record, and
+                          // `retract` is the only thing that writes the status.
+                          if ((item.status == 'retired') &&
+                              (String(item.retracted || '').trim().length == 0) &&
+                              (/^\s*RETRACTED\b/i.test(item.notes || '') == 0))
+                            problems.push(item.id + ': retired without a reason')
                           if (item.area == undefined || String(item.area).length == 0)
                             problems.push(item.id + ': no area')
                           if (types.includes(item.type || 'fix') == 0)
@@ -318,12 +331,17 @@ function report
   let groups, out
 
   groups = [ [ 'ready', 'Ready' ], [ 'in-round', 'In round' ], [ 'next', 'Backlog' ],
-             [ 'triage', 'Triage' ], [ 'done', 'Done' ] ]
+             [ 'triage', 'Triage' ], [ 'done', 'Done' ], [ 'retired', 'Retired' ] ]
   out = []
   groups.forEach(group => {
                    let items
 
-                   items = queue.items.filter(item => item.status == group[0])
+                   // The group is the status the row is read as, not always the
+                   // status it stores: a withdrawal is `retired` however it was
+                   // spelled, and a landed row is `done` even if a later
+                   // withdrawal note sits on it. Grouping by the raw field put
+                   // the retired rows in Backlog, which reads as supply.
+                   items = queue.items.filter(item => keyOf(item) == group[0])
                    if (items.length == 0)
                      return
                    out.push('## ' + group[1])
@@ -333,7 +351,7 @@ function report
                    items.forEach(item => {
                                    let status
 
-                                   status = item.status == 'done' && item.doneHash ? 'done:' + item.doneHash : item.status
+                                   status = item.status == 'done' && item.doneHash ? 'done:' + item.doneHash : keyOf(item)
                                    out.push('| ' + [ item.id, item.area || 'man', item.lane, status,
                                                      item.title,
                                                      (item.files || []).join(', ') ].map(escapeCell).join(' | ') + ' |')
@@ -341,4 +359,15 @@ function report
                    out.push('')
                  })
   return out.join('\n').trimEnd() + '\n'
+}
+
+// The status a row is read as. One place, because `status`'s counts, this view
+// and `openWork` have to agree about a row: a landed row is done, a withdrawal is
+// retired, and only then does the stored status speak.
+export
+function keyOf
+(item) {
+  if (item.status == 'done')
+    return 'done'
+  return isRetracted(item) ? 'retired' : item.status
 }

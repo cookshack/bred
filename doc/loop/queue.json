@@ -10122,6 +10122,20 @@
       ],
       "repro": "With a2/a3 at main, no claims and th52 the only open row (triage, lane a1), 'bin/loop.mjs pick --claim --n 1 --ttl 720 --triage' printed 'loop: nothing available: no ready item' and exited 2, while 'bin/loop.mjs pick --n 3 --triage' on the same tree printed 'skip th52 hot'. The claim path runs the same choose(), then prints only lane skips and the per-candidate skips inside its own claim loop, so a row Queue.pick dropped for hot, dirty or overlap is never named: a worker reads 'no ready item' as an empty queue and goes to the supply step, which is how the 2026-12-14 incidents were diagnosed by hand. Suggested rule: when the claim path takes nothing, print every skip reason the pick returned, as pick does. Judge it on the message, not on this row's heat: the files were hot only because two loop commits on main (b83cc53c, 0fdd2471) carry no Loop-* trailer, which is the separate question of what isOurs should count.",
       "notes": "found while doing th52, which could only be taken with --hot 0 for exactly this silence; measured at 17:41Z on 2026-12-14"
+    },
+    {
+      "id": "ch371",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "hunt",
+      "title": "the buffer switch rules .switch-name.busy, and nothing ever adds busy to a switch name",
+      "files": [
+        "css/switch.css"
+      ],
+      "repro": "Open the buffer switch (C-x b) and look at the marker column: a shell buffer shows a wave and a busy code buffer a bolt, both drawn by the .switch-icon div beside .switch-name (90e883e6). That same commit added '.switch-name.busy::before { content: wave; margin-right: 0.25rem }' to css/switch.css, but nothing in js/, ext/, bin/ or test/ ever adds a busy class to a switch name -- the only busy writes in the tree are b.ml.set('busy', ...) mode-line text and session.status type 'busy' -- so the rule can never match, and if the class were ever added it would draw a second wave beside the icon div that already carries it. Delete the rule; the switch dialog renders identically.",
+      "notes": "Found by a reverse CSS hunt: every class a stylesheet rules, against the code that writes that class. 715 selectors in css/ and ext/*/*.css gave 39 candidates; 38 are written (CodeMirror's cm-* from lib/ and ext/*/lib, decoration/gutter 'class:' specs, extraWWCss, prefix-built names like 'code-question-' + state and 'rich-h' + depth, and leading-space class list fragments like ' code-sessions-child'), and .switch-name.busy is the one nothing writes."
     }
   ],
   "measures": {

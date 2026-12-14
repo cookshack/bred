@@ -3810,8 +3810,29 @@ function suggestLane
       candidate = idle
   }
   // Step 2: the least loaded of what is left, so a filing cannot pile onto a
-  // busy lane.
-  return leastLoaded(candidate, load)
+  // busy lane. A tie is broken round-robin from the newest row's lane, because
+  // an empty queue leaves every lane at load 0: taking the first candidate made
+  // every report filed after a drain land on a1 (th52), and `pick` hands out one
+  // item per lane, so the second report waited behind the first for nothing.
+  return leastLoaded(afterLastRow(candidate, q), load)
+}
+
+// The candidates reordered to start just after the lane the newest row sits on.
+// Rows are appended, so that row is the last one filed: the next filing takes
+// the lane after it and wraps, which is a round-robin over filings that needs no
+// open row to work from. With no row at all, or a lane that is not a candidate,
+// the order stands and the first candidate takes it.
+function afterLastRow
+(candidate, q) {
+  let i, last
+
+  if (q.items.length == 0)
+    return candidate
+  last = q.items[ q.items.length - 1 ].lane || 'a1'
+  i = candidate.indexOf(last)
+  if (i == -1)
+    return candidate
+  return candidate.slice(i + 1).concat(candidate.slice(0, i + 1))
 }
 
 // The lanes a worker is in right now, by the same lease `pick --claim` refuses

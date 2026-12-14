@@ -3058,6 +3058,50 @@ function filesLaneLeased
 }
 
 test('file', 'does not file onto a lane a worker is in', withRepo(filesLaneLeased))
+
+// th52: a filing is how supply arrives, and it is filed most often when the
+// queue is empty. Then every lane reads load 0, and `leastLoaded` took lanes[0],
+// so the report went to a1 -- every time, because a filing that has landed is
+// no load. Two reports filed an hour apart each took a1, and `pick --claim` fell
+// through to the supply step for the second one while a2 and a3 held nothing:
+// reported as ch367 then ch368, and th51 behind ch368.
+//
+// The rule: a load tie goes to the first lane after the one the newest row in
+// the queue sits on, wrapping round. Rows are appended, so that is a
+// round-robin over filings and it does not need an open row to work from: the
+// last landed row's lane is the one before the next, and behind it.
+function filesSpread
+(dir) {
+  let claimed, id, lanes, out
+
+  id = loop(dir, [ 'file', '--title', 'one', '--files', 'nobody/one.js' ]).match(/^filed {4}(\S+)/m)[ 1 ]
+  equal(queueOf(dir).items.map(i => i.lane).join(','), 'a1',
+        'the first filing has no lane to follow, so it takes the first')
+  // Landed, so it is a record: no open row and no lane loaded, which is the
+  // state the queue is in when the next report arrives.
+  loop(dir, [ 'retract', id, '--why', 'reproduced and fixed; kept as the record' ])
+
+  loop(dir, [ 'file', '--title', 'two', '--files', 'nobody/two.js' ])
+  loop(dir, [ 'file', '--title', 'three', '--files', 'nobody/three.js' ])
+  lanes = queueOf(dir).items.map(i => i.lane).join(',')
+  equal(lanes, 'a1,a2,a3', 'filings after a drain take the next lane, not a1 again: ' + lanes)
+
+  // The consequence the row names: the two open reports are dispatchable at
+  // once, so two workers each get one instead of the second reading "nothing
+  // available".
+  loop(dir, [ 'lanes-up' ])
+  claimed = loop(dir, [ 'pick', '--claim', '--n', '1', '--ttl', '30', '--triage' ]).match(/^claimed {2}(\S+) {2}lane (\S+)/m)
+  out = loop(dir, [ 'pick', '--claim', '--n', '1', '--ttl', '30', '--triage' ]).match(/^claimed {2}(\S+) {2}lane (\S+)/m)
+  equal(claimed == null, false, 'the first pick claims a report')
+  equal(out == null, false, 'and so does the second')
+  equal(claimed[ 1 ] == out[ 1 ], false,
+        'the two claims are different rows: ' + claimed[ 1 ] + ' and ' + out[ 1 ])
+  equal(claimed[ 2 ] == out[ 2 ], false,
+        'and they are on different lanes: ' + claimed[ 2 ] + ' and ' + out[ 2 ])
+}
+
+test('file', 'consecutive filings on an empty queue spread across the lanes',
+     withRepo(filesSpread))
 test('file', 'gives each report a fresh id', withRepo(filesTwo))
 test('css hunt', 'the rule: no rule and no hook is dead', cssHuntRule)
 test('css hunt', 'a class a test reads back is not dead', cssHuntReadsTests)

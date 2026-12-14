@@ -549,6 +549,19 @@ function paneFreed
   return out
 }
 
+// The handles a module bound and did not free in its `free()` body, one per
+// name. Per handle, not per module: asking whether *any* handle was freed
+// reported a module that frees one of two callbacks clean, which is the leak
+// this rule exists to name -- the freed handle says nothing about its sibling.
+function paneUnfreed
+(text) {
+  let freed, handles
+
+  handles = paneHandles(text)
+  freed = paneFreed(text)
+  return handles.filter(h => freed.includes(h) == 0)
+}
+
 // A `Pane.onSetBuf` whose handle is never freed. `Pane.onSetBuf` answers a
 // handle with a `free()`, so a module that registers N callbacks must name N
 // handles and free each in its `free()` body. Counting is the rule: assisted by
@@ -561,20 +574,18 @@ function paneLeftovers
 
   bad = []
   extTexts(name).forEach(text => {
-                           let regs, handles, freed, unnamed, unfreed
+                           let handles, regs, unfreed, unnamed
 
                            regs = paneRegisters(text)
                            handles = paneHandles(text)
-                           freed = paneFreed(text)
                            // Registrations the module bound to no variable: each
                            // one is a callback nothing can delete.
                            unnamed = Math.max(0, regs.length - handles.length)
-                           // Handles it bound but did not free.
-                           unfreed = handles.filter(h => freed.includes(h)).length == 0 ? handles.length : 0
-                           if (unnamed || unfreed)
+                           unfreed = paneUnfreed(text)
+                           if (unnamed || unfreed.length)
                              bad.push('ext/' + name + '/' + name + '.mjs:' + regs[ 0 ] +
                                       ' (registered ' + regs.length + ', unnamed ' + unnamed +
-                                      ', unfreed ' + unfreed + ')')
+                                      ', unfreed ' + unfreed.length + ')')
                          })
   return bad
 }
@@ -587,6 +598,26 @@ test('free', 'a Pane.onSetBuf left registered after free',
        for (let name of exts)
          bad = bad.concat(paneLeftovers(name))
        deepEqual(bad, [], 'free() does not take back: ' + bad.join('; '))
+     })
+
+// Counting is the rule, and it has to be per handle: a module that registers two
+// callbacks and frees one has still leaked the other, so an "any handle was
+// freed" test would report such a module clean. The three shapes below are the
+// whole accounting -- none freed, one of two freed, all freed -- because the
+// tree has no extension with two handles to exercise it.
+test('scan', 'a freed Pane.onSetBuf handle answers only for itself',
+     () => {
+       let all, half, none
+
+       none = 'function init() {\n  a = Pane.onSetBuf(cb1)\n  b = Pane.onSetBuf(cb2)\n}\n' +
+              'function free() {\n}\n'
+       half = 'function init() {\n  a = Pane.onSetBuf(cb1)\n  b = Pane.onSetBuf(cb2)\n}\n' +
+              'function free() {\n  a.free()\n}\n'
+       all = 'function init() {\n  a = Pane.onSetBuf(cb1)\n  b = Pane.onSetBuf(cb2)\n}\n' +
+             'function free() {\n  a.free()\n  b.free()\n}\n'
+       deepEqual(paneUnfreed(none), [ 'a', 'b' ], 'nothing freed leaves both')
+       deepEqual(paneUnfreed(half), [ 'b' ], 'one free takes back one handle')
+       deepEqual(paneUnfreed(all), [], 'two frees take back both')
      })
 
 // A `Tron.on(ch, cb)` is the fourth registration, and the one whose owner is in

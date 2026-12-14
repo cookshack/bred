@@ -1192,6 +1192,12 @@ function init
                                                 selectRow(view, sel, 1)
                                               })
                           })
+                    // A remove that fails leaves the row listed, so saying so is
+                    // the only way the answer is distinguishable from a refusal:
+                    // with no handler the confirm looked accepted, nothing was
+                    // removed, and the reason reached the window as an unhandled
+                    // rejection (test/hist.mjs pins the same shape for a save).
+                    .catch(err => Mess.yell('Delete session: ' + (err?.message || err)))
               })
   }
 

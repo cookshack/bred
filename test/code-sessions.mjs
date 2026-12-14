@@ -1000,6 +1000,67 @@ test('deleteSession', 'the delete confirm asks in the pane and removes the row',
              'the next row did not take the deleted row\'s place in the selection')
      })
 
+// A delete asks the server through `session.remove`, and the chain that takes
+// the row out of the list had no rejection handler. With the server down (or a
+// remove that fails) the confirm looked accepted and then nothing happened: the
+// row stayed listed and no message named the reason, exactly the shape
+// test/hist.mjs pins for a save that cannot be written. The list is a read from
+// main and the remove is the one call that still crosses to the code server, so
+// a stub that rejects is the whole failure.
+test('deleteSession', 'a failed delete is reported, not left as an unhandled rejection',
+     async () => {
+       let before, caught, onRej, rows, server, w
+
+       if (Mode.get('Code Sessions')?.cmds?.[ 'Delete Session' ] == null)
+         Sessions.init([], {})
+       setupPanes()
+       rows = [ session('ses_del_one'), session('ses_del_two') ]
+       server = { session: { remove: async () => {
+                                          throw new Error('server gone')
+                                        } } }
+
+       listBridge({ data: rows.map(listRow), dropped: 0 })
+       Cmd.run('code sessions')
+       await waitFor(() => (Pane.current()?.buf?.mode?.key == 'code sessions'), 2000)
+       before = Pane.current().buf
+       injectClient(before, server)
+       Cmd.run('refresh', before)
+       await waitFor(() => before.anyView(1)?.eleOrReserved?.querySelectorAll('.code-sessions-id').length == 2, 3000)
+
+       caught = []
+       onRej = reason => caught.push(reason?.message || String(reason))
+       process.on('unhandledRejection', onRej)
+       try {
+         let clicked, confirm, we
+
+         clicked = before.anyView(1).eleOrReserved.querySelector('[data-run="delete session"]')
+         we = { mouse: 1,
+                e: { target: clicked,
+                     button: 0 } }
+         Cmd.runMo('delete session', 'Code Sessions', 1, we)
+         await waitFor(() => Pane.current()?.view?.ele?.querySelector('.bred-confirm-w') ? 1 : 0, 3000)
+         await wait(150)
+
+         w = before.views.find(v => v.ele)?.ele
+         confirm = w?.querySelector('.bred-confirm-w')
+         equal(confirm ? 1 : 0, 1, 'the question has no confirm row in the pane')
+
+         Cmd.run('nested yes', before)
+         // The rejection settles a microtask later and the report runs after
+         // that, so give the turn more than one tick to land.
+         await wait(300)
+       }
+       finally {
+         process.removeListener('unhandledRejection', onRej)
+       }
+
+       equal(caught.length, 0, 'the failed delete raised an unhandled rejection: ' + caught.join(', '))
+       equal(Mess.messages().some(m => (m.text || '').includes('server gone')), true,
+             'the failed delete said nothing: ' + Mess.messages().map(m => m.text).slice(-3).join(' | '))
+       equal(w.querySelectorAll('.code-sessions-id').length, 2,
+             'the row was removed although the server refused')
+     })
+
 // A Code Sessions buffer is a div buffer: its mode binds the movement keys
 // itself and the pane has no editor, so the point moves through the rows with
 // `View`'s div commands. Both horizontal arrows named `forward character` and

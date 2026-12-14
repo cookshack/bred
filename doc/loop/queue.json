@@ -10408,7 +10408,8 @@
       ],
       "repro": "test/ext-free.mjs's paneLeftovers computes unfreed = handles.filter(h => freed.includes(h)).length == 0 ? handles.length : 0, so with two Pane.onSetBuf handles in init() and only one handle.free() in free() the filter is non-empty, unfreed reads 0, and the extension reports clean",
       "doneHash": "7fdec74f",
-      "proof": "npx mocha --exit test/ext-free.mjs"
+      "proof": "npx mocha --exit test/ext-free.mjs",
+      "note": "test/ext-free.mjs's Pane.onSetBuf rule computed unfreed = handles.filter(h => freed.includes(h)).length == 0 ? handles.length : 0, so one freed handle answered for all of them and an extension that registers two callbacks and frees one reported clean -- the leak the rule exists to name. paneUnfreed(text) now answers the handles left over and the rule reports that count, with a scan test for the three shapes (none, half, all freed). The tree has no extension with two handles, so the break was planted: a second unfreed Pane.onSetBuf in ext/assist's init is reported as 'registered 2, unnamed 0, unfreed 1' by this rule and passes the old one. Suite and check green at the integrated tip. Proof is test-only and the pin and the rule are the same file, so the gate's red step is the fix itself; the reason is in the commit's Loop-not-red."
     },
     {
       "id": "ch382",

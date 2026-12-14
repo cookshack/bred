@@ -421,3 +421,4 @@
 {"ts":"2026-12-14T15:37:45.587Z","id":"ch368","lane":"a1","hash":"aa39c10b","tip":"aa39c10bc96ca3f3aec31df97f182a29a8830d95","proof":"npx mocha test/wode-theme.mjs"}
 {"ts":"2026-12-14T15:55:56.173Z","id":"th52","lane":"a1","hash":"8e1c9d3f","tip":"8e1c9d3f86169b60c0a1cd693f766d9f623462a0","proof":"npx mocha test/loop.mjs"}
 {"ts":"2026-12-14T16:03:41.133Z","id":"ch370","lane":"a2","hash":"d15cc528","tip":"d15cc52872a59e53585e5788a5047bdd49df868d","proof":"npx mocha test/watch.mjs"}
+{"ts":"2026-12-14T16:06:49.446Z","id":"ch371","lane":"a3","hash":"d086b89d","tip":"d086b89d70648de2d90b9303668315e9268acb3e","proof":"! grep -q 'switch-name\\.busy' css/switch.css"}

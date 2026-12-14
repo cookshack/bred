@@ -21,11 +21,12 @@ let tests, inited, divSearch, savedTron, calls, zcatFails, mankFails, mankOut, e
 // A key event, for Em.look (wrapped as { e }) and for the search map's
 // onkeydown handler (raw).
 function press
-(key, code, ctrl, alt) {
+(key, code, ctrl, alt, shift) {
   return { key,
            code,
            ctrlKey: ctrl,
            altKey: alt,
+           shiftKey: shift,
            preventDefault: () => {} }
 }
 
@@ -41,10 +42,10 @@ function typing
 // Resolve a key in the buffer's keymaps and return the command name, so a
 // test can run it the way the app does.
 function look
-(b, key, code, ctrl) {
+(b, key, code, ctrl, shift) {
   let to
 
-  Em.look([ { e: press(key, code, ctrl, 0), mouse: 0 } ], 0, b, (map, t) => to = t)
+  Em.look([ { e: press(key, code, ctrl, 0, shift), mouse: 0 } ], 0, b, (map, t) => to = t)
   return to
 }
 
@@ -1329,7 +1330,12 @@ test('viewer', 'tab and shift-tab move the point between links',
        Cmd.run('man next link', b)
        topic = v.point.bep().node.parentElement.closest('a').dataset.topic
        equal(topic, 'cat(1)')
-       Cmd.run('man next link', b, 0, { e: { shiftKey: 1 } })
+       // Shift-tab is a Tab keydown with shiftKey set, which is what Chromium
+       // sends -- there is no 'Backtab' key. The one Tab binding covers both
+       // directions because the command reads the modifier, so this asserts the
+       // key resolves through the map rather than around it.
+       equal(look(b, 'Tab', 'Tab', 0, 1), 'man next link')
+       Cmd.run('man next link', b, 0, { e: { key: 'Tab', shiftKey: 1 } })
        topic = v.point.bep().node.parentElement.closest('a').dataset.topic
        equal(topic, 'ls(1)')
      })

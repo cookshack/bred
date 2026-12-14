@@ -1493,7 +1493,11 @@ function init
   Cmd.add('man next link', (ua, we) => {
                              let backward
 
-                             backward = we?.e?.shiftKey || (we?.e?.key == 'Backtab')
+                             // Shift-tab arrives as `Tab` with shiftKey set --
+                             // Chromium sends no 'Backtab' -- so the one `Tab`
+                             // binding below covers both directions and the key
+                             // is read here rather than bound twice.
+                             backward = we?.e?.shiftKey
                              jumpLinks(backward)
                            }, mode)
   Cmd.add('man goto section', (ua, we) => {
@@ -1544,5 +1548,4 @@ function init
   Em.on('n', 'man next section', 'Manpage Keys')
   Em.on('p', 'man previous section', 'Manpage Keys')
   Em.on('Tab', 'man next link', 'Manpage Keys')
-  Em.on('Backtab', 'man next link', 'Manpage Keys')
 }

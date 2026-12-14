@@ -277,6 +277,109 @@ function emModeBinding
 
 test('dispatch', 'an Em.on binding to a mode command is not dead', emModeBinding)
 
+// The key spelling, which the scan above could not see: a binding is looked up by
+// `KeyboardEvent.key`, so a name the browser never sends binds nothing. 'Backtab'
+// is the one in js/man.mjs: Chromium sends 'Tab' with shiftKey for shift-tab, so
+// the binding and the comparison beside it were both dead while the shift case
+// already worked through the Tab binding reading shiftKey.
+function deadKeyName
+() {
+  let errors
+
+  errors = checkNames({ 'js/a.mjs': "Cmd.add('save', () => 0)\n" +
+                                    "Em.on('Backtab', 'save')\n" })
+  equal(errors.length, 1, 'one dead key')
+  equal(errors[ 0 ].includes('"Backtab"'), true, 'names the key')
+  equal(errors[ 0 ].includes('js/a.mjs'), true, 'names the file')
+  equal(errors[ 0 ].includes('a binding'), true, 'says it is a binding')
+}
+
+test('dispatch', 'a binding to a key the browser never sends is named', deadKeyName)
+
+// The other half of the same rule: the spelling that *is* sent must not be
+// reported, or the check would be an instruction to remove shift-tab.
+function tabIsAKey
+() {
+  let errors
+
+  errors = checkNames({ 'js/a.mjs': "Cmd.add('save', () => 0)\n" +
+                                    "Em.on('C-x Tab', 'save')\n" +
+                                    "Em.on('click', 'save')\n" })
+  equal(errors.length, 0, 'Tab and a mouse name are keys the tree sends')
+}
+
+test('dispatch', 'the keys that are sent are not reported', tabIsAKey)
+
+// Every token is a key, not just the first: a sequence is a path of maps, so the
+// second key of 'C-x Esc' is as dead as a lone 'Esc' would be.
+function deadKeyInSequence
+() {
+  let errors
+
+  errors = checkNames({ 'js/a.mjs': "Cmd.add('save', () => 0)\n" +
+                                    "Em.on('C-x Esc', 'save')\n" })
+  equal(errors.length, 1)
+  equal(errors[ 0 ].includes('"Esc"'), true)
+}
+
+test('dispatch', 'a dead key is caught inside a sequence, not only alone', deadKeyInSequence)
+
+// The space key is written ' ' -- one character, so it passes -- and 'C- ' is the
+// same key with Control held, which the grammar in lib/ev-parser.mjs reads as one
+// token. Splitting the sequence on whitespace instead reports both as empty.
+function spaceIsAKey
+() {
+  let errors
+
+  errors = checkNames({ 'js/a.mjs': "Cmd.add('save', () => 0)\n" +
+                                    "Em.on(' ', 'save')\n" +
+                                    "Em.on('C- ', 'save')\n" })
+  equal(errors.length, 0, 'the space key is a key')
+}
+
+test('dispatch', 'the space key is read as one key, modified or not', spaceIsAKey)
+
+// A comparison is the same defect read backwards: the branch behind a name the
+// browser never sends can never run.
+function deadKeyComparison
+() {
+  let errors
+
+  errors = checkNames({ 'js/a.mjs': "let f = we => we?.e?.key == 'Backtab'\n" })
+  equal(errors.length, 1)
+  equal(errors[ 0 ].includes('"Backtab"'), true, 'names the value')
+  equal(errors[ 0 ].includes('a comparison'), true, 'says it is a comparison')
+}
+
+test('dispatch', 'a key compared to a name the browser never sends is named', deadKeyComparison)
+
+// A mode's `key` is its own name, not a KeyboardEvent.key, and reading it as one
+// would report every `mod.key == 'dir'` in the tree as a dead key.
+function modeKeyIsNotAKey
+() {
+  let errors
+
+  errors = checkNames({ 'js/a.mjs': "let f = b => b.mode?.key == 'dir'\n" })
+  equal(errors.length, 0, 'a mode key is not an event key')
+}
+
+test('dispatch', 'a mode key compared to a literal is not read as a key', modeKeyIsNotAKey)
+
+// A sequence the grammar refuses throws from Em.on at load. It is loud, so it is
+// not the silent defect this check is for, but a check that swallowed the parse
+// error and called the sequence empty would be quieter than the code.
+function unparsableSequence
+() {
+  let errors
+
+  errors = checkNames({ 'js/a.mjs': "Cmd.add('save', () => 0)\n" +
+                                    "Em.on('C-x C-', 'save')\n" })
+  equal(errors.length, 1)
+  equal(errors[ 0 ].includes('does not parse'), true)
+}
+
+test('dispatch', 'a sequence that does not parse is named', unparsableSequence)
+
 // The check must be clean on the tree it ships in, as layering's is: without
 // this the menu rule could be dead and nothing would notice.
 function realTree

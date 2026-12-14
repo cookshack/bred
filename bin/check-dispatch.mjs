@@ -15,6 +15,15 @@
 // the click at least reaches `Cmd.run` and warns, while a dead key reports only
 // once, at the moment somebody presses it.
 //
+// The key *spelling* is the same defect one level down, and the scan above could
+// not see it: a binding is looked up by `KeyboardEvent.key`, so a name the
+// browser never sends binds nothing at all. `js/man.mjs` bound `Backtab` and
+// compared a key against `'Backtab'` in the same command, and Chromium sends
+// `Tab` with `shiftKey` for shift-tab -- the shift case had already worked
+// through the `Tab` binding reading `shiftKey`, so neither spelling could fire
+// and neither said so. That is one dead name in 530 bindings; the point of
+// checking is the next one.
+//
 // A menu spec entry is that defect one layer further out again: the row is
 // built from a label, and `MenuCommon.item` derives the command from the label
 // when the entry names none, so a label that is not also a command name makes a
@@ -35,6 +44,65 @@
 import Fs from 'node:fs'
 import Path from 'node:path'
 import Url from 'node:url'
+
+import * as EvParser from '../lib/ev-parser.mjs'
+
+// The key names a browser can send, which is what `js/Em.mjs` looks a binding up
+// by: `KeyboardEvent.key` is one of the UI Events spec's named keys, or a single
+// character (the space among them, written ' ' and tested by length rather than
+// listed here). A name missing from this table is one the browser cannot send, so
+// adding one is a decision rather than an omission -- which is the point of a
+// table a reader has to edit.
+let keyNames, mouseNames
+
+keyNames = { Alt: 1,
+             AltGraph: 1,
+             ArrowDown: 1,
+             ArrowLeft: 1,
+             ArrowRight: 1,
+             ArrowUp: 1,
+             Backspace: 1,
+             CapsLock: 1,
+             Clear: 1,
+             ContextMenu: 1,
+             Control: 1,
+             Delete: 1,
+             End: 1,
+             Enter: 1,
+             Escape: 1,
+             F1: 1,
+             F2: 1,
+             F3: 1,
+             F4: 1,
+             F5: 1,
+             F6: 1,
+             F7: 1,
+             F8: 1,
+             F9: 1,
+             F10: 1,
+             F11: 1,
+             F12: 1,
+             Help: 1,
+             Home: 1,
+             Hyper: 1,
+             Insert: 1,
+             Meta: 1,
+             NumLock: 1,
+             PageDown: 1,
+             PageUp: 1,
+             Pause: 1,
+             ScrollLock: 1,
+             Select: 1,
+             Shift: 1,
+             Super: 1,
+             Tab: 1,
+             Unidentified: 1 }
+
+// The names bred sends itself: a mouse event is looked up by `we.name` and not by
+// `e.key`, and `Bred.handleMouse` (js/bred.mjs) is the only caller that makes one.
+mouseNames = { click: 1,
+               'click.aux': 1,
+               context: 1 }
 
 // The same normalisation Cmd.add/Cmd.get apply, so a name is compared the way
 // it is looked up. Kept in step with js/cmd.mjs's canon().
@@ -122,7 +190,9 @@ function scan
           runNames: new Map(),
           dataRun: new Map(),
           menuNames: new Map(),
-          emNames: new Map() }
+          emNames: new Map(),
+          badKeys: new Map(),
+          badSeqs: new Map() }
   files.forEach(file => readOne(res, root, file))
   return res
 }
@@ -140,9 +210,108 @@ function readOne
   // command unchecked, which is the same silent dead click as a dead data-run.
   // The attribute is kept with the file so the message can name which one to fix.
   collectData(res.dataRun, text, file)
-  emBindings(text).forEach(b => addName(res.emNames, canon(b.cmd), file, b.key))
+  emBindings(text).forEach(b => {
+                             addName(res.emNames, canon(b.cmd), file, b.key)
+                             if (b.literal)
+                               checkBinding(res, b.key, file)
+                           })
+  keyComparisons(text).forEach(c => {
+                                 if (isKey(c.key) == 0)
+                                   addKey(res.badKeys, c.key, file + ' as a comparison')
+                               })
   modeCommands(text).forEach(name => addName(res.registered, name, file))
   menuEntries(text).forEach(name => addName(res.menuNames, canon(name), file))
+}
+
+// Whether the browser can produce a key name.
+function isKey
+(name) {
+  if (name.length == 1)
+    return 1
+  if (keyNames[ name ] || mouseNames[ name ])
+    return 1
+  return 0
+}
+
+// The key tokens of one literal sequence, read with the grammar `Em.on` sends its
+// sequence through (lib/ev-parser.mjs), so that the space key -- `' '` and the
+// modified `'C- '` -- comes out as one token instead of two empty ones. A
+// sequence the grammar refuses throws from `Em.on` at load, which is loud; it is
+// still reported here, because a check that quietly treated "does not parse" as
+// "no keys" would be quieter than the code it guards.
+function sequenceKeys
+(seq) {
+  let keys
+
+  try {
+    keys = EvParser.parse(seq)
+  }
+  catch (err) {
+    return { err: err.message }
+  }
+  return { keys: keys.map(stripPrefix) }
+}
+
+// `C-A-` is one prefix in the grammar, not two, so it is stripped before either
+// of the others.
+function stripPrefix
+(name) {
+  if (name.startsWith('C-A-'))
+    return name.slice(4)
+  if (name.startsWith('C-') || name.startsWith('A-'))
+    return name.slice(2)
+  return name
+}
+
+function checkBinding
+(res, seq, file) {
+  let keys
+
+  keys = sequenceKeys(seq)
+  if (keys.err) {
+    addKey(res.badSeqs, seq, file + ': ' + keys.err)
+    return
+  }
+  keys.keys.forEach(name => {
+                      if (isKey(name) == 0)
+                        addKey(res.badKeys, name, file + ' as a binding')
+                    })
+}
+
+// A key compared against a literal is the same defect read backwards: the branch
+// behind `e.key == 'Esc'` can never run, because the browser sends 'Escape'. The
+// receiver is restricted to the event names the tree uses, so a mode's own `key`
+// (`b.mode.key == 'dir'`) is not read as a key name at all. Both orders are read,
+// because a check that covered one of them would be read as covering both.
+function keyComparisons
+(text) {
+  let out
+
+  out = []
+  collectComparisons(out, text, /(?:\b(?:e|ev|evt|event)\??\.key|\.e\??\.key)\s*[=!]==?\s*'([^']*)'/g)
+  collectComparisons(out, text, /'([^']*)'\s*[=!]==?\s*(?:\b(?:e|ev|evt|event)\??\.key|\.e\??\.key)/g)
+  return out
+}
+
+function collectComparisons
+(out, text, re) {
+  let m
+
+  re.lastIndex = 0
+  while ((m = re.exec(text)))
+    out.push({ key: m[ 1 ] })
+}
+
+// The map is value -> where, as every other one here is: the message can then
+// name the spelling and every file that reads it. `where` is the whole fragment,
+// because a dead name is a binding, a comparison or an unparsable sequence and
+// the reader needs to know which.
+function addKey
+(map, value, where) {
+  if (map.has(value) == 0)
+    map.set(value, [])
+  if (map.get(value).includes(where) == 0)
+    map.get(value).push(where)
 }
 
 // The four attributes whose value is a command name: `data-run`/`data-runaux`
@@ -174,7 +343,9 @@ function emBindings
   // identifies a binding either way.
   re = /Em\.on\(\s*(('[^']*'|"[^"]*"|[A-Za-z_$][\w$]*\([^)]*\)))\s*,\s*'([^']+)'/g
   while ((m = re.exec(text)))
-    out.push({ key: m[ 2 ].replace(/^['"]|['"]$/g, '') || m[ 1 ], cmd: m[ 3 ] })
+    out.push({ key: m[ 2 ].replace(/^['"]|['"]$/g, '') || m[ 1 ],
+               cmd: m[ 3 ],
+               literal: (m[ 2 ].length > 0) ? 1 : 0 })
   return out
 }
 
@@ -435,6 +606,14 @@ function check
                         if (res.registered.has(name))
                           return
                         errors.push('Em.on "' + name + '" is not a registered command (' +
+                                    where.join(', ') + ')')
+                      })
+  res.badKeys.forEach((where, name) => {
+                        errors.push('key "' + name + '" is not one the browser sends (' +
+                                    where.join(', ') + ')')
+                      })
+  res.badSeqs.forEach((where, seq) => {
+                        errors.push('Em.on sequence "' + seq + '" does not parse (' +
                                     where.join(', ') + ')')
                       })
 

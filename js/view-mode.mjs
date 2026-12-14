@@ -2,10 +2,14 @@ import * as Em from './Em.mjs'
 import * as Cmd from './cmd.mjs'
 import * as Mode from './mode.mjs'
 import * as Mess from './mess.mjs'
-import * as View from './view.mjs'
 import * as U from './common-util.mjs'
 //import { d } from './mess.mjs'
 
+// No `view mode` command here: this file's `Mode.add` already registers one for
+// this minor mode, and it is the one this mode needs -- a second `Cmd.add` of
+// the same name does not add a command, it replaces the body, and the toggle
+// (`buf.toggleMode`) is the only way a buffer loses View mode. `buf.addMode`
+// is how every caller turns the mode on and needs no command of its own.
 export
 function init
 () {
@@ -32,13 +36,6 @@ function init
   Em.on('PageDown', 'scroll down', mode)
   Em.on('Home', 'buffer start', mode)
   Em.on('End', 'buffer end', mode)
-
-  Cmd.add('view mode', () => {
-                         let view
-
-                         view = View.current()
-                         view?.buf.addMode(mode)
-                       })
 
   Cmd.add('self insert', () => Mess.say(U.shrug), mode)
 }

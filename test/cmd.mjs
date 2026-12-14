@@ -1,8 +1,14 @@
 import { equal } from 'node:assert/strict'
+import Fs from 'node:fs'
+import Path from 'node:path'
+import Url from 'node:url'
+
 import * as Cmd from '../js/cmd.mjs'
 import * as Mode from '../js/mode.mjs'
 
-let tests, _shared
+let tests, _shared, root
+
+root = Path.resolve(Path.dirname(Url.fileURLToPath(import.meta.url)), '..')
 
 function test
 (group, name, cb) {
@@ -25,6 +31,99 @@ function warnOf
   finally {
     console.warn = warn
   }
+  return out
+}
+
+// Every .mjs under js/ and ext/, the trees the app loads, as paths relative to
+// the repository so a failure names the file a reader types.
+function treeFiles
+() {
+  let out
+
+  out = []
+  ;[ 'js', 'ext' ].forEach(dir => walkTree(Path.join(root, dir), out))
+  return out.map(f => Path.relative(root, f)).sort()
+}
+
+function walkTree
+(dir, out) {
+  if (Fs.existsSync(dir) == 0)
+    return
+  Fs.readdirSync(dir, { withFileTypes: true }).forEach(e => {
+                                                         let p
+
+                                                         p = Path.join(dir, e.name)
+                                                         if (e.isDirectory()) {
+                                                           if ([ 'lib', 'node_modules', 'init' ].includes(e.name) || e.name.startsWith('.'))
+                                                             return
+                                                           walkTree(p, out)
+                                                           return
+                                                         }
+                                                         if (e.name.endsWith('.mjs'))
+                                                           out.push(p)
+                                                       })
+}
+
+// The commands `Mode.add` registers for the modes themselves: mode.mjs adds a
+// global `Cmd.add(key + ' mode')` for every spec, which is the switch a minor
+// mode is turned on and off with.
+function modeCommandsIn
+(text) {
+  let out
+
+  out = []
+  for (let m of text.matchAll(/Mode\.add\(\s*'([^']+)'/g))
+    out.push({ name: Cmd.canon(m[ 1 ]) + ' Mode',
+               at: m.index })
+  return out
+}
+
+function literalAddsIn
+(text) {
+  let out
+
+  out = []
+  for (let m of text.matchAll(/Cmd\.add\(\s*'([^']+)'/g))
+    out.push({ name: Cmd.canon(m[ 1 ]),
+               at: m.index })
+  return out
+}
+
+function lineAt
+(text, at) {
+  return text.slice(0, at).split('\n').length
+}
+
+// The tree as `{ path, text }`, so the same scan can be run over a planted
+// pair of lines as over js/ and ext/.
+function treeTexts
+() {
+  return treeFiles().map(f => ({ path: f, text: Fs.readFileSync(Path.join(root, f), 'utf8') }))
+}
+
+// Where a mode's own command is replaced by a literal registration of the same
+// canonical name. Comments are read as code, the way bin/check-dispatch.mjs
+// reads its registration surface: a commented-out `Cmd.add` still names the
+// command a reader would bring back.
+function modeCmdClashes
+(items) {
+  let modes, literals, out
+
+  modes = new Map()
+  literals = new Map()
+  out = []
+  for (let item of items) {
+    let list
+
+    list = modeCommandsIn(item.text).map(c => ({ name: c.name, where: item.path + ':' + lineAt(item.text, c.at) }))
+    list.forEach(c => modes.set(c.name, (modes.get(c.name) || []).concat(c.where)))
+    list = literalAddsIn(item.text).map(c => ({ name: c.name, where: item.path + ':' + lineAt(item.text, c.at) }))
+    list.forEach(c => literals.set(c.name, (literals.get(c.name) || []).concat(c.where)))
+  }
+  for (let [ name, sites ] of literals)
+    if (modes.has(name))
+      out.push(name + ': mode ' + modes.get(name).join(' ') +
+               ' vs Cmd.add ' + sites.join(' '))
   return out
 }
 
@@ -314,6 +413,43 @@ test('runMo', 'an unknown name says the command is missing',
        equal(warns.length, 1)
        equal(warns[0].includes('missing cb'), false, 'got: ' + warns[0])
        equal(warns[0].includes('missing:'), true, 'got: ' + warns[0])
+     })
+
+// The rule: no literal `Cmd.add` may name the command `Mode.add` makes for a
+// mode. That command is the switch a minor mode is turned on and off with
+// (`buf.toggleMode`), and `add` answers a name it already holds by assigning
+// the new body over the old one, so a second registration of the name is a
+// replacement, not a second command -- the toggle then cannot run.
+//
+// js/view-mode.mjs was the one site: `Mode.add('View', { minor: 1 })` installs
+// 'View Mode' and `Cmd.add('view mode')` seven lines later replaced it with a
+// body that only adds the mode, so a buffer that had View mode kept it. The
+// scan is 72 mode commands against the 522 literal `Cmd.add` names in js/ and
+// ext/, and it is what keeps the next mode's switch alive.
+//
+// A warning from `add` on every replacement is the obvious alternative and it
+// is wrong: an extension's `init` and a test's setup legitimately re-add a name
+// with a new closure (ext/samples/samples.mjs, test/save.mjs), so the rule is
+// stated over the one surface where the replaced body can never come back.
+test('add', 'a planted literal registration of a mode command is caught',
+     () => {
+       let bad, items
+
+       items = [ { path: 'js/planted-mode.mjs',
+                   text: [ "  mode = Mode.add('Planted', { minor: 1 })",
+                           "  Cmd.add('planted mode', () => 1)" ].join('\n') } ]
+       bad = modeCmdClashes(items)
+       equal(bad.length, 1)
+       equal(bad[0].includes('Planted Mode'), true, 'got: ' + bad[0])
+       equal(bad[0].includes('js/planted-mode.mjs:2'), true, 'names the replacement: ' + bad[0])
+     })
+
+test('add', 'no literal Cmd.add replaces the command Mode.add makes for a mode',
+     () => {
+       let bad
+
+       bad = modeCmdClashes(treeTexts())
+       equal(bad.length, 0, bad.join('\n'))
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

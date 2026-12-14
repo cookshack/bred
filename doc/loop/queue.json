@@ -10075,6 +10075,21 @@
       ],
       "repro": "Take an empty queue and file two reports: suggestLane sees all three lanes at load 0 and leastLoaded takes the first, so both land on a1. A worker then leases a1. pick --claim --triage exits 2 (nothing available) with both rows open, and a2/a3 hold no row and no claim. Observed twice on the 2026-12-14 run: ch367 and ch368 both on a1, then ch368 and th51 both on a1, each time after an empty-queue filing; two workers lost their first pick and fell through to the supply step. Suggested rule: break the load tie by rotating (the queue length, or the new id) instead of taking lanes[0], so consecutive filings spread.",
       "notes": "found by the 2026-12-14 run, operator-filed from the worker reports"
+    },
+    {
+      "id": "th53",
+      "area": "tooling",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a cleanly stopped supervisor still reads as alive for five minutes: RunState.live ignores the stopped beat",
+      "files": [
+        "bin/loop-run-state.mjs",
+        "test/loop.mjs"
+      ],
+      "repro": "Watch bin/loop.mjs status after a drained run exits. The supervisor's own stop path writes RunState.beat(root, 'supervisor', {step: 'stopped', ...}), but live(record, now, ms) asks only how old the beat is, so for 300000 ms after a clean stop the row says 'supervisor alive  44s ago  3 worker(s)' with a worker table, while out/loop/log.jsonl already says 'stopped rounds 2\\uff08drained\\uff09'. bin/hours' supervisorRunning() asks step == 'stopped' first and returns 0, so the two commands disagree about whether a rig is up -- and hours is the one you arm against. Seen at 15:22 on 2026-12-14 after 'bin/loop.mjs drain'. Suggested fix: live() returns 0 when step == 'stopped', which is what hours already does; pin both with a test that beats a stopped record and asks status and hours.",
+      "notes": "operator-filed from the 2026-12-14 run; observed in status after the drain"
     }
   ],
   "measures": {

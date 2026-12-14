@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | th52 | tooling | a1 | triage | a filing on an empty queue always takes lane a1, so two of them starve pick while a2 and a3 are free | bin/loop.mjs, test/loop.mjs |
+| th53 | tooling | a1 | triage | a cleanly stopped supervisor still reads as alive for five minutes: RunState.live ignores the stopped beat | bin/loop-run-state.mjs, test/loop.mjs |
 
 ## Done
 

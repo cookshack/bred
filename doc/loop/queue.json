@@ -9982,7 +9982,8 @@
         "test/man-viewer.mjs"
       ],
       "repro": "grep -n Backtab js/man.mjs: Em.on('Backtab', 'man next link', 'Manpage Keys') and we?.e?.key == 'Backtab', neither of which can fire -- Chromium sends Tab with shiftKey for shift-tab, and js/Em.mjs looks a binding up by e.key, so shift-tab already runs the Tab binding's command (which reads shiftKey), while bin/check-dispatch.mjs checks the command a binding names and not the key spelling",
-      "notes": "found by diffing the literal tokens of every Em.on sequence against KeyboardEvent.key values: 530 bindings, 1 dead token, 1 dead comparison"
+      "notes": "found by diffing the literal tokens of every Em.on sequence against KeyboardEvent.key values: 530 bindings, 1 dead token, 1 dead comparison",
+      "note": "Diffed the literal key tokens of every Em.on sequence (530 bindings) and every event-key comparison in js/ and ext/ against KeyboardEvent.key: one dead name, 'Backtab', in js/man.mjs, where both the binding and the comparison beside it were unreachable (Chromium sends Tab with shiftKey). Deleted both, kept the Tab binding's shiftKey read, and taught bin/check-dispatch.mjs to read each sequence through lib/ev-parser.mjs so ' ' and 'C- ' are one key; four new tests are red at base and the real tree is clean."
     },
     {
       "id": "th50",

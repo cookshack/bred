@@ -461,9 +461,24 @@ function fill
 
       scroll = Scroll.make(surf, { itemCount: view.buf.vars('dir').lines.length })
       scroll.renderItem = (el, i) => {
+                            let cells, marks, on
+
+                            cells = view.buf.vars('dir').lines[i]
+                            marks = view.buf.vars('dir').marked
+                            // A drawn row is a clone of the cells stored at fill
+                            // time, so a mark applied to the drawn row (mark, or
+                            // a click on its tick) or cleared from it (clear
+                            // marks) would vanish or come back the next time a
+                            // scroll renders that line. The marked set is the
+                            // truth, so every render follows it.
+                            on = marks?.has(cells[ 0 ].dataset.nameonmark) ? 1 : 0
                             el.style.display = 'grid'
                             el.style.gridTemplateColumns = 'repeat(7, auto)'
-                            view.buf.vars('dir').lines[i].forEach(cell => el.append(cell.cloneNode(true)))
+                            cells.forEach(cell => el.append(cell.cloneNode(true)))
+                            if (on)
+                              [ ...el.children ].forEach(cell => Css.add(cell, 'on'))
+                            else
+                              [ ...el.children ].forEach(cell => Css.remove(cell, 'on'))
                           }
       view.vars('dir').scroll = scroll
       scroll.onScroll = () => redraw(view)

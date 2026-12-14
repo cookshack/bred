@@ -1,8 +1,41 @@
 #!/bin/bash
+#
+# Vendor @opencode/client into lib/opencode, which is generated and gitignored.
+#
+# ext/code/package.json runs this as `bin/postinstall && touch .READY`, so the
+# exit status is the only thing npm reads: a failure that exits 0 marks the
+# extension installed with no client in the tree, and the old script deleted
+# lib/opencode before copying, so a run with no client left the previous lib
+# gone and nothing to notice it (lib/ is gitignored, so no diff shows either).
+#
+# The copy is staged in lib/opencode.new and moved into place only once it is
+# complete, so a run that cannot find the client, or cannot read its version,
+# keeps the lib the tree already had.
 
-rm -rf lib/opencode/
-mkdir -p lib/opencode/
-cp -r node_modules/@opencode/client/dist/. lib/opencode/
-echo '{ "type": "module" }' > lib/opencode/package.json
-VERSION=$(cat node_modules/@opencode/client/package.json | grep '"version"' | head -1 | sed 's/.*: *"\([^"]*\)".*/\1/')
-echo "{ \"version\": \"$VERSION\" }" > lib/opencode/version.json
+set -eu
+
+src=node_modules/@opencode/client
+dst=lib/opencode
+tmp=lib/opencode.new
+
+if [ ! -d "$src/dist" ]; then
+  echo "ext/code: nothing to vendor at $src/dist" >&2
+  exit 1
+fi
+
+rm -rf "$tmp"
+mkdir -p "$tmp"
+trap 'rm -rf "$tmp"' EXIT
+
+cp -r "$src/dist/." "$tmp/"
+echo '{ "type": "module" }' > "$tmp/package.json"
+
+version=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$src/package.json" | head -1)
+if [ -z "$version" ]; then
+  echo "ext/code: no version in $src/package.json" >&2
+  exit 1
+fi
+echo "{ \"version\": \"$version\" }" > "$tmp/version.json"
+
+rm -rf "$dst"
+mv "$tmp" "$dst"

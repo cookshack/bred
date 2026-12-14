@@ -10066,7 +10066,7 @@
       "area": "tooling",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "a filing on an empty queue always takes lane a1, so two of them starve pick while a2 and a3 are free",
       "files": [
@@ -10075,7 +10075,9 @@
       ],
       "repro": "Take an empty queue and file two reports: suggestLane sees all three lanes at load 0 and leastLoaded takes the first, so both land on a1. A worker then leases a1. pick --claim --triage exits 2 (nothing available) with both rows open, and a2/a3 hold no row and no claim. Observed twice on the 2026-12-14 run: ch367 and ch368 both on a1, then ch368 and th51 both on a1, each time after an empty-queue filing; two workers lost their first pick and fell through to the supply step. Suggested rule: break the load tie by rotating (the queue length, or the new id) instead of taking lanes[0], so consecutive filings spread.",
       "notes": "found by the 2026-12-14 run, operator-filed from the worker reports",
-      "note": "A load tie in suggestLane now breaks round-robin from the newest row's lane instead of taking candidates[0], so a report filed after a drain takes the next lane and wraps: a1, a2, a3 over three filings where it was a1, a1, a2 before. Proof: npx mocha test/loop.mjs, 176 passing, with the new test red at base (a1,a1,a2) and green after; the gate's suite was green at 775b55f4 once the known 5s flake in test/main-code-search.mjs listSessions stopped tripping on a loaded box (it passed on the rerun). Landed 37386700. I had to take the row with --hot 0: pick --claim --triage exited 2 with th52 open and all three lanes free, because bin/loop.mjs and test/loop.mjs read as hot from loop commits that carry no Loop-* trailer (b83cc53c, 0fdd2471) -- and the claim path printed 'nothing available: no ready item' rather than the skip reason, which is the next row."
+      "note": "A load tie in suggestLane now breaks round-robin from the newest row's lane instead of taking candidates[0], so a report filed after a drain takes the next lane and wraps: a1, a2, a3 over three filings where it was a1, a1, a2 before. Proof: npx mocha test/loop.mjs, 176 passing, with the new test red at base (a1,a1,a2) and green after; the gate's suite was green at 775b55f4 once the known 5s flake in test/main-code-search.mjs listSessions stopped tripping on a loaded box (it passed on the rerun). Landed 37386700. I had to take the row with --hot 0: pick --claim --triage exited 2 with th52 open and all three lanes free, because bin/loop.mjs and test/loop.mjs read as hot from loop commits that carry no Loop-* trailer (b83cc53c, 0fdd2471) -- and the claim path printed 'nothing available: no ready item' rather than the skip reason, which is the next row.",
+      "doneHash": "8e1c9d3f",
+      "proof": "npx mocha test/loop.mjs"
     },
     {
       "id": "th53",

@@ -38,7 +38,6 @@ busy is `next`, whatever its status was before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| th52 | tooling | a1 | triage | a filing on an empty queue always takes lane a1, so two of them starve pick while a2 and a3 are free | bin/loop.mjs, test/loop.mjs |
 | th53 | tooling | a1 | triage | a cleanly stopped supervisor still reads as alive for five minutes: RunState.live ignores the stopped beat | bin/loop-run-state.mjs, test/loop.mjs |
 | ch370 | core | a2 | triage | every file change prints two debug lines to the console: js/wode-watch.mjs's changed() logs 'WODE 👀 watch ev' and the event object | js/wode-watch.mjs, test/watch.mjs |
 | th54 | tooling | a1 | triage | pick --claim says nothing is available and never names the skip, so a worker reads the queue as empty | bin/loop.mjs, test/loop.mjs |
@@ -609,6 +608,7 @@ busy is `next`, whatever its status was before.
 | ch368 | core | a1 | done:aa39c10b | changing core.theme.mode does not re-theme the running window | js/wode-theme.mjs, js/ed.mjs, test/wode-theme.mjs |
 | ch369 | core | a2 | done:e1e490b4 | a reconfOpts name nothing declares registers a listener that can never fire | test/opt-read.mjs |
 | th51 | tooling | a3 | done:2ad55749 | bin/loop-stamp and bin/oc-conformance export helpers only their own file calls | bin/loop-stamp.mjs, bin/oc-conformance.mjs, test/module-exports.mjs |
+| th52 | tooling | a1 | done:8e1c9d3f | a filing on an empty queue always takes lane a1, so two of them starve pick while a2 and a3 are free | bin/loop.mjs, test/loop.mjs |
 
 ## Retired
 

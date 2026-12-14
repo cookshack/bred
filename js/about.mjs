@@ -846,31 +846,12 @@ function init
   (messs) {
     if (messs?.length)
       Win.shared().messages.buf?.views.forEach(view => {
-                                                 if (view.ele) {
-                                                   let w
-
-                                                   w = view.ele.firstElementChild?.firstElementChild?.nextElementSibling
-                                                   if (w && Css.has(w, 'mess-w')) {
-                                                     let scroll, wasAtEnd, paneW
-
-                                                     paneW = view.ele.parentNode
-
-                                                     if (paneW.scrollHeight == paneW.clientHeight)
-                                                       wasAtEnd = 0
-                                                     else
-                                                       wasAtEnd = Math.abs((paneW.scrollHeight - Math.ceil(paneW.scrollTop)) - paneW.clientHeight)
-                                                     wasAtEnd = (wasAtEnd < 10)
-
-                                                     scroll = view.buf.vars('messages')?.scroll
-                                                     if (scroll) {
-                                                       scroll.updateItemCount(Mess.messages().length)
-                                                       scroll.render()
-
-                                                       if (wasAtEnd)
-                                                         scroll.scrollTo(Mess.messages().length - 1)
-                                                     }
-                                                   }
-                                                 }
+                                                 // A new line is followed only when the reader is
+                                                 // already at the end, and the answer comes from the
+                                                 // surface the view scrolls (`.mess-w`), not from the
+                                                 // pane around it (see Scroll.follow).
+                                                 if (view.ele)
+                                                   view.buf.vars('messages')?.scroll?.follow(Mess.messages().length)
                                                })
   }
 

@@ -578,6 +578,91 @@ test('toIndex', 'finds the row it scrolled to in a real DOM',
        }
      })
 
+// The messages view, in the nesting the app builds: `.pane` holds one in-flow
+// child (`.bred-view-w`, height 100%) beside an absolutely positioned head, so
+// its scrollHeight equals its clientHeight wherever the reader is -- measured
+// in Chromium at 80 drawn rows: 594 == 594. The element that scrolls is the
+// `.mess-w` surface Scroll.make was given (2552 of 551 there), so only it can
+// answer "is the reader at the end". happy-dom has no layout, so the surface's
+// metrics are defined here.
+function messagesScroll
+(itemCount) {
+  let dom, messW, pane, viewW
+
+  dom = setupDom()
+  pane = dom.document.createElement('div')
+  pane.className = 'pane'
+  viewW = dom.document.createElement('div')
+  viewW.className = 'bred-view-w'
+  messW = dom.document.createElement('div')
+  messW.className = 'mess-w'
+  messW.style.setProperty('--line-height', '1') // 16px at the default font size
+  Object.defineProperty(messW, 'clientHeight', { get: () => 160 })
+  Object.defineProperty(messW, 'scrollHeight', { get: () => 1600 })
+  viewW.append(messW)
+  pane.append(viewW)
+  dom.document.body.append(pane)
+
+  return { dom,
+           surf: messW,
+           sc: Scroll.make(messW, { itemCount,
+                                    renderItem
+                                    (el) {
+                                      el.append(dom.document.createElement('div'))
+                                    } }) }
+}
+
+test('follow', 'a reader scrolled up is not moved by a new item',
+     () => {
+       let dom, sc, surf
+
+       saveGlobals()
+       try {
+         ({ dom, sc, surf } = messagesScroll(40))
+         surf.scrollTop = 300
+         sc.follow(41)
+         equal(surf.scrollTop, 300, 'a reader above the end stays where they are')
+       }
+       finally {
+         dom?.happyDOM?.cancelAsync()
+         restoreGlobals()
+       }
+     })
+
+test('follow', 'a reader at the end follows the new item',
+     () => {
+       let dom, sc, surf
+
+       saveGlobals()
+       try {
+         ({ dom, sc, surf } = messagesScroll(40))
+         surf.scrollTop = 1440 // 1600 - 160: the end
+         sc.follow(41)
+         equal(surf.scrollTop, 40 * 16, 'the new last item is on screen')
+       }
+       finally {
+         dom?.happyDOM?.cancelAsync()
+         restoreGlobals()
+       }
+     })
+
+test('follow', 'a reader within a few pixels of the end still follows',
+     () => {
+       let dom, sc, surf
+
+       saveGlobals()
+       try {
+         ({ dom, sc, surf } = messagesScroll(40))
+         surf.scrollTop = 1435 // a fractional scroll stops just short
+         sc.follow(41)
+         equal(surf.scrollTop, 640, 'the slack is the same few pixels atEnd allows')
+       }
+       finally {
+         dom?.happyDOM?.cancelAsync()
+         restoreGlobals()
+       }
+     })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,
                                                                                                      t.cb))))

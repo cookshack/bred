@@ -35,6 +35,15 @@ function getLineHeightPx
   return px
 }
 
+// True when the surface is showing its end, within a few pixels: a fractional
+// scroll (hidpi, a zoom) can stop just short of the exact bottom and a reader
+// there still means "follow the listing".
+export
+function atEnd
+(surf) {
+  return Math.abs((surf.scrollHeight - Math.ceil(surf.scrollTop)) - surf.clientHeight) < 10
+}
+
 export function make
 (surf, spec) {
   let onEndCb, onScrollCb, rafId
@@ -137,7 +146,7 @@ export function make
   // like a scroll up at the top does.
   function onWheel
   (e) {
-    let atEnd, dir, max
+    let dir, max, stalled
 
     if (onEndCb == null)
       return
@@ -145,10 +154,10 @@ export function make
     if (dir == 0)
       return
     max = Math.max(0, (surf.scrollHeight || 0) - (surf.clientHeight || 0))
-    atEnd = dir < 0
-            ? (surf.scrollTop <= 0)
-            : (surf.scrollTop >= max)
-    if (atEnd)
+    stalled = dir < 0
+              ? (surf.scrollTop <= 0)
+              : (surf.scrollTop >= max)
+    if (stalled)
       onEndCb(dir < 0 ? 1 : 0)
   }
 
@@ -217,6 +226,24 @@ export function make
            updateItemCount
            (n) {
              spec.itemCount = n
+           },
+
+           // Take a new item count and draw it, following the end only when the
+           // reader is already there. The question is asked of the surface this
+           // scroll was made for, before the redraw changes its size: the pane
+           // above a message log never scrolls (its only in-flow child is the
+           // view, height 100%, and the head is absolutely positioned), so
+           // asking it always answered "at the end" and pulled a reader who had
+           // scrolled up back to the bottom.
+           follow
+           (n) {
+             let at
+
+             at = atEnd(surf)
+             spec.itemCount = n
+             render()
+             if (at && (n > 0))
+               surf.scrollTop = (n - 1) * getLineHeightPx(surf)
            },
 
            render,

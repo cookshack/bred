@@ -10694,6 +10694,21 @@
         "test/switch.mjs"
       ],
       "repro": "Open the switch prompt (C-x b) on a machine with a recent-files entry and click the row's icon, the empty mode or mode-icon cell, or the padding of the path cell: only the name cell of a recent row carries data-path, but ch393 gave every cell of the row the command 'open link', so js/bred.mjs's open link finds no closest('[data-path]') from the clicked cell and says 'Target missing path' instead of opening the file. Clicking the name cell opens it."
+    },
+    {
+      "id": "ch397",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a click on a Dir row's owner, group, size or date cell runs nothing: only the tick, the mode and the name are click targets",
+      "files": [
+        "js/dir.mjs",
+        "css/dir.css",
+        "test/dir-click.mjs"
+      ],
+      "repro": "Open a Dir listing (test/dir-hover.mjs's openDir draws one) and look at a drawn row: only three of its seven cells carry data-run -- the tick (mark), the mode (chmod) and the name (open link); the owner, group, size and date cells carry none, and rows are a flat grid of sibling cells with no row element. So Em's weRun (js/Em.mjs, closest('[data-run]')) finds no command under a click on the owner, group, size or date cell and runs nothing at all, while the same click on the name opens the entry. To see it: dispatch Em.handle({ mouse: 1, name: 'click', e: { button: 0, clientX: 1, clientY: 1, target: <a row's .dir-size> }, buf, view }, view) with document.elementsFromPoint stubbed to that cell -- no buffer is opened for the entry. Give every one of those cells data-run 'open link' and the entry's own data-path (the .dir-ww's data-path is the directory being listed, so open link would otherwise reopen the listing itself), keep the tick's mark and the mode's chmod, and keep the cells' own colour so div[data-run] does not paint them all in the emph colour."
     }
   ],
   "measures": {

@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch396 | core | a2 | triage | a click on a recent row's icon in the switch prompt says 'Target missing path' and opens nothing | js/switch.mjs, test/switch.mjs |
+| ch397 | core | a1 | triage | a click on a Dir row's owner, group, size or date cell runs nothing: only the tick, the mode and the name are click targets | js/dir.mjs, css/dir.css, test/dir-click.mjs |
 
 ## Done
 

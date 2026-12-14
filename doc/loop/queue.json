@@ -10433,7 +10433,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "a window opened with 'new window' cannot reach its Code server or GitHub: bred-new-window.html's connect-src omits 127.0.0.1 and api.github.com",
       "files": [
@@ -10441,7 +10441,9 @@
         "test/csp.mjs"
       ],
       "repro": "open a Code buffer in a window started with M-x 'new window': ext/code/comm.mjs hands OpenCode.make the http://127.0.0.1:PORT that js/main-code-server.mjs builds, and bred-new-window.html's connect-src lists no 127.0.0.1, so every request and the event stream is a CSP violation and the session never updates; js/vc-github.mjs's fetch to https://api.github.com is blocked the same way. bred.html allows both",
-      "note": "A window opened with M-x 'new window' is bred-new-window.html, a second document running the same renderer (Bred.initNewWindow -> start2 -> Ext.loadAll), but its CSP was a stale copy: connect-src listed only googleapis, openrouter chat/completions and deepinfra. So the Code client's fetch of the http://127.0.0.1:PORT that js/main-code-server.mjs builds, ext/query's Ollama fetch, openrouter auth/key and js/vc-github.mjs's https://api.github.com were all refused by the page itself and surfaced as network errors. Measured in the container's Chromium with the old directive: fetch('http://127.0.0.1:18765/x') is blocked with \"violates ... connect-src\", and with the new one it reaches the server (200) with no console issue. test/csp.mjs pins the rule (every URL the renderer fetches is allowed by the connect-src of every page that can run it, with prefix and :* port semantics) plus a planted unlisted host, so the next missing entry is red instead of silent. npm run check and the merge gate's suite pass."
+      "note": "A window opened with M-x 'new window' is bred-new-window.html, a second document running the same renderer (Bred.initNewWindow -> start2 -> Ext.loadAll), but its CSP was a stale copy: connect-src listed only googleapis, openrouter chat/completions and deepinfra. So the Code client's fetch of the http://127.0.0.1:PORT that js/main-code-server.mjs builds, ext/query's Ollama fetch, openrouter auth/key and js/vc-github.mjs's https://api.github.com were all refused by the page itself and surfaced as network errors. Measured in the container's Chromium with the old directive: fetch('http://127.0.0.1:18765/x') is blocked with \"violates ... connect-src\", and with the new one it reaches the server (200) with no console issue. test/csp.mjs pins the rule (every URL the renderer fetches is allowed by the connect-src of every page that can run it, with prefix and :* port semantics) plus a planted unlisted host, so the next missing entry is red instead of silent. npm run check and the merge gate's suite pass.",
+      "doneHash": "515b7c0e",
+      "proof": "npx mocha test/csp.mjs"
     }
   ],
   "measures": {

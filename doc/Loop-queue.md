@@ -40,6 +40,7 @@ busy is `next`, whatever its status was before.
 |----|------|------|--------|-------|-------|
 | th53 | tooling | a1 | triage | a cleanly stopped supervisor still reads as alive for five minutes: RunState.live ignores the stopped beat | bin/loop-run-state.mjs, test/loop.mjs |
 | th54 | tooling | a1 | triage | pick --claim says nothing is available and never names the skip, so a worker reads the queue as empty | bin/loop.mjs, test/loop.mjs |
+| ch374 | core | a3 | triage | css/bred.css declares #mini twice, so the first rule's display: grid and grid-template-columns are dead: the later flex rule wins | css/bred.css, test/css-dup.mjs |
 
 ## Done
 

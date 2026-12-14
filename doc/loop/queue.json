@@ -10496,6 +10496,21 @@
       ],
       "repro": "open a file, C-c A-r (revert buffer) on an unmodified buffer, wait for the reload, then type: buf.modified stays 0, the mode line keeps the blank mod icon, and closing the buffer asks nothing, so the edit is lost with no prompt. The same poison follows 'revert hunk' in Vc (js/vc.mjs:1871 calls Ed.Backend.revertV, then every further edit is unmarked). revertV sets buf.reverting = 1 and clears it to 0; onChange's guard is 'view.ready && buf.reverting == null' (js/wode-view.mjs:477), so after one revert the guard is false for every later change. Headless proof: test/ed-revert.mjs drives the real revert in the pane harness and then dispatches a change -- red at base (modified 0). The harness fake's peer.push must answer { version: args[1] - 1, updates: args[2] } the way js/main-peer.mjs onPush does, or flushPeer waits on an unconfirmed batch forever and the revert never completes.",
       "notes": "found by reading js/wode-view.mjs for a guard that cannot fire after pick --claim exited 2 (ch384 held lane a3), TRY.md had no new entry and the hunts ledger's surfaces were clean. The flag's idle state is undefined; the guard tests == null; the 0 revertV writes makes the guard false for the life of the buffer. 4628cd72 added both the guard and the = 0."
+    },
+    {
+      "id": "ch387",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "compare buffers with a buffer that has no editor (Messages, About, Dir) diffs it as an empty file instead of refusing",
+      "files": [
+        "js/compare.mjs",
+        "test/compare.mjs"
+      ],
+      "repro": "from a file buffer, run 'compare buffers', then Enter on Messages in the switch list: a Compare buffer appears claiming the whole file was deleted, instead of the 'Compare: not a text buffer' message the same command gives when the first buffer has no editor. Only the first buffer is checked: js/compare.mjs's command guards bufA.anyView(1)?.ed, and the picked buffer goes straight to doCompare, where text() answers '' for a view with no editor (it only reads v.ed.state). The switch list is the whole buffer ring, so Messages, About, Help and every Dir buffer are one Enter away.",
+      "notes": "found by reading js/compare.mjs after pick --claim exited 2 (ch386 held lane a2), TRY.md had no new entry and every recorded hunt surface was clean: the guard is on the buffer the command was invoked from and never on the one the user picks."
     }
   ],
   "measures": {

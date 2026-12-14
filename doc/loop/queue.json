@@ -10090,6 +10090,20 @@
       ],
       "repro": "Watch bin/loop.mjs status after a drained run exits. The supervisor's own stop path writes RunState.beat(root, 'supervisor', {step: 'stopped', ...}), but live(record, now, ms) asks only how old the beat is, so for 300000 ms after a clean stop the row says 'supervisor alive  44s ago  3 worker(s)' with a worker table, while out/loop/log.jsonl already says 'stopped rounds 2\\uff08drained\\uff09'. bin/hours' supervisorRunning() asks step == 'stopped' first and returns 0, so the two commands disagree about whether a rig is up -- and hours is the one you arm against. Seen at 15:22 on 2026-12-14 after 'bin/loop.mjs drain'. Suggested fix: live() returns 0 when step == 'stopped', which is what hours already does; pin both with a test that beats a stopped record and asks status and hours.",
       "notes": "operator-filed from the 2026-12-14 run; observed in status after the drain"
+    },
+    {
+      "id": "ch370",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "every file change prints two debug lines to the console: js/wode-watch.mjs's changed() logs 'WODE 👀 watch ev' and the event object",
+      "files": [
+        "js/wode-watch.mjs",
+        "test/watch.mjs"
+      ],
+      "repro": "Open a file in bred and save it from another shell. js/wode-watch.mjs's changed() runs console.log('WODE 👀 watch ev') and console.log({ data }) before it marks the buffers modifiedOnDisk, so every change event of every watched file adds two entries to the devtools console. The module's own test (test/watch.mjs, 'opening a watch writes no WODE debug line') pins that opening a watch writes no debug line to the message log, and the ch183-ch226 sweep removed the d() calls on ordinary paths, but it read Mess.d and never console.log, so this hot path still prints. Pin it: stub console.log and console.debug, deliver a 'change' on the watched channel through the fake tron the file already builds, and assert nothing was logged."
     }
   ],
   "measures": {

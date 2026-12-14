@@ -158,16 +158,21 @@ function initHelp
                                 let type, run
 
                                 type = Opt.type(name)
+                                // The same row shape as `js/opt-ui.mjs`'s
+                                // Options page: every cell of a boolean row
+                                // carries the command and the name it reads, so
+                                // a click on the name or the type toggles the
+                                // option rather than doing nothing.
                                 run = {}
                                 if (type == 'bool')
-                                  run = { 'data-run': 'toggle option' }
+                                  run = { 'data-run': 'toggle option', 'data-name': name }
                                 value = clean(callerBuf?.opts.get(name), value, type)
-                                return [ divCl('options-name', name),
+                                return [ divCl('options-name', name, run),
                                          divCl('bred-help-option',
                                                [ divCl('options-val',
                                                        value,
                                                        { 'data-name': name, ...run }),
-                                                 divCl('options-type', type) ]) ]
+                                                 divCl('options-type', type, run) ]) ]
                               }) ]
     }
 

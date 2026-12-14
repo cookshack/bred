@@ -37,15 +37,22 @@ function init
                            let type, run
 
                            type = Opt.type(name)
+                           // A row is one click target: the name, value and
+                           // type are siblings in `.options-all`'s grid, so a
+                           // cell without the command is a click that runs
+                           // nothing. Every cell of a boolean row carries both
+                           // the command and the `data-name` it reads, the way a
+                           // row of the switch, Buffers or Code Sessions list
+                           // does; a string row has nothing to run.
                            run = {}
                            if (type == 'bool')
-                             run = { 'data-run': 'toggle option' }
+                             run = { 'data-run': 'toggle option', 'data-name': name }
                            value = clean(value, type)
-                           return [ divCl('options-name', name),
+                           return [ divCl('options-name', name, run),
                                     divCl('options-val',
                                           value,
                                           { 'data-name': name, ...run }),
-                                    divCl('options-type', type) ]
+                                    divCl('options-type', type, run) ]
                          })
     append(w,
            divCl('options-h', 'Options'),

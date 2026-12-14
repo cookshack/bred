@@ -58,6 +58,17 @@
   padding-right: 1rem;
 }
 
+/* Every cell of a boolean row carries the row's command (`js/opt-ui.mjs`'s
+   `viewInit`, and `js/about.mjs`'s opts for the Help: Buffer), so `bred.css`'s
+   `[data-run]` emph colour would paint the name and the type and turn one row
+   into three links. A row is one click target and the cells keep the colour they
+   had; the value stays emphasized because it is the cell that answered before the
+   name and the type did. */
+.options-name[data-run],
+.options-type[data-run] {
+  color: inherit;
+}
+
 .options-note {
   margin-top: 2rem;
   display: flex;

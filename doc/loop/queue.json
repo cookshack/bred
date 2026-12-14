@@ -10044,7 +10044,7 @@
       "area": "tooling",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "bin/loop-stamp and bin/oc-conformance export helpers only their own file calls",
       "files": [
@@ -10053,7 +10053,9 @@
         "test/module-exports.mjs"
       ],
       "repro": "apply test/module-exports.mjs's rule (every export is named by a <alias>.<name> use outside the module) with the aliases the tree imports them under, Stamp for bin/loop-stamp.mjs and Conf for bin/oc-conformance.mjs: 5 exports and 2 named nowhere (stampFile, headFile, both called only from state in the same file), then 8 exports and 4 named nowhere (valid, empty, merge, makeTranslator -- each called from classify or cli in the same file). git grep -n 'Stamp.stampFile' / 'Stamp.headFile' / 'Conf.valid' / 'Conf.empty' / 'Conf.merge' / 'Conf.makeTranslator' over js/, ext/, bin/ and test/ finds no use at all, so the export word says a caller may reach in and nothing does; the bare words only appear as unrelated local names and in prose.",
-      "notes": "Found after pick --claim exited 2 (ready 0, 2 triage rows both pinned to lane a1, which a peer had claimed). bin/loop.mjs try had every TRY entry landed or verdicted. Three nil hunts came first and were recorded or discarded: ext/code's 37 client call sites against the vendored client.d.ts inputs (0 dead members, 0 wrong or missing request keys), every literal Icon.path() name against the name== branches in js/icon.mjs (44 sites, 0 unanswerable), and every parentsForEm entry against the Mode.add keys (31 refs, 0 unknown once the lowercase keys Ed/Div are accounted for). This is the export-surface rule ch336..ch353 and th49 kept landing, run over all 201 modules the tree imports as 'import * as': it proposes exactly these two, and they are the only ones left."
+      "notes": "Found after pick --claim exited 2 (ready 0, 2 triage rows both pinned to lane a1, which a peer had claimed). bin/loop.mjs try had every TRY entry landed or verdicted. Three nil hunts came first and were recorded or discarded: ext/code's 37 client call sites against the vendored client.d.ts inputs (0 dead members, 0 wrong or missing request keys), every literal Icon.path() name against the name== branches in js/icon.mjs (44 sites, 0 unanswerable), and every parentsForEm entry against the Mode.add keys (31 refs, 0 unknown once the lowercase keys Ed/Div are accounted for). This is the export-surface rule ch336..ch353 and th49 kept landing, run over all 201 modules the tree imports as 'import * as': it proposes exactly these two, and they are the only ones left.",
+      "doneHash": "2ad55749",
+      "proof": "npx mocha test/module-exports.mjs"
     }
   ],
   "measures": {

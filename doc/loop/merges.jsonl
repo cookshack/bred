@@ -446,3 +446,4 @@
 {"ts":"2026-12-14T18:08:58.115Z","id":"ch386","lane":"a2","hash":"7d7a2190","tip":"7d7a21903682a14d952b14171d2caafb7f1fda99","proof":"npx mocha test/ed-revert.mjs"}
 {"ts":"2026-12-14T18:17:46.296Z","id":"th60","lane":"a2","hash":"d6b7a3b2","tip":"d6b7a3b2eb72e1d8ad4ad54b8e1e99a6e9ac207f","proof":"npx mocha --exit test/check-dispatch.mjs test/check-cmd-names.mjs"}
 {"ts":"2026-12-14T18:19:53.708Z","id":"ch387","lane":"a1","hash":"21128f1f","tip":"21128f1f9c10069aa9de0727b86d829d374bf866","proof":"npx mocha --exit test/compare.mjs"}
+{"ts":"2026-12-14T18:22:06.250Z","id":"ch388","lane":"a3","hash":"80a6f9e9","tip":"80a6f9e960589bbd7a45779fb673b0d6671e6f7f","proof":"node node_modules/mocha/bin/mocha.js --exit --timeout 5000 test/switch.mjs"}

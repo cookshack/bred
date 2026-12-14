@@ -202,7 +202,7 @@ Read `doc/Globals.md` for singleton modules:
 ## ext/code: Opencode UI
 
 Uses opencode v2 via `@opencode/client` (copied into `ext/code/lib/opencode/` by
-`bin/postinstall`, which also writes `version.json`). Generated types live at
+`ext/code/bin/postinstall`, which also writes `version.json`). Generated types live at
 `ext/code/lib/opencode/promise/generated/types.d.ts`.
 
 ### Files

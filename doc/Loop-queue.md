@@ -34,12 +34,6 @@ last two hours, not counting the loop's own commits. An item whose files are
 busy is `next`, whatever its status was before.
 
 <!-- loop:queue -->
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch381 | core | a2 | triage | a nested prompt drops its under list, so marked-file Chmod still takes over the window | js/prompt.mjs, js/dir-ops.mjs, test/prompt-nest.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -624,6 +618,7 @@ busy is `next`, whatever its status was before.
 | th58 | tooling | a1 | done:2f63f359 | a .READY extension whose generated lib file is missing claims a working install, and npm run check cannot see it | bin/check-ext-libs.mjs, test/check-ext-libs.mjs, package.json |
 | ch379 | core | a3 | done:258a7a00 | core's lint free leaves the Tron.on('lsp') listener registered, so an unloaded extension still handles lsp diagnostics and a reload adds a second one | ext/core/lint.mjs, test/ext-free.mjs |
 | ch380 | core | a1 | done:4902e029 | AGENTS.md names bin/postinstall, and nothing guards the paths AGENTS.md sends a reader to | AGENTS.md, test/agents-doc.mjs |
+| ch381 | core | a2 | done:bcc17673 | a nested prompt drops its under list, so marked-file Chmod still takes over the window | js/prompt.mjs, js/dir-ops.mjs, test/prompt-nest.mjs |
 
 ## Retired
 

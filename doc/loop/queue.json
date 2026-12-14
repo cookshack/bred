@@ -10382,7 +10382,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "a nested prompt drops its under list, so marked-file Chmod still takes over the window",
       "files": [
@@ -10391,7 +10391,9 @@
         "test/prompt-nest.mjs"
       ],
       "repro": "in Dir with two files marked, chmod opens a float that replaces the listing, and Prompt.ask({ nest: 1, under }) shows nothing under the prompt row: nest() fills .bred-prompt-under only for spec.suggest, then clears it",
-      "note": "A nested Prompt.ask filled the prompt buffer's .bred-prompt-under only for spec.suggest and cleared it otherwise, so any caller that nested and passed under showed nothing -- the same spec yn already honours on the confirm path. Added fillUnder, which writes it into the prompt buffer's own .bred-prompt-under and takes a node or a per-view function, and marked-file Chmod (DirOps.chmodMarked) now nests with its file list under the question instead of replacing the listing you marked the files in. Two red-at-base pins in test/prompt-nest.mjs: the nested ask drops the under list, and the marked chmod's prompt is Prompt2 in the pane rather than the dir buf; both fail at base for those reasons and the proof (npx mocha --exit test/prompt-nest.mjs, 15 passing) plus test/pane-dir-ops.mjs (29 passing) and npm run check are green after. Copy/Move marked and the two marked Delete confirms still float on purpose -- nestYn already carries their under list, so each is a one-line flip left for its own row."
+      "note": "A nested Prompt.ask filled the prompt buffer's .bred-prompt-under only for spec.suggest and cleared it otherwise, so any caller that nested and passed under showed nothing -- the same spec yn already honours on the confirm path. Added fillUnder, which writes it into the prompt buffer's own .bred-prompt-under and takes a node or a per-view function, and marked-file Chmod (DirOps.chmodMarked) now nests with its file list under the question instead of replacing the listing you marked the files in. Two red-at-base pins in test/prompt-nest.mjs: the nested ask drops the under list, and the marked chmod's prompt is Prompt2 in the pane rather than the dir buf; both fail at base for those reasons and the proof (npx mocha --exit test/prompt-nest.mjs, 15 passing) plus test/pane-dir-ops.mjs (29 passing) and npm run check are green after. Copy/Move marked and the two marked Delete confirms still float on purpose -- nestYn already carries their under list, so each is a one-line flip left for its own row.",
+      "doneHash": "bcc17673",
+      "proof": "npx mocha --exit test/prompt-nest.mjs"
     }
   ],
   "measures": {

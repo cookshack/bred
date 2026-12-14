@@ -38,7 +38,6 @@ busy is `next`, whatever its status was before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch380 | core | a1 | triage | AGENTS.md names bin/postinstall, and nothing guards the paths AGENTS.md sends a reader to | AGENTS.md, test/agents-doc.mjs |
 | ch381 | core | a2 | triage | a nested prompt drops its under list, so marked-file Chmod still takes over the window | js/prompt.mjs, js/dir-ops.mjs, test/prompt-nest.mjs |
 
 ## Done
@@ -624,6 +623,7 @@ busy is `next`, whatever its status was before.
 | th57 | tooling | a2 | done:b92f95ed | the devtools broadcast is sent with no listener, so the channel is dead | js/main.mjs, bin/check-tron-channels.mjs, test/check-tron-channels.mjs |
 | th58 | tooling | a1 | done:2f63f359 | a .READY extension whose generated lib file is missing claims a working install, and npm run check cannot see it | bin/check-ext-libs.mjs, test/check-ext-libs.mjs, package.json |
 | ch379 | core | a3 | done:258a7a00 | core's lint free leaves the Tron.on('lsp') listener registered, so an unloaded extension still handles lsp diagnostics and a reload adds a second one | ext/core/lint.mjs, test/ext-free.mjs |
+| ch380 | core | a1 | done:4902e029 | AGENTS.md names bin/postinstall, and nothing guards the paths AGENTS.md sends a reader to | AGENTS.md, test/agents-doc.mjs |
 
 ## Retired
 

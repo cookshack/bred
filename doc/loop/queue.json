@@ -10552,6 +10552,21 @@
       "note": "In the switch list only the name cell of a row was a click target: js/Em.mjs's weRun runs the clicked data-run ancestor's command but hands the event on unchanged, and select read we.e.target.dataset.id/path directly, so a click on a row's mode icon, mode name or path cell landed on a cell with no id and ran nothing, as did a click on the .switch-needle inside the selected row's name (a child element of the name). A probe over a ring of two/one/boot showed the pane staying on Switch for the path and needle clicks and switching to two for the name click. The fix is js/Buf.mjs's rowId walk for the same flat grid: climb from the node under the pointer to the grid's direct child, back to the row's .switch-icon (where every row begins, so the walk cannot cross into the row above), and take the .switch-name that follows it. Two tests in test/switch.mjs drive the real prompt and click a row's .switch-path cell and the selected row's needle; both are red at base (buf stays 'Switch') and green after, and the nine existing switch tests still pass. Measured by `node node_modules/mocha/bin/mocha.js --exit --timeout 5000 test/switch.mjs` (11 passing) and npm run check.",
       "doneHash": "80a6f9e9",
       "proof": "node node_modules/mocha/bin/mocha.js --exit --timeout 5000 test/switch.mjs"
+    },
+    {
+      "id": "ch389",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a marked Dir row's tick and fill are lost when the row scrolls out and back, and a cleared mark comes back, though the mark set is unchanged",
+      "files": [
+        "js/dir.mjs",
+        "test/dir-marks.mjs"
+      ],
+      "repro": "in a dir with more files than fit the pane: press m on a file, scroll it out of view and back: its tick and row fill are gone although the file is still marked (the clear button is still shown and d would delete it). The other direction: press t (toggle marks), then U (clear marks), then scroll: ticks and fills come back although nothing is marked. The mark class lives in two places: js/dir.mjs's appendLines sets scroll.renderItem to clone the cells stored in vars('dir').lines, while mark/unmark/clear write the live DOM row and toggle writes the stored cells; only fill derives the class from the marked set.",
+      "notes": "read js/dir.mjs end to end; the virtualized listing renders rows from the cells stored at fill time, so a mark applied to a drawn row (or cleared from one) disagrees with what a later render shows"
     }
   ],
   "measures": {

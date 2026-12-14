@@ -34,6 +34,12 @@ last two hours, not counting the loop's own commits. An item whose files are
 busy is `next`, whatever its status was before.
 
 <!-- loop:queue -->
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch389 | core | a1 | triage | a marked Dir row's tick and fill are lost when the row scrolls out and back, and a cleared mark comes back, though the mark set is unchanged | js/dir.mjs, test/dir-marks.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

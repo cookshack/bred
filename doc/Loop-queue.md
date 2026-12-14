@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch393 | core | a2 | triage | a click on the mode, id or path cell of a switch or Buffers row still runs nothing: only the name cell carries data-run, so weRun never finds the row's command | js/switch.mjs, css/switch.css, js/Buf.mjs, css/buffers.css, test/switch.mjs, test/buffers-open.mjs |
+| ch394 | code | a1 | triage | a click on a Code Sessions row's age, title or first-prompt cell runs nothing, and the selection stays put, so Enter then opens the first row | ext/code/sessions.mjs, ext/code/code.css, test/code-sessions.mjs |
 
 ## Done
 

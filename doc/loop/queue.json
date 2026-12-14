@@ -10372,7 +10372,8 @@
         "test/agents-doc.mjs"
       ],
       "repro": "Read AGENTS.md's ext/code section: the vendoring script is ext/code/bin/postinstall, but the page says bin/postinstall, and bin/ has no such file. Scanning every bin/, js/, ext/, css/, doc/, test/, docker/ path AGENTS.md names finds 44 references and this one dead, and no test pins any of them, so the next rename leaves the page wrong the same silent way.",
-      "notes": "An agent reads AGENTS.md first, so a path it gives that has nothing there spends a turn; test/files-doc.mjs already pins Files.md's bullets and this is the same rule for the file every agent opens."
+      "notes": "An agent reads AGENTS.md first, so a path it gives that has nothing there spends a turn; test/files-doc.mjs already pins Files.md's bullets and this is the same rule for the file every agent opens.",
+      "note": "AGENTS.md's ext/code section sent a reader to bin/postinstall for the client vendoring, and the script is ext/code/bin/postinstall: bin/ has no such file, and nothing read the page so the rename was silent. Added test/agents-doc.mjs, the rule test/files-doc.mjs already applies to Files.md: every bin/, js/, ext/, css/, doc/, test/ or docker/ path AGENTS.md names exists in the tree, with globs and node_modules paths skipped as not being path claims. Scanned all 44 references; this was the only dead one. Red at base named bin/postinstall, green after the one-word fix; npm run check clean, suite ok at 4902e029, main c6f1f0ea."
     },
     {
       "id": "ch381",

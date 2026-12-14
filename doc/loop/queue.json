@@ -10216,6 +10216,20 @@
       "note": "A dir listing's entry name and its symlink destination used the browser's title= bubble: the name is text-overflow: ellipsis, so a clipped name could only be read by hovering it, and a symlink's target was only visible there. Both now carry data-hover with the text they had in title, and the name keeps data-run: open link for the click; these were the tree's only two title= sites, checked by grepping js/ and ext/ for title: and \"title\": in attrs (the other hits are Electron BrowserWindow titles and man doc records). test/dir-hover.mjs renders a real Dir buf over a mocked dir.get (one long name, one symlink) and asserts the rendered entry exists, has no title, and carries the full name / the target as data-hover; both assertions fail on base for that title and pass after. 47 passing across test/dir-*.mjs; npm run check clean; gate red-at-base and suite ok at 65d79e00.",
       "doneHash": "65d79e00",
       "proof": "npx mocha test/dir-hover.mjs"
+    },
+    {
+      "id": "th55",
+      "area": "tooling",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "pick --claim reports 'every candidate was skipped' when the queue holds no open row at all",
+      "files": [
+        "bin/loop.mjs",
+        "test/loop.mjs"
+      ],
+      "repro": "With every row done and no claim held, 'bin/loop.mjs pick --claim --n 1 --ttl 720 --triage' prints 'loop: nothing available: every candidate was skipped' and names no skip: the pick returned no candidate at all, so the message says rows were dropped when the queue was empty (seen at 8ec95dae: ready 0, next 0, triage 0)."
     }
   ],
   "measures": {

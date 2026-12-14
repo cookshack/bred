@@ -181,16 +181,32 @@ function init
                                                    divCl('switch-mode-icon', ''),
                                                    divCl('switch-mode'),
                                                    divCl('switch-path') ],
-                                   rec.map((r,i) => [ divCl('switch-icon', '', { 'data-run': 'open link' }),
+                                   // Every cell carries the row's command *and*
+                                   // the path it reads: `open link` climbs to
+                                   // the nearest `data-path`, so a command on a
+                                   // cell without one says "Target missing path".
+                                   // `js/Buf.mjs`'s `row` gives every cell the
+                                   // command and `open` walks back to the row's
+                                   // id for the same reason.
+                                   rec.map((r,i) => [ divCl('switch-icon', '',
+                                                            { 'data-run': 'open link',
+                                                              'data-path': r.path }),
                                                       divCl('switch-name onfill' + (((i == 0) && (all.length == 0)) ? ' selected' : ''),
                                                             [ r.name,
                                                               // need it here for absolute positioning
                                                               (i == 0) && (all.length == 0) && eNeedle ],
                                                             { 'data-run': 'open link',
                                                               'data-path': r.path }),
-                                                      divCl('switch-mode-icon', '', { 'data-run': 'open link' }),
-                                                      divCl('switch-mode', '', { 'data-run': 'open link' }),
-                                                      divCl('switch-path', Ed.makeMlDir(r.path), { 'data-run': 'open link' }) ]) ]))
+                                                      divCl('switch-mode-icon', '',
+                                                            { 'data-run': 'open link',
+                                                              'data-path': r.path }),
+                                                      divCl('switch-mode', '',
+                                                            { 'data-run': 'open link',
+                                                              'data-path': r.path }),
+                                                      divCl('switch-path',
+                                                            Ed.makeMlDir(r.path),
+                                                            { 'data-run': 'open link',
+                                                              'data-path': r.path }) ]) ]))
                   })
   }
 

@@ -1,7 +1,9 @@
 import { deepEqual, equal } from 'node:assert/strict'
 
+import * as Bred from '../js/bred.mjs'
 import * as Em from '../js/Em.mjs'
 import * as Buf from '../js/Buf.mjs'
+import * as Ext from '../js/ext.mjs'
 import * as Cmd from '../js/cmd.mjs'
 import * as Hist from '../js/hist.mjs'
 import * as Mess from '../js/mess.mjs'
@@ -377,6 +379,97 @@ test('click', 'a click on the mode cell selects that row\'s buffer',
                'the buffer of the row whose mode cell was clicked is shown')
        }
        finally {
+         globalThis.DOMParser = saved
+       }
+     })
+
+// A Recent row's cells each carry the row's command, and `open link` reads the
+// path off the nearest ancestor that carries `data-path`. Only the name cell
+// carried one, so a click on the icon -- or on an empty mode cell, or on the
+// path cell's padding -- ran a command with no path and said "Target missing
+// path" instead of opening the file. The row was made clickable everywhere and
+// still answered only over its name.
+test('click', 'a click on a recent row\'s icon opens that file',
+     async () => {
+       let parser, saved, savedTron
+
+       savedTron = globalThis.tron
+       saved = globalThis.DOMParser
+       parser = class {
+         parseFromString
+         () {
+           let bookmark, info, meta, byType
+
+           bookmark = { getAttribute: name => name == 'href'
+                                                   ? 'file:///tmp/recent-one.txt'
+                                                   : '2026-01-01T00:00:00Z' }
+           info = { parentNode: bookmark }
+           meta = { parentNode: info }
+           byType = { getAttribute: () => 'text/plain', parentNode: meta }
+           return { querySelectorAll: () => [ byType ] }
+         }
+       }
+
+       try {
+         let panes, row
+
+         panes = setupPanes()
+         // `open link` is the command a Recent row's cells carry, and the app
+         // registers it with the rest of the core commands. The command asks the
+         // extension registry for a rich view of the mime type, so give it the
+         // empty registry a test uses instead of loading the real extensions.
+         Ext._internals.reset()
+         Bred.initCmds()
+         switchInit()
+         await waitFor(() => panes.pB.view?.ready, 2000)
+         await wait(50)
+
+         // The xbel store is read through `file.get`, so the fake is the
+         // `cmd`/`receive` pair the bridge uses: the store's path answers the
+         // document, and the file the click opens answers a file. DOMParser is
+         // not in happy-dom, so the parser supplies the one recent row.
+         globalThis.tron = { cmd: (name, args) => {
+                                      if (name == 'file.get')
+                                        return Promise.resolve(String(args?.[0]).endsWith('.xbel')
+                                                                ? 'ch-xbel'
+                                                                : 'ch-file')
+                                      if (name == 'file.stat')
+                                        return Promise.resolve('ch-stat')
+                                      if (name == 'shell.run')
+                                        return Promise.resolve(args[0])
+                                      return Promise.resolve('ch-other')
+                                    },
+                             receive: (ch, cb) => setTimeout(() => cb(ch == 'ch-xbel'
+                                                                      ? { err: 0,
+                                                                          data: '<xbel/>' }
+                                                                      : (ch == 'ch-file')
+                                                                        ? { err: 0,
+                                                                            data: 'the file content\n',
+                                                                            stat: { mtimeMs: 1 },
+                                                                            realpath: '/tmp/recent-one.txt' }
+                                                                        : (ch == 'ch-stat')
+                                                                          ? { err: 0,
+                                                                              data: { mode: 0o100644,
+                                                                                      link: 0 } }
+                                                                          : { err: 0 }), 0),
+                             acmd: async () => ({}),
+                             on: () => () => {},
+                             send: () => {} }
+         globalThis.DOMParser = parser
+
+         switchPick()
+         await waitFor(() => Pane.current()?.buf?.vars('switch'), 2000)
+         await wait(300)
+
+         row = [ ...Pane.current().view.ele.querySelectorAll('.switch-name') ]
+           .find(c => c.textContent.trim() == 'recent-one.txt')
+         equal(Boolean(row), true, 'the recents list shows the file')
+         await realClick(row.previousElementSibling)
+         equal(Pane.current().buf.name, 'recent-one.txt',
+               'the file of the row whose icon was clicked is shown')
+       }
+       finally {
+         globalThis.tron = savedTron
          globalThis.DOMParser = saved
        }
      })

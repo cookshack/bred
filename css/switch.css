@@ -78,11 +78,6 @@ div.switch-name {
   background: var(--clr-bg);
 }
 
-.switch-name.busy::before {
-  content: '🌊';
-  margin-right: 0.25rem;
-}
-
 .switch-sep {
   margin-top: 1rem;
 }

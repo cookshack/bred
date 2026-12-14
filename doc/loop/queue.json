@@ -10726,7 +10726,8 @@
         "test/tab-switch.mjs"
       ],
       "repro": "open a second tab with add tab, then click the icon at the left of a tab: nothing switches. The tab's name works, because css/bred.css gives it pointer-events none, so the click target is the .tabbar-tab that carries data-id; the icon is a div with no id, and switch to tab reads we.e.target.dataset.id",
-      "notes": "found while reading js/tab.mjs end to end after ch394/ch396: every cell of a row runs the row's command, but the command still reads its payload off the raw target"
+      "notes": "found while reading js/tab.mjs end to end after ch394/ch396: every cell of a row runs the row's command, but the command still reads its payload off the raw target",
+      "note": "A click on a tab's icon switches to that tab now. The id is on the tab bar element, and Em's click handler climbs to the data-run ancestor for the command while handing we through unchanged, so reading we.e.target.dataset.id found nothing on the icon div (whose img is pointer-events none) and the command ran with no id; the name cell only worked because css/bred.css gives it pointer-events none, so the click reached the bar. The command now climbs to closest('[data-id]'), the shape js/man.mjs's man goto section already uses, and guards we -- the same line threw on 'M-x switch to tab'. Measured: test/tab-switch.mjs 3 passing, two of which fail at base (the icon click and the no-event TypeError); tab-close/tab/tab-frames/em-click/area-close 18 passing; npm run check clean; merge gate red at base, green after, suite ok."
     }
   ],
   "measures": {

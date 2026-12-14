@@ -34,12 +34,6 @@ last two hours, not counting the loop's own commits. An item whose files are
 busy is `next`, whatever its status was before.
 
 <!-- loop:queue -->
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch377 | code | a3 | triage | ext/code's postinstall neither fails nor keeps the old client when the copy cannot run | ext/code/bin/postinstall, test/code-postinstall.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -618,6 +612,7 @@ busy is `next`, whatever its status was before.
 | th55 | tooling | a3 | done:9b40a69e | pick --claim reports 'every candidate was skipped' when the queue holds no open row at all | bin/loop.mjs, test/loop.mjs |
 | ch376 | code | a1 | done:531730c2 | deleting a session from the list while another view of the same buffer shows search results leaves the deleted row on screen and reports row.remove is not a function | ext/code/sessions.mjs, test/code-sessions.mjs |
 | th56 | tooling | a2 | done:53885379 | a sed patch gives the vendored indent markers their z-index, and nothing notices when it stops matching | bin/check-highlight-indent-patch.mjs, test/check-highlight-indent-patch.mjs, package.json |
+| ch377 | code | a3 | done:10c59c25 | ext/code's postinstall neither fails nor keeps the old client when the copy cannot run | ext/code/bin/postinstall, test/code-postinstall.mjs |
 | ch378 | core | a1 | done:2f78efc4 | css/ed.css's .edMl padding-top/bottom are dead: 'padding: 0' later in the same block resets them | css/ed.css, test/css-dup.mjs |
 
 ## Retired

@@ -10275,7 +10275,7 @@
       "area": "code",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "ext/code's postinstall neither fails nor keeps the old client when the copy cannot run",
       "files": [
@@ -10284,7 +10284,9 @@
       ],
       "repro": "ext/code/bin/postinstall does 'rm -rf lib/opencode' then 'cp -r node_modules/@opencode/client/dist/. lib/opencode/', and its last command is the 'echo' that writes version.json, so a failed copy exits 0. ext/*/package.json runs it as 'bin/postinstall && touch .READY', so npm marks the extension installed with no vendored client, and the tree is left with the previous lib DELETED. Nothing notices: bin/check-oc-events.mjs answers clean for a missing client by design ('a tree mid-install has no vendored client'). Run the script with a cwd that has lib/opencode from a working install and a node_modules with no @opencode/client: it exits 0, and lib/opencode is gone.",
       "notes": "Same family as th56 (a generated lib in ext/*/lib is gitignored, so a script that silently does nothing shows in no diff); this one is destructive as well as silent. Proof: a test that runs the script in a scratch cwd for the three states and asserts exit status and the surviving lib.",
-      "note": "ext/code/bin/postinstall deleted lib/opencode before copying and its last command was the echo that writes version.json, so a missing client exited 0 with the old lib already gone; npm's 'bin/postinstall && touch .READY' then marked the extension installed with nothing vendored. It now stages the copy in lib/opencode.new, requires node_modules/@opencode/client/dist and a version in its package.json, and swaps it in only when both are there, so a failed run exits non-zero and keeps the lib the tree had. Measured: the new test/code-postinstall.mjs failed at base on both failure states (status 0, and the previous lib deleted -- the deletion assertion is first so the red run names the damage), passes in all four cases now, and npm run check is clean. Ran against this lane, whose ext/code has no local node_modules today, the script correctly refuses rather than wiping lib/opencode."
+      "note": "ext/code/bin/postinstall deleted lib/opencode before copying and its last command was the echo that writes version.json, so a missing client exited 0 with the old lib already gone; npm's 'bin/postinstall && touch .READY' then marked the extension installed with nothing vendored. It now stages the copy in lib/opencode.new, requires node_modules/@opencode/client/dist and a version in its package.json, and swaps it in only when both are there, so a failed run exits non-zero and keeps the lib the tree had. Measured: the new test/code-postinstall.mjs failed at base on both failure states (status 0, and the previous lib deleted -- the deletion assertion is first so the red run names the damage), passes in all four cases now, and npm run check is clean. Ran against this lane, whose ext/code has no local node_modules today, the script correctly refuses rather than wiping lib/opencode.",
+      "doneHash": "10c59c25",
+      "proof": "npx mocha test/code-postinstall.mjs"
     },
     {
       "id": "ch378",

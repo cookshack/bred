@@ -18,6 +18,15 @@ function text
   return ''
 }
 
+// Whether the buffer has text to diff. `text()` answers '' for a view with no
+// editor, which is every div buffer -- Messages, About, Help, Dir -- so a buffer
+// without one would compare as an empty file: the patch would say the whole
+// other side was deleted, in a Compare buffer the user can read and act on.
+function textual
+(b) {
+  return b.anyView(1)?.ed ? 1 : 0
+}
+
 function headerName
 (b, dir) {
   if (b.file && (b.dir == dir))
@@ -157,6 +166,14 @@ function init
 () {
   let mo
 
+  function compareWith
+  (p, bufA, b) {
+    if (textual(b))
+      doCompare(p, bufA, b)
+    else
+      Mess.yell('Compare: not a text buffer')
+  }
+
   mo = Mode.add('Compare')
 
   Cmd.add('compare buffers', () => {
@@ -164,10 +181,14 @@ function init
 
                                p = Pane.current1()
                                bufA = p.buf
-                               if (bufA.anyView(1)?.ed)
-                                 Switch.pick(b => doCompare(p, bufA, b))
-                               else
+                               // The guard covers the picked buffer too: the
+                               // switch list is the whole ring, so a div buffer
+                               // -- Messages, About, Help, Dir -- is one Enter
+                               // away.
+                               if (textual(bufA) == 0)
                                  Mess.yell('Compare: not a text buffer')
+                               else
+                                 Switch.pick(b => compareWith(p, bufA, b))
                              })
 
   Cmd.add('compare goto', () => goto())

@@ -1061,6 +1061,93 @@ test('deleteSession', 'a failed delete is reported, not left as an unhandled rej
              'the row was removed although the server refused')
      })
 
+// A delete walks every view of the buffer and takes the row out of each. A view
+// that does not list that row is not a failure -- the two views of one buffer
+// can show different lists, which is what searching in one pane leaves behind --
+// but the loop's guard tested `row == null` against `rowOf`, which answers `0`
+// for a view with no such row. So the guard could not fire, the next line called
+// `remove()` on `0`, and the throw left the pane the row was deleted from still
+// listing it. The server had already removed the session: what stayed was a row
+// that opens nothing.
+test('deleteSession', 'a view that does not list the deleted row does not stop the delete',
+     async () => {
+       let hit, panes, prev, removed, rows, server, viewA, viewP
+
+       if (Mode.get('Code Sessions')?.cmds?.[ 'Delete Session' ] == null)
+         Sessions.init([], {})
+       panes = setupPanes()
+       rows = [ session('ses_del_one'), session('ses_del_two') ]
+       hit = { id: 'ses_hit',
+               directory: '/tmp',
+               title: 'a hit',
+               time_created: 1,
+               snippet_source: 'a needle here' }
+       removed = []
+       server = { session: { remove: async params => {
+                                         removed.push(params.sessionID)
+                                         return {}
+                                       } } }
+
+       // The list comes from main and the search from the same bridge, so one
+       // stub answers both. The hit is deliberately not the row being deleted.
+       prev = globalThis.tron
+       globalThis.tron = { ...prev,
+                           acmd: name => Promise.resolve(name == 'code.listSessions'
+                                                         ? { data: rows.map(listRow), dropped: 0 }
+                                                         : (name == 'code.searchSessions'
+                                                            ? { rows: [ hit ], dropped: 0 }
+                                                            : {})) }
+       try {
+         let buf, clicked, confirm, we
+
+         Cmd.run('code sessions')
+         await waitFor(() => (Pane.current()?.buf?.mode?.key == 'code sessions'), 2000)
+         buf = Pane.current().buf
+         injectClient(buf, server)
+         await waitFor(() => buf.anyView(1)?.eleOrReserved?.querySelectorAll('.code-sessions-id').length == 2, 3000)
+
+         // A second view of the same buffer, and the first view redrawn with a
+         // list that does not hold the row -- the state a search in that pane
+         // leaves behind.
+         await setBuf(panes.pA, buf)
+         await waitFor(() => (buf.views.filter(v => v.ele).length == 2), 3000)
+         viewP = buf.views.find(v => v.ele)
+         viewA = buf.views.filter(v => v.ele).at(-1)
+         Sessions.showSessions(viewP, { data: [ listRow(hit) ], dropped: 0 })
+         await waitFor(() => viewP.eleOrReserved.querySelectorAll('.code-sessions-row').length == 1, 2000)
+         equal(viewP.eleOrReserved.querySelector('[data-session-id="ses_del_one"]'), null,
+               'the first view still lists the row this test deletes')
+
+         // Delete the row from the view that does list it.
+         panes.pA.focus()
+         clicked = viewA.eleOrReserved.querySelector('[data-run="delete session"]')
+         we = { mouse: 1,
+                e: { target: clicked,
+                     button: 0 } }
+         Cmd.runMo('delete session', 'Code Sessions', 1, we)
+         await waitFor(() => Pane.current()?.view?.ele?.querySelector('.bred-confirm-w') ? 1 : 0, 3000)
+         await wait(150)
+         confirm = viewA.ele?.querySelector('.bred-confirm-w')
+         equal(confirm ? 1 : 0, 1, 'the question has no confirm row in the pane')
+
+         Cmd.run('nested yes', buf)
+         await waitFor(() => removed.length > 0, 3000)
+         await wait(300)
+       }
+       finally {
+         globalThis.tron = prev
+       }
+
+       equal(removed.join(), 'ses_del_one', 'the row that was clicked was not the one removed')
+       equal(viewA.eleOrReserved.querySelectorAll('.code-sessions-id').length, 1,
+             'the view the click came from still lists the deleted row')
+       equal(viewP.eleOrReserved.querySelectorAll('.code-sessions-id').length, 1,
+             'the searched view lost the row it drew')
+       equal(Mess.messages().some(m => (m.text || '').includes('row.remove')), false,
+             'the delete threw on the view that did not list the row: '
+             + Mess.messages().map(m => m.text).slice(-3).join(' | '))
+     })
+
 // A Code Sessions buffer is a div buffer: its mode binds the movement keys
 // itself and the pane has no editor, so the point moves through the rows with
 // `View`'s div commands. Both horizontal arrows named `forward character` and

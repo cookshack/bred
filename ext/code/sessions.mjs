@@ -1182,7 +1182,13 @@ function init
                                                 w = view.eleOrReserved?.querySelector('.code-sessions-w')
                                                 el = w?.querySelector('[data-session-id="' + sessionID + '"]')
                                                 row = rowOf(el)
-                                                if (row == null)
+                                                // `rowOf` answers 0 for a view that does not
+                                                // list the row, so that is the sentinel to
+                                                // test. A null check never fired, and the
+                                                // next line removed() 0: the throw left every
+                                                // later view, including the one the ✗ was
+                                                // clicked in, still listing a deleted session.
+                                                if (row == 0)
                                                   return
                                                 idx = listRows(w).indexOf(row)
                                                 row.remove()

@@ -1,4 +1,4 @@
-import { equal } from 'node:assert/strict'
+import { deepEqual, equal } from 'node:assert/strict'
 
 import * as Claims from '../bin/loop-claims.mjs'
 import * as Clock from '../bin/loop-clock.mjs'
@@ -251,6 +251,36 @@ function namesLanes
 }
 
 test('status', 'names the lanes and says there is no round record', withRepo(namesLanes))
+
+// A supervisor line and a worker table are what a *live* rig looks like. An old
+// record printed that way reads as a run at a glance, which is what a session's
+// first `status` describes: nine days of stale beats from a rig nobody started.
+// Past an hour it is one line, with the date it stopped and where the log is.
+function staleRunReadsAsNone
+(dir) {
+  let out, old
+
+  old = new Date(Date.now() - (10 * 86400000)).toISOString()
+  Fs.mkdirSync(Path.join(dir, 'out', 'loop'), { recursive: true })
+  Fs.writeFileSync(Path.join(dir, 'out', 'loop', 'supervisor.json'),
+                   JSON.stringify({ job: 'supervisor', at: old, workers: 3, step: 'stopped', why: '(end of run)' }) + '\n')
+  Fs.writeFileSync(Path.join(dir, 'out', 'loop', 'worker-1.json'),
+                   JSON.stringify({ job: 'worker-1', at: old, item: 'p1', step: 'work' }) + '\n')
+
+  out = loop(dir, [ 'status' ])
+  equal(out.includes('run        none; last supervisor stopped'), true, out)
+  equal(out.includes('10d ago'), true, 'the age is in days, not hours: ' + out)
+  equal(out.includes('worker-1'), false, 'no dead worker table: ' + out)
+  equal(out.includes('log        '), true, 'it names the run log: ' + out)
+
+  // A live record keeps the table it describes.
+  RunState.beat(dir, 'supervisor', { workers: 2, running: 1, step: 'running' })
+  out = loop(dir, [ 'status' ])
+  equal(out.includes('supervisor alive'), true, 'a live rig still reads as one: ' + out)
+}
+
+test('status', 'reads an old supervisor record as no run, not as a stale one',
+     withRepo(staleRunReadsAsNone))
 
 // `pick` refuses a lane whose worktree holds uncommitted work -- it says
 // `skip lane a2: dirty: ...` -- so `status` has to say so too. Without it a lane
@@ -3172,6 +3202,52 @@ function huntsLedger
 
 test('hunts', 'records every attempt, nil included, and counts a bad line',
      withRepo(huntsLedger))
+
+// The ledger is only worth what is written into it, and a worker that ran a
+// surface and filed nothing has every reason to skip the bookkeeping. `--add`
+// is the writer: one line, committed, with the rows checked against the queue so
+// a typo cannot become a claim nobody can follow.
+function huntsAddRecords
+(dir) {
+  let out, text, rows, last
+
+  writeRowsCommitted(dir, [ queueRow('p1', { status: 'retired', retracted: 'a test row' }) ])
+  out = loop(dir, [ 'hunts', '--add',
+                    '--surface', 'the option registry',
+                    '--oracle', 'Opt.get keys against the declared options',
+                    '--population', 'every module that reads an option',
+                    '--rows', 'p1',
+                    '--note', 'one row, on a partial pass' ])
+  equal(out.includes('recorded the option registry'), true, out)
+  text = Fs.readFileSync(Path.join(dir, 'doc', 'loop', 'hunts.jsonl'), 'utf8')
+  rows = text.trim().split('\n').map(l => JSON.parse(l))
+  last = rows[ rows.length - 1 ]
+  equal(last.surface, 'the option registry')
+  equal(last.verdict, 'paid', 'rows default to paid')
+  deepEqual(last.rows, [ 'p1' ])
+  equal(last.when, new Date().toISOString().slice(0, 10), 'the date defaults to today')
+  equal(git(dir, [ 'status', '--porcelain', '--', 'doc/loop/hunts.jsonl' ]), '',
+        'the record is committed')
+
+  loop(dir, [ 'hunts', '--add', '--surface', 'a surface that found nothing',
+              '--oracle', 'a written contract', '--when', 'none' ])
+  text = Fs.readFileSync(Path.join(dir, 'doc', 'loop', 'hunts.jsonl'), 'utf8')
+  rows = text.trim().split('\n').map(l => JSON.parse(l))
+  equal(rows[ rows.length - 1 ].verdict, 'nil', 'no rows is a nil, and it is recorded')
+  equal(rows[ rows.length - 1 ].when, null, 'an unrecorded date is null, not a guess')
+
+  out = loopRaw(dir, [ 'hunts', '--add', '--surface', 'x', '--rows', 'nope' ])
+  equal(out.status, 1, 'a row the queue does not hold is refused: ' + out.out)
+  out = loopRaw(dir, [ 'hunts', '--add', '--surface', 'x', '--verdict', 'maybe' ])
+  equal(out.status, 1, 'an unknown verdict is refused: ' + out.out)
+  out = loopRaw(dir, [ 'hunts', '--add', '--oracle', 'x' ])
+  equal(out.status, 1, 'a surface is required: ' + out.out)
+
+  out = loop(dir, [ 'hunts' ])
+  equal(out.includes('2 recorded (1 nil, 1 paid)'), true, 'and the reader counts them: ' + out)
+}
+
+test('hunts', 'adds one attempt and commits it, nil or paid', withRepo(huntsAddRecords))
 
 test('note', 'writes one paragraph onto the row', withRepo(noteWrites))
 

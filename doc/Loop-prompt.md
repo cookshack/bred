@@ -106,6 +106,20 @@ keeps its process status, which is the one thing that status reports well.
        47 real rows. A rule you cannot state in one sentence is the one that files
        false rows, so state it in the row's `--repro`.
 
+       **Check `bin/loop.mjs hunts` before you build one.** A surface somebody
+       already diffed is not supply, and a nil is invisible in the queue: three
+       surfaces have measured zero and two more are unjudged. Pick one the ledger
+       has not recorded, or one it marks for a second pass.
+
+       **Record what you ran**, whether it paid or not:
+
+           bin/loop.mjs hunts --add --surface "CSS classes against the selectors" \
+                    --oracle "written by a helper or Css.add, no rule, nothing reads it back" \
+                    --population "530 written, 690 selectors" --rows ch1,ch2
+
+       With no `--rows` that is a `nil`, and the nil is the half worth having: it
+       is the only thing that stops the next worker paying the same day again.
+
        Write a scan as a file under `/tmp/opencode` and run it under a timeout:
        `timeout 120 node /tmp/opencode/scan.mjs`. A throwaway with an endless
        loop outlives the turn that wrote it -- one `while (re.exec(...))` on a

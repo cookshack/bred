@@ -248,6 +248,11 @@ function help
   console.log('              filed, a verdict, or landed (--json). One entry per line')
   console.log('  hunts       every recorded hunt attempt, nil included, with the oracle it')
   console.log('              was diffed against and the rows it filed (--json)')
+  console.log('  hunts --add --surface "..." [--oracle "..."] [--population "..."]')
+  console.log('              [--rows id,id] [--verdict paid|nil|unjudged|killed]')
+  console.log('              [--when YYYY-MM-DD|none] [--note "..."]')
+  console.log('              append one attempt and commit it; a nil is worth as much as')
+  console.log('              a paid one, because it stops the next worker re-running it')
   console.log('  land <n>    fast-forward main to loop/r<n>, only once its tip carries')
   console.log('              the round record (`Loop-verify:`); never a force')
   console.log('  measure     --area man (default) or --area all, at --tip: each area in a')
@@ -865,6 +870,27 @@ function draining
   return (events.length > 0) && (events[ events.length - 1 ].event == 'drain') ? 1 : 0
 }
 
+// A moment, not an age: `status` already prints ages where they help, and a run
+// record read weeks later needs the date, not "844549s ago".
+function stampOf
+(at) {
+  let t
+
+  t = Date.parse(at || '')
+  if (Number.isNaN(t))
+    return 'at an unrecorded time'
+  return new Date(t).toISOString().slice(0, 16).replace('T', ' ') + 'Z'
+}
+
+// Days past two, because "235h52m ago" is a number nobody converts in their head.
+function agoOf
+(ms) {
+  let days
+
+  days = Math.floor(ms / 86400000)
+  return days >= 2 ? days + 'd' : Clock.duration(ms)
+}
+
 function runLines
 () {
   let jobs, now, sup, workers
@@ -880,13 +906,28 @@ function runLines
   }
 
   if (sup == undefined)
-    console.log('supervisor none')
-  else
+    console.log('run        none (no supervisor record in out/loop)')
+  else {
+    let age
+
+    age = RunState.age(sup, now)
+    // A supervisor line plus a worker table is what a *live* rig looks like, so
+    // a record that old printed that way reads as a run at a glance -- and the
+    // run a session's first `status` describes is the one nobody is running.
+    // Past an hour, say when it stopped in one line and where its log is.
+    if ((RunState.live(sup, now, 300000) == 0) && (age > 3600000)) {
+      console.log('run        none; last supervisor ' + (sup.step || 'gone') + ' ' + stampOf(sup.at) +
+                  ' (' + agoOf(age) + ' ago), ' + (sup.workers || '?') + ' worker(s)' +
+                  (sup.why ? ', ' + sup.why : ''))
+      console.log('log        ' + Path.join(RunState.dir(root), 'log.jsonl'))
+      return 0
+    }
     console.log('supervisor ' + (RunState.live(sup, now, 300000) ? 'alive' : 'STALE') +
-                '  ' + Math.round(RunState.age(sup, now) / 1000) + 's ago' +
+                '  ' + Math.round(age / 1000) + 's ago' +
                 '  ' + (sup.workers || '?') + ' worker(s)' +
                 (draining() ? '  DRAINING' : '') +
                 (sup.until ? ', until ' + sup.until : ''))
+  }
 
   console.log('workers    ' + (workers.length == 0 ? 'none' : ''))
   workers.forEach(w => console.log('           ' + w.job + '  ' +
@@ -1073,7 +1114,7 @@ function dirtyPaths
 // because `hotInfo` filters nothing when it finds no trailer at all.
 function isOurs
 (rev) {
-  return /^Loop-(item|round|verify|file): /m.test(git(root, 'log', '-1', '--format=%B', rev))
+  return /^Loop-(item|round|verify|file|hunt): /m.test(git(root, 'log', '-1', '--format=%B', rev))
 }
 
 // `--hot 0` disables it. Until every lane commit carries a `Loop-item:`
@@ -2249,10 +2290,95 @@ function huntLines
   return out.join('\n')
 }
 
+// The ledger's writer, because a ledger nobody writes is a ledger that lies
+// about supply: the first nine records were transcribed by hand, and a worker
+// that runs a surface and files nothing has every reason to skip the bookkeeping
+// and go back to looking for rows.
+//
+// Append-only, and one JSON object per line: a single write under O_APPEND
+// either lands whole or not at all, so two workers cannot interleave a line.
+// Committed here, with `--no-verify` for the reason `commitQueue` gives -- this
+// is one doc file and nothing else, so the code gate has nothing to say about
+// it, and a red hook must not strand the record.
+function huntsAdd
+() {
+  let surface, verdict, when, oracle, population, rows, note, record, text, q, problems, today
+
+  if (canonical() == 0) {
+    console.error('loop: hunts --add runs from the main checkout; a lane has its own doc tree')
+    return 1
+  }
+  surface = String(option('--surface') || '').trim()
+  if (surface.length == 0) {
+    console.error('loop: hunts --add needs --surface "the thing that was enumerated"')
+    console.error('      and --oracle "what said what should be true"')
+    return 1
+  }
+  rows = String(option('--rows') || '').split(',').map(r => r.trim()).filter(r => r.length > 0)
+  verdict = String(option('--verdict') || '').trim()
+  if (verdict.length == 0)
+    verdict = rows.length > 0 ? 'paid' : 'nil'
+  if ([ 'paid', 'nil', 'unjudged', 'killed' ].includes(verdict) == 0) {
+    console.error('loop: --verdict must be paid, nil, unjudged or killed, not ' + verdict)
+    return 1
+  }
+  today = new Date().toISOString().slice(0, 10)
+  when = option('--when') == undefined ? today : String(option('--when')).trim()
+  if (when == 'none')
+    when = null
+  else if (/^\d{4}-\d{2}-\d{2}$/.test(when) == 0) {
+    console.error('loop: --when must be YYYY-MM-DD or none (date not recorded)')
+    return 1
+  }
+  // A ledger naming a row the queue does not hold is a claim nobody can check,
+  // and the usual cause is a typo or a row that was never filed.
+  try {
+    q = loadQueue()
+  }
+  catch (err) {
+    console.error('loop: cannot read the queue to check --rows: ' + (err?.message || err))
+    return 1
+  }
+  problems = rows.filter(id => (q.items.find(i => i.id == id) == undefined))
+  if (problems.length > 0) {
+    console.error('loop: no such queue row(s): ' + problems.join(' '))
+    return 1
+  }
+  oracle = String(option('--oracle') || '').trim()
+  population = String(option('--population') || '').trim()
+  note = String(option('--note') || '').trim()
+  record = { when, surface, oracle, population, rows, verdict }
+  if (note.length > 0)
+    record.note = note
+  text = JSON.stringify(record)
+
+  try {
+    Fs.mkdirSync(Path.dirname(huntsFile()), { recursive: true })
+    Fs.appendFileSync(huntsFile(), text + '\n')
+  }
+  catch (err) {
+    console.error('loop: cannot write ' + huntsFile() + ': ' + (err?.message || err))
+    return 1
+  }
+  git(root, 'add', 'doc/loop/hunts.jsonl')
+  if (ok(root, 'diff', '--cached', '--quiet')) {
+    console.log('recorded ' + surface + '  (that exact line is already committed)')
+    return 0
+  }
+  git(root, 'commit', '-q', '--no-verify', '-m',
+      'loop: hunt ' + surface + '\n\nLoop-hunt: ' + (when || 'unknown') + '\n' +
+      'Verdict: ' + verdict + (rows.length > 0 ? ' (' + rows.join(' ') + ')' : ' (no rows)'))
+  console.log('recorded ' + surface)
+  console.log('         ' + verdict + ', ' + rows.length + ' row(s)' + (when ? ', ' + when : ', date unknown'))
+  return 0
+}
+
 function huntsCmd
 () {
   let hunts
 
+  if (flag('--add'))
+    return huntsAdd()
   hunts = loadHunts()
   if (flag('--json')) {
     console.log(JSON.stringify(hunts, null, 2))

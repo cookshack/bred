@@ -40,6 +40,7 @@ busy is `next`, whatever its status was before.
 |----|------|------|--------|-------|-------|
 | th55 | tooling | a3 | triage | pick --claim reports 'every candidate was skipped' when the queue holds no open row at all | bin/loop.mjs, test/loop.mjs |
 | ch376 | code | a1 | triage | deleting a session from the list while another view of the same buffer shows search results leaves the deleted row on screen and reports row.remove is not a function | ext/code/sessions.mjs, test/code-sessions.mjs |
+| th56 | tooling | a2 | triage | a sed patch gives the vendored indent markers their z-index, and nothing notices when it stops matching | bin/check-highlight-indent-patch.mjs, test/check-highlight-indent-patch.mjs, package.json |
 
 ## Done
 

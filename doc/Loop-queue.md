@@ -38,7 +38,6 @@ busy is `next`, whatever its status was before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch384 | core | a3 | triage | the marked-file Copy, Move and Delete prompts replace the listing with a float, where marked Chmod nests | js/dir-ops.mjs, test/prompt-nest.mjs, test/pane-dir-ops.mjs |
 | ch385 | core | a1 | triage | the Messages log jumps to the newest line while you are scrolled up | js/about.mjs, js/scroll.mjs, test/scroll.mjs |
 
 ## Done
@@ -629,6 +628,7 @@ busy is `next`, whatever its status was before.
 | th59 | tooling | a3 | done:7fdec74f | a Pane.onSetBuf scan counts one freed handle as all of them freed, so a half-freed module passes the leak rule | test/ext-free.mjs |
 | ch382 | core | a1 | done:bf41c24a | the switch prompt's history keeps its position between openings | js/switch.mjs, test/switch.mjs |
 | ch383 | core | a2 | done:515b7c0e | a window opened with 'new window' cannot reach its Code server or GitHub: bred-new-window.html's connect-src omits 127.0.0.1 and api.github.com | bred-new-window.html, test/csp.mjs |
+| ch384 | core | a3 | done:ae9ba326 | the marked-file Copy, Move and Delete prompts replace the listing with a float, where marked Chmod nests | js/dir-ops.mjs, test/prompt-nest.mjs, test/pane-dir-ops.mjs |
 
 ## Retired
 

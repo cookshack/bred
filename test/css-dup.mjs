@@ -24,6 +24,13 @@ import Path from 'node:path'
 // `display: flex` (line 1052), leaving the grid and its grid-template-columns
 // unreachable.
 //
+// The third half is the same dead value with two different names. A shorthand
+// resets every longhand it covers, so `padding: 0` after `padding-top: 0.3rem`
+// is an override: the longhand can never take effect. css/ed.css's `.edMl`
+// carried exactly that pair from the initial commit, so the modeline's padding
+// was never drawn, and the repeat rule above cannot see it because no property
+// is named twice.
+//
 // Three things are deliberately not this rule:
 //
 //   - a custom property (`--x`) may be re-declared; it is a variable, and a
@@ -304,6 +311,114 @@ function overrides
   return out
 }
 
+// Which properties a shorthand resets. An entry may name another shorthand --
+// `border` resets `border-top` and, through `border-color`, `border-top-color`
+// -- and `covered` walks that, so the table stays as long as the CSS itself.
+let shorthands
+
+shorthands = { margin: [ 'margin-top', 'margin-right', 'margin-bottom', 'margin-left' ],
+               padding: [ 'padding-top', 'padding-right', 'padding-bottom', 'padding-left' ],
+               inset: [ 'inset-block', 'inset-inline', 'top', 'right', 'bottom', 'left' ],
+               'inset-block': [ 'inset-block-start', 'inset-block-end' ],
+               'inset-inline': [ 'inset-inline-start', 'inset-inline-end' ],
+               border: [ 'border-width', 'border-style', 'border-color',
+                         'border-top', 'border-right', 'border-bottom', 'border-left' ],
+               'border-width': [ 'border-top-width', 'border-right-width',
+                                 'border-bottom-width', 'border-left-width' ],
+               'border-style': [ 'border-top-style', 'border-right-style',
+                                 'border-bottom-style', 'border-left-style' ],
+               'border-color': [ 'border-top-color', 'border-right-color',
+                                 'border-bottom-color', 'border-left-color' ],
+               'border-top': [ 'border-top-width', 'border-top-style', 'border-top-color' ],
+               'border-right': [ 'border-right-width', 'border-right-style', 'border-right-color' ],
+               'border-bottom': [ 'border-bottom-width', 'border-bottom-style', 'border-bottom-color' ],
+               'border-left': [ 'border-left-width', 'border-left-style', 'border-left-color' ],
+               'border-radius': [ 'border-top-left-radius', 'border-top-right-radius',
+                                  'border-bottom-right-radius', 'border-bottom-left-radius' ],
+               font: [ 'font-style', 'font-variant', 'font-weight', 'font-stretch',
+                       'font-size', 'line-height', 'font-family' ],
+               background: [ 'background-image', 'background-position', 'background-size',
+                             'background-repeat', 'background-origin', 'background-clip',
+                             'background-attachment', 'background-color' ],
+               flex: [ 'flex-grow', 'flex-shrink', 'flex-basis' ],
+               'flex-flow': [ 'flex-direction', 'flex-wrap' ],
+               overflow: [ 'overflow-x', 'overflow-y' ],
+               gap: [ 'row-gap', 'column-gap' ],
+               'place-items': [ 'align-items', 'justify-items' ],
+               'place-content': [ 'align-content', 'justify-content' ],
+               'list-style': [ 'list-style-type', 'list-style-position', 'list-style-image' ],
+               outline: [ 'outline-width', 'outline-style', 'outline-color' ],
+               'text-decoration': [ 'text-decoration-line', 'text-decoration-style', 'text-decoration-color' ],
+               transition: [ 'transition-property', 'transition-duration',
+                             'transition-timing-function', 'transition-delay' ],
+               animation: [ 'animation-name', 'animation-duration', 'animation-timing-function',
+                            'animation-delay', 'animation-iteration-count', 'animation-direction',
+                            'animation-fill-mode', 'animation-play-state' ] }
+
+// Whether the shorthand `sh` resets `prop`, directly or through the table.
+function covered
+(sh, prop) {
+  let list
+
+  list = shorthands[ sh ]
+  if (list == undefined)
+    return 0
+  if (list.includes(prop))
+    return 1
+  return list.some(x => covered(x, prop))
+}
+
+// The dead longhands in one block: every declaration of a property that a
+// shorthand later in the same block resets. `!important` on the longhand is the
+// one pair that stays alive -- an important declaration beats a normal one
+// whatever the order -- so it is left alone rather than judged.
+function resetByShorthand
+(decls) {
+  let out, i
+
+  out = []
+  i = 0
+  while (i < decls.length) {
+    let d, j
+
+    d = decls[ i ]
+    j = i + 1
+    while (j < decls.length) {
+      if ((covered(decls[ j ].prop, d.prop) == 1) && (d.val.includes('!important') == 0))
+        out.push({ prop: d.prop,
+                   val: d.val,
+                   firstLine: d.line,
+                   shorthand: decls[ j ].prop,
+                   shorthandVal: decls[ j ].val,
+                   lastLine: decls[ j ].line })
+      j += 1
+    }
+    i += 1
+  }
+  return out
+}
+
+// Every longhand a shorthand resets, in the tree, as a readable line.
+function resets
+() {
+  let out
+
+  out = []
+  sheets().forEach(file => {
+                     let source, all
+
+                     source = strip(Fs.readFileSync(Path.join(root, file), 'utf8'))
+                     all = blocks(source)
+                     all.forEach(b => resetByShorthand(b.decls).forEach(r => out.push(file + ':' + r.firstLine +
+                                                                                  ' ' + b.selector + ' sets ' + r.prop +
+                                                                                  ': ' + r.val + ', then ' +
+                                                                                  r.shorthand + ': ' + r.shorthandVal +
+                                                                                  ' at line ' + r.lastLine +
+                                                                                  ' resets it')))
+                   })
+  return out
+}
+
 test('blocks', 'the scan parses declaration blocks from every sheet',
      () => {
        let all
@@ -378,6 +493,46 @@ test('selectors', 'no selector overrides its own property in one sheet',
        over = overrides()
        equal(over.length, 0,
              'these selectors declare a property twice, so the first value is dead:\n' + over.join('\n'))
+     })
+
+test('shorthands', 'a planted longhand under a later shorthand is caught',
+     () => {
+       let r
+
+       r = resetByShorthand(blocks('.a {\n  padding-top: 4px;\n  padding: 0;\n}')[ 0 ].decls)
+       equal(r.length, 1)
+       equal(r[ 0 ].prop, 'padding-top')
+       equal(r[ 0 ].shorthand, 'padding')
+       equal(r[ 0 ].lastLine, 3)
+     })
+
+test('shorthands', 'a longhand after the shorthand is not reset',
+     () => {
+       equal(resetByShorthand(blocks('.a {\n  padding: 0;\n  padding-top: 4px;\n}')[ 0 ].decls).length, 0)
+     })
+
+test('shorthands', 'a longhand split by the shorthand table is caught through it',
+     () => {
+       let r
+
+       r = resetByShorthand(blocks('.a {\n  border-top-color: red;\n  border: 1px solid;\n}')[ 0 ].decls)
+       equal(r.length, 1)
+       equal(r[ 0 ].prop, 'border-top-color')
+     })
+
+test('shorthands', 'an important longhand survives a normal shorthand',
+     () => {
+       equal(resetByShorthand(blocks('.a {\n  padding-top: 4px !important;\n  padding: 0;\n}')[ 0 ].decls).length,
+             0)
+     })
+
+test('shorthands', 'no block sets a longhand a later shorthand resets',
+     () => {
+       let dead
+
+       dead = resets()
+       equal(dead.length, 0,
+             'these blocks set a longhand a later shorthand resets, so the value is dead:\n' + dead.join('\n'))
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

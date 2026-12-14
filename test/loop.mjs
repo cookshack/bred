@@ -1905,6 +1905,26 @@ function pickClaimSaysWhyNothing
 
 test('pick --claim', 'names the reason a row was refused', withRepo(pickClaimSaysWhyNothing))
 
+// The other half of the same answer: a queue with no open row at all is not a
+// queue of refused rows. The claim path printed "every candidate was skipped"
+// with no skip line above it, so a worker read the empty queue as a pick that
+// had dropped something and went looking for the row it "skipped" (th55).
+function pickClaimSaysEmpty
+(dir) {
+  let res
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\n')
+  writeRowsCommitted(dir, [])
+  loop(dir, [ 'lanes-up' ])
+  res = loopRaw(dir, [ 'pick', '--claim', '--n', '1', '--ttl', '720', '--triage' ])
+  equal(res.status, 2, 'nothing available is exit 2, not a failure')
+  equal(res.out.includes('every candidate was skipped'), false,
+        'nothing was skipped, so nothing may claim there was: ' + res.out)
+  equal(res.out.includes('no open row'), true, 'names the empty queue: ' + res.out)
+}
+
+test('pick --claim', 'an empty queue is not a queue of skipped rows', withRepo(pickClaimSaysEmpty))
+
 // `pick` without --claim is the operator's look at the queue, and a bare
 // "nothing dispatchable" read the same whether the queue was empty or every row
 // was one step short of ready. It names the counts it scanned now, scoped to

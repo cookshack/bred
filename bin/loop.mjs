@@ -1429,7 +1429,7 @@ function liveClaim
 
 function pickClaim
 (q) {
-  let i, picked, reserved, res, ttl, lanes, laneWhy, n, free, reaped
+  let i, picked, reserved, res, ttl, lanes, laneWhy, n, free, reaped, area, filed, named
 
   ttl = Number(option('--ttl') || 60)
   // A dead lease is dry rot: `live()` already says it is dead, so `laneFree`
@@ -1504,6 +1504,13 @@ function pickClaim
       laneWhy[ 'a' + n ] = free.why
     n += 1
   }
+  // What the queue held before the reserved-lane filter below. The answer for a
+  // pick that returned no candidate has to name which state produced it -- an
+  // empty queue, rows not eligible without --triage, or rows out with their
+  // lanes -- and after the filter the last two are indistinguishable from the
+  // first.
+  area = option('--area')
+  filed = countStatuses(q.items.filter(item => (area == undefined) || (item.area == area)))
   // The queue as the pick may see it: on a reserved lane, only its own row, so a
   // stranger is never handed a diff it did not write and the row that owns the
   // commit still finds its lane.
@@ -1608,11 +1615,25 @@ function pickClaim
   // taken still sitting there (th54). Print the pick's own reasons, as `pick`
   // does, and say the queue was not empty -- the lane lines above already name
   // each unavailable lane once.
-  res.skipped.forEach(s => {
-                        if (s.why.startsWith('lane '))
-                          return
-                        console.log('skip  ' + s.id + '  ' + s.why + overlapNote(q, res.picked, s.id))
-                      })
+  //
+  // An empty queue is the other half, and it needs its own answer: with nothing
+  // filed, "every candidate was skipped" names skips nobody made, and a worker
+  // went looking for the row the pick had "skipped" (th55). The three states read
+  // differently now -- nothing filed, rows filed but not dispatchable, and rows
+  // the pick refused -- because each sends the reader somewhere else.
+  if (((filed.ready || 0) + (filed.next || 0) + (filed.triage || 0)) == 0) {
+    console.error('loop: nothing available: no open row ' +
+                  '(ready 0, next 0, triage 0); supply is `try` and a hunt')
+    return 2
+  }
+  named = res.skipped.filter(s => s.why.startsWith('lane ') == 0)
+  named.forEach(s => console.log('skip  ' + s.id + '  ' + s.why + overlapNote(q, res.picked, s.id)))
+  if (named.length == 0) {
+    console.error('loop: nothing available: no dispatchable row ' +
+                  '(ready ' + (filed.ready || 0) + ', next ' + (filed.next || 0) +
+                  ', triage ' + (filed.triage || 0) + '); the lane lines above say why')
+    return 2
+  }
   console.error('loop: nothing available: every candidate was skipped')
   return 2
 }

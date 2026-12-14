@@ -39,7 +39,6 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | th55 | tooling | a3 | triage | pick --claim reports 'every candidate was skipped' when the queue holds no open row at all | bin/loop.mjs, test/loop.mjs |
-| th56 | tooling | a2 | triage | a sed patch gives the vendored indent markers their z-index, and nothing notices when it stops matching | bin/check-highlight-indent-patch.mjs, test/check-highlight-indent-patch.mjs, package.json |
 
 ## Done
 
@@ -617,6 +616,7 @@ busy is `next`, whatever its status was before.
 | ch374 | core | a3 | done:d9c636f2 | css/bred.css declares #mini twice, so the first rule's display: grid and grid-template-columns are dead: the later flex rule wins | css/bred.css, test/css-dup.mjs |
 | ch375 | core | a2 | done:65d79e00 | a dir listing's name and symlink destination carry title=, so the native bubble shows where Bred's hover view should | js/dir.mjs, test/dir-hover.mjs |
 | ch376 | code | a1 | done:531730c2 | deleting a session from the list while another view of the same buffer shows search results leaves the deleted row on screen and reports row.remove is not a function | ext/code/sessions.mjs, test/code-sessions.mjs |
+| th56 | tooling | a2 | done:53885379 | a sed patch gives the vendored indent markers their z-index, and nothing notices when it stops matching | bin/check-highlight-indent-patch.mjs, test/check-highlight-indent-patch.mjs, package.json |
 
 ## Retired
 

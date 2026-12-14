@@ -10254,7 +10254,7 @@
       "area": "tooling",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "a sed patch gives the vendored indent markers their z-index, and nothing notices when it stops matching",
       "files": [
@@ -10262,7 +10262,9 @@
         "test/check-highlight-indent-patch.mjs",
         "package.json"
       ],
-      "repro": "ext/highlight-indent/bin/postinstall seds 'zIndex: -1' to 'zIndex: var(--z-indent-marker)' in the generated ext/highlight-indent/lib/@replit/codemirror-indentation-markers.js. When that exact string changes upstream the sed matches nothing and still exits 0, so the lib keeps zIndex -1 and the guides draw behind the active line; the lib is gitignored and generated, so no diff shows it. This is the inert-generated-lib failure bin/check-minimap-patch.mjs exists to catch for ext/minimap, and highlight-indent has no equivalent: no file under bin/ or test/ reads the generated marker file, so npm run check and the suite both pass with the patch missing."
+      "repro": "ext/highlight-indent/bin/postinstall seds 'zIndex: -1' to 'zIndex: var(--z-indent-marker)' in the generated ext/highlight-indent/lib/@replit/codemirror-indentation-markers.js. When that exact string changes upstream the sed matches nothing and still exits 0, so the lib keeps zIndex -1 and the guides draw behind the active line; the lib is gitignored and generated, so no diff shows it. This is the inert-generated-lib failure bin/check-minimap-patch.mjs exists to catch for ext/minimap, and highlight-indent has no equivalent: no file under bin/ or test/ reads the generated marker file, so npm run check and the suite both pass with the patch missing.",
+      "doneHash": "53885379",
+      "proof": "npx mocha test/check-highlight-indent-patch.mjs"
     }
   ],
   "measures": {

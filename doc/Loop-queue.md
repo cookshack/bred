@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | th59 | tooling | a3 | triage | a Pane.onSetBuf scan counts one freed handle as all of them freed, so a half-freed module passes the leak rule | test/ext-free.mjs |
+| ch382 | core | a1 | triage | the switch prompt's history keeps its position between openings | js/switch.mjs, test/switch.mjs |
 
 ## Done
 

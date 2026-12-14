@@ -10407,6 +10407,20 @@
         "test/ext-free.mjs"
       ],
       "repro": "test/ext-free.mjs's paneLeftovers computes unfreed = handles.filter(h => freed.includes(h)).length == 0 ? handles.length : 0, so with two Pane.onSetBuf handles in init() and only one handle.free() in free() the filter is non-empty, unfreed reads 0, and the extension reports clean"
+    },
+    {
+      "id": "ch382",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the switch prompt's history keeps its position between openings",
+      "files": [
+        "js/switch.mjs",
+        "test/switch.mjs"
+      ],
+      "repro": "open the switch prompt (C-x b), press A-p twice to reach the oldest entry, close it, reopen and press A-p once: nothing moves and it says 'Start of history', where a fresh prompt must show the newest entry and capture the typed text as current. switch.mjs resets the history only when it creates its buffer, so the position (and the stale current) survives every later opening"
     }
   ],
   "measures": {

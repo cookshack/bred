@@ -40,6 +40,7 @@ busy is `next`, whatever its status was before.
 |----|------|------|--------|-------|-------|
 | ch387 | core | a1 | triage | compare buffers with a buffer that has no editor (Messages, About, Dir) diffs it as an empty file instead of refusing | js/compare.mjs, test/compare.mjs |
 | th60 | tooling | a2 | triage | check-dispatch and check-cmd-names still scan data-afteraux, a data-* value js/Em.mjs stopped running in ch307, so a value there passes the check and does nothing | bin/check-dispatch.mjs, bin/check-cmd-names.mjs, test/check-dispatch.mjs, test/check-cmd-names.mjs |
+| ch388 | core | a3 | triage | in the switch list only the name cell of a row is a click target: the mode icon, mode name and path cells of every row do nothing, and the needle inside the selected name does nothing | js/switch.mjs, test/switch.mjs |
 
 ## Done
 

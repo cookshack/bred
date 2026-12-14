@@ -10530,6 +10530,21 @@
         "test/check-cmd-names.mjs"
       ],
       "repro": "git grep afteraux finds only prose and test fixtures: js/Em.mjs's originalHandle runs targets[i].dataset.after after the data-run command and dataset.runaux for data-runaux, and ch307 deleted the dataset.afteraux read ('delete the data-afteraux read nothing writes'), yet bin/check-dispatch.mjs's collectData and bin/check-cmd-names.mjs's refs both still scan (?:run|after)(?:aux)?, and test/check-dispatch.mjs says the aux spelling is 'read by the same handling'. Plant { 'data-afteraux': 'savee' } in a scratch js/a.mjs and check() reports it, or plant { 'data-afteraux': 'save' } and check() accepts a spelling that runs nothing -- the silent dead click both checks exist to catch. Rule: the data-* attributes the two checks scan must be exactly the ones js/Em.mjs runs as commands."
+    },
+    {
+      "id": "ch388",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "in the switch list only the name cell of a row is a click target: the mode icon, mode name and path cells of every row do nothing, and the needle inside the selected name does nothing",
+      "files": [
+        "js/switch.mjs",
+        "test/switch.mjs"
+      ],
+      "repro": "open C-x b with two buffers named one and two in the ring: clicking the name cell of the two row selects it, while clicking that same row's .switch-path cell does nothing, and clicking the .switch-needle inside the selected row's .switch-name does nothing. js/Em.mjs's weRun runs the clicked data-run ancestor's command, but the command reads we.e.target.dataset.id/path directly, and the cells are siblings in one grid (.switch-list), so a click on any cell but the name lands on an element with no id, and a click on the needle lands on a child of the name. js/Buf.mjs's rowId solves the same flat-grid shape for the Buffers list: climb to the grid's direct child, walk back to the row's .switch-icon, take its .switch-name sibling. Probe: names two/one/boot, pane stays on Switch for the path and needle clicks and switches to two for the name click. Red at base in test/switch.mjs, which already drives the prompt.",
+      "notes": "found by reading js/switch.mjs after pick --claim exited 2 (ch387 held lane a1, TRY.md had no new entry); the probe run against the main checkout shows the path-cell and needle clicks dead and the name-cell click working"
     }
   ],
   "measures": {

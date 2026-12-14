@@ -1,5 +1,6 @@
 import { equal } from 'node:assert/strict'
 import * as Area from '../js/Area.mjs'
+import * as Bred from '../js/bred.mjs'
 import * as Buf from '../js/Buf.mjs'
 import * as Cmd from '../js/cmd.mjs'
 import * as Code from '../ext/code/code.mjs'
@@ -576,7 +577,11 @@ test('showSessions', 'the id is short and the age sits between it and the title'
        cells = [ ...l.w.querySelector('.code-sessions-row').children ]
        equal(cells[1].classList.contains('code-sessions-id'), true)
        equal(cells[1].textContent, 'dc462d12')
-       equal(cells[1].getAttribute('data-hover'), 'Open Code Session: ses_dc462d12fffeql04G7PAJTstqe',
+       // The click and the hover are the row's (`sessionRow`), and both handlers
+       // climb from the element they land on: the nearest `[data-hover]` from the
+       // id cell is the row for the click, while the age keeps its own below.
+       equal(cells[1].closest('[data-hover]').getAttribute('data-hover'),
+             'Open Code Session: ses_dc462d12fffeql04G7PAJTstqe',
              'the full id is Bred\'s hover text')
        equal(cells[1].getAttribute('title'), null, 'the browser title is not used')
        equal(cells[2].classList.contains('code-sessions-age'), true)
@@ -697,6 +702,97 @@ test('selection', 'Enter opens the row n moved to',
        await waitFor(opened, 3000)
        await wait(150)
        equal(opened() ? 1 : 0, 1, 'Enter opened a row other than the selected one')
+     })
+
+// A row is one grid of sibling cells, and the click has to reach the row's
+// command from any of them: `js/Em.mjs`'s `weRun` climbs from the clicked
+// element with `closest('[data-run]')` and runs nothing when no ancestor has
+// one. Only the ✗ and the id cell carried it, so a click on the title, the age
+// or the first prompt did nothing -- and since `selectRow` follows only the
+// keyboard, the selection stayed on the first row, so Enter afterwards opened
+// the first session rather than the one that was clicked.
+async function clickCell
+(cell) {
+  let restore
+
+  restore = [ globalThis.document.elementFromPoint,
+              globalThis.document.elementsFromPoint ]
+  globalThis.document.elementFromPoint = () => cell
+  globalThis.document.elementsFromPoint = () => [ cell ]
+  try {
+    Bred.handleMouse('click',
+                     { button: 0, clientX: 0, clientY: 0, target: cell })
+  }
+  finally {
+    globalThis.document.elementFromPoint = restore[0]
+    globalThis.document.elementsFromPoint = restore[1]
+  }
+  await wait(150)
+}
+
+test('selection', 'a click on the title cell opens the row it lands on',
+     async () => {
+       let buf, opened, rows
+
+       buf = await drawnList([ session('ses_click_one'), session('ses_click_two') ])
+       spawnBridge()
+       opened = () => Buf.find(b => (b.mode.key == 'code') && (b.vars('code').sessionID == 'ses_click_two'))
+       rows = [ ...buf.anyView(1).eleOrReserved.querySelectorAll('.code-sessions-row') ]
+
+       await clickCell(rows[1].querySelector('.code-sessions-title'))
+       await waitFor(opened, 1500)
+       await wait(150)
+       equal(opened() ? 1 : 0, 1, 'a click on the title did not open the row it landed on')
+     })
+
+test('selection', 'a click on the age opens the row it lands on',
+     async () => {
+       let buf, opened, rows
+
+       buf = await drawnList([ session('ses_click_one'), session('ses_click_two') ])
+       spawnBridge()
+       opened = () => Buf.find(b => (b.mode.key == 'code') && (b.vars('code').sessionID == 'ses_click_two'))
+       rows = [ ...buf.anyView(1).eleOrReserved.querySelectorAll('.code-sessions-row') ]
+
+       await clickCell(rows[1].querySelector('.code-sessions-age'))
+       await waitFor(opened, 1500)
+       await wait(150)
+       equal(opened() ? 1 : 0, 1, 'a click on the age did not open the row it landed on')
+     })
+
+test('selection', 'a click on the first prompt opens the row it lands on',
+     async () => {
+       let buf, opened, rows, two
+
+       two = session('ses_click_two')
+       two.first = 'the second session\'s first prompt'
+       buf = await drawnList([ session('ses_click_one'), two ])
+       spawnBridge()
+       opened = () => Buf.find(b => (b.mode.key == 'code') && (b.vars('code').sessionID == 'ses_click_two'))
+       rows = [ ...buf.anyView(1).eleOrReserved.querySelectorAll('.code-sessions-row') ]
+
+       await clickCell(rows[1].querySelector('.code-sessions-first'))
+       await waitFor(opened, 1500)
+       await wait(150)
+       equal(opened() ? 1 : 0, 1, 'a click on the first prompt did not open the row it landed on')
+     })
+
+// The ✗ keeps its own command: the row's open command must not take over a
+// click that is meant to delete. The nearest `data-run` wins, so a click on the
+// ✗ deletes and does not open the row.
+test('selection', 'the ✗ keeps its own command, so a click there does not open the row',
+     async () => {
+       let buf, opened, rows
+
+       buf = await drawnList([ session('ses_del_one'), session('ses_del_two') ])
+       opened = () => Buf.find(b => (b.mode.key == 'code') && (b.vars('code').sessionID == 'ses_del_two'))
+       rows = [ ...buf.anyView(1).eleOrReserved.querySelectorAll('.code-sessions-row') ]
+
+       equal(rows[1].querySelector('.code-sessions-del').dataset.run, 'delete session',
+             'the ✗ lost its delete command')
+       await clickCell(rows[1].querySelector('.code-sessions-del'))
+       await wait(150)
+       equal(opened() ? 1 : 0, 0, 'a click on the ✗ opened the row instead of deleting it')
      })
 
 // A result list is the same surface as the session list, so it starts on its

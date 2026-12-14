@@ -130,12 +130,33 @@ function listRows
   return [ ...w.querySelectorAll('.code-sessions-row') ]
 }
 
+// The command and the facts a session row opens with. A row is a flat grid of
+// sibling cells, and a click runs the `data-run` of the cell it lands on or of
+// its nearest ancestor (`js/Em.mjs`'s `weRun`): with them on the id cell only, a
+// click on the title, the age, the first prompt or a search snippet ran nothing,
+// and `selectRow` follows only the keyboard, so the click also left the
+// selection where it was and Enter then opened the first row rather than the one
+// that was clicked. On the row element the whole row answers: the cells inherit
+// the pointer cursor, the ✗ keeps its own `delete session` (the nearest
+// `data-run` wins), and each column keeps its own colour.
+function openAttrs
+(s, dir, ts) {
+  return { 'data-run': 'open code session',
+           'data-session-id': s.id,
+           'data-session-dir': dir,
+           'data-session-workspace': workspaceOf(s),
+           'data-session-agent': s.agent || '',
+           'data-session-time': ts,
+           'data-hover': 'Open Code Session: ' + s.id }
+}
+
 // One list row: the cells as one element. It is `display: contents` in the
 // stylesheet, so the cells are the list grid's items and every row shares its
-// columns; the element is the row for the code, not a box of its own.
+// columns; the element is the row for the code, not a box of its own. `open` is
+// the row's command and facts, which is why the cells of a row can be clicked.
 function sessionRow
-(cells) {
-  return divCl('code-sessions-row', cells)
+(cells, open) {
+  return divCl('code-sessions-row', cells, open)
 }
 
 // Mark row `i` as the one the keyboard is on: the row Enter opens and `n`/`p`
@@ -643,34 +664,22 @@ function showSearchResults
                                                   { 'data-run': 'delete session',
                                                     'data-session-id': s.id,
                                                     'data-session-dir': s.directory }),
-                                            divCl('code-sessions-id', shortID(s.id),
-                                                  { 'data-run': 'open code session',
-                                                    'data-session-id': s.id,
-                                                    'data-session-dir': s.directory,
-                                                    'data-session-workspace': workspaceOf(s),
-                                                    'data-session-agent': s.agent || '',
-                                                    'data-session-time': s.time_created,
-                                                    'data-hover': 'Open Code Session: ' + s.id }),
+                                            divCl('code-sessions-id', shortID(s.id)),
                                             sessionAge(s.time_updated ?? s.time_created),
                                             sessionTitle(s.parent_id, s.agent, (s.title || '').split('\n')[0]),
-                                            sessionFirst(s.first) ])
+                                            sessionFirst(s.first) ],
+                                          openAttrs(s, s.directory, s.time_created))
                       snippet = isTitle ? 'Title: ' + snippet : snippet
                       return sessionRow([ divCl('code-sessions-del', '✗',
                                                 { 'data-run': 'delete session',
                                                   'data-session-id': s.id,
                                                   'data-session-dir': s.directory }),
-                                          divCl('code-sessions-id', shortID(s.id),
-                                                { 'data-run': 'open code session',
-                                                  'data-session-id': s.id,
-                                                  'data-session-dir': s.directory,
-                                                  'data-session-workspace': workspaceOf(s),
-                                                  'data-session-agent': s.agent || '',
-                                                  'data-session-time': s.time_created,
-                                                  'data-hover': 'Open Code Session: ' + s.id }),
+                                          divCl('code-sessions-id', shortID(s.id)),
                                           sessionAge(s.time_updated ?? s.time_created),
                                           sessionTitle(s.parent_id, s.agent, (s.title || '').split('\n')[0]),
                                           sessionFirst(s.first),
-                                          divCl('code-sessions-snippet', snippet) ])
+                                          divCl('code-sessions-snippet', snippet) ],
+                                        openAttrs(s, s.directory, s.time_created))
                     }))
     if (res.dropped)
       append(w, moreRow(rows.length, 'matches'))
@@ -741,17 +750,11 @@ function showSessions
                                               { 'data-run': 'delete session',
                                                 'data-session-id': s.id,
                                                 'data-session-dir': view.buf.dir }),
-                                        divCl('code-sessions-id', shortID(s.id),
-                                              { 'data-run': 'open code session',
-                                                'data-session-id': s.id,
-                                                'data-session-dir': view.buf.dir,
-                                                'data-session-workspace': workspaceOf(s),
-                                                'data-session-agent': s.agent || '',
-                                                'data-session-time': s.time?.created,
-                                                'data-hover': 'Open Code Session: ' + s.id }),
+                                        divCl('code-sessions-id', shortID(s.id)),
                                         sessionAge(s.time?.updated ?? s.time?.created),
                                         sessionTitle(s.parentID, s.agent, (s.title || ('New session - ' + new Date(s.time?.created || Date.now()).toISOString())).split('\n')[0], r.depth),
-                                        sessionFirst(s.first) ])
+                                        sessionFirst(s.first) ],
+                                      openAttrs(s, view.buf.dir, s.time?.created))
                   }))
   if (answer.dropped)
     append(w, moreRow(rows.length, view.buf.vars('Code Sessions').showSubagents ? 'sessions' : 'root sessions'))
@@ -882,9 +885,10 @@ function init
     openSession(we.e.target)
   }
 
-  // Open the session a row names. The row's id cell carries the session's facts
-  // (`data-session-*`), and both a click on it and Enter on the selected row
-  // hand this the same cell.
+  // Open the session a row names. A click lands on one of the row's cells and
+  // the facts are on the row (`data-session-*`, see `openAttrs`), so climb to
+  // the element that carries them. Enter on the selected row hands this the id
+  // cell, which is a cell like any other.
   function openSession
   (el) {
     let sessionID, sessionDir, sessionWorkspace, sessionAgent, ts, pane, name, existing
@@ -1041,6 +1045,12 @@ function init
                                                              })
     }
 
+    // A click lands on one of the row's cells and the facts are on the row
+    // (`data-session-*`, see `openAttrs`), so climb to the element that carries
+    // them. Enter on the selected row hands this the id cell, a cell like any
+    // other.
+    el = el?.closest?.('[data-session-id]') || el
+
     sessionID = el.dataset.sessionId
     sessionDir = el.dataset.sessionDir
     sessionWorkspace = el.dataset.sessionWorkspace
@@ -1136,7 +1146,7 @@ function init
   }
 
   // Enter on the list opens the row the keyboard is on, through the same path a
-  // click on the row's id takes.
+  // click on any of the row's cells takes.
   function openSelected
   () {
     let cell, row

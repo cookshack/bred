@@ -38,7 +38,6 @@ busy is `next`, whatever its status was before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch386 | core | a2 | triage | an edit after a revert never marks the buffer modified: revertV clears reverting to 0, and the change listener only accepts == null | js/wode-view.mjs, test/ed-revert.mjs |
 | ch387 | core | a1 | triage | compare buffers with a buffer that has no editor (Messages, About, Dir) diffs it as an empty file instead of refusing | js/compare.mjs, test/compare.mjs |
 
 ## Done
@@ -631,6 +630,7 @@ busy is `next`, whatever its status was before.
 | ch383 | core | a2 | done:515b7c0e | a window opened with 'new window' cannot reach its Code server or GitHub: bred-new-window.html's connect-src omits 127.0.0.1 and api.github.com | bred-new-window.html, test/csp.mjs |
 | ch384 | core | a3 | done:ae9ba326 | the marked-file Copy, Move and Delete prompts replace the listing with a float, where marked Chmod nests | js/dir-ops.mjs, test/prompt-nest.mjs, test/pane-dir-ops.mjs |
 | ch385 | core | a1 | done:3d338597 | the Messages log jumps to the newest line while you are scrolled up | js/about.mjs, js/scroll.mjs, test/scroll.mjs |
+| ch386 | core | a2 | done:7d7a2190 | an edit after a revert never marks the buffer modified: revertV clears reverting to 0, and the change listener only accepts == null | js/wode-view.mjs, test/ed-revert.mjs |
 
 ## Retired
 

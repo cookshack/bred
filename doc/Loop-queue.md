@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | th55 | tooling | a3 | triage | pick --claim reports 'every candidate was skipped' when the queue holds no open row at all | bin/loop.mjs, test/loop.mjs |
+| ch376 | code | a1 | triage | deleting a session from the list while another view of the same buffer shows search results leaves the deleted row on screen and reports row.remove is not a function | ext/code/sessions.mjs, test/code-sessions.mjs |
 
 ## Done
 

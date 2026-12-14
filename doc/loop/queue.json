@@ -10230,6 +10230,21 @@
         "test/loop.mjs"
       ],
       "repro": "With every row done and no claim held, 'bin/loop.mjs pick --claim --n 1 --ttl 720 --triage' prints 'loop: nothing available: every candidate was skipped' and names no skip: the pick returned no candidate at all, so the message says rows were dropped when the queue was empty (seen at 8ec95dae: ready 0, next 0, triage 0)."
+    },
+    {
+      "id": "ch376",
+      "area": "code",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "deleting a session from the list while another view of the same buffer shows search results leaves the deleted row on screen and reports row.remove is not a function",
+      "files": [
+        "ext/code/sessions.mjs",
+        "test/code-sessions.mjs"
+      ],
+      "repro": "Put Code Sessions in two panes, search in one so that view lists hits which do not include session X, then click X's row-delete in the other view and answer yes. The server removes X; the view that listed it keeps the row, and Messages says 'Delete session: row.remove is not a function'. In ext/code/sessions.mjs the delete callback's per-view loop does row = rowOf(el); if (row == null) return, but rowOf answers 0 when the view has no such row (el?.closest?.(...) || 0), so the guard cannot fire and the next statement calls remove() on 0, throwing out of the loop before the remaining views are updated.",
+      "notes": "Found while hunting supply on an empty queue; the guard's sentinel disagrees with the function it guards, which is the 'a guard that cannot fire' class."
     }
   ],
   "measures": {

@@ -39,7 +39,6 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch368 | core | a1 | triage | changing core.theme.mode does not re-theme the running window | js/wode-theme.mjs, js/ed.mjs, test/wode-theme.mjs |
-| ch369 | core | a2 | triage | a reconfOpts name nothing declares registers a listener that can never fire | test/opt-read.mjs |
 | th51 | tooling | a3 | triage | bin/loop-stamp and bin/oc-conformance export helpers only their own file calls | bin/loop-stamp.mjs, bin/oc-conformance.mjs, test/module-exports.mjs |
 
 ## Done
@@ -605,6 +604,7 @@ busy is `next`, whatever its status was before.
 | ch367 | code | a1 | done:04b4cb86 | a failed delete in Code Sessions tells the user nothing and raises an unhandled rejection | ext/code/sessions.mjs, test/code-sessions.mjs |
 | mh12 | man | a2 | done:1e96e2e9 | a key binding can name a key the browser never sends, and nothing notices: 'Backtab' in the man viewer | bin/check-dispatch.mjs, js/man.mjs, test/check-dispatch.mjs, test/man-viewer.mjs |
 | th50 | tooling | a3 | done:b83cc53c3057ac83e7114c8a1976f3b6cca7812b | the merge gate runs the whole suite as one mocha process at the 2s default, so a green row parks on a test npm test passes | bin/loop.mjs, bin/loop-merge.mjs, test/loop.mjs |
+| ch369 | core | a2 | done:e1e490b4 | a reconfOpts name nothing declares registers a listener that can never fire | test/opt-read.mjs |
 
 ## Retired
 

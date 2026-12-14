@@ -10027,14 +10027,16 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "a reconfOpts name nothing declares registers a listener that can never fire",
       "files": [
         "test/opt-read.mjs"
       ],
       "repro": "js/wode.mjs turns each name in a register spec's reconfOpts into an Opt.onSet/onSetBuf listener; a name nothing declares (a typo, say core.theme.modes) registers a listener for an opt that is never set, so the one it meant never reconfigures and no existing check reports it: test/check-reconf-opts.mjs only diffs make()'s reads against that list, and test/opt-read.mjs's declares-vs-lookups scan does not read reconfOpts at all. A scan of all 40 distinct reconfOpts names in js/ and ext/ against the 64 declares is 0 dead today, so the payload is null and the guard is the deliverable",
-      "notes": "Hunt, source hunt: recorded as a nil in doc/loop/hunts.jsonl. Rule: a name in a Wode.register spec's reconfOpts must be an option the tree declares."
+      "notes": "Hunt, source hunt: recorded as a nil in doc/loop/hunts.jsonl. Rule: a name in a Wode.register spec's reconfOpts must be an option the tree declares.",
+      "doneHash": "e1e490b4",
+      "proof": "npx mocha test/opt-read.mjs"
     },
     {
       "id": "th51",

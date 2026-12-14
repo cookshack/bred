@@ -10657,6 +10657,21 @@
       ],
       "repro": "A Code Sessions row is one flat grid: ext/code/sessions.mjs's sessionRow returns each row's cells as siblings, and only the ✗ (delete session) and the id cell carry data-run. js/Em.mjs's weRun climbs from the clicked element with closest('[data-run]'), so a click on the title, the age, the first-prompt cell or a search snippet matches nothing and runs no command, and selectRow is driven only by the keyboard, so the selection stays on the first row and Enter then opens the first session rather than the one clicked. To see it: draw the list with two sessions (test/code-sessions.mjs's drawnList), then dispatch Bred.handleMouse('click', { button: 0, clientX: 0, clientY: 0, target: <second row's .code-sessions-title> }) with elementFromPoint stubbed to that cell: no code buffer for the second session is created and the selected row stays 0. Clicking the same row's .code-sessions-id opens it. Give every cell of a row the row's command and data-session-* facts (the ✗ keeps its own), and keep the cells' own colours so div[data-run] does not paint them all in the emph colour.",
       "notes": "found by reading ch393's repro: only the name cell of a switch or Buffers row carries data-run and a click on the other cells is dead; the Code Sessions row has the same shape and its title, age, first-prompt and snippet cells are dead too, and unlike switch a click there does not even move the keyboard selection, so Enter afterwards opens the first row instead of the clicked one."
+    },
+    {
+      "id": "ch395",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a missing recents store is still reported as a failed read: file.get's error reply drops err.code across the bridge, so Recent's ENOENT branch cannot fire",
+      "files": [
+        "js/main-file.mjs",
+        "test/main-file.mjs",
+        "test/recent.mjs"
+      ],
+      "repro": "on a machine with no ~/.local/share/recently-used.xbel (this container has none), Recent.get(0) answers an error and the welcome page's Recent files section renders 'could not be read: ENOENT' instead of an empty list: js/main-file.mjs's onGet replies { err } with the raw Error, structured clone keeps message/stack/name and drops code (test/main-file.mjs's acrossIpc states exactly that), so js/recent.mjs's err.code == 'ENOENT' can never fire. test/recent.mjs passes because its fake reply builds { message, code } itself -- a payload the bridge never produces."
     }
   ],
   "measures": {

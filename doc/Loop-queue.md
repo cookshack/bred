@@ -40,6 +40,7 @@ busy is `next`, whatever its status was before.
 |----|------|------|--------|-------|-------|
 | ch393 | core | a2 | triage | a click on the mode, id or path cell of a switch or Buffers row still runs nothing: only the name cell carries data-run, so weRun never finds the row's command | js/switch.mjs, css/switch.css, js/Buf.mjs, css/buffers.css, test/switch.mjs, test/buffers-open.mjs |
 | ch394 | code | a1 | triage | a click on a Code Sessions row's age, title or first-prompt cell runs nothing, and the selection stays put, so Enter then opens the first row | ext/code/sessions.mjs, ext/code/code.css, test/code-sessions.mjs |
+| ch395 | core | a3 | triage | a missing recents store is still reported as a failed read: file.get's error reply drops err.code across the bridge, so Recent's ENOENT branch cannot fire | js/main-file.mjs, test/main-file.mjs, test/recent.mjs |
 
 ## Done
 

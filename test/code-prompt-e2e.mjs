@@ -3715,13 +3715,13 @@ test('scroll', 'a tab left at the end comes back at the end',
 
 test('middle click', 'a middle click in the message log is blocked',
      async () => {
-       let buf, content, event, panes, text
+       let agent, buf, content, event, panes, text
 
        function middle
-       (el, type) {
+       (el, type, button) {
          let e
 
-         e = new globalThis.window.MouseEvent(type, { button: 1, bubbles: 1, cancelable: 1 })
+         e = new globalThis.window.MouseEvent(type, { button: button ?? 1, bubbles: 1, cancelable: 1 })
          el.dispatchEvent(e)
          return e.defaultPrevented
        }
@@ -3740,6 +3740,19 @@ test('middle click', 'a middle click in the message log is blocked',
        equal(middle(content, 'mousedown'), true, 'code result mousedown is blocked')
        equal(middle(text, 'mouseup'), true, 'plain output mouseup is blocked')
        equal(middle(text, 'mousedown'), true, 'plain output mousedown is blocked')
+
+       // the header is over a code buf too, and its controls are clickable with
+       // the aux button: a middle click there pasted into the prompt that still
+       // had the focus all the same
+       agent = panes.pB.view.ele.querySelector('.code-agent')
+       equal(middle(agent, 'mouseup'), true, 'the header mouseup is blocked')
+       equal(middle(agent, 'mousedown'), true, 'the header mousedown is blocked')
+
+       // a right click pastes on the same release in some setups, and its menu
+       // is Bred's own, so the button is cancelled here as well
+       equal(middle(agent, 'mouseup', 2), true, 'the header right mouseup is blocked')
+       equal(middle(agent, 'mousedown', 2), true, 'the header right mousedown is blocked')
+       equal(middle(text, 'mouseup', 2), true, 'a right click on the log is blocked too')
 
        event = new globalThis.window.MouseEvent('mouseup', { button: 0,
                                                              bubbles: 1,
@@ -3782,6 +3795,41 @@ test('middle click', 'the header agent toggles between build and planner',
        equal(buf.opts.get('code.agent'), 'planner', 'another middle click goes back to planner')
        equal(agent.innerText.trim().endsWith('planner'), true,
              'and the header follows it back')
+     })
+
+// The prompt keeps the focus while it is open, so the toggle has to set the
+// code buffer's agent rather than the prompt's own.
+test('middle click', 'the header agent toggles while the prompt has the focus',
+     async () => {
+       let agent, buf, panes, promptBuf, view
+
+       function middle
+       (el) {
+         Em.handle({ mouse: 1,
+                     buf,
+                     e: { button: 1,
+                          target: el,
+                          clientX: 0,
+                          clientY: 0,
+                          preventDefault: () => {},
+                          stopPropagation: () => {} } },
+                   view)
+       }
+
+       ({ panes, buf } = await setupPrompt())
+       await waitFor(() => panes.pB.view?.ele?.querySelector('.code-agent'))
+       view = panes.pB.view
+       agent = view.ele.querySelector('.code-agent')
+       panes.pB.focus()
+       Cmd.run('respond', buf)
+       await wait(20)
+       promptBuf = buf.vars('code').promptBuf
+       equal(panes.pB.currentNestedView?.buf == promptBuf, true, 'the prompt has the focus')
+       buf.opts.set('code.agent', 'planner')
+
+       middle(agent)
+       equal(buf.opts.get('code.agent'), 'build', 'the code buffer takes the toggle')
+       equal(promptBuf.opts.get('code.agent'), undefined, 'the prompt buffer is left alone')
      })
 
 test('focus', 'focusing by position makes the prompt current',

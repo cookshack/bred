@@ -2697,7 +2697,11 @@ function toggleAgent
 () {
   let buf
 
-  buf = Pane.current().buf
+  // the prompt's own buf is current while the prompt has the focus: the agent
+  // the header shows is the code buf's, so hop to the parent the same way `yn`
+  // does
+  buf = Pane.current()?.buf
+  buf = buf?.parent || buf
   setAgent(buf, Util.getAgent(buf) == 'planner' ? 'build' : 'planner')
 }
 
@@ -3096,9 +3100,11 @@ function viewInit
 (view, spec, cb) { // (view)
   let w
 
-  // the message log is read only: a middle click in it would paste the primary
-  // selection into whatever editable buf has focus (on mouse up)
-  w = view.ele?.querySelector?.('.code-w')
+  // the code view is read only apart from the prompt: a middle click anywhere
+  // over it -- the transcript, the header's agent toggle -- would paste the
+  // primary selection into whatever editable buf has focus (on mouse up), so
+  // the whole view cancels the button, not just the message log
+  w = view.ele?.querySelector?.('.code-ww')
   if (w) {
     w.onmousedown = blockPaste
     w.onmouseup = blockPaste

@@ -436,10 +436,25 @@ function initCmds
                              })
 
   Cmd.add('switch to tab', (u, we) => {
-                             if (we.e.target.dataset.id) {
+                             let el
+
+                             // The id is on the tab bar (`.tabbar-tab`), not
+                             // on whatever cell the pointer landed on: `Em`'s
+                             // click handler climbs to the `data-run` ancestor
+                             // for *which* command to run and hands `we`
+                             // through unchanged, so the command climbs for the
+                             // id the same way. `.tabbar-tab-name` is
+                             // `pointer-events: none`, so a name click reaches
+                             // the bar, but `.tabbar-tab-icon` is a div of its
+                             // own -- reading `we.e.target.dataset.id` made a
+                             // click on a tab's icon run the right command with
+                             // no id, and nothing switched. `we` is absent when
+                             // the command runs from the prompt.
+                             el = we?.e?.target?.closest?.('[data-id]')
+                             if (el?.dataset.id) {
                                let tab
 
-                               tab = Tab.get(Win.current().main, we.e.target.dataset.id)
+                               tab = Tab.get(Win.current().main, el.dataset.id)
                                if (tab)
                                  tab.show()
                                else

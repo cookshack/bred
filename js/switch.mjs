@@ -354,10 +354,15 @@ function init
       buf.opts.set('core.line.numbers.show', 0)
       buf.opts.set('core.lint.enabled', 0)
       buf.opts.set('minimap.enabled', 0)
-      hist.reset()
       buf.file = 0
       //buf.dir = 0
     }
+    // Every opening starts at the newest entry and captures what is typed as
+    // `current`, the way js/prompt.mjs resets the history it is handed. The
+    // buffer outlives an opening, so a reset only in the `else` above left the
+    // walk position (and the previous `current`) in place: after two A-p the
+    // next opening's first A-p said 'Start of history' and showed nothing.
+    hist.reset()
     buf.vars('switch').oldBuf = old
     buf.vars('switch').cb = cb || 0
     buf.vars('switch').title = cb ? 'Compare ' + old.name + ' with' : ''

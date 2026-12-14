@@ -1,5 +1,7 @@
 import { deepEqual, equal } from 'node:assert/strict'
 
+import * as Em from '../js/Em.mjs'
+import * as Hist from '../js/hist.mjs'
 import * as Mess from '../js/mess.mjs'
 import * as Pane from '../js/Pane.mjs'
 import { init as switchInit, pick as switchPick, ringOrder } from '../js/switch.mjs'
@@ -144,6 +146,75 @@ test('log', 'opening and typing in the switch prompt writes no SW debug lines',
            .filter(text => text.startsWith('SW '))
          equal(texts.length, 0,
                'the switch prompt added: ' + texts.join(' | '))
+       }
+       finally {
+         globalThis.DOMParser = saved
+       }
+     })
+
+// The switcher keeps its buffer for reuse between openings, and it reset the
+// history only when that buffer was created. So the walk position survived a
+// close: after pressing A-p to the oldest entry, the next opening started at
+// the top of the list, A-p said 'Start of history' instead of showing the
+// newest entry, and `current` still held the text typed into the last prompt.
+// Every other prompt resets its history on each open (js/prompt.mjs).
+test('history', 'reopening the prompt starts at the newest entry',
+     async () => {
+       let saved
+
+       function aP
+       () {
+         Em.handle({ mouse: 0,
+                     buf: Pane.current().buf,
+                     e: { key: 'p',
+                          code: 'KeyP',
+                          ctrlKey: 0,
+                          altKey: 1,
+                          preventDefault: () => {} } },
+                   Pane.current().view)
+       }
+
+       // `Recent.get` parses the xbel with `DOMParser`, which happy-dom does
+       // not copy to the global. An empty one lists no recents; the history
+       // walk is what this asserts.
+       saved = globalThis.DOMParser
+       globalThis.DOMParser = class {
+         parseFromString
+         () {
+           return { querySelectorAll: () => [] }
+         }
+       }
+
+       try {
+         let hist
+
+         setupPanes()
+         Em.replace()
+         switchInit()
+         hist = Hist.ensure('switch')
+         hist.add('older')
+         hist.add('newest')
+
+         switchPick()
+         await waitFor(() => Pane.current()?.buf?.vars('switch'), 2000)
+         await wait(200)
+         aP()
+         await wait(50)
+         equal(Pane.current().buf.text(), 'newest')
+         aP()
+         await wait(50)
+         equal(Pane.current().buf.text(), 'older')
+
+         // C-x b again, which is the same `sw` the closed prompt re-entered.
+         switchPick()
+         await waitFor(() => Pane.current()?.buf?.vars('switch'), 2000)
+         await wait(200)
+         equal(Pane.current().buf.text(), '',
+               'the reopened prompt must be empty')
+         aP()
+         await wait(50)
+         equal(Pane.current().buf.text(), 'newest',
+               'the reopened prompt must start at the newest entry')
        }
        finally {
          globalThis.DOMParser = saved

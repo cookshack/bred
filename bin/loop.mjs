@@ -2922,6 +2922,19 @@ function roundCmd
   }
 }
 
+// The suite the gate runs at the integrated tip, in one place because `round`
+// and `merge` must gate the same way.
+//
+// It is the repo's own runner, not `npx mocha --exit`: that ran every file in a
+// single process at mocha's 2s default, so a green row parked on a test that
+// `npm test` passes (`test/main-code-search.mjs` takes 2.2s) -- and it is the
+// single-process shape the repo moved away from, because one process keeps every
+// file's window and watcher and grows to ~1.6 GB (th50).
+function gateSuite
+() {
+  return flag('--no-suite') ? 0 : 'npm test'
+}
+
 function runRound
 (n) {
   let q, lanes, ids, res, opts
@@ -2955,7 +2968,7 @@ function runRound
            round: n,
            allowNoProof: flag('--allow-no-proof'),
            allowRedSuite: flag('--allow-red-suite'),
-           suite: flag('--no-suite') ? 0 : 'npx mocha --exit',
+           suite: gateSuite(),
            check: 'npm run check' }
 
   // The budget's ETA uses this round's own wall time once `land` records it.
@@ -3101,7 +3114,7 @@ function mergeCmd
                                    round: 0,
                                    allowNoProof: flag('--allow-no-proof'),
                                    allowRedSuite: flag('--allow-red-suite'),
-                                   suite: flag('--no-suite') ? 0 : 'npx mocha --exit',
+                                   suite: gateSuite(),
                                    check: 'npm run check' })
 
     // A row can be closed by a commit that touches none of its files. That is what

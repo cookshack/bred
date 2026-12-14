@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch391 | core | a3 | triage | a click runs the data-run command of an element the pointer is not on: weRun scans every element at the point, not the clicked element's ancestors | js/Em.mjs, test/em-click.mjs |
+| ch392 | core | a1 | triage | a copy from another app is appended to the previous cut line, and rewrites the clipboard | js/cut.mjs, test/cut.mjs |
 
 ## Done
 

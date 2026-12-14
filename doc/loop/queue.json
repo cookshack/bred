@@ -10601,6 +10601,20 @@
         "test/em-click.mjs"
       ],
       "repro": "Em.originalHandle's weRun takes document.elementsFromPoint(clientX, clientY) and returns the first element in that list carrying data-run. elementsFromPoint answers every element whose box contains the point in paint order, including the ones painted under the element clicked, so a click on any spot an element covers still finds the covered row's command. Stub elementsFromPoint to answer [ cover, viewEle, row ] with data-run on row only, dispatch a click whose target is cover, and the row's command runs. In the app the menu's dropdown is the case to expect: .bred-context.bred-open has a 0.3rem padding-top and a 1px border with no data-run, and it is drawn over the pane's dir listing or buffer, so a click on that strip runs whatever row of the listing is under it. handleMouse's hover path (js/bred.mjs) already climbs from e.target with closest('[data-run], [data-hover]'), and the data-runaux branch below weRun already does the same, so weRun is the one place that does not."
+    },
+    {
+      "id": "ch392",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a copy from another app is appended to the previous cut line, and rewrites the clipboard",
+      "files": [
+        "js/cut.mjs",
+        "test/cut.mjs"
+      ],
+      "repro": "Cut a line in an editor buffer (C-k, command name 'cut line'), then switch to another app and copy some text. js/main.mjs's watchClip sends clip.new for it (lastClipWrite only suppresses bred's own writes), and js/cut.mjs's clip.new handler calls Cut.add(text). add() merges whenever Cmd.last() is 'Cut Line' and the ring is non-empty, and switching apps runs no bred command, so $last is still 'Cut Line' from the cut. The external copy is appended to the previous cut line's entry (grow), the Cuts buffer shows both glued together, and add() then calls clip.write, overwriting the system clipboard with the merged text. Every later external copy keeps merging into the same head until some other bred command runs. In test/cut.mjs: setRing(['old']), Cmd.add('Cut Line', () => {}), Cmd.exec('Cut Line'), then call the captured clip.new callback with { err: 0, text: 'copied' }; the ring becomes ['oldcopied'] with length 1 instead of ['copied','old']."
     }
   ],
   "measures": {

@@ -238,6 +238,50 @@ test('watch', 'opening a watch writes no WODE debug line',
        equal(debris.length, 0, 'opening a watch wrote: ' + debris.join(' | '))
      })
 
+// The change listener is the other half of that rule: it runs on every save of
+// every watched file, so it must not print either. `changed()` logged 'WODE 👀
+// watch ev' and the whole event object to the console before it marked the
+// buffers -- two lines per change in devtools, from the one function the
+// module's own comment warns about doing *anything* in (with the log file open
+// in a buffer, writing while handling a change is how a watch feeds itself).
+//
+// The message-log pin above reads `Mess.d`; this one reads `console.log`, which
+// the ch183-ch226 sweep never looked at. Both are the same defect: a debug line
+// on an ordinary path, where the path is "you saved a file".
+test('watch', 'a change event writes nothing to the console',
+     async () => {
+       let debug, first, f, log, logged
+
+       f = fakeTron()
+       globalThis.tron = f.tron
+       Watch.init()
+       first = bufWith([])
+       first.stat = { mtimeMs: 1 }
+       Watch.watch(first, '/tmp/bred-watch-quiet.mjs')
+       await tick()
+       equal(f.handlers.length, 1, 'the watch really opened: ' + JSON.stringify(f.calls))
+
+       log = console.log
+       debug = console.debug
+       logged = []
+       console.log = (...args) => logged.push(args)
+       console.debug = (...args) => logged.push(args)
+       try {
+         f.handlers[ 0 ].cb({ type: 'change', stat: { mtimeMs: 99 } })
+         // `Tron.on` delivers on a timeout, so the listener has not run yet.
+         await tick()
+       }
+       finally {
+         console.log = log
+         console.debug = debug
+       }
+
+       // The event really reached the listener, so the empty console below is
+       // not an event that never arrived.
+       equal(first.modifiedOnDisk, 1, 'the change did not reach the buffer')
+       equal(logged.length, 0, 'a change event logged: ' + JSON.stringify(logged))
+     })
+
 // A watch is one per path, and the reason is the inotify budget, not the
 // buffer: two buffers on one file (Rich holds a .md, then `e` opens the same
 // file as an Ed buffer) share the one watch and each is told the file changed.

@@ -58,9 +58,9 @@ function watch
   (err2, data) {
     // NB Beware of doing anything in here that modifies the file being watched,
     //    because that may cause recursive behaviour. Eg d when --logfile and
-    //    log file is open in a buffer.
-    console.log('WODE 👀 watch ev')
-    console.log({ data })
+    //    log file is open in a buffer. The listener is also silent: it runs on
+    //    every save of every watched file, so a debug line here is output the
+    //    user did not ask for (test/watch.mjs pins it).
     if (data.type == 'change')
       rec.bufs.forEach(b => {
                          // A buffer closed between the event and this timer

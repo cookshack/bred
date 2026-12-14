@@ -1,17 +1,17 @@
 # Workers: the rig after the loop
 
-A design for the next rig, written after round 70. `doc/Loop.md` is not
-rewritten: its 70 rounds are the reason for this file. `doc/Loop.md` stays the
-record of what the loop did; this file is the proposal for what replaces it.
+The rig that replaced the round-based loop, written after round 70.
+`doc/Loop.md` is not rewritten: its 70 rounds are the reason for this file, and
+it stays the record of what the loop did.
 
-Status: **built, 2026-11-26.** Reviewed by the loop's scheduler in `A102.md`;
-five disagreements raised, all accepted, and the supply section rewritten with
-the measured yield of four candidate hunts (two of them nil). Every step in
-"Order of work" is now in `main`: the lease fix, `pick --claim`/`merge <id>`,
-`note`/`merges.jsonl`/`settle`, `file`, the queue-write guards, the run's state in
-`out/loop/`, `pick --triage`, and the supervisor `bin/loop-run.mjs`. It is the
-authoritative description of what a worker is; `doc/Loop.md` remains the history
-of the previous rig and the gate.
+Status: **built, 2026-11-26, and in use.** Reviewed by the loop's scheduler in
+`A102.md`; five disagreements raised, all accepted, and the supply section
+rewritten with the measured yield of four candidate hunts (two of them nil).
+Every step in "Order of work" is in `main`: the lease fix, `pick --claim`/
+`merge <id>`, `note`/`merges.jsonl`/`settle`, `file`, the queue-write guards, the
+run's state in `out/loop/`, `pick --triage`, and the supervisor
+`bin/loop-run.mjs`. It is the authoritative description of what a worker is;
+`doc/Loop.md` remains the round-based path, its history and the gate.
 
 Supersedes `doc/Loop-upgrade.md`'s tracks B (lane lifecycle) and E (pipeline
 cadence) — this is a simpler answer to the same problems — and its track D
@@ -578,10 +578,11 @@ been verified; one produced by a command in `bin/` has.
 
 ## Relation to `doc/Loop.md`
 
-This file sits **beside** the loop's protocol, not in place of it, until the
-first three steps are built and a worker has landed a real item. It does not
-supersede it, for one reason: `doc/Loop.md`'s round table is the only narrative
-of rounds 1–70, and it is what makes `doc/loop/round-*.md` findable.
+This file sits beside the loop's protocol, not in place of it: `round` and
+`land` still work, and `doc/Loop.md`'s round table is the only narrative of
+rounds 1–70 and what makes `doc/loop/round-*.md` findable. The difference is
+what a run does -- a worker takes one item to `main` by `merge`, where a
+scheduler used to dispatch a round.
 
 Sections of `doc/Loop.md` that remain authoritative as written:
 
@@ -592,5 +593,5 @@ Sections of `doc/Loop.md` that remain authoritative as written:
 - the queue's field semantics and `doc/loop/plan-agreed.md`'s kernel.
 
 Everything in `doc/Loop.md` about the scheduler — the dispatch step, the clock,
-`round` as the only road to `main`, the helper/groom cadence — is what this file
-proposes to replace, and until the steps above land, the old path still works.
+`round` as the only road to `main`, the helper/groom cadence — is what this rig
+replaced; the round path stays available.

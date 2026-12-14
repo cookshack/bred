@@ -1,19 +1,23 @@
 # Unattended agent loop
 
-Status: handover after round 69, 2026-11-25. Main is the round-69 tip, green
-(2117+ tests passing, 2 pending, check clean, 0 queue problems). The agreed
-plan, `doc/loop/plan-agreed.md`, is implemented through P6's cadence; P6's lane
-pool and area-aware picks are parked by the plan's own criterion. Man is 0 words
-on 0 pages in every section, code 19 of 20 translated. The next items are in
-`doc/loop/queue.json`
-(the view in `doc/Loop-queue.md` is generated); a bounded event-union hunt
-after round 47 filed three code triages (c10–c12), recorded in
-`doc/loop/hunt-2026-11-25.md`. The two designs the queue supersedes
-are `doc/Loop-upgrade.md` and `doc/loop/plan-2026-11-24.md`, kept for their
-reasoning. This file is the protocol;
-`doc/loop/round-<n>.md` is the per-round record; `out/loop/` in the checkout
-holds the run's live state and `bred-loop/` in the session's worktree root holds
-the leases and scratch.
+Status: **the round-based path, and its history.** This protocol ran seventy
+rounds; `round` and `land` still work, but the rig in use since 2026-11-26 is
+the worker loop in `doc/Loop-workers.md`, where one worker takes one item to
+`main` by `merge`. That file names the sections below that stay authoritative
+(the gate, "Rules that earned their place", the round table, and
+`doc/Man.md`'s scoreboard). The queue is `doc/loop/queue.json` and
+`bin/loop.mjs status` is the live account of a run -- neither is copied here.
+
+At the handover after round 69 (2026-11-25) main was that round's tip, green,
+with `doc/loop/plan-agreed.md` implemented through P6's cadence and P6's lane
+pool and area-aware picks parked by the plan's own criterion. Man measured 0
+lost words in every section and 19 of 20 event types were translated. The
+bounded event-union hunt after round 47 filed three code triages (c10–c12),
+recorded in `doc/loop/hunt-2026-11-25.md`. The designs this file and the worker
+rig supersede are `doc/Loop-upgrade.md` and `doc/loop/plan-2026-11-24.md`, kept
+for their reasoning. `doc/loop/round-<n>.md` is the per-round record; `out/loop/`
+in a checkout holds a run's live state and `bred-loop/` in the session's
+worktree root holds the leases and scratch.
 
 The run is no longer the only thing moving `main`: other agents and the user
 commit to it while the loop works. The protocol now assumes that (see "Working
@@ -159,7 +163,7 @@ columns in one queue, not separate loops.
    1`; `round` refuses otherwise, and a run with no clock is a refusal too.
    Finishing before `stopNew` with dispatchable work is a failed run, not a
    short one.
-1. `bin/loop.mjs status` is the re-entry point: tip, last verified tip, lane
+1. `bin/loop.mjs status` is the re-entry point: tip, the last round record, lane
    tips, queue counts, claims, parked branches, dirty paths. `pick` returns
    the ready items whose files are disjoint and neither dirty nor hot.
 2. Mark the chosen items `in-round` in `doc/loop/queue.json` (then

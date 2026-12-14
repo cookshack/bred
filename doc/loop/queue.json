@@ -9989,7 +9989,7 @@
       "area": "tooling",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "the merge gate runs the whole suite as one mocha process at the 2s default, so a green row parks on a test npm test passes",
       "files": [
@@ -9998,7 +9998,8 @@
         "test/loop.mjs"
       ],
       "repro": "merge any row while the rig is busy: the gate's suite fails with 'Timeout of 2000ms exceeded' in test/main-code-search.mjs (the cap case takes 2213ms), a test bin/run-tests passes at its 5s default; opts.suite is 'npx mocha --exit' in both round and merge",
-      "note": "Fixed by the operator while the rig was blocked: both `round` and `merge` spawned `npx mocha --exit` at the integrated tip, one process for every file at mocha's 2000 ms default, so a green row parked on test/main-code-search.mjs (2213 ms at main; 4-5.6 s under load). Reproduced in the canonical checkout: 22 passing, 1 Timeout at 2 s. The gate now runs the repo's own suite (`npm test`: one mocha per file, 5 s timeout, JOBS workers) through one `gateSuite()` helper shared by both commands (b83cc53c), which is also the single-process shape the repo left behind for memory reasons. The red-suite test's fake `npm` now fails on test and passes on `run check` (0b040a4a). Landed by hand because th50 cannot pass the gate it fixes."
+      "note": "Fixed by the operator while the rig was blocked: both `round` and `merge` spawned `npx mocha --exit` at the integrated tip, one process for every file at mocha's 2000 ms default, so a green row parked on test/main-code-search.mjs (2213 ms at main; 4-5.6 s under load). Reproduced in the canonical checkout: 22 passing, 1 Timeout at 2 s. The gate now runs the repo's own suite (`npm test`: one mocha per file, 5 s timeout, JOBS workers) through one `gateSuite()` helper shared by both commands (b83cc53c), which is also the single-process shape the repo left behind for memory reasons. The red-suite test's fake `npm` now fails on test and passes on `run check` (0b040a4a). Landed by hand because th50 cannot pass the gate it fixes.",
+      "doneHash": "b83cc53c3057ac83e7114c8a1976f3b6cca7812b"
     },
     {
       "id": "ch368",

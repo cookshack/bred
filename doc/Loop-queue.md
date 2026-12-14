@@ -40,6 +40,7 @@ busy is `next`, whatever its status was before.
 |----|------|------|--------|-------|-------|
 | ch368 | core | a1 | triage | changing core.theme.mode does not re-theme the running window | js/wode-theme.mjs, js/ed.mjs, test/wode-theme.mjs |
 | ch369 | core | a2 | triage | a reconfOpts name nothing declares registers a listener that can never fire | test/opt-read.mjs |
+| th51 | tooling | a3 | triage | bin/loop-stamp and bin/oc-conformance export helpers only their own file calls | bin/loop-stamp.mjs, bin/oc-conformance.mjs, test/module-exports.mjs |
 
 ## Done
 

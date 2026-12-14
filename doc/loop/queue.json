@@ -10505,7 +10505,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "compare buffers with a buffer that has no editor (Messages, About, Dir) diffs it as an empty file instead of refusing",
       "files": [
@@ -10514,7 +10514,8 @@
       ],
       "repro": "from a file buffer, run 'compare buffers', then Enter on Messages in the switch list: a Compare buffer appears claiming the whole file was deleted, instead of the 'Compare: not a text buffer' message the same command gives when the first buffer has no editor. Only the first buffer is checked: js/compare.mjs's command guards bufA.anyView(1)?.ed, and the picked buffer goes straight to doCompare, where text() answers '' for a view with no editor (it only reads v.ed.state). The switch list is the whole buffer ring, so Messages, About, Help and every Dir buffer are one Enter away.",
       "notes": "found by reading js/compare.mjs after pick --claim exited 2 (ch386 held lane a2), TRY.md had no new entry and every recorded hunt surface was clean: the guard is on the buffer the command was invoked from and never on the one the user picks.",
-      "note": "js/compare.mjs's 'compare buffers' guarded only the buffer it was run from, so the buffer picked in the switch list went straight to doCompare and text() answered '' for a view with no editor: picking Messages, About, Help or a Dir buffer produced a Compare buffer claiming the whole file was deleted. The guard is now a textual(b) predicate asked of both buffers, refusing with the same 'Compare: not a text buffer'. test/compare.mjs drives the real switch prompt: red at base as one Compare buffer with a whole-file deletion patch and no message, green after as no Compare buffer plus the message; a companion case pins that two editor buffers still compare, with their hunk. npm run check clean, merge gate landed at 21128f1f."
+      "doneHash": "21128f1f",
+      "proof": "npx mocha --exit test/compare.mjs"
     },
     {
       "id": "th60",

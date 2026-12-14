@@ -66,13 +66,19 @@ function grow
 
 export
 function add
-(s) {
+(s, external) { // external: the text came from another app's clipboard, not a cut
   if (s && s.length) {
     let last, ring
 
     ring = shared().ring
     last = Cmd.last()
-    if ([ 'Cut Line' ].includes(last)
+    // `clip.new` is a copy made in another app, and switching apps runs no bred
+    // command, so `last` is still 'Cut Line' from the cut made before it. That
+    // read as another line of the same cut: the copy was glued onto the previous
+    // entry (and the clipboard rewritten with both), and every later copy kept
+    // joining the same head until another command ran.
+    if ((external == null)
+        && [ 'Cut Line' ].includes(last)
         && ring.length) {
       ring[0] += s
       grow(s)
@@ -176,6 +182,6 @@ function init
                           Mess.log('clip.new: ' + err.message)
                           return
                         }
-                        add(data.text)
+                        add(data.text, 1)
                       })
 }

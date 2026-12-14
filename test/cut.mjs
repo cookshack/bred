@@ -122,6 +122,24 @@ test('clip.new', 'adds clip text',
        equal(ring.join(','), 'clip-txt')
      })
 
+// A copy made in another app arrives through `clip.new`, and switching apps
+// runs no bred command, so `Cmd.last()` is still 'Cut Line' from the cut made
+// before it. The merge rule read that as another line of the same cut: the copy
+// was glued onto the previous entry and the system clipboard was rewritten with
+// both, and every later copy kept joining the same head until another command
+// ran.
+test('clip.new', 'a copy after a cut line is its own entry',
+     async () => {
+       setRing([ 'base' ])
+       Cmd.add('Cut Line', () => {})
+       Cmd.exec('Cut Line', undefined, 1)
+       clipCb({ err: 0, text: 'copied' })
+       await new Promise(r => setTimeout(r, 0))
+       equal(_shared.cut.ring.length, 2)
+       equal(Cut.nth(0), 'copied')
+       equal(Cut.nth(1), 'base')
+     })
+
 test('clip.new', 'error logs and returns',
      async () => {
        setRing([])

@@ -412,13 +412,18 @@ function fill
 
     f.name = f.name || '???'
 
+    // The name is `text-overflow: ellipsis`, so a long one is clipped and the
+    // hover has to be where the whole of it can be read. `data-hover` is that
+    // hover; `title` drew the browser's own bubble instead, which does not take
+    // the theme and is not how the rest of the app says "here is the text"
+    // (`AGENTS.md`, "Hover text").
     name = div(f.name + (file ? '' : '/'),
                'dir-name',
                { 'data-type': type,
                  'data-name': f.name,
                  'data-path': join(path, f.name) + (type == 'd' ? '/' : ''),
                  'data-run': 'open link',
-                 title: f.name + (file ? '' : '/') })
+                 'data-hover': f.name + (file ? '' : '/') })
 
     if (f.stat?.link) {
       let cls
@@ -427,7 +432,7 @@ function fill
       linkTarget = [ span('→', 'dir-link-arrow' + cls),
                      span(U.shortHome(f.stat.target || '?'),
                           'dir-link-dest',
-                          { title: f.stat.linkDest || f.stat.target || '' }) ]
+                          { 'data-hover': f.stat.linkDest || f.stat.target || '' }) ]
     }
 
     on = marked.has(f.name) ? ' on' : ''

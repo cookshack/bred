@@ -34,6 +34,12 @@ last two hours, not counting the loop's own commits. An item whose files are
 busy is `next`, whatever its status was before.
 
 <!-- loop:queue -->
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| th52 | tooling | a1 | triage | a filing on an empty queue always takes lane a1, so two of them starve pick while a2 and a3 are free | bin/loop.mjs, test/loop.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

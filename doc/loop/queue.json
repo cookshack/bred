@@ -10060,6 +10060,21 @@
       "doneHash": "2ad55749",
       "proof": "npx mocha test/module-exports.mjs",
       "note": "Dropped the export word from seven helpers in two bin/ modules that only their own file calls: bin/loop-stamp.mjs's stampFile and headFile (state reads both), and bin/oc-conformance.mjs's valid, empty, merge, makeTranslator and cli (classify and cli call the first four, the import.meta.url guard at the foot of the file calls cli). No Stamp.<name> or Conf.<name> outside each module names any of them; the functions and their callers are unchanged. The pin is test/module-exports.mjs, whose modules list now holds both files under the aliases the tree imports them as (Stamp, Conf): red at base naming exactly 'headFile, stampFile' then 'cli' (the gate ran it), green after (5 passing), with test/code-conformance.mjs green (189 passing across it, test/loop.mjs and the pin) and npm run check clean. Landed at b480f55c."
+    },
+    {
+      "id": "th52",
+      "area": "tooling",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a filing on an empty queue always takes lane a1, so two of them starve pick while a2 and a3 are free",
+      "files": [
+        "bin/loop.mjs",
+        "test/loop.mjs"
+      ],
+      "repro": "Take an empty queue and file two reports: suggestLane sees all three lanes at load 0 and leastLoaded takes the first, so both land on a1. A worker then leases a1. pick --claim --triage exits 2 (nothing available) with both rows open, and a2/a3 hold no row and no claim. Observed twice on the 2026-12-14 run: ch367 and ch368 both on a1, then ch368 and th51 both on a1, each time after an empty-queue filing; two workers lost their first pick and fell through to the supply step. Suggested rule: break the load tie by rotating (the queue length, or the new id) instead of taking lanes[0], so consecutive filings spread.",
+      "notes": "found by the 2026-12-14 run, operator-filed from the worker reports"
     }
   ],
   "measures": {

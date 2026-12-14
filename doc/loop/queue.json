@@ -10582,7 +10582,8 @@
       ],
       "repro": "open a markdown buffer with *italic* and **bold** on one line: both come out in the same colour, neither slanted nor heavy. themeStyles in js/wode-theme.mjs maps tags.emphasis and tags.strong to the identical entry { tag, color: Theme.fg('bold') } and sets no fontStyle or fontWeight, so the CSS the highlighter emits is a colour and nothing else. Measured with CMLang.highlightingFor over the real theme extension plus the HighlightStyle module rules: emphasis -> .x {color: #002b36;} and strong -> .y {color: #002b36;}",
       "doneHash": "fc4108d9",
-      "proof": "npx mocha --exit test/wode-theme.mjs"
+      "proof": "npx mocha --exit test/wode-theme.mjs",
+      "note": "A markdown *x* and a **x** were drawn identically: themeStyles in js/wode-theme.mjs gave tags.emphasis and tags.strong the same entry, color: Theme.fg('bold'), with no fontStyle and no fontWeight, so the only CSS the highlighter emitted for either tag was a colour. The parser is not at fault -- the vendored grammar maps Emphasis to tags.emphasis and StrongEmphasis to tags.strong -- so the theme lost the distinction. Measured by building a state from the real theme extension and reading CMLang.highlightingFor plus the HighlightStyle module's rules: both tags answered a single rule, color only. Emphasis now carries fontStyle italic (and names the theme's own emphasis rule, the same colour as before) and strong carries fontWeight bold. test/wode-theme.mjs reads the emitted CSS for the two tags and fails on both counts at the old code, passes now; check is clean and the suite passed at the integrated tip."
     },
     {
       "id": "ch391",

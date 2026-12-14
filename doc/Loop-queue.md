@@ -34,12 +34,6 @@ last two hours, not counting the loop's own commits. An item whose files are
 busy is `next`, whatever its status was before.
 
 <!-- loop:queue -->
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch382 | core | a1 | triage | the switch prompt's history keeps its position between openings | js/switch.mjs, test/switch.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -626,6 +620,7 @@ busy is `next`, whatever its status was before.
 | ch380 | core | a1 | done:4902e029 | AGENTS.md names bin/postinstall, and nothing guards the paths AGENTS.md sends a reader to | AGENTS.md, test/agents-doc.mjs |
 | ch381 | core | a2 | done:bcc17673 | a nested prompt drops its under list, so marked-file Chmod still takes over the window | js/prompt.mjs, js/dir-ops.mjs, test/prompt-nest.mjs |
 | th59 | tooling | a3 | done:7fdec74f | a Pane.onSetBuf scan counts one freed handle as all of them freed, so a half-freed module passes the leak rule | test/ext-free.mjs |
+| ch382 | core | a1 | done:bf41c24a | the switch prompt's history keeps its position between openings | js/switch.mjs, test/switch.mjs |
 
 ## Retired
 

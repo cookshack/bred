@@ -10310,7 +10310,7 @@
       "area": "tooling",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "hunt",
       "title": "the devtools broadcast is sent with no listener, so the channel is dead",
       "files": [
@@ -10318,7 +10318,9 @@
         "bin/check-tron-channels.mjs",
         "test/check-tron-channels.mjs"
       ],
-      "repro": "in js/main.mjs the devtools-opened and devtools-closed handlers call webContents.send('devtools', ...) four times, and no Tron.on('devtools') exists in js/ or ext/ since d9e1b707 removed the toggle button; a broadcast nobody listens to is a message that only costs a wakeup, and the rule is webContents.send('<literal>') must have a Tron.on('<literal>') in js/ or ext/"
+      "repro": "in js/main.mjs the devtools-opened and devtools-closed handlers call webContents.send('devtools', ...) four times, and no Tron.on('devtools') exists in js/ or ext/ since d9e1b707 removed the toggle button; a broadcast nobody listens to is a message that only costs a wakeup, and the rule is webContents.send('<literal>') must have a Tron.on('<literal>') in js/ or ext/",
+      "doneHash": "b92f95ed",
+      "proof": "npx mocha test/check-tron-channels.mjs"
     },
     {
       "id": "th58",

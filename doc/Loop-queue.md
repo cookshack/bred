@@ -34,6 +34,12 @@ last two hours, not counting the loop's own commits. An item whose files are
 busy is `next`, whatever its status was before.
 
 <!-- loop:queue -->
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch383 | core | a2 | triage | a window opened with 'new window' cannot reach its Code server or GitHub: bred-new-window.html's connect-src omits 127.0.0.1 and api.github.com | bred-new-window.html, test/csp.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

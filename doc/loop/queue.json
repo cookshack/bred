@@ -10427,6 +10427,20 @@
       "note": "The switch prompt keeps its buffer between openings and reset its history only inside the branch that created that buffer, so the walk position outlived a close: after A-p twice to the oldest entry, the next C-x b started at the top, its first A-p said 'Start of history' and left the line empty, and `current` still held the previous prompt's text. Moved hist.reset() out of the creation branch so it runs on every sw(), which is what js/prompt.mjs already does with the history it is handed. Pinned by test/switch.mjs's 'reopening the prompt starts at the newest entry', which drives the real A-p key through Em.handle and fails at base ('' != 'newest'), plus test/switch.mjs's 8 existing cases, test/hist.mjs and test/prompt-history.mjs (47 passing) and npm run check green after.",
       "doneHash": "bf41c24a",
       "proof": "npx mocha --exit test/switch.mjs"
+    },
+    {
+      "id": "ch383",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a window opened with 'new window' cannot reach its Code server or GitHub: bred-new-window.html's connect-src omits 127.0.0.1 and api.github.com",
+      "files": [
+        "bred-new-window.html",
+        "test/csp.mjs"
+      ],
+      "repro": "open a Code buffer in a window started with M-x 'new window': ext/code/comm.mjs hands OpenCode.make the http://127.0.0.1:PORT that js/main-code-server.mjs builds, and bred-new-window.html's connect-src lists no 127.0.0.1, so every request and the event stream is a CSP violation and the session never updates; js/vc-github.mjs's fetch to https://api.github.com is blocked the same way. bred.html allows both"
     }
   ],
   "measures": {

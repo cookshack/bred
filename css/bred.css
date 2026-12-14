@@ -1382,11 +1382,6 @@ span.core-leadingSpace,
   color: var(--clr-emph);
 }
 
-#paneStartMarker {
-  visibility: hidden;
-  display: flex;
-}
-
 .bred-about-ww,
 .bred-help-ww,
 .bred-welcome-ww {

@@ -10400,13 +10400,15 @@
       "area": "tooling",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "a Pane.onSetBuf scan counts one freed handle as all of them freed, so a half-freed module passes the leak rule",
       "files": [
         "test/ext-free.mjs"
       ],
-      "repro": "test/ext-free.mjs's paneLeftovers computes unfreed = handles.filter(h => freed.includes(h)).length == 0 ? handles.length : 0, so with two Pane.onSetBuf handles in init() and only one handle.free() in free() the filter is non-empty, unfreed reads 0, and the extension reports clean"
+      "repro": "test/ext-free.mjs's paneLeftovers computes unfreed = handles.filter(h => freed.includes(h)).length == 0 ? handles.length : 0, so with two Pane.onSetBuf handles in init() and only one handle.free() in free() the filter is non-empty, unfreed reads 0, and the extension reports clean",
+      "doneHash": "7fdec74f",
+      "proof": "npx mocha --exit test/ext-free.mjs"
     },
     {
       "id": "ch382",

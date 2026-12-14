@@ -38,7 +38,6 @@ busy is `next`, whatever its status was before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| th59 | tooling | a3 | triage | a Pane.onSetBuf scan counts one freed handle as all of them freed, so a half-freed module passes the leak rule | test/ext-free.mjs |
 | ch382 | core | a1 | triage | the switch prompt's history keeps its position between openings | js/switch.mjs, test/switch.mjs |
 
 ## Done
@@ -626,6 +625,7 @@ busy is `next`, whatever its status was before.
 | ch379 | core | a3 | done:258a7a00 | core's lint free leaves the Tron.on('lsp') listener registered, so an unloaded extension still handles lsp diagnostics and a reload adds a second one | ext/core/lint.mjs, test/ext-free.mjs |
 | ch380 | core | a1 | done:4902e029 | AGENTS.md names bin/postinstall, and nothing guards the paths AGENTS.md sends a reader to | AGENTS.md, test/agents-doc.mjs |
 | ch381 | core | a2 | done:bcc17673 | a nested prompt drops its under list, so marked-file Chmod still takes over the window | js/prompt.mjs, js/dir-ops.mjs, test/prompt-nest.mjs |
+| th59 | tooling | a3 | done:7fdec74f | a Pane.onSetBuf scan counts one freed handle as all of them freed, so a half-freed module passes the leak rule | test/ext-free.mjs |
 
 ## Retired
 

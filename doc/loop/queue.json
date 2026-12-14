@@ -10593,14 +10593,16 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "hunt",
       "title": "a click runs the data-run command of an element the pointer is not on: weRun scans every element at the point, not the clicked element's ancestors",
       "files": [
         "js/Em.mjs",
         "test/em-click.mjs"
       ],
-      "repro": "Em.originalHandle's weRun takes document.elementsFromPoint(clientX, clientY) and returns the first element in that list carrying data-run. elementsFromPoint answers every element whose box contains the point in paint order, including the ones painted under the element clicked, so a click on any spot an element covers still finds the covered row's command. Stub elementsFromPoint to answer [ cover, viewEle, row ] with data-run on row only, dispatch a click whose target is cover, and the row's command runs. In the app the menu's dropdown is the case to expect: .bred-context.bred-open has a 0.3rem padding-top and a 1px border with no data-run, and it is drawn over the pane's dir listing or buffer, so a click on that strip runs whatever row of the listing is under it. handleMouse's hover path (js/bred.mjs) already climbs from e.target with closest('[data-run], [data-hover]'), and the data-runaux branch below weRun already does the same, so weRun is the one place that does not."
+      "repro": "Em.originalHandle's weRun takes document.elementsFromPoint(clientX, clientY) and returns the first element in that list carrying data-run. elementsFromPoint answers every element whose box contains the point in paint order, including the ones painted under the element clicked, so a click on any spot an element covers still finds the covered row's command. Stub elementsFromPoint to answer [ cover, viewEle, row ] with data-run on row only, dispatch a click whose target is cover, and the row's command runs. In the app the menu's dropdown is the case to expect: .bred-context.bred-open has a 0.3rem padding-top and a 1px border with no data-run, and it is drawn over the pane's dir listing or buffer, so a click on that strip runs whatever row of the listing is under it. handleMouse's hover path (js/bred.mjs) already climbs from e.target with closest('[data-run], [data-hover]'), and the data-runaux branch below weRun already does the same, so weRun is the one place that does not.",
+      "doneHash": "ea45e27f",
+      "proof": "node node_modules/mocha/bin/mocha.js --exit --timeout 5000 test/em-click.mjs"
     },
     {
       "id": "ch392",

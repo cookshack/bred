@@ -3752,7 +3752,6 @@ test('middle click', 'a middle click in the message log is blocked',
        // is Bred's own, so the button is cancelled here as well
        equal(middle(agent, 'mouseup', 2), true, 'the header right mouseup is blocked')
        equal(middle(agent, 'mousedown', 2), true, 'the header right mousedown is blocked')
-       equal(middle(text, 'mouseup', 2), true, 'a right click on the log is blocked too')
 
        event = new globalThis.window.MouseEvent('mouseup', { button: 0,
                                                              bubbles: 1,
@@ -3798,10 +3797,12 @@ test('middle click', 'the header agent toggles between build and planner',
      })
 
 // The prompt keeps the focus while it is open, so the toggle has to set the
-// code buffer's agent rather than the prompt's own.
+// code buffer's agent rather than the prompt's own. The prompt editor also has
+// to keep the middle click paste: the header cancels that button, the editor
+// wants it.
 test('middle click', 'the header agent toggles while the prompt has the focus',
      async () => {
-       let agent, buf, panes, promptBuf, view
+       let agent, buf, cm, panes, promptBuf, view
 
        function middle
        (el) {
@@ -3814,6 +3815,15 @@ test('middle click', 'the header agent toggles while the prompt has the focus',
                           preventDefault: () => {},
                           stopPropagation: () => {} } },
                    view)
+       }
+
+       function blocked
+       (el, type) {
+         let e
+
+         e = new globalThis.window.MouseEvent(type, { button: 1, bubbles: 1, cancelable: 1 })
+         el.dispatchEvent(e)
+         return e.defaultPrevented
        }
 
        ({ panes, buf } = await setupPrompt())
@@ -3830,6 +3840,13 @@ test('middle click', 'the header agent toggles while the prompt has the focus',
        middle(agent)
        equal(buf.opts.get('code.agent'), 'build', 'the code buffer takes the toggle')
        equal(promptBuf.opts.get('code.agent'), undefined, 'the prompt buffer is left alone')
+
+       // the prompt is not inside the guarded header or log: the gesture that
+       // pastes into it has to survive. Dispatching here also catches the guard
+       // being hung on `.code-ww`, which contains the prompt.
+       cm = view.ele.querySelector('.code-prompt-w')
+       equal(blocked(cm, 'mouseup'), false, 'the prompt keeps its middle click paste')
+       equal(blocked(cm, 'mousedown'), false, 'and its press is left alone too')
      })
 
 test('focus', 'focusing by position makes the prompt current',

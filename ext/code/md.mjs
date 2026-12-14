@@ -22,15 +22,12 @@ excludedNodes = [ 'InlineCode', 'FencedCode', 'CodeBlock', 'Table' ]
 // models reach for.
 mathLangs = [ 'math', 'latex', 'tex' ]
 
-// Chromium pastes the primary selection on a non-primary release, into whatever
-// editable buf has the focus -- a middle click on a link opens it (via auxclick)
-// and would paste too. So cancel both the press and the release for every button
-// that is not the primary. A right click's menu is Bred's own, from the
-// contextmenu event, so there is no browser default to keep for it either.
+// middle click opens a link (via auxclick); don't let it paste the primary
+// selection into whatever editable buf currently has focus
 export
 function blockPaste
 (event) {
-  if (event.button) {
+  if (event.button == 1) {
     event.preventDefault()
     return 1
   }

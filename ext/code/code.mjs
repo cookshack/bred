@@ -3096,15 +3096,32 @@ function updateNav
     buf.views.forEach(applyNav)
 }
 
+// The header is read only, and a non-primary release pastes the primary
+// selection into whichever editable buf has the focus -- the prompt, while it is
+// open. Cancel the button on the header only: the aux click still reaches the
+// agent toggle (auxclick fires after this), a right click's menu is Bred's own
+// (from the contextmenu event), and the prompt editor keeps the paste gesture.
+function blockNonPrimary
+(event) {
+  if (event.button) {
+    event.preventDefault()
+    return 1
+  }
+  return 0
+}
+
 function viewInit
 (view, spec, cb) { // (view)
-  let w
+  let h, w
 
-  // the code view is read only apart from the prompt: a middle click anywhere
-  // over it -- the transcript, the header's agent toggle -- would paste the
-  // primary selection into whatever editable buf has focus (on mouse up), so
-  // the whole view cancels the button, not just the message log
-  w = view.ele?.querySelector?.('.code-ww')
+  h = view.ele?.querySelector?.('.code-h')
+  if (h) {
+    h.onmousedown = blockNonPrimary
+    h.onmouseup = blockNonPrimary
+  }
+  // the message log is read only too, and a middle click on one of its links
+  // opens the link; the same release must not paste into the focused prompt
+  w = view.ele?.querySelector?.('.code-w')
   if (w) {
     w.onmousedown = blockPaste
     w.onmouseup = blockPaste
@@ -3116,10 +3133,7 @@ function viewInit
   if (view.buf?.vars('code')?.thinkingHidden) {
     w = view.ele?.querySelector?.('.code-w')
     if (w) {
-      let h
-
       Css.add(w, 'code-thinking-hidden')
-      h = view.ele.querySelector('.code-h')
       if (h) {
         let img
 

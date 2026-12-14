@@ -10150,6 +10150,19 @@
       ],
       "repro": "The frame's start marker is divCl('startMarker') (js/frame.mjs), an empty div that js/Pane.mjs and js/pane.mjs reach through frame.startMarker.nextElementSibling: it is a layout anchor, not a styled box. Nothing in the tree gives any element the id paneStartMarker (the string appears nowhere outside css/bred.css), so '#paneStartMarker { visibility: hidden; display: flex }' cannot match and has not since the marker became a class. Empty and childless, the marker draws nothing whether the rule matches or not, so the rule is dead rather than the class missing a rule. Delete it.",
       "notes": "The id half of the reverse CSS hunt whose class half is ch371: every id a stylesheet rules, against the id the code creates. 11 id selectors in css/ and ext/*/*.css -- echo, mini, mini-execute, mini-panel, mini-panel-l and outer (all divId/divIdCl in js/win.mjs), two048/minesweeper canvases (getElementById), and the sample stylesheets -- and paneStartMarker is the one nothing creates."
+    },
+    {
+      "id": "ch373",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the suite's cap test writes 120 sessions one transaction at a time, so it times out under the 2s default and reddens every lane's suite",
+      "files": [
+        "test/main-code-search.mjs"
+      ],
+      "repro": "Run npx mocha test/main-code-search.mjs at main (39e6ff28): listSessions > 'stops at the cap and says there is more' fails with 'Timeout of 2000ms exceeded' and passes only with --timeout 30000, taking 3.7s. The cost is the setup: test/main-code-search.mjs's store() runs one db.prepare().run() per row, each its own transaction, so 120 sessions cost 120 fsyncs. Measured against this tree's better-sqlite3 on the same filesystem: 120 rows inserted one transaction at a time = 8582ms, the same 120 in one db.transaction() = 36ms, and the first-prompt SELECTs for all 120 = 4ms. bin/run-tests gives 5s per test, which this exceeds under the load of three workers running suites, so bin/loop.mjs merge fails at 'suite failed at <tip>' for items that did not touch this file. Fix: wrap store()'s rows.forEach in db.transaction(...), or set the timeout on this test, and the whole setup is 36ms."
     }
   ],
   "measures": {

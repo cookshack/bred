@@ -43,6 +43,7 @@ busy is `next`, whatever its status was before.
 | th54 | tooling | a1 | triage | pick --claim says nothing is available and never names the skip, so a worker reads the queue as empty | bin/loop.mjs, test/loop.mjs |
 | ch371 | core | a3 | triage | the buffer switch rules .switch-name.busy, and nothing ever adds busy to a switch name | css/switch.css |
 | ch372 | core | a2 | triage | css/bred.css rules #paneStartMarker, an id no element has: the start marker is the startMarker class | css/bred.css |
+| ch373 | core | a1 | triage | the suite's cap test writes 120 sessions one transaction at a time, so it times out under the 2s default and reddens every lane's suite | test/main-code-search.mjs |
 
 ## Done
 

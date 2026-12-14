@@ -19,7 +19,7 @@
 //
 // Everything is derived from git where git can answer. A resumed agent should
 // not have to trust a paragraph written by a dead one: `status` prints the
-// trailers, the last verified tip, the parked branches and the lane worktrees,
+// trailers, the last round record, the parked branches and the lane worktrees,
 // and says plainly whether main is ahead of the record.
 
 import { execFileSync } from 'node:child_process'
@@ -496,16 +496,18 @@ function status
 
   console.log('root       ' + root)
   console.log('main       ' + commit)
-  // "none" is not a fault on this rig. Only `round` writes a record, and the
-  // supervisor rig lands by `merge`, so a run with no rounds has no trailer and
-  // nothing is unverified -- saying only "none" read as a broken step (which it
-  // did, for a whole night).
+  // `record` and not `verified`: the value is the tip a round recorded, and on
+  // this rig nothing writes one. A row labelled `verified` that says `none`
+  // while the tree is green reads as a failed verification, which is why it
+  // carried a paragraph of explanation and still fooled a reader. The `verify`
+  // row below answers the question the name invited -- whether the gate has
+  // seen this tree -- and it asks the push gate's stamp rather than a trailer.
   if (ahead == -1)
-    console.log('verified   none  (no round record: this rig lands by `merge`, which writes none)')
+    console.log('record     none  (only `round` writes one; this rig lands by `merge`)')
   else if (ahead == 0)
-    console.log('verified   ' + t.verified + '  (no lane commits since the last record)')
+    console.log('record     ' + t.verified + '  (no lane commits since the last record)')
   else
-    console.log('verified   ' + t.verified + '  (' + ahead + ' lane commit(s) since the last record)')
+    console.log('record     ' + t.verified + '  (' + ahead + ' lane commit(s) since the last record)')
   verifyRow()
   dirRow('state', RunState.dir(root))
   dirRow('scratch', loopDir)
@@ -577,7 +579,7 @@ function status
   runLines()
 
   if (ahead > 0)
-    console.log('\nwarning: main is ' + ahead + ' commit(s) ahead of the last verified tip.')
+    console.log('\nwarning: main is ' + ahead + ' commit(s) ahead of the last record.')
   if (ahead > 0)
     console.log('If that is a round, it was merged without a record: doc/Loop.md,')
   if (ahead > 0)

@@ -246,11 +246,11 @@ function namesLanes
 
   loop(dir, [ 'lanes-up' ])
   out = loop(dir, [ 'status' ])
-  equal(out.includes('verified   none'), true)
+  equal(out.includes('record     none'), true)
   equal(out.includes('bred-a1'), true)
 }
 
-test('status', 'names the lanes and says there is no verified tip', withRepo(namesLanes))
+test('status', 'names the lanes and says there is no round record', withRepo(namesLanes))
 
 // `pick` refuses a lane whose worktree holds uncommitted work -- it says
 // `skip lane a2: dirty: ...` -- so `status` has to say so too. Without it a lane

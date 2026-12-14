@@ -15,7 +15,7 @@ import * as CMLint from '../../lib/@codemirror/lint.js'
 import * as CMState from '../../lib/@codemirror/state.js'
 import * as CMView from '../../lib/@codemirror/view.js'
 import * as EslintConfig from '../../lib/@cookshack/eslint-config.js'
-let wexts, part, Eslint, eslintConfig
+let wexts, part, Eslint, eslintConfig, lspOff
 
 eslintConfig = { languageOptions: EslintConfig.languageOptions,
                  plugins: EslintConfig.plugins,
@@ -233,10 +233,14 @@ function init
   Cmd.add('buffer enable lint', u => Ed.enableBuf(u, 'core.lint.enabled'))
   Cmd.add('buffer enable lint gutter', u => Ed.enableBuf(u, 'core.lint.gutter.enabled'))
 
-  Tron.on('lsp', (err, data) => {
-                   if (data.response?.method == 'textDocument/publishDiagnostics')
-                     handleLspDiagnostics(data)
-                 })
+  // Keep the off `Tron.on` answers. The listener lives in the preload's channel
+  // map, and `Ext.unload` runs `free()` and `Cmd.removeOwned`, neither of which
+  // walks it: dropped, the 'lsp' channel kept reaching this module after the
+  // extension was gone, and a second load added a second listener.
+  lspOff = Tron.on('lsp', (err, data) => {
+                            if (data.response?.method == 'textDocument/publishDiagnostics')
+                              handleLspDiagnostics(data)
+                          })
 
   initEslint()
 }
@@ -248,6 +252,10 @@ function free
   Cmd.remove('enable lint gutter')
   Cmd.remove('buffer enable lint')
   Cmd.remove('buffer enable lint gutter')
+  if (lspOff) {
+    lspOff()
+    lspOff = 0
+  }
   wexts.forEach(b => b?.free())
 }
 

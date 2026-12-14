@@ -589,6 +589,115 @@ test('free', 'a Pane.onSetBuf left registered after free',
        deepEqual(bad, [], 'free() does not take back: ' + bad.join('; '))
      })
 
+// A `Tron.on(ch, cb)` is the fourth registration, and the one whose owner is in
+// another process: js/tron.mjs's `on` answers the closure that calls
+// `ipcRenderer.off` (js/preload.js), so the listener lives in the preload's
+// channel map whatever the module does. `Ext.unload` runs `free()` and
+// `Cmd.removeOwned`, and neither walks that map, so an answer thrown away can
+// never be taken back: after `Remove Extension` on core the 'lsp' channel still
+// dispatched diagnostics into a module that was gone, and loading core again
+// added a second listener, so every event was handled twice.
+//
+// The rule is the shape `Pane.onSetBuf` has, one registry over: every `Tron.on`
+// in an extension's modules must be bound to a name -- a registration bound to
+// no name cannot be removed at all -- and that name must be called, because the
+// handle is the only thing that unregisters it. Both live shapes pass it:
+// ext/code/code.mjs keeps `netWatchOff` for its `free()`, and ext/code/comm.mjs
+// calls `off` from the callback that settles the spawn.
+function tronRegisters
+(text) {
+  let out
+
+  out = []
+  for (let c of calls(text, 'on', 'Tron'))
+    out.push(c.line)
+  return out
+}
+
+// The names a module binds a `Tron.on` answer to.
+function tronHandles
+(text) {
+  let out
+
+  out = []
+  for (let m of text.matchAll(/([A-Za-z_$][\w$]*)\s*=\s*Tron\.on\s*\(/g))
+    out.push(m[ 1 ])
+  return out
+}
+
+// Whether the module calls the handle anywhere. The registration itself reads
+// `handle = Tron.on(`, so a bare `handle(` is a call and an assignment is not.
+function tronCalls
+(text, handle) {
+  return new RegExp('(^|[^\\w$.])' + handle + '\\s*\\(').test(text)
+}
+
+// The extension's modules, named, because the line a fault is on can be in a
+// file that is not the extension's own name (core's is ext/core/lint.mjs).
+function extFiles
+(name) {
+  let dir
+
+  dir = Path.join(root, 'ext', name)
+  return Fs.readdirSync(dir)
+    .filter(f => f.endsWith('.mjs'))
+    .sort()
+    .map(f => ({ file: Path.join('ext', name, f),
+                 text: Fs.readFileSync(Path.join(dir, f), 'utf8') }))
+}
+
+function tronLeftovers
+(name) {
+  let bad
+
+  bad = []
+  for (let f of extFiles(name)) {
+    let regs, handles, uncalled, unnamed
+
+    regs = tronRegisters(f.text)
+    handles = tronHandles(f.text)
+    // Registrations the module bound to no variable: each one is a listener
+    // nothing can delete.
+    unnamed = Math.max(0, regs.length - handles.length)
+    // Handles it bound but never called.
+    uncalled = handles.filter(h => tronCalls(f.text, h) == 0)
+    if (unnamed || uncalled.length) {
+      let why
+
+      why = []
+      if (unnamed)
+        why.push('unnamed ' + unnamed)
+      if (uncalled.length)
+        why.push('never called ' + uncalled.join(', '))
+      bad.push(f.file + ':' + regs[ 0 ] + ' (registered ' + regs.length + ', ' + why.join(', ') + ')')
+    }
+  }
+  return bad
+}
+
+test('free', 'a Tron.on left registered after free',
+     () => {
+       let bad
+
+       bad = []
+       for (let name of exts)
+         bad = bad.concat(tronLeftovers(name))
+       deepEqual(bad, [], 'free() does not take back: ' + bad.join('; '))
+     })
+
+test('scan', 'a Tron.on with no handle is unnamed and a kept one is reported until it is called',
+     () => {
+       let text
+
+       text = "function init() {\n  Tron.on('lsp', cb)\n  off = Tron.on('net.change', cb2)\n" +
+              "  other = Tron.on('win.maximized', cb3)\n}\n" +
+              'function free() {\n  off()\n}\n'
+       deepEqual(tronRegisters(text), [ 2, 3, 4 ])
+       deepEqual(tronHandles(text), [ 'off', 'other' ])
+       equal(tronCalls(text, 'off'), true)
+       equal(tronCalls(text, 'other'), false)
+     })
+
 function modesAdded
 (text) {
   let out

@@ -10686,7 +10686,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "a click on a recent row's icon in the switch prompt says 'Target missing path' and opens nothing",
       "files": [
@@ -10694,7 +10694,9 @@
         "test/switch.mjs"
       ],
       "repro": "Open the switch prompt (C-x b) on a machine with a recent-files entry and click the row's icon, the empty mode or mode-icon cell, or the padding of the path cell: only the name cell of a recent row carries data-path, but ch393 gave every cell of the row the command 'open link', so js/bred.mjs's open link finds no closest('[data-path]') from the clicked cell and says 'Target missing path' instead of opening the file. Clicking the name cell opens it.",
-      "note": "Every cell of a Recent row in the switch prompt now carries the row's data-path, not only the name cell, so a click on the icon, an empty mode cell or the path cell's padding runs open link with the path it reads; before this it said 'Target missing path' and opened nothing (ch393 had given the cells the command but only the name the datum). Pinned in test/switch.mjs with the real prompt over a stubbed xbel store and a real Em.handle click on the row's icon: red at base with 'Target missing path', green here; test/switch.mjs 13 passing and npm run check clean."
+      "note": "Every cell of a Recent row in the switch prompt now carries the row's data-path, not only the name cell, so a click on the icon, an empty mode cell or the path cell's padding runs open link with the path it reads; before this it said 'Target missing path' and opened nothing (ch393 had given the cells the command but only the name the datum). Pinned in test/switch.mjs with the real prompt over a stubbed xbel store and a real Em.handle click on the row's icon: red at base with 'Target missing path', green here; test/switch.mjs 13 passing and npm run check clean.",
+      "doneHash": "a8355445",
+      "proof": "node node_modules/mocha/bin/mocha.js --exit --timeout 5000 test/switch.mjs"
     },
     {
       "id": "ch397",

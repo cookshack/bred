@@ -9964,7 +9964,8 @@
         "ext/code/sessions.mjs",
         "test/code-sessions.mjs"
       ],
-      "repro": "the ✗ on a session row asks, answers yes, session.remove rejects (server down): the row stays, no message is shown, and the rejection reaches the window unhandled"
+      "repro": "the ✗ on a session row asks, answers yes, session.remove rejects (server down): the row stays, no message is shown, and the rejection reaches the window unhandled",
+      "note": "The row is written and verified but did not land. The lane commit makes a failed Code Sessions delete report through Mess.yell instead of leaving a .then chain with no rejection handler; its test stubs a remove that rejects and asserts no unhandled rejection and a Messages entry naming the failure. At base the test failed with 'the failed delete raised an unhandled rejection: server gone'; after the fix npx mocha test/code-sessions.mjs is 43 passing and npm run check is clean. merge ch367 parked on the suite at bb4efa78: test/main-code-search.mjs 'stops at the cap and says there is more' exceeded mocha's 2000ms default (it takes 2213ms; the same file passes with --timeout 20000), and nothing on the branch is that test -- the integrated tip differs from main only in ext/code/sessions.mjs and test/code-sessions.mjs, and it reproduces at main. The cause is recorded as th50: the gate runs 'npx mocha --exit' in one process at the 2s default where bin/run-tests uses 5s and one process per file. The commit is still on lane a1 (bb4efa78) as a carry; a peer re-claimed ch367 before this note, so the claim was left alone."
     },
     {
       "id": "mh12",

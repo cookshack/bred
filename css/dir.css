@@ -86,6 +86,18 @@ div.dir-mark {
   word-break: keep-all;
 }
 
+/* Every cell of a row carries the row's command (js/dir.mjs's `makeF`), so
+   `bred.css`'s `[data-run]` emph colour would turn each column into a link. A
+   row is one click target, not seven: the cells keep the colour they had. The
+   mode column is left out because `chmod` is its own command, not the row's. */
+.dir-user[data-run],
+.dir-group[data-run],
+.dir-size[data-run],
+.dir-date[data-run],
+.dir-name-w[data-run] {
+  color: inherit;
+}
+
 .dir-name-w {
   display: flex;
   gap: 0.4rem;

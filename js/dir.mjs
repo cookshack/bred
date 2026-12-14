@@ -372,7 +372,7 @@ function fill
 
   function makeF
   (f) {
-    let name, file, on, type, linkTarget
+    let name, file, on, type, linkTarget, entryPath, run
 
     function join
     (dir, rest) {
@@ -412,6 +412,8 @@ function fill
 
     f.name = f.name || '???'
 
+    entryPath = join(path, f.name) + (type == 'd' ? '/' : '')
+
     // The name is `text-overflow: ellipsis`, so a long one is clipped and the
     // hover has to be where the whole of it can be read. `data-hover` is that
     // hover; `title` drew the browser's own bubble instead, which does not take
@@ -421,7 +423,7 @@ function fill
                'dir-name',
                { 'data-type': type,
                  'data-name': f.name,
-                 'data-path': join(path, f.name) + (type == 'd' ? '/' : ''),
+                 'data-path': entryPath,
                  'data-run': 'open link',
                  'data-hover': f.name + (file ? '' : '/') })
 
@@ -437,17 +439,29 @@ function fill
 
     on = marked.has(f.name) ? ' on' : ''
 
+    // A row is a flat grid of sibling cells with no element around it, so the
+    // cells beside the tick and the mode are the row too: each carries the
+    // row's command and the entry's own path, or a click on the owner, the
+    // group, the size or the date lands on a cell with no `data-run` and runs
+    // nothing at all -- the shape ch388, ch393 and ch394 had in the switch,
+    // buffers and Code Sessions lists. The path has to be on the cell because
+    // `open link` reads `closest('[data-path]')`, and the nearest one above a
+    // cell is the listing's own `.dir-ww`, so without it the click would
+    // reopen the directory being listed instead of the entry under the point.
+    run = { 'data-run': 'open link',
+            'data-path': entryPath }
+
     return [ divCl('dir-mark' + on,
                    img('img/tick.svg', '*', 'filter-clr-text'),
                    { 'data-run': 'mark',
                      'data-nameonmark': f.name }),
              divCl('dir-mode' + on, printMode(f.stat),
                    { 'data-run': 'chmod' }),
-             divCl(on, f.user || f.stat?.uid),
-             divCl(on, f.group || f.stat?.gid),
-             divCl('dir-size' + on, f.stat ? size() : '?'),
-             divCl('dir-date' + on, f.stat ? formatDate(new Date(f.stat.mtimeMs)) : '?'),
-             divCl('dir-name-w' + on, [ name, linkTarget ]) ]
+             divCl('dir-user' + on, f.user || f.stat?.uid, run),
+             divCl('dir-group' + on, f.group || f.stat?.gid, run),
+             divCl('dir-size' + on, f.stat ? size() : '?', run),
+             divCl('dir-date' + on, f.stat ? formatDate(new Date(f.stat.mtimeMs)) : '?', run),
+             divCl('dir-name-w' + on, [ name, linkTarget ], run) ]
   }
 
   function appendLines

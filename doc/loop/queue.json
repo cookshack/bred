@@ -10514,6 +10514,22 @@
       ],
       "repro": "from a file buffer, run 'compare buffers', then Enter on Messages in the switch list: a Compare buffer appears claiming the whole file was deleted, instead of the 'Compare: not a text buffer' message the same command gives when the first buffer has no editor. Only the first buffer is checked: js/compare.mjs's command guards bufA.anyView(1)?.ed, and the picked buffer goes straight to doCompare, where text() answers '' for a view with no editor (it only reads v.ed.state). The switch list is the whole buffer ring, so Messages, About, Help and every Dir buffer are one Enter away.",
       "notes": "found by reading js/compare.mjs after pick --claim exited 2 (ch386 held lane a2), TRY.md had no new entry and every recorded hunt surface was clean: the guard is on the buffer the command was invoked from and never on the one the user picks."
+    },
+    {
+      "id": "th60",
+      "area": "tooling",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "check-dispatch and check-cmd-names still scan data-afteraux, a data-* value js/Em.mjs stopped running in ch307, so a value there passes the check and does nothing",
+      "files": [
+        "bin/check-dispatch.mjs",
+        "bin/check-cmd-names.mjs",
+        "test/check-dispatch.mjs",
+        "test/check-cmd-names.mjs"
+      ],
+      "repro": "git grep afteraux finds only prose and test fixtures: js/Em.mjs's originalHandle runs targets[i].dataset.after after the data-run command and dataset.runaux for data-runaux, and ch307 deleted the dataset.afteraux read ('delete the data-afteraux read nothing writes'), yet bin/check-dispatch.mjs's collectData and bin/check-cmd-names.mjs's refs both still scan (?:run|after)(?:aux)?, and test/check-dispatch.mjs says the aux spelling is 'read by the same handling'. Plant { 'data-afteraux': 'savee' } in a scratch js/a.mjs and check() reports it, or plant { 'data-afteraux': 'save' } and check() accepts a spelling that runs nothing -- the silent dead click both checks exist to catch. Rule: the data-* attributes the two checks scan must be exactly the ones js/Em.mjs runs as commands."
     }
   ],
   "measures": {

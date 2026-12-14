@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch387 | core | a1 | triage | compare buffers with a buffer that has no editor (Messages, About, Dir) diffs it as an empty file instead of refusing | js/compare.mjs, test/compare.mjs |
+| th60 | tooling | a2 | triage | check-dispatch and check-cmd-names still scan data-afteraux, a data-* value js/Em.mjs stopped running in ch307, so a value there passes the check and does nothing | bin/check-dispatch.mjs, bin/check-cmd-names.mjs, test/check-dispatch.mjs, test/check-cmd-names.mjs |
 
 ## Done
 

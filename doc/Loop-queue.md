@@ -34,6 +34,12 @@ last two hours, not counting the loop's own commits. An item whose files are
 busy is `next`, whatever its status was before.
 
 <!-- loop:queue -->
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| th59 | tooling | a3 | triage | a Pane.onSetBuf scan counts one freed handle as all of them freed, so a half-freed module passes the leak rule | test/ext-free.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

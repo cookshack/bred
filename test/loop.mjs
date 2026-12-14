@@ -2948,6 +2948,34 @@ function filesTwo
 
 test('file', 'turns a symptom into a triage row with its area from the files', withRepo(filesSymptom))
 test('file', 'refuses a missing title, an empty repro and no files', withRepo(fileRefusals))
+// A hand landing is the loop's own commit too. The operator fixed the gate
+// mid-run with commits that carry no `Loop-*` trailer, so `hotInfo` read them as
+// somebody else's edits and `pick` skipped every row on bin/loop.mjs and
+// test/loop.mjs for the whole two-hour window. The subject every loop commit
+// already uses is the signal that was there.
+function loopSubjectIsOurs
+(dir) {
+  let out
+
+  writeRowsCommitted(dir, [ queueRow('p1', { status: 'ready',
+                                             files: [ 'js/hot.mjs' ],
+                                             proof: 'test -f js/hot.mjs' }) ])
+  Fs.mkdirSync(Path.join(dir, 'js'), { recursive: true })
+  Fs.writeFileSync(Path.join(dir, 'js', 'hot.mjs'), 'x\n')
+  git(dir, [ 'add', 'js/hot.mjs' ])
+  git(dir, [ 'commit', '-qm', 'loop: a hand landing that touches a row\'s file' ])
+  out = loop(dir, [ 'pick', '--n', '1' ])
+  equal(out.includes('p1'), true, 'the loop\'s own landing does not make its files hot: ' + out)
+
+  Fs.writeFileSync(Path.join(dir, 'js', 'hot.mjs'), 'y\n')
+  git(dir, [ 'add', 'js/hot.mjs' ])
+  git(dir, [ 'commit', '-qm', 'core: somebody else\'s edit' ])
+  out = loop(dir, [ 'pick', '--n', '1' ])
+  equal(out.includes('skip  p1  hot'), true, 'a stranger\'s edit still makes them hot: ' + out)
+}
+
+test('pick', 'a hand-landed loop commit is the loop\'s own, not somebody else\'s hot work',
+     withRepo(loopSubjectIsOurs))
 // A filing is the loop's own commit, so it must not count as somebody else's
 // work in the hot window. In practice a filing touches only the queue and its
 // view -- never the files it names -- so it could not make those files hot even

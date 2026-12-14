@@ -1107,14 +1107,18 @@ function dirtyPaths
 // A commit this loop made. Its files are not "hot": the rule exists for work
 // somebody else may be in the middle of.
 //
-// `file` counts. A filing is the loop's own commit, and without it here its
-// files read as somebody else's work and are excluded from `pick` for the hot
-// window -- so filing a symptom would make that symptom harder to pick up,
-// which is backwards. The bug only shows once a lane commit shares the window,
-// because `hotInfo` filters nothing when it finds no trailer at all.
+// Two spellings, because the loop lands two ways. Every `merge`, `round`, `file`,
+// `note` and `hunt` commit carries a `Loop-*` trailer; a hand landing during a run
+// carries none, and on 2026-12-14 two of those (b83cc53c, 0fdd2471) made
+// bin/loop.mjs and test/loop.mjs read as somebody else's work, so `pick` skipped
+// every row on them for two hours. Every loop commit already starts `loop: `,
+// hand-landed or not, so that is the second spelling.
 function isOurs
 (rev) {
-  return /^Loop-(item|round|verify|file|hunt): /m.test(git(root, 'log', '-1', '--format=%B', rev))
+  let body
+
+  body = git(root, 'log', '-1', '--format=%B', rev)
+  return /^Loop-(item|round|verify|file|hunt): /m.test(body) || /^loop: /m.test(body)
 }
 
 // `--hot 0` disables it. Until every lane commit carries a `Loop-item:`

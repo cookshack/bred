@@ -39,7 +39,6 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch397 | core | a1 | triage | a click on a Dir row's owner, group, size or date cell runs nothing: only the tick, the mode and the name are click targets | js/dir.mjs, css/dir.css, test/dir-click.mjs |
-| ch398 | core | a2 | triage | a click on a tab's icon does nothing: switch to tab reads the id off the clicked node, not the tab | js/bred.mjs, test/tab-switch.mjs |
 
 ## Done
 
@@ -643,6 +642,7 @@ busy is `next`, whatever its status was before.
 | ch394 | code | a1 | done:479121ea | a click on a Code Sessions row's age, title or first-prompt cell runs nothing, and the selection stays put, so Enter then opens the first row | ext/code/sessions.mjs, ext/code/code.css, test/code-sessions.mjs |
 | ch395 | core | a3 | done:5703ac5a | a missing recents store is still reported as a failed read: file.get's error reply drops err.code across the bridge, so Recent's ENOENT branch cannot fire | js/main-file.mjs, test/main-file.mjs, test/recent.mjs |
 | ch396 | core | a2 | done:a8355445 | a click on a recent row's icon in the switch prompt says 'Target missing path' and opens nothing | js/switch.mjs, test/switch.mjs |
+| ch398 | core | a2 | done:9636987a | a click on a tab's icon does nothing: switch to tab reads the id off the clicked node, not the tab | js/bred.mjs, test/tab-switch.mjs |
 
 ## Retired
 

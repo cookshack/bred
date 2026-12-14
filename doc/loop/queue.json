@@ -10131,7 +10131,7 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "hunt",
       "title": "the buffer switch rules .switch-name.busy, and nothing ever adds busy to a switch name",
       "files": [
@@ -10139,7 +10139,8 @@
       ],
       "repro": "Open the buffer switch (C-x b) and look at the marker column: a shell buffer shows a wave and a busy code buffer a bolt, both drawn by the .switch-icon div beside .switch-name (90e883e6). That same commit added '.switch-name.busy::before { content: wave; margin-right: 0.25rem }' to css/switch.css, but nothing in js/, ext/, bin/ or test/ ever adds a busy class to a switch name -- the only busy writes in the tree are b.ml.set('busy', ...) mode-line text and session.status type 'busy' -- so the rule can never match, and if the class were ever added it would draw a second wave beside the icon div that already carries it. Delete the rule; the switch dialog renders identically.",
       "notes": "Found by a reverse CSS hunt: every class a stylesheet rules, against the code that writes that class. 715 selectors in css/ and ext/*/*.css gave 39 candidates; 38 are written (CodeMirror's cm-* from lib/ and ext/*/lib, decoration/gutter 'class:' specs, extraWWCss, prefix-built names like 'code-question-' + state and 'rich-h' + depth, and leading-space class list fragments like ' code-sessions-child'), and .switch-name.busy is the one nothing writes.",
-      "note": "Deleted .switch-name.busy::before { content: '🌊'; margin-right: 0.25rem } from css/switch.css: 90e883e6 put the buffer's busy mark in the .switch-icon div beside the name (wave for a shell, bolt for code), so the class rule was unreachable -- js/switch.mjs builds a switch name with only 'onfill' and 'selected', and the only busy writes in the tree are b.ml.set('busy', ...) mode-line text and session status. Proof is the grep that watched the rule exist and then be gone: ! grep -q 'switch-name\\.busy' css/switch.css fails at base (line 81) and passes after. The switch dialog renders identically; test/switch.mjs, test/css-hunt.mjs and test/css-dup.mjs pass at the merged tip. ch371 was the only survivor of the reverse CSS hunt and no rule-only class is left, so the reverse direction is now clean; nothing was added to guard it because the writer set needs 464 modules and this row owns only the stylesheet."
+      "doneHash": "d086b89d",
+      "proof": "! grep -q 'switch-name\\.busy' css/switch.css"
     },
     {
       "id": "ch372",

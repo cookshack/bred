@@ -40,7 +40,6 @@ busy is `next`, whatever its status was before.
 |----|------|------|--------|-------|-------|
 | th53 | tooling | a1 | triage | a cleanly stopped supervisor still reads as alive for five minutes: RunState.live ignores the stopped beat | bin/loop-run-state.mjs, test/loop.mjs |
 | th54 | tooling | a1 | triage | pick --claim says nothing is available and never names the skip, so a worker reads the queue as empty | bin/loop.mjs, test/loop.mjs |
-| ch374 | core | a3 | triage | css/bred.css declares #mini twice, so the first rule's display: grid and grid-template-columns are dead: the later flex rule wins | css/bred.css, test/css-dup.mjs |
 
 ## Done
 
@@ -613,6 +612,7 @@ busy is `next`, whatever its status was before.
 | ch371 | core | a3 | done:d086b89d | the buffer switch rules .switch-name.busy, and nothing ever adds busy to a switch name | css/switch.css |
 | ch372 | core | a2 | done:1c267e19 | css/bred.css rules #paneStartMarker, an id no element has: the start marker is the startMarker class | css/bred.css |
 | ch373 | core | a1 | done:d76c2438 | the suite's cap test writes 120 sessions one transaction at a time, so it times out under the 2s default and reddens every lane's suite | test/main-code-search.mjs |
+| ch374 | core | a3 | done:d9c636f2 | css/bred.css declares #mini twice, so the first rule's display: grid and grid-template-columns are dead: the later flex rule wins | css/bred.css, test/css-dup.mjs |
 
 ## Retired
 

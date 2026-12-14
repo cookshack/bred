@@ -10180,7 +10180,7 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "css/bred.css declares #mini twice, so the first rule's display: grid and grid-template-columns are dead: the later flex rule wins",
       "files": [
@@ -10188,7 +10188,9 @@
         "test/css-dup.mjs"
       ],
       "repro": "Parsed every rule block in the 33 stylesheets the app loads (css/*.css and ext/*/*.css, comments stripped) and grouped them per (at-rule context, selector): two blocks with the SAME selector in the same sheet have equal specificity, so the later declaration of a property wins and the earlier one can never take effect. One site in the tree: css/bred.css declares #mini at line 1000 with 'display: grid; grid-template-columns: minmax(min-content, max-content) auto minmax(min-content, max-content)' and again at line 1041 with 'width: 100%; display: flex; align-items: center', so the grid layout is unreachable and the mini bar is the flex one. test/css-dup.mjs already pins the per-block rule and its header says two different blocks are 'the ordinary cascade and is correct' -- true of two different selectors, false of the same one. Pin it: extend the scan to (context, selector) with a planted duplicate across two blocks, red at base naming css/bred.css:1000.",
-      "notes": "found by a hunt on the duplicate-selector surface: rule stated as two blocks with one selector in one sheet have equal specificity, so the earlier value of a property is dead; population 33 stylesheets, one finding"
+      "notes": "found by a hunt on the duplicate-selector surface: rule stated as two blocks with one selector in one sheet have equal specificity, so the earlier value of a property is dead; population 33 stylesheets, one finding",
+      "doneHash": "d9c636f2",
+      "proof": "npx mocha test/css-dup.mjs"
     }
   ],
   "measures": {

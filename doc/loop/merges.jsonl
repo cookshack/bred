@@ -425,3 +425,4 @@
 {"ts":"2026-12-14T16:08:53.537Z","id":"ch372","lane":"a2","hash":"1c267e19","tip":"1c267e19c9ae697ecbb5f93e67218e012dd697ca","proof":"! grep -q 'paneStartMarker' css/bred.css"}
 {"ts":"2026-12-14T16:12:56.284Z","id":"ch373","lane":"a1","hash":"d76c2438","tip":"d76c24389950b183a27e1a054c96f82fc64b300b","proof":"npx mocha test/main-code-search.mjs"}
 {"ts":"2026-12-14T16:20:53.958Z","id":"ch374","lane":"a3","hash":"d9c636f2","tip":"d9c636f2b04630d6effa0f36ddd0cc6eea28d11f","proof":"npx mocha test/css-dup.mjs"}
+{"ts":"2026-12-14T16:25:45.591Z","id":"th53","lane":"a1","hash":"9538cefa","tip":"9538cefa732238347b4ea2ac203b4c82abb37dc0","proof":"npx mocha test/loop.mjs"}

@@ -10236,7 +10236,7 @@
       "area": "code",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "deleting a session from the list while another view of the same buffer shows search results leaves the deleted row on screen and reports row.remove is not a function",
       "files": [
@@ -10244,7 +10244,9 @@
         "test/code-sessions.mjs"
       ],
       "repro": "Put Code Sessions in two panes, search in one so that view lists hits which do not include session X, then click X's row-delete in the other view and answer yes. The server removes X; the view that listed it keeps the row, and Messages says 'Delete session: row.remove is not a function'. In ext/code/sessions.mjs the delete callback's per-view loop does row = rowOf(el); if (row == null) return, but rowOf answers 0 when the view has no such row (el?.closest?.(...) || 0), so the guard cannot fire and the next statement calls remove() on 0, throwing out of the loop before the remaining views are updated.",
-      "notes": "Found while hunting supply on an empty queue; the guard's sentinel disagrees with the function it guards, which is the 'a guard that cannot fire' class."
+      "notes": "Found while hunting supply on an empty queue; the guard's sentinel disagrees with the function it guards, which is the 'a guard that cannot fire' class.",
+      "doneHash": "531730c2",
+      "proof": "npx mocha test/code-sessions.mjs"
     },
     {
       "id": "th56",

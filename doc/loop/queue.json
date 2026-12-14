@@ -10136,6 +10136,20 @@
       ],
       "repro": "Open the buffer switch (C-x b) and look at the marker column: a shell buffer shows a wave and a busy code buffer a bolt, both drawn by the .switch-icon div beside .switch-name (90e883e6). That same commit added '.switch-name.busy::before { content: wave; margin-right: 0.25rem }' to css/switch.css, but nothing in js/, ext/, bin/ or test/ ever adds a busy class to a switch name -- the only busy writes in the tree are b.ml.set('busy', ...) mode-line text and session.status type 'busy' -- so the rule can never match, and if the class were ever added it would draw a second wave beside the icon div that already carries it. Delete the rule; the switch dialog renders identically.",
       "notes": "Found by a reverse CSS hunt: every class a stylesheet rules, against the code that writes that class. 715 selectors in css/ and ext/*/*.css gave 39 candidates; 38 are written (CodeMirror's cm-* from lib/ and ext/*/lib, decoration/gutter 'class:' specs, extraWWCss, prefix-built names like 'code-question-' + state and 'rich-h' + depth, and leading-space class list fragments like ' code-sessions-child'), and .switch-name.busy is the one nothing writes."
+    },
+    {
+      "id": "ch372",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "hunt",
+      "title": "css/bred.css rules #paneStartMarker, an id no element has: the start marker is the startMarker class",
+      "files": [
+        "css/bred.css"
+      ],
+      "repro": "The frame's start marker is divCl('startMarker') (js/frame.mjs), an empty div that js/Pane.mjs and js/pane.mjs reach through frame.startMarker.nextElementSibling: it is a layout anchor, not a styled box. Nothing in the tree gives any element the id paneStartMarker (the string appears nowhere outside css/bred.css), so '#paneStartMarker { visibility: hidden; display: flex }' cannot match and has not since the marker became a class. Empty and childless, the marker draws nothing whether the rule matches or not, so the rule is dead rather than the class missing a rule. Delete it.",
+      "notes": "The id half of the reverse CSS hunt whose class half is ch371: every id a stylesheet rules, against the id the code creates. 11 id selectors in css/ and ext/*/*.css -- echo, mini, mini-execute, mini-panel, mini-panel-l and outer (all divId/divIdCl in js/win.mjs), two048/minesweeper canvases (getElementById), and the sample stylesheets -- and paneStartMarker is the one nothing creates."
     }
   ],
   "measures": {

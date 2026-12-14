@@ -1876,6 +1876,35 @@ function pickNothing
   equal(res.out.includes('nothing available'), true, res.out)
 }
 
+// A row the pick itself refused -- hot, dirty, overlap, landed -- vanished from
+// the claim path: it printed the lane refusals and then "no ready item", so a
+// worker read a queue with a candidate in it as empty and went looking for
+// supply while the row sat on a free lane (th54). The reason must be named.
+function pickClaimSaysWhyNothing
+(dir) {
+  let res
+
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\n')
+  writeRowsCommitted(dir, [ queueRow('p1', { lane: 'a1', status: 'ready', files: [ 'one.js' ], proof: 'test -f one.js' }) ])
+  // The hot rule is off when the window holds no loop commit at all: everything
+  // recent then looks like somebody else's work. One loop commit makes the rule
+  // honest, so the outside commit below is what makes one.js hot.
+  Fs.writeFileSync(Path.join(dir, 'loop.txt'), 'a landing\n')
+  git(dir, [ 'add', 'loop.txt' ])
+  git(dir, [ 'commit', '-qm', 'loop: a landing\n\nLoop-item: p0' ])
+  // A recent commit on the row's file with no loop trailer: by the hot rule this
+  // is somebody else's work in flight, so the pick refuses the row.
+  commit(dir, 'outside work', 'one.js')
+  loop(dir, [ 'lanes-up' ])
+  res = loopRaw(dir, [ 'pick', '--claim', '--n', '1' ])
+  equal(res.status, 2, 'nothing available is exit 2, not a failure')
+  equal(res.out.includes('skip  p1  hot'), true, 'the refused row and its reason are named: ' + res.out)
+  equal(res.out.includes('no ready item'), false,
+        'the queue held a candidate, so it is not an empty queue: ' + res.out)
+}
+
+test('pick --claim', 'names the reason a row was refused', withRepo(pickClaimSaysWhyNothing))
+
 // `pick` without --claim is the operator's look at the queue, and a bare
 // "nothing dispatchable" read the same whether the queue was empty or every row
 // was one step short of ready. It names the counts it scanned now, scoped to

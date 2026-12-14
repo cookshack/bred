@@ -1597,7 +1597,23 @@ function pickClaim
     return 0
   }
 
-  console.error('loop: nothing available: ' + (picked.length == 0 ? 'no ready item' : 'every candidate lane is taken or dirty'))
+  if (picked.length > 0) {
+    console.error('loop: nothing available: every candidate lane is taken or dirty')
+    return 2
+  }
+  // The pick returned no candidate and the reason for each one it dropped was
+  // thrown away: only the lane refusals above were printed, and the answer read
+  // "no ready item" even with a triage row on a free lane. A worker read that as
+  // an empty queue, went to the supply step, and found the row it should have
+  // taken still sitting there (th54). Print the pick's own reasons, as `pick`
+  // does, and say the queue was not empty -- the lane lines above already name
+  // each unavailable lane once.
+  res.skipped.forEach(s => {
+                        if (s.why.startsWith('lane '))
+                          return
+                        console.log('skip  ' + s.id + '  ' + s.why + overlapNote(q, res.picked, s.id))
+                      })
+  console.error('loop: nothing available: every candidate was skipped')
   return 2
 }
 

@@ -10222,7 +10222,7 @@
       "area": "tooling",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "pick --claim reports 'every candidate was skipped' when the queue holds no open row at all",
       "files": [
@@ -10230,7 +10230,9 @@
         "test/loop.mjs"
       ],
       "repro": "With every row done and no claim held, 'bin/loop.mjs pick --claim --n 1 --ttl 720 --triage' prints 'loop: nothing available: every candidate was skipped' and names no skip: the pick returned no candidate at all, so the message says rows were dropped when the queue was empty (seen at 8ec95dae: ready 0, next 0, triage 0).",
-      "note": "pick --claim answered an empty queue with 'nothing available: every candidate was skipped', the same line a queue of refused rows gets, so a worker read it as rows the pick had dropped and went to the supply step instead of seeing there was none -- seen live at 8ec95dae with ready 0, next 0, triage 0. The three states now read apart: nothing filed says 'no open row (ready 0, next 0, triage 0); supply is try and a hunt'; rows filed but on lanes that are out, or not eligible without --triage, says 'no dispatchable row' with the counts and points at the lane lines above; and rows the pick refused by its own rules still name each one before 'every candidate was skipped'. The counts come from the queue as filed, read before the reserved-lane filter drops rows, because after it an empty queue and one whose rows sit on busy lanes are indistinguishable. Measured: a new unit test (an empty queue is not a queue of skipped rows) fails on the base with the old line and passes after; test/loop.mjs 181 passing; npm run check clean. Merged on the second attempt -- the first gate was green at 868a7b03 and parked on 'main is not an ancestor ... moved past 8ef5d1ff with more than doc/' when a peer landed a code item during the run, and the re-merge folded main in and landed at 49b67b66."
+      "note": "pick --claim answered an empty queue with 'nothing available: every candidate was skipped', the same line a queue of refused rows gets, so a worker read it as rows the pick had dropped and went to the supply step instead of seeing there was none -- seen live at 8ec95dae with ready 0, next 0, triage 0. The three states now read apart: nothing filed says 'no open row (ready 0, next 0, triage 0); supply is try and a hunt'; rows filed but on lanes that are out, or not eligible without --triage, says 'no dispatchable row' with the counts and points at the lane lines above; and rows the pick refused by its own rules still name each one before 'every candidate was skipped'. The counts come from the queue as filed, read before the reserved-lane filter drops rows, because after it an empty queue and one whose rows sit on busy lanes are indistinguishable. Measured: a new unit test (an empty queue is not a queue of skipped rows) fails on the base with the old line and passes after; test/loop.mjs 181 passing; npm run check clean. Merged on the second attempt -- the first gate was green at 868a7b03 and parked on 'main is not an ancestor ... moved past 8ef5d1ff with more than doc/' when a peer landed a code item during the run, and the re-merge folded main in and landed at 49b67b66.",
+      "doneHash": "9b40a69e",
+      "proof": "npx mocha test/loop.mjs"
     },
     {
       "id": "ch376",

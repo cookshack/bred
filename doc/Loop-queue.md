@@ -34,12 +34,6 @@ last two hours, not counting the loop's own commits. An item whose files are
 busy is `next`, whatever its status was before.
 
 <!-- loop:queue -->
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| th55 | tooling | a3 | triage | pick --claim reports 'every candidate was skipped' when the queue holds no open row at all | bin/loop.mjs, test/loop.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -615,6 +609,7 @@ busy is `next`, whatever its status was before.
 | ch373 | core | a1 | done:d76c2438 | the suite's cap test writes 120 sessions one transaction at a time, so it times out under the 2s default and reddens every lane's suite | test/main-code-search.mjs |
 | ch374 | core | a3 | done:d9c636f2 | css/bred.css declares #mini twice, so the first rule's display: grid and grid-template-columns are dead: the later flex rule wins | css/bred.css, test/css-dup.mjs |
 | ch375 | core | a2 | done:65d79e00 | a dir listing's name and symlink destination carry title=, so the native bubble shows where Bred's hover view should | js/dir.mjs, test/dir-hover.mjs |
+| th55 | tooling | a3 | done:9b40a69e | pick --claim reports 'every candidate was skipped' when the queue holds no open row at all | bin/loop.mjs, test/loop.mjs |
 | ch376 | code | a1 | done:531730c2 | deleting a session from the list while another view of the same buffer shows search results leaves the deleted row on screen and reports row.remove is not a function | ext/code/sessions.mjs, test/code-sessions.mjs |
 | th56 | tooling | a2 | done:53885379 | a sed patch gives the vendored indent markers their z-index, and nothing notices when it stops matching | bin/check-highlight-indent-patch.mjs, test/check-highlight-indent-patch.mjs, package.json |
 

@@ -29,6 +29,17 @@
 // js/dir-ops.mjs) is not a literal and is skipped, and so is a call in a
 // comment. It says nothing about a channel that exists and does the wrong thing.
 //
+// The file carries a second rule for the other IPC direction, also one
+// sentence: **a literal `webContents.send` channel in `js/` or `ext/` must have
+// a literal `Tron.on` on it, and a literal `Tron.on` channel must have a
+// `webContents.send`**. One half without the other is a message nobody hears or
+// a handler that never fires, and neither says so: `js/main.mjs` broadcast
+// `devtools` from both devtools handlers for months after the button that heard
+// it was deleted, and the renderer has no error for a channel it never
+// subscribed to. The per-request channels are built at run time on both sides
+// (`e.sender.send(ch, ...)` and `Tron.on(ch, ...)`) and are skipped, as is a
+// name in `test/` or `bin/`: a fixture that listens is not the app listening.
+//
 // This is a `check`, not a `hunt`: its deliverable is "still zero". It files
 // nothing when it passes. See doc/Loop-workers.md's "hunt versus check".
 
@@ -239,6 +250,50 @@ function scanText
   return out
 }
 
+// Every literal channel a file broadcasts to a renderer, as
+// `{ line, channel }`, in source order. `webContents.send` is the only sender:
+// the reply channels `main-*.mjs` opens per request are built at run time
+// (`e.sender.send(ch, ...)`) and cannot be judged from the source.
+export
+function broadcastsOf
+(text) {
+  let out, body, re, m
+
+  out = []
+  body = commentsOut(text)
+  re = /\.webContents\s*\.\s*send\s*\(\s*(['"])/g
+  while ((m = re.exec(body))) {
+    let name
+
+    name = /^([^'"\\\n]*)/.exec(body.slice(re.lastIndex))[ 0 ]
+    if (name.length == 0)
+      continue
+    out.push({ line: body.slice(0, m.index).split('\n').length, channel: name })
+  }
+  return out
+}
+
+// Every literal channel a file listens for with `Tron.on('<channel>'`, in
+// source order. A per-request channel (`Tron.on(ch, ...)`) is skipped for the
+// same reason as on the sending side.
+export
+function listenersOf
+(text) {
+  let out, body, re
+
+  out = []
+  body = commentsOut(text)
+  re = /\bTron\s*\.\s*on\s*\(\s*(['"])/g
+  while (re.exec(body)) {
+    let name
+
+    name = /^([^'"\\\n]*)/.exec(body.slice(re.lastIndex))[ 0 ]
+    if (name.length)
+      out.push(name)
+  }
+  return out
+}
+
 function walk
 (dir, out, skip) {
   let names, name
@@ -275,24 +330,38 @@ function collect
 
 // The offending calls, as one line each, naming the file, the line, the variant,
 // the channel and the table it is missing from, plus the channels no call site
-// names at all.
+// names at all, and the broadcast pairs with one half missing.
 export
 function check
 (root) {
-  let tables, errors, named
+  let tables, errors, named, sent, heard
 
   tables = tablesOf(Fs.readFileSync(Path.join(root, 'js', 'main.mjs'), 'utf8'))
   errors = []
   named = new Set()
+  sent = new Map()
+  heard = new Set()
   for (let file of collect(root)) {
-    // The dispatcher names the channels; it does not call them.
-    if (file == 'js/main.mjs')
-      continue
-    for (let hit of scanText(Fs.readFileSync(Path.join(root, file), 'utf8'), tables))
-      errors.push(file + ':' + hit.line + ': Tron.' + hit.variant + "('" + hit.channel +
-                  "') but '" + hit.channel + "' is not a channel " + hit.table +
-                  ' dispatches (js/main.mjs)')
-    namesOf(Fs.readFileSync(Path.join(root, file), 'utf8')).forEach(channel => named.add(channel))
+    let text
+
+    text = Fs.readFileSync(Path.join(root, file), 'utf8')
+    // The dispatcher names the channels; it does not call them. It is the
+    // sender for the broadcast rule, so it is read by that half.
+    if ((file == 'js/main.mjs') == 0) {
+      for (let hit of scanText(text, tables))
+        errors.push(file + ':' + hit.line + ': Tron.' + hit.variant + "('" + hit.channel +
+                    "') but '" + hit.channel + "' is not a channel " + hit.table +
+                    ' dispatches (js/main.mjs)')
+      namesOf(text).forEach(channel => named.add(channel))
+    }
+    for (let hit of broadcastsOf(text)) {
+      let where
+
+      where = sent.get(hit.channel) || []
+      where.push(file + ':' + hit.line)
+      sent.set(hit.channel, where)
+    }
+    listenersOf(text).forEach(channel => heard.add(channel))
   }
   // The other half of the rule. A channel in the table that nothing names is a
   // branch no user and no test can reach, and the failure is silent: it looks
@@ -307,6 +376,17 @@ function check
         errors.push("'" + channel + "' is a channel " +
                     ((table == 'acmd') ? 'onAcmd' : 'onCmdCh') +
                     ' dispatches, but no call site in js/ or ext/ names it (js/main.mjs)')
+  // The broadcast half: a send with no listener is a message nobody hears, and
+  // a listener with no send is a handler that never fires. Both are silent --
+  // the renderer has no error for a channel it never subscribed to.
+  for (let [ channel, where ] of sent)
+    if (heard.has(channel) == 0)
+      errors.push("'" + channel + "' is broadcast to the renderer at " + where.join(', ') +
+                  ' but no Tron.on in js/ or ext/ listens for it')
+  for (let channel of heard)
+    if (sent.has(channel) == 0)
+      errors.push("'" + channel + "' is listened for with Tron.on but nothing in js/ or ext/ " +
+                  'broadcasts it with webContents.send')
   return errors
 }
 

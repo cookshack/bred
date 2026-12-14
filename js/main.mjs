@@ -782,13 +782,13 @@ function createWindow
     win.loadFile(html)
   }
 
+  // The renderer used to draw a devtools toggle button that heard this, and
+  // d9e1b707 removed both. The state stays, because the next start reads it.
   win.webContents.on('devtools-opened', () => {
                                           Profile.stores.state.set('isDevToolsOpened', 1)
-                                          win.webContents.send('devtools', { open: 1 })
                                         })
   win.webContents.on('devtools-closed', () => {
                                           Profile.stores.state.set('isDevToolsOpened', 0)
-                                          win.webContents.send('devtools', { open: 0 })
                                         })
 
   return win
@@ -930,13 +930,6 @@ function checkDepsWin
     win.webContents.closeDevTools()
     win.loadURL(uri)
   }
-
-  win.webContents.on('devtools-opened', () => {
-                                          win.webContents.send('devtools', { open: 1 })
-                                        })
-  win.webContents.on('devtools-closed', () => {
-                                          win.webContents.send('devtools', { open: 0 })
-                                        })
 
   return win
 }

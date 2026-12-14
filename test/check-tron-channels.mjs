@@ -328,6 +328,125 @@ async function realTree
 
 test('channels', 'the real tree is clean', realTree)
 
+// ---- the broadcast half ----
+//
+// The other IPC surface: `webContents.send` in the main process reaches the
+// renderer only through a `Tron.on` on the same channel. `js/main.mjs` sent
+// `devtools` from both devtools handlers while nothing had listened since
+// d9e1b707 removed the toggle button that heard it, so four sends were a
+// message nobody read.
+//
+// The pin below reads that from the source itself, with a scan of its own,
+// because at base the check has no such rule: this is the test that is red on
+// the defect, and the check tests after it are red on the missing rule.
+
+async function broadcastPairs
+() {
+  let mod, files, sent, heard
+
+  mod = await import('../bin/check-tron-channels.mjs')
+  files = mod.collect(root())
+  sent = []
+  heard = new Set()
+  for (let file of files) {
+    let body, re, m
+
+    body = mod.commentsOut(readRel(file))
+    re = /\.webContents\s*\.\s*send\s*\(\s*['"]([^'"\\\n]+)['"]/g
+    while ((m = re.exec(body)))
+      sent.push({ where: file + ':' + body.slice(0, m.index).split('\n').length,
+                  channel: m[ 1 ] })
+    re = /\bTron\s*\.\s*on\s*\(\s*['"]([^'"\\\n]+)['"]/g
+    while ((m = re.exec(body)))
+      heard.add(m[ 1 ])
+  }
+  return { sent, heard }
+}
+
+async function everyBroadcastIsHeard
+() {
+  let pairs, dead
+
+  pairs = await broadcastPairs()
+  equal(pairs.sent.length > 0, true, 'the scan sees the broadcasts in js/ and ext/')
+  dead = pairs.sent.filter(s => pairs.heard.has(s.channel) == 0)
+  dead = dead.map(s => s.channel + ' at ' + s.where)
+  equal(dead.length, 0,
+        'every webContents.send channel is heard by a Tron.on in js/ or ext/: ' +
+        JSON.stringify(dead))
+}
+
+test('channels', 'every channel the main process broadcasts has a listener',
+     everyBroadcastIsHeard)
+
+// A `js/main.mjs` that dispatches no command channels and broadcasts `channel`.
+function sendingMain
+(channel) {
+  return mainSource([], []) + "  win.webContents.send('" + channel + "', {})\n"
+}
+
+async function deadBroadcast
+() {
+  let errors
+
+  errors = await checkTree({ 'js/main.mjs': sendingMain('gone.channel') })
+  equal(errors.length, 1, 'one broadcast with no listener: ' + JSON.stringify(errors))
+  equal(errors[ 0 ].includes('gone.channel'), true, 'names the channel')
+  equal(errors[ 0 ].includes('js/main.mjs'), true, 'names where it is sent')
+  equal(errors[ 0 ].includes('Tron.on'), true, 'says what is missing: ' + errors[ 0 ])
+}
+
+test('channels', 'a broadcast with no listener is reported', deadBroadcast)
+
+async function listenerNobodyTells
+() {
+  let errors
+
+  errors = await checkTree({ 'js/main.mjs': mainSource([], []),
+                             'js/b.mjs': "Tron.on('silent.channel', () => {})\n" })
+  equal(errors.length, 1, 'one listener nothing sends to: ' + JSON.stringify(errors))
+  equal(errors[ 0 ].includes('silent.channel'), true, 'names the channel')
+  equal(errors[ 0 ].includes('webContents.send'), true, 'says what is missing: ' + errors[ 0 ])
+}
+
+test('channels', 'a listener nothing broadcasts to is reported', listenerNobodyTells)
+
+async function pairedBroadcast
+() {
+  let errors
+
+  errors = await checkTree({ 'js/main.mjs': sendingMain('live.channel'),
+                             'js/b.mjs': "Tron.on('live.channel', () => {})\n" })
+  equal(errors.length, 0, 'a channel with both halves is not reported: ' + JSON.stringify(errors))
+}
+
+test('channels', 'a broadcast with a listener is not reported', pairedBroadcast)
+
+// The per-request channels are built at run time on both sides and cannot be
+// judged from the source: `main-*.mjs` answers `Tron.cmd` over a channel it
+// mints, and the caller hears it with `Tron.on(ch, ...)`.
+async function dynamicBroadcastIsSkipped
+() {
+  let errors
+
+  errors = await checkTree({ 'js/main.mjs': mainSource([], []) + '  e.sender.send(ch, {})\n',
+                             'js/b.mjs': 'Tron.on(ch, () => {})\n' })
+  equal(errors.length, 0, 'a channel built at run time is skipped on both sides: ' + JSON.stringify(errors))
+}
+
+test('channels', 'a broadcast name built at run time is skipped', dynamicBroadcastIsSkipped)
+
+async function commentedBroadcast
+() {
+  let errors
+
+  errors = await checkTree({ 'js/main.mjs': mainSource([], []) +
+                                             "  // win.webContents.send('gone.channel', {})\n" })
+  equal(errors.length, 0, 'a commented-out send is not a broadcast: ' + JSON.stringify(errors))
+}
+
+test('channels', 'a commented-out broadcast is not checked', commentedBroadcast)
+
 Object.entries(tests).forEach(oneGroup)
 
 function oneGroup

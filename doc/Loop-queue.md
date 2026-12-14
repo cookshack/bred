@@ -34,6 +34,12 @@ last two hours, not counting the loop's own commits. An item whose files are
 busy is `next`, whatever its status was before.
 
 <!-- loop:queue -->
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch377 | code | a3 | triage | ext/code's postinstall neither fails nor keeps the old client when the copy cannot run | ext/code/bin/postinstall, test/code-postinstall.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

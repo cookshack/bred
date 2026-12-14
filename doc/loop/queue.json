@@ -10269,6 +10269,21 @@
       "doneHash": "53885379",
       "proof": "npx mocha test/check-highlight-indent-patch.mjs",
       "note": "ext/highlight-indent's postinstall seds the generated replit markers from zIndex '-1' to var(--z-indent-marker), and no check or test read that file, so an upstream spelling change would make the sed a silent no-op and put the guides back behind the active line with every commit clean -- the same inert-generated-lib hole bin/check-minimap-patch.mjs covers for ext/minimap. Added bin/check-highlight-indent-patch.mjs (answers nothing when the extension is not installed, asserts the value the loaded file carries, names the file and the postinstall that fixes it) and wired it into npm run check beside the minimap's. Measured in the lane: reverting the real generated lib to zIndex '-1' makes the check exit 1 with that message and restoring it exits 0; the test's three fixtures (absent, unpatched, patched) and the real tree pass, and at base the proof is red with ERR_MODULE_NOT_FOUND. Merge: red at base, green after, suite ok at 7fa126f3."
+    },
+    {
+      "id": "ch377",
+      "area": "code",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "ext/code's postinstall neither fails nor keeps the old client when the copy cannot run",
+      "files": [
+        "ext/code/bin/postinstall",
+        "test/code-postinstall.mjs"
+      ],
+      "repro": "ext/code/bin/postinstall does 'rm -rf lib/opencode' then 'cp -r node_modules/@opencode/client/dist/. lib/opencode/', and its last command is the 'echo' that writes version.json, so a failed copy exits 0. ext/*/package.json runs it as 'bin/postinstall && touch .READY', so npm marks the extension installed with no vendored client, and the tree is left with the previous lib DELETED. Nothing notices: bin/check-oc-events.mjs answers clean for a missing client by design ('a tree mid-install has no vendored client'). Run the script with a cwd that has lib/opencode from a working install and a node_modules with no @opencode/client: it exits 0, and lib/opencode is gone.",
+      "notes": "Same family as th56 (a generated lib in ext/*/lib is gitignored, so a script that silently does nothing shows in no diff); this one is destructive as well as silent. Proof: a test that runs the script in a scratch cwd for the three states and asserts exit status and the surviving lib."
     }
   ],
   "measures": {

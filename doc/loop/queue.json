@@ -10021,6 +10021,20 @@
       ],
       "repro": "js/wode-theme.mjs builds themeExtension and the :root sheet once, in init(); the register spec lists core.theme.mode in reconfOpts, so changing the opt re-runs makeTheme(), which returns the same prebuilt extension and never calls Ed.initTheme again. So 'M-x dark mode' (js/welcome.mjs's dark mode button, which writes the opt and flips the button) leaves the running window on solarized-light, page sheet included, until a restart: measure it by driving Ed.init('codemirror') in a node test with a fake document, finding the wext whose reconfOpts include core.theme.mode, calling wext.spec.make() before and after Opt.set('core.theme.mode','dark') -- the extension is the same object and --clr-bg is still #fdf6e3.",
       "notes": "Found after pick --claim exited 2 (ready 0, no triage), bin/loop.mjs try had every entry landed or verdicted, and a CSS custom-property hunt measured nil (recorded). Reproduced in node with Ed.init('codemirror') and a stub document: after the opt changes, wext.spec.make() returns the identical extension and the :root block still reads --clr-bg: #fdf6e3. The '--theme-clr-*' block in initTheme also writes one invalid declaration per *Rgb entry ([object Object]), which the fix's rewrite of that block can drop."
+    },
+    {
+      "id": "ch369",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a reconfOpts name nothing declares registers a listener that can never fire",
+      "files": [
+        "test/opt-read.mjs"
+      ],
+      "repro": "js/wode.mjs turns each name in a register spec's reconfOpts into an Opt.onSet/onSetBuf listener; a name nothing declares (a typo, say core.theme.modes) registers a listener for an opt that is never set, so the one it meant never reconfigures and no existing check reports it: test/check-reconf-opts.mjs only diffs make()'s reads against that list, and test/opt-read.mjs's declares-vs-lookups scan does not read reconfOpts at all. A scan of all 40 distinct reconfOpts names in js/ and ext/ against the 64 declares is 0 dead today, so the payload is null and the guard is the deliverable",
+      "notes": "Hunt, source hunt: recorded as a nil in doc/loop/hunts.jsonl. Rule: a name in a Wode.register spec's reconfOpts must be an option the tree declares."
     }
   ],
   "measures": {

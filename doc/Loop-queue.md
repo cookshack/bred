@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch368 | core | a1 | triage | changing core.theme.mode does not re-theme the running window | js/wode-theme.mjs, js/ed.mjs, test/wode-theme.mjs |
+| ch369 | core | a2 | triage | a reconfOpts name nothing declares registers a listener that can never fire | test/opt-read.mjs |
 
 ## Done
 

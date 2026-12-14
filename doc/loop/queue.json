@@ -10610,7 +10610,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "a copy from another app is appended to the previous cut line, and rewrites the clipboard",
       "files": [
@@ -10618,7 +10618,9 @@
         "test/cut.mjs"
       ],
       "repro": "Cut a line in an editor buffer (C-k, command name 'cut line'), then switch to another app and copy some text. js/main.mjs's watchClip sends clip.new for it (lastClipWrite only suppresses bred's own writes), and js/cut.mjs's clip.new handler calls Cut.add(text). add() merges whenever Cmd.last() is 'Cut Line' and the ring is non-empty, and switching apps runs no bred command, so $last is still 'Cut Line' from the cut. The external copy is appended to the previous cut line's entry (grow), the Cuts buffer shows both glued together, and add() then calls clip.write, overwriting the system clipboard with the merged text. Every later external copy keeps merging into the same head until some other bred command runs. In test/cut.mjs: setRing(['old']), Cmd.add('Cut Line', () => {}), Cmd.exec('Cut Line'), then call the captured clip.new callback with { err: 0, text: 'copied' }; the ring becomes ['oldcopied'] with length 1 instead of ['copied','old'].",
-      "note": "js/cut.mjs's add() merged any addition into the head entry whenever Cmd.last() was 'Cut Line'. Switching apps runs no bred command, so after a cut line the next external copy (clip.new, which watchClip sends for anything bred did not write itself) was glued onto that cut: the Cuts entry grew, and add() called clip.write, so the system clipboard was replaced by the merged text; each later copy joined the same head until another command ran. add() now takes an external flag and only merges a cut continuation; the clip.new handler passes it. Pin: test/cut.mjs 'clip.new: a copy after a cut line is its own entry' sets a ring, executes Cut Line, then feeds the captured clip.new callback an external text and asserts the ring is two entries with the copy at the head -- red at base (1 !== 2), green after. The existing merge tests still pass (17 passing), and npm run check is clean. Landed at 2b7775af."
+      "note": "js/cut.mjs's add() merged any addition into the head entry whenever Cmd.last() was 'Cut Line'. Switching apps runs no bred command, so after a cut line the next external copy (clip.new, which watchClip sends for anything bred did not write itself) was glued onto that cut: the Cuts entry grew, and add() called clip.write, so the system clipboard was replaced by the merged text; each later copy joined the same head until another command ran. add() now takes an external flag and only merges a cut continuation; the clip.new handler passes it. Pin: test/cut.mjs 'clip.new: a copy after a cut line is its own entry' sets a ring, executes Cut Line, then feeds the captured clip.new callback an external text and asserts the ring is two entries with the copy at the head -- red at base (1 !== 2), green after. The existing merge tests still pass (17 passing), and npm run check is clean. Landed at 2b7775af.",
+      "doneHash": "47c52163",
+      "proof": "npx mocha test/cut.mjs"
     },
     {
       "id": "ch393",

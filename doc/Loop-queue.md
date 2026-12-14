@@ -34,6 +34,12 @@ last two hours, not counting the loop's own commits. An item whose files are
 busy is `next`, whatever its status was before.
 
 <!-- loop:queue -->
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| th57 | tooling | a2 | triage | the devtools broadcast is sent with no listener, so the channel is dead | js/main.mjs, bin/check-tron-channels.mjs, test/check-tron-channels.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

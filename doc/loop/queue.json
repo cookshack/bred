@@ -10304,6 +10304,21 @@
       "doneHash": "2f78efc4",
       "proof": "npx mocha test/css-dup.mjs",
       "note": "Removed .edMl's padding-top/padding-bottom (0.3rem each) from css/ed.css: both sat above 'padding: 0' in the same block, so neither has applied since the initial commit, and with the modeline's height pinned at --height-ml and no border-box they would only have made it taller than the row the layout positions against. The pin is the rule that hid it: test/css-dup.mjs now reports a longhand a later shorthand in the same block resets, with a shorthand table that follows the cascade's own nesting (border -> border-top -> border-top-color) and an !important longhand exempted against a normal shorthand. Measured: 911 declaration blocks over 34 sheets, 2 hits in one block (the two .edMl longhands) and 0 after the fix; the planted, ordering, nested-shorthand and !important cases each fail for their own reason. Suite and check green in the lane and at the integrated tip."
+    },
+    {
+      "id": "th57",
+      "area": "tooling",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "hunt",
+      "title": "the devtools broadcast is sent with no listener, so the channel is dead",
+      "files": [
+        "js/main.mjs",
+        "bin/check-tron-channels.mjs",
+        "test/check-tron-channels.mjs"
+      ],
+      "repro": "in js/main.mjs the devtools-opened and devtools-closed handlers call webContents.send('devtools', ...) four times, and no Tron.on('devtools') exists in js/ or ext/ since d9e1b707 removed the toggle button; a broadcast nobody listens to is a message that only costs a wakeup, and the rule is webContents.send('<literal>') must have a Tron.on('<literal>') in js/ or ext/"
     }
   ],
   "measures": {

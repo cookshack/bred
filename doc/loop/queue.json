@@ -9951,6 +9951,20 @@
       "note": "Dropped the export word from five names in bin/loop-subagent.mjs that only the file itself reads -- childPrefix (its own two session.prompt calls), authHeaders (client), parent (start/spawn), modelRef (spec) and watch (spawn) -- and added the module as the first bin/ entry in test/module-exports.mjs's pinned list, which the walk has always covered but the hand-written list never did. Discovered by applying the module-exports rule to every module with a namespace import after pick --claim exited 2 with ready 0, TRY.md all landed or verdicted, and css-hunt reporting dead 0. Red at base: adding the module to the list fails eachModuleIsUsed naming all five (5 !== 0). The first merge parked on mocha's 2s default: the scan read all 176 files once per pinned module and the thirteenth pushed it from 1992ms to a timeout. The fix caches the walk and the uncommented text in corpus() for the life of the process; the case is 234ms now, and planting the export word back on authHeaders still fails it, so the cache hides nothing. Measured: test/module-exports.mjs 5 passing in 234ms, test/loop-subagent.mjs + test/loop-state.mjs 26 passing, test/loop.mjs 165 passing, npm run check clean, gate suite ok at f62fe55a, main -> 449b8753.",
       "doneHash": "f62fe55a",
       "proof": "npx mocha --exit test/module-exports.mjs"
+    },
+    {
+      "id": "ch367",
+      "area": "code",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a failed delete in Code Sessions tells the user nothing and raises an unhandled rejection",
+      "files": [
+        "ext/code/sessions.mjs",
+        "test/code-sessions.mjs"
+      ],
+      "repro": "the ✗ on a session row asks, answers yes, session.remove rejects (server down): the row stays, no message is shown, and the rejection reaches the window unhandled"
     }
   ],
   "measures": {

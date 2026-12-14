@@ -10627,7 +10627,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "a click on the mode, id or path cell of a switch or Buffers row still runs nothing: only the name cell carries data-run, so weRun never finds the row's command",
       "files": [
@@ -10640,7 +10640,9 @@
       ],
       "repro": "A switch or Buffers row is one flat CSS grid: js/switch.mjs's refresh and js/Buf.mjs's row return each row's cells as siblings, and only the name cell carries data-run. js/Em.mjs's weRun walks document.elementsFromPoint and returns the first element at the point that has data-run -- a sibling cell is not under the point and an ancestor cell has none -- so a click on the row's icon, mode-icon, mode, id or path runs no command at all and the row answers only over its name. ch388 moved select's climb but the click never reaches it. To see it: stub document.elementsFromPoint to answer [ cell ] for a row's path cell, call Em.handle({ mouse: 1, e: { button: 0, clientX: 1, clientY: 1, target: cell }, buf }, view), and the pane keeps the switch/Buffers buffer instead of opening the row's. Give every cell of a row the row's data-run, and read the row's id/path by walking back with rowName/rowId, the way the keyboard path already does.",
       "notes": "found by reading ch388's fix (80a6f9e9): it added select's rowName climb but its test calls Cmd.run('select', ...) with a target, so it pins the climb and not whether a click reaches the command",
-      "note": "A switch or Buffers row is one flat grid, and only its name cell carried data-run, so a click on the icon, mode-icon, mode, id or path cell found no command under the pointer and ran nothing -- ch388 had moved select's climb but its test called Cmd.run directly with a target, so this was still the user's original symptom. Every cell of a row now carries the row's command and Buf.open reads the id by walking back with rowId, the walk its keyboard path already used; each list keeps its cells' colours so a clickable row does not read as five links. Measured: two new click tests drive a real Em.handle (elementsFromPoint stubbed to the clicked cell) and both fail at base -- the pane keeps the switch/Buffers buffer -- and pass after; npm run check clean, and the switch, buffers, buffers-row and em-attrs tests pass. Landed at 431e2ac8."
+      "note": "A switch or Buffers row is one flat grid, and only its name cell carried data-run, so a click on the icon, mode-icon, mode, id or path cell found no command under the pointer and ran nothing -- ch388 had moved select's climb but its test called Cmd.run directly with a target, so this was still the user's original symptom. Every cell of a row now carries the row's command and Buf.open reads the id by walking back with rowId, the walk its keyboard path already used; each list keeps its cells' colours so a clickable row does not read as five links. Measured: two new click tests drive a real Em.handle (elementsFromPoint stubbed to the clicked cell) and both fail at base -- the pane keeps the switch/Buffers buffer -- and pass after; npm run check clean, and the switch, buffers, buffers-row and em-attrs tests pass. Landed at 431e2ac8.",
+      "doneHash": "d41c1da8",
+      "proof": "node node_modules/mocha/bin/mocha.js --exit --timeout 5000 test/switch.mjs test/buffers-open.mjs"
     },
     {
       "id": "ch394",

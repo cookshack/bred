@@ -38,7 +38,6 @@ busy is `next`, whatever its status was before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch393 | core | a2 | triage | a click on the mode, id or path cell of a switch or Buffers row still runs nothing: only the name cell carries data-run, so weRun never finds the row's command | js/switch.mjs, css/switch.css, js/Buf.mjs, css/buffers.css, test/switch.mjs, test/buffers-open.mjs |
 | ch394 | code | a1 | triage | a click on a Code Sessions row's age, title or first-prompt cell runs nothing, and the selection stays put, so Enter then opens the first row | ext/code/sessions.mjs, ext/code/code.css, test/code-sessions.mjs |
 | ch395 | core | a3 | triage | a missing recents store is still reported as a failed read: file.get's error reply drops err.code across the bridge, so Recent's ENOENT branch cannot fire | js/main-file.mjs, test/main-file.mjs, test/recent.mjs |
 
@@ -640,6 +639,7 @@ busy is `next`, whatever its status was before.
 | ch390 | core | a2 | done:fc4108d9 | markdown italics and bold are not styled: *x* and **x** render in the same flat emph colour, with no slant and no weight | js/wode-theme.mjs, test/wode-theme.mjs |
 | ch391 | core | a3 | done:ea45e27f | a click runs the data-run command of an element the pointer is not on: weRun scans every element at the point, not the clicked element's ancestors | js/Em.mjs, test/em-click.mjs |
 | ch392 | core | a1 | done:47c52163 | a copy from another app is appended to the previous cut line, and rewrites the clipboard | js/cut.mjs, test/cut.mjs |
+| ch393 | core | a2 | done:d41c1da8 | a click on the mode, id or path cell of a switch or Buffers row still runs nothing: only the name cell carries data-run, so weRun never finds the row's command | js/switch.mjs, css/switch.css, js/Buf.mjs, css/buffers.css, test/switch.mjs, test/buffers-open.mjs |
 
 ## Retired
 

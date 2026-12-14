@@ -9965,6 +9965,23 @@
         "test/code-sessions.mjs"
       ],
       "repro": "the ✗ on a session row asks, answers yes, session.remove rejects (server down): the row stays, no message is shown, and the rejection reaches the window unhandled"
+    },
+    {
+      "id": "mh12",
+      "area": "man",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a key binding can name a key the browser never sends, and nothing notices: 'Backtab' in the man viewer",
+      "files": [
+        "bin/check-dispatch.mjs",
+        "js/man.mjs",
+        "test/check-dispatch.mjs",
+        "test/man-viewer.mjs"
+      ],
+      "repro": "grep -n Backtab js/man.mjs: Em.on('Backtab', 'man next link', 'Manpage Keys') and we?.e?.key == 'Backtab', neither of which can fire -- Chromium sends Tab with shiftKey for shift-tab, and js/Em.mjs looks a binding up by e.key, so shift-tab already runs the Tab binding's command (which reads shiftKey), while bin/check-dispatch.mjs checks the command a binding names and not the key spelling",
+      "notes": "found by diffing the literal tokens of every Em.on sequence against KeyboardEvent.key values: 530 bindings, 1 dead token, 1 dead comparison"
     }
   ],
   "measures": {

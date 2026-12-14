@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch367 | code | a1 | triage | a failed delete in Code Sessions tells the user nothing and raises an unhandled rejection | ext/code/sessions.mjs, test/code-sessions.mjs |
+| mh12 | man | a2 | triage | a key binding can name a key the browser never sends, and nothing notices: 'Backtab' in the man viewer | bin/check-dispatch.mjs, js/man.mjs, test/check-dispatch.mjs, test/man-viewer.mjs |
 
 ## Done
 

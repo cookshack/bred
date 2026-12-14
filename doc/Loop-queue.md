@@ -34,6 +34,12 @@ last two hours, not counting the loop's own commits. An item whose files are
 busy is `next`, whatever its status was before.
 
 <!-- loop:queue -->
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch400 | core | a1 | triage | a second Cmd.add of one name silently replaces the first body: View mode's own toggle is dead, so the minor mode cannot be turned off | js/cmd.mjs, js/view-mode.mjs, test/cmd.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

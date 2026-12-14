@@ -40,6 +40,7 @@ busy is `next`, whatever its status was before.
 |----|------|------|--------|-------|-------|
 | th53 | tooling | a1 | triage | a cleanly stopped supervisor still reads as alive for five minutes: RunState.live ignores the stopped beat | bin/loop-run-state.mjs, test/loop.mjs |
 | th54 | tooling | a1 | triage | pick --claim says nothing is available and never names the skip, so a worker reads the queue as empty | bin/loop.mjs, test/loop.mjs |
+| ch375 | core | a2 | triage | a dir listing's name and symlink destination carry title=, so the native bubble shows where Bred's hover view should | js/dir.mjs, test/dir-hover.mjs |
 
 ## Done
 

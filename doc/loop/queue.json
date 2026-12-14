@@ -10192,6 +10192,21 @@
       "doneHash": "d9c636f2",
       "proof": "npx mocha test/css-dup.mjs",
       "note": "css/bred.css declared #mini twice: line 1005 with 'display: grid; grid-template-columns: minmax(...) auto minmax(...)' and line 1050 with 'width: 100%; display: flex; align-items: center'. Two blocks with one selector have equal specificity, so the later won and the grid plus its columns could never take effect -- the bar was already the flex one. Folded the surviving declarations into the first block and deleted the second; the computed style is unchanged and the dead value is gone. test/css-dup.mjs grew the other half of its rule: it compared declarations inside one block and said two blocks are 'the ordinary cascade', which is true of two different selectors and false of the same one. The scan now groups by (at-rule context, selector) so a rule inside @media stays separate, and it names the real declaration line (the old accounting started at the previous block's closing brace and skipped custom properties, reporting 1017 as 1010). Measured at base: the new case failed naming 'css/bred.css:1017 #mini declares display: grid (at line 1017), then again as flex at line 1052'; after the fix 9 passing, test/css-dup.mjs + test/bred-css.mjs + test/css-hunt.mjs 22 passing, npm run check clean, merge --wait gated at a951c658 and landed main at fda1aa66. The hunt: 34 stylesheets, 912 declaration blocks, 901 distinct selectors, one override in the tree, now zero."
+    },
+    {
+      "id": "ch375",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "hunt",
+      "title": "a dir listing's name and symlink destination carry title=, so the native bubble shows where Bred's hover view should",
+      "files": [
+        "js/dir.mjs",
+        "test/dir-hover.mjs"
+      ],
+      "repro": "hover a filename in a dir buf: the browser's own tooltip pops, and the symlink destination is only reachable that way; AGENTS.md says hover text uses data-hover, never title",
+      "notes": "found reading js/dir.mjs against the hover convention in AGENTS.md; fill's name div and the dir-link-dest span are the tree's only two title= sites"
     }
   ],
   "measures": {

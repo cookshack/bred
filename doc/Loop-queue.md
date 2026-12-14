@@ -38,7 +38,6 @@ busy is `next`, whatever its status was before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| th53 | tooling | a1 | triage | a cleanly stopped supervisor still reads as alive for five minutes: RunState.live ignores the stopped beat | bin/loop-run-state.mjs, test/loop.mjs |
 | th54 | tooling | a1 | triage | pick --claim says nothing is available and never names the skip, so a worker reads the queue as empty | bin/loop.mjs, test/loop.mjs |
 | ch375 | core | a2 | triage | a dir listing's name and symlink destination carry title=, so the native bubble shows where Bred's hover view should | js/dir.mjs, test/dir-hover.mjs |
 
@@ -609,6 +608,7 @@ busy is `next`, whatever its status was before.
 | ch369 | core | a2 | done:e1e490b4 | a reconfOpts name nothing declares registers a listener that can never fire | test/opt-read.mjs |
 | th51 | tooling | a3 | done:2ad55749 | bin/loop-stamp and bin/oc-conformance export helpers only their own file calls | bin/loop-stamp.mjs, bin/oc-conformance.mjs, test/module-exports.mjs |
 | th52 | tooling | a1 | done:8e1c9d3f | a filing on an empty queue always takes lane a1, so two of them starve pick while a2 and a3 are free | bin/loop.mjs, test/loop.mjs |
+| th53 | tooling | a1 | done:9538cefa | a cleanly stopped supervisor still reads as alive for five minutes: RunState.live ignores the stopped beat | bin/loop-run-state.mjs, test/loop.mjs |
 | ch370 | core | a2 | done:d15cc528 | every file change prints two debug lines to the console: js/wode-watch.mjs's changed() logs 'WODE 👀 watch ev' and the event object | js/wode-watch.mjs, test/watch.mjs |
 | ch371 | core | a3 | done:d086b89d | the buffer switch rules .switch-name.busy, and nothing ever adds busy to a switch name | css/switch.css |
 | ch372 | core | a2 | done:1c267e19 | css/bred.css rules #paneStartMarker, an id no element has: the start marker is the startMarker class | css/bred.css |

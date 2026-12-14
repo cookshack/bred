@@ -10084,7 +10084,7 @@
       "area": "tooling",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "a cleanly stopped supervisor still reads as alive for five minutes: RunState.live ignores the stopped beat",
       "files": [
@@ -10093,7 +10093,9 @@
       ],
       "repro": "Watch bin/loop.mjs status after a drained run exits. The supervisor's own stop path writes RunState.beat(root, 'supervisor', {step: 'stopped', ...}), but live(record, now, ms) asks only how old the beat is, so for 300000 ms after a clean stop the row says 'supervisor alive  44s ago  3 worker(s)' with a worker table, while out/loop/log.jsonl already says 'stopped rounds 2\\uff08drained\\uff09'. bin/hours' supervisorRunning() asks step == 'stopped' first and returns 0, so the two commands disagree about whether a rig is up -- and hours is the one you arm against. Seen at 15:22 on 2026-12-14 after 'bin/loop.mjs drain'. Suggested fix: live() returns 0 when step == 'stopped', which is what hours already does; pin both with a test that beats a stopped record and asks status and hours.",
       "notes": "operator-filed from the 2026-12-14 run; observed in status after the drain",
-      "note": "RunState.live now returns 0 for a record whose step is 'stopped', so the beat bin/loop-run.mjs writes on its way out is no longer read as a working rig for the 300s window: status stops printing 'supervisor alive' and a worker table for a finished run, and drain refuses to ask it, which is the answer bin/hours already gave. Pinned by two tests in test/loop.mjs: a unit assertion that a fresh stop beat is not live while a running beat of the same age is, and a status/hours test that writes a stopped record and asserts status does not say alive, drain says 'no live rig', hours 8 arms, and a running beat still reads alive as the control; the one existing assertion that used live() for freshness now asks age(), the question it meant. npx mocha --exit test/loop.mjs: 178 passing; npm run check green. Note that status prints 'supervisor STALE' for a stopped record until the hour mark takes it to 'run none; last supervisor stopped' -- the wording is bin/loop.mjs, outside this row's file set; the disagreement with hours, which is what the row is about, is gone."
+      "note": "RunState.live now returns 0 for a record whose step is 'stopped', so the beat bin/loop-run.mjs writes on its way out is no longer read as a working rig for the 300s window: status stops printing 'supervisor alive' and a worker table for a finished run, and drain refuses to ask it, which is the answer bin/hours already gave. Pinned by two tests in test/loop.mjs: a unit assertion that a fresh stop beat is not live while a running beat of the same age is, and a status/hours test that writes a stopped record and asserts status does not say alive, drain says 'no live rig', hours 8 arms, and a running beat still reads alive as the control; the one existing assertion that used live() for freshness now asks age(), the question it meant. npx mocha --exit test/loop.mjs: 178 passing; npm run check green. Note that status prints 'supervisor STALE' for a stopped record until the hour mark takes it to 'run none; last supervisor stopped' -- the wording is bin/loop.mjs, outside this row's file set; the disagreement with hours, which is what the row is about, is gone.",
+      "doneHash": "9538cefa",
+      "proof": "npx mocha test/loop.mjs"
     },
     {
       "id": "ch370",

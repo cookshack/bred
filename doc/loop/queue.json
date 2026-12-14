@@ -9998,6 +9998,22 @@
         "test/loop.mjs"
       ],
       "repro": "merge any row while the rig is busy: the gate's suite fails with 'Timeout of 2000ms exceeded' in test/main-code-search.mjs (the cap case takes 2213ms), a test bin/run-tests passes at its 5s default; opts.suite is 'npx mocha --exit' in both round and merge"
+    },
+    {
+      "id": "ch368",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "changing core.theme.mode does not re-theme the running window",
+      "files": [
+        "js/wode-theme.mjs",
+        "js/ed.mjs",
+        "test/wode-theme.mjs"
+      ],
+      "repro": "js/wode-theme.mjs builds themeExtension and the :root sheet once, in init(); the register spec lists core.theme.mode in reconfOpts, so changing the opt re-runs makeTheme(), which returns the same prebuilt extension and never calls Ed.initTheme again. So 'M-x dark mode' (js/welcome.mjs's dark mode button, which writes the opt and flips the button) leaves the running window on solarized-light, page sheet included, until a restart: measure it by driving Ed.init('codemirror') in a node test with a fake document, finding the wext whose reconfOpts include core.theme.mode, calling wext.spec.make() before and after Opt.set('core.theme.mode','dark') -- the extension is the same object and --clr-bg is still #fdf6e3.",
+      "notes": "Found after pick --claim exited 2 (ready 0, no triage), bin/loop.mjs try had every entry landed or verdicted, and a CSS custom-property hunt measured nil (recorded). Reproduced in node with Ed.init('codemirror') and a stub document: after the opt changes, wext.spec.make() returns the identical extension and the :root block still reads --clr-bg: #fdf6e3. The '--theme-clr-*' block in initTheme also writes one invalid declaration per *Rgb entry ([object Object]), which the fix's rewrite of that block can drop."
     }
   ],
   "measures": {

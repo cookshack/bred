@@ -1,4 +1,7 @@
 import { equal } from 'node:assert/strict'
+import Os from 'node:os'
+import Path from 'node:path'
+import * as MainFile from '../js/main-file.mjs'
 import * as Mess from '../js/mess.mjs'
 import * as Recent from '../js/recent.mjs'
 
@@ -171,35 +174,46 @@ test('add', 'a failed dir save is reported, not left as an unhandled rejection',
 
 // The xbel branch, which reads the desktop's recent-files store. It answers
 // through `file.get`, so the fake below is the `cmd`/`receive` pair the real
-// bridge uses rather than the `acmd` one the dirs branch takes.
+// bridge uses rather than the `acmd` one the dirs branch takes. `reply` is the
+// payload `receive` hands the branch -- `missingFileReply` builds the one the
+// real handler sends.
 function getFiles
-(err, data) {
+(reply) {
   return new Promise(resolve => {
-                       let prev, payloads
+                       let prev
 
-                       payloads = {}
                        prev = globalThis.tron
-                       globalThis.tron = { cmd: () => {
-                                                  let ch
-
-                                                  ch = 'ch-' + Math.random()
-                                                  setTimeout(() => payloads[ch] = err ? { err } : { data }, 0)
-                                                  return Promise.resolve(ch)
-                                                },
-                                           receive: (ch, cb) => {
-                                                      let poll
-
-                                                      poll = setInterval(() => {
-                                                                           if (payloads[ch]) {
-                                                                             clearInterval(poll)
-                                                                             cb(payloads[ch])
-                                                                           }
-                                                                         }, 5)
-                                                    } }
+                       globalThis.tron = { cmd: () => Promise.resolve('ch-get'),
+                                           receive: (ch, cb) => setTimeout(() => cb(reply), 0) }
                        Recent.get(0, (e, recents) => {
                                        globalThis.tron = prev
                                        resolve({ err: e, recents })
                                      })
+                     })
+}
+
+// What `file.get` answers for a path that is not there, before and after the
+// structured clone the IPC boundary puts a payload through. The clone keeps an
+// Error's message, stack and name and drops the rest, and `code` is the property
+// this branch reads -- so the reply has to carry it in a plain object
+// (js/main-err.mjs's `makeErr`), which is what `across` is asserted to hold.
+function missingFileReply
+(path) {
+  let e, sends
+
+  sends = []
+  e = { sender: { send: (ch, data) => sends.push(data) } }
+  MainFile.onGet(e, 'ch-get', [ path, 0 ])
+  return new Promise(resolve => {
+                       let poll
+
+                       poll = setInterval(() => {
+                                            if (sends.length) {
+                                              clearInterval(poll)
+                                              resolve({ raw: sends.at(-1),
+                                                        across: structuredClone(sends.at(-1)) })
+                                            }
+                                          }, 5)
                      })
 }
 
@@ -217,12 +231,22 @@ function recentDebris
 // sections rendered 'could not be read: ENOENT' on a box where the correct answer
 // is "no recents", and logged the path through Mess.log, which js/about.mjs draws
 // in the user's Messages log.
+//
+// The reply here is the handler's own, cloned the way the bridge clones it. This
+// test used to build `{ message, code }` by hand, which is a payload `file.get`
+// never sent: it answered `{ err }` with the raw Error, the clone dropped `code`,
+// and the ENOENT branch below could not fire on a real machine while this test
+// passed.
 test('get', 'a missing recent-files store is no recents, not a failed read',
      async () => {
-       let got, before, debris
+       let before, debris, got, reply
 
        before = Mess.messages().length
-       got = await getFiles({ message: 'ENOENT: no such file or directory', code: 'ENOENT' })
+       reply = await missingFileReply(Path.join(Os.tmpdir(), 'bred-no-recents-' + process.pid))
+       equal(reply.raw.err.code, 'ENOENT', 'the read failed with ENOENT')
+       equal(reply.across.err.code, 'ENOENT',
+             'the clone drops code from an Error, so the handler has to send a plain one')
+       got = await getFiles(reply.across)
        debris = recentDebris(before)
        equal(got.err, null, 'a missing store was reported as an error: ' + got.err?.message)
        equal(Array.isArray(got.recents), true, 'the answer was not a list: ' + got.recents)
@@ -236,7 +260,8 @@ test('get', 'a store that cannot be read for another reason is still an error',
      async () => {
        let got
 
-       got = await getFiles({ message: 'EACCES: permission denied', code: 'EACCES' })
+       got = await getFiles({ err: { message: 'EACCES: permission denied',
+                                     code: 'EACCES' } })
        equal(got.err?.message, 'EACCES: permission denied')
      })
 

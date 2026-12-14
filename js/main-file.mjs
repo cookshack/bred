@@ -141,6 +141,14 @@ function onGet
 
   path = U.stripFilePrefix(path)
 
+  // Every failure below answers with `makeErr`, not the raw Error: the payload
+  // crosses the bridge by structured clone, which keeps an Error's message,
+  // stack and name and drops the rest, so `code` only arrives in a plain object
+  // (test/main-file.mjs's `acrossIpc` states the rule). js/recent.mjs reads a
+  // missing recents store by `err.code == 'ENOENT'`, and the raw reply left that
+  // branch unable to fire while test/recent.mjs passed on a payload the bridge
+  // never sends.
+
   // `raw` is the hex view's read: it draws one column per byte, so it needs the
   // bytes on disk -- the ones that are not UTF-8 included -- and for a
   // compressed file it wants the compressed bytes, because those are what it
@@ -150,7 +158,7 @@ function onGet
   if (raw) {
     Fs.readFile(path, (err, data) => {
                         if (err)
-                          e.sender.send(ch, { err })
+                          e.sender.send(ch, makeErr(err))
                         else
                           replyRead(e, ch, path, data)
                       })
@@ -161,7 +169,7 @@ function onGet
                         let text
 
                         if (err) {
-                          e.sender.send(ch, { err })
+                          e.sender.send(ch, makeErr(err))
                           return
                         }
                         // decompress throws for a truncated archive, which is the
@@ -181,7 +189,7 @@ function onGet
 
   Fs.readFile(path, 'utf8', (err, data) => {
                               if (err)
-                                e.sender.send(ch, { err })
+                                e.sender.send(ch, makeErr(err))
                               else
                                 replyRead(e, ch, path, data)
                             })

@@ -99,12 +99,37 @@ test('onGet', 'reads text file',
        equal(got.stat.isFile(), true)
      })
 
-test('onGet', 'missing file returns err',
+// Every read branch answers a failure the same way, because the renderer
+// classifies it by `err.code`: js/recent.mjs reads a missing recents store as
+// "no recents" and not "could not be read" (ch98). Structured clone keeps an
+// Error's message and drops the rest, so `{ err }` with the raw Error arrives as
+// an error the renderer cannot read a code from -- the plain, compressed and raw
+// reads each did exactly that.
+test('onGet', 'missing file returns err with its code',
      async () => {
        let got
 
        got = await send(MainFile.onGet, [ Path.join(tmp, 'nope'), 0 ])
        equal(got.err ? 1 : 0, 1)
+       equal(acrossIpc(got).err.code, 'ENOENT', 'the renderer reads err.code, so it has to arrive')
+     })
+
+test('onGet', 'a missing compressed file returns err with its code',
+     async () => {
+       let got
+
+       got = await send(MainFile.onGet, [ Path.join(tmp, 'nope.gz'), 0 ])
+       equal(got.err ? 1 : 0, 1)
+       equal(acrossIpc(got).err.code, 'ENOENT', 'the compressed read classifies its failure too')
+     })
+
+test('onGet', 'a missing raw file returns err with its code',
+     async () => {
+       let got
+
+       got = await send(MainFile.onGet, [ Path.join(tmp, 'nope.bin'), 1 ])
+       equal(got.err ? 1 : 0, 1)
+       equal(acrossIpc(got).err.code, 'ENOENT', 'the hex view\'s read classifies its failure too')
      })
 
 test('onGet', 'reads gz compressed',

@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch394 | code | a1 | triage | a click on a Code Sessions row's age, title or first-prompt cell runs nothing, and the selection stays put, so Enter then opens the first row | ext/code/sessions.mjs, ext/code/code.css, test/code-sessions.mjs |
+| ch396 | core | a2 | triage | a click on a recent row's icon in the switch prompt says 'Target missing path' and opens nothing | js/switch.mjs, test/switch.mjs |
 
 ## Done
 

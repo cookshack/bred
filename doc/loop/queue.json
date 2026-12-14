@@ -10320,7 +10320,8 @@
       ],
       "repro": "in js/main.mjs the devtools-opened and devtools-closed handlers call webContents.send('devtools', ...) four times, and no Tron.on('devtools') exists in js/ or ext/ since d9e1b707 removed the toggle button; a broadcast nobody listens to is a message that only costs a wakeup, and the rule is webContents.send('<literal>') must have a Tron.on('<literal>') in js/ or ext/",
       "doneHash": "b92f95ed",
-      "proof": "npx mocha test/check-tron-channels.mjs"
+      "proof": "npx mocha test/check-tron-channels.mjs",
+      "note": "js/main.mjs broadcast 'devtools' from both devtools handlers in createWindow and in the dev window -- four webContents.send calls -- and nothing has listened since d9e1b707 removed the toggle button that heard it, so every devtools open/close woke the renderer for a message no code read. Removed the four sends, kept the persisted isDevToolsOpened state (the next start reads it), and the dev window's two handlers, whose whole body was the channel. The rule is now the other half of bin/check-tron-channels.mjs: a literal webContents.send channel in js/ or ext/ must have a literal Tron.on on it and a listener must have a sender, with the per-request channels (e.sender.send(ch)/Tron.on(ch)) and test/ listeners skipped. The pin reads the four sends from the source and is red at base on the defect, not on the missing rule; after the fix the check reports 7 distinct broadcasts against 8 listeners (lsp has two) and 0 problems. Gate: files 3/3, red at base, green after rebase, suite ok."
     },
     {
       "id": "th58",

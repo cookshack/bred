@@ -34,6 +34,12 @@ last two hours, not counting the loop's own commits. An item whose files are
 busy is `next`, whatever its status was before.
 
 <!-- loop:queue -->
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch380 | core | a1 | triage | AGENTS.md names bin/postinstall, and nothing guards the paths AGENTS.md sends a reader to | AGENTS.md, test/agents-doc.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

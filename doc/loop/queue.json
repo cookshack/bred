@@ -10358,6 +10358,21 @@
       "doneHash": "258a7a00",
       "proof": "node --max-old-space-size=768 ./node_modules/mocha/bin/mocha.js test/ext-free.mjs",
       "note": "ext/core/lint.mjs's init() registered Tron.on('lsp') and dropped the off function js/tron.mjs's on() answers, so free() could not take the listener back: after Remove Extension the channel kept calling handleLspDiagnostics, and loading core again added a second listener. It now keeps lspOff and calls it in free, guarded the way ext/code keeps netWatchOff. Pinned by a new rule in test/ext-free.mjs over every extension's modules -- a Tron.on bound to no name, or to a name the module never calls, is a listener nothing can remove -- which is the shape that file already has for Pane.onSetBuf, over the one registry whose owner lives in the preload. Measured: red at base naming ext/core/lint.mjs:236 (registered 1, unnamed 1), green after with 27 passing in the file, suite ok at the merged tip, and the tree's other two sites pass because code.mjs calls netWatchOff in its free and comm.mjs calls off in the spawn callback."
+    },
+    {
+      "id": "ch380",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "AGENTS.md names bin/postinstall, and nothing guards the paths AGENTS.md sends a reader to",
+      "files": [
+        "AGENTS.md",
+        "test/agents-doc.mjs"
+      ],
+      "repro": "Read AGENTS.md's ext/code section: the vendoring script is ext/code/bin/postinstall, but the page says bin/postinstall, and bin/ has no such file. Scanning every bin/, js/, ext/, css/, doc/, test/, docker/ path AGENTS.md names finds 44 references and this one dead, and no test pins any of them, so the next rename leaves the page wrong the same silent way.",
+      "notes": "An agent reads AGENTS.md first, so a path it gives that has nothing there spends a turn; test/files-doc.mjs already pins Files.md's bullets and this is the same rule for the file every agent opens."
     }
   ],
   "measures": {

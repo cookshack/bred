@@ -10099,7 +10099,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "every file change prints two debug lines to the console: js/wode-watch.mjs's changed() logs 'WODE 👀 watch ev' and the event object",
       "files": [
@@ -10107,7 +10107,9 @@
         "test/watch.mjs"
       ],
       "repro": "Open a file in bred and save it from another shell. js/wode-watch.mjs's changed() runs console.log('WODE 👀 watch ev') and console.log({ data }) before it marks the buffers modifiedOnDisk, so every change event of every watched file adds two entries to the devtools console. The module's own test (test/watch.mjs, 'opening a watch writes no WODE debug line') pins that opening a watch writes no debug line to the message log, and the ch183-ch226 sweep removed the d() calls on ordinary paths, but it read Mess.d and never console.log, so this hot path still prints. Pin it: stub console.log and console.debug, deliver a 'change' on the watched channel through the fake tron the file already builds, and assert nothing was logged.",
-      "note": "ch370 was a carry: lane a2 held d4d14953 with its Loop-item and Loop-proof trailers and a clean worktree, and the worker that wrote it released its lease without merging, so pick handed the row to me with the commit still on the branch. Verified rather than redone. The commit deletes the two console.log lines ('WODE 👀 watch ev' and the event object) from js/wode-watch.mjs's change listener and pins the silence in test/watch.mjs: the new test swaps console.log and console.debug for a collector, delivers a change event through the fake Tron handler, and asserts both that first.modifiedOnDisk was set (the event really reached the listener) and that nothing was logged -- the observable state, not that the call was removed. Red at base measured by hand as well as by the gate: with HEAD~1's js/wode-watch.mjs in place the new test fails and the two WODE lines print, then 9 passing with the fix; the lane was restored and left clean. merge --wait ran the gate at 39e6ff28 -- 2 files inside the set, red at base, green after the rebase, suite ok at f9a258e3 -- and landed main at 9a575444. Two more rows were filed from a reverse CSS hunt on the way in: ch371 (a .switch-name.busy rule nothing can match, css/switch.css) and ch372 (a #paneStartMarker id rule, css/bred.css), with the hunt recorded in the ledger."
+      "note": "ch370 was a carry: lane a2 held d4d14953 with its Loop-item and Loop-proof trailers and a clean worktree, and the worker that wrote it released its lease without merging, so pick handed the row to me with the commit still on the branch. Verified rather than redone. The commit deletes the two console.log lines ('WODE 👀 watch ev' and the event object) from js/wode-watch.mjs's change listener and pins the silence in test/watch.mjs: the new test swaps console.log and console.debug for a collector, delivers a change event through the fake Tron handler, and asserts both that first.modifiedOnDisk was set (the event really reached the listener) and that nothing was logged -- the observable state, not that the call was removed. Red at base measured by hand as well as by the gate: with HEAD~1's js/wode-watch.mjs in place the new test fails and the two WODE lines print, then 9 passing with the fix; the lane was restored and left clean. merge --wait ran the gate at 39e6ff28 -- 2 files inside the set, red at base, green after the rebase, suite ok at f9a258e3 -- and landed main at 9a575444. Two more rows were filed from a reverse CSS hunt on the way in: ch371 (a .switch-name.busy rule nothing can match, css/switch.css) and ch372 (a #paneStartMarker id rule, css/bred.css), with the hunt recorded in the ledger.",
+      "doneHash": "d15cc528",
+      "proof": "npx mocha test/watch.mjs"
     },
     {
       "id": "th54",

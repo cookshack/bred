@@ -34,6 +34,12 @@ last two hours, not counting the loop's own commits. An item whose files are
 busy is `next`, whatever its status was before.
 
 <!-- loop:queue -->
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch384 | core | a3 | triage | the marked-file Copy, Move and Delete prompts replace the listing with a float, where marked Chmod nests | js/dir-ops.mjs, test/prompt-nest.mjs, test/pane-dir-ops.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

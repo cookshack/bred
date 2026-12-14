@@ -10246,7 +10246,8 @@
       "repro": "Put Code Sessions in two panes, search in one so that view lists hits which do not include session X, then click X's row-delete in the other view and answer yes. The server removes X; the view that listed it keeps the row, and Messages says 'Delete session: row.remove is not a function'. In ext/code/sessions.mjs the delete callback's per-view loop does row = rowOf(el); if (row == null) return, but rowOf answers 0 when the view has no such row (el?.closest?.(...) || 0), so the guard cannot fire and the next statement calls remove() on 0, throwing out of the loop before the remaining views are updated.",
       "notes": "Found while hunting supply on an empty queue; the guard's sentinel disagrees with the function it guards, which is the 'a guard that cannot fire' class.",
       "doneHash": "531730c2",
-      "proof": "npx mocha test/code-sessions.mjs"
+      "proof": "npx mocha test/code-sessions.mjs",
+      "note": "A Code Sessions delete walks every view of the buffer; its per-view guard tested 'row == null' against rowOf, which answers 0 for a view that does not list the row. The guard could not fire, so remove() ran on 0, threw, and left every later view (including the pane the delete came from) listing a session the server had removed, with 'row.remove is not a function' in Messages. Changed the guard to the sentinel rowOf documents, and added test/code-sessions.mjs 'a view that does not list the deleted row does not stop the delete': two views of one buffer, the first redrawn with a hit list, delete from the second. Red at base (2 ids in the clicked view plus the row.remove yell), green after (1 id, no yell); the whole file is 44 passing and npm run check is clean."
     },
     {
       "id": "th56",

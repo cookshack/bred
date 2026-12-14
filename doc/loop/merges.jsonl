@@ -444,3 +444,4 @@
 {"ts":"2026-12-14T17:55:24.694Z","id":"ch384","lane":"a3","hash":"ae9ba326","tip":"ae9ba326ce259bf48237ee2148b271106a99f560","proof":"npx mocha --exit test/prompt-nest.mjs"}
 {"ts":"2026-12-14T17:57:47.222Z","id":"ch385","lane":"a1","hash":"3d338597","tip":"3d338597bf004c19403ec26137dfc763f558bd74","proof":"npx mocha test/scroll.mjs"}
 {"ts":"2026-12-14T18:08:58.115Z","id":"ch386","lane":"a2","hash":"7d7a2190","tip":"7d7a21903682a14d952b14171d2caafb7f1fda99","proof":"npx mocha test/ed-revert.mjs"}
+{"ts":"2026-12-14T18:17:46.296Z","id":"th60","lane":"a2","hash":"d6b7a3b2","tip":"d6b7a3b2eb72e1d8ad4ad54b8e1e99a6e9ac207f","proof":"npx mocha --exit test/check-dispatch.mjs test/check-cmd-names.mjs"}

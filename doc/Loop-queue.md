@@ -39,7 +39,6 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | th58 | tooling | a1 | triage | a .READY extension whose generated lib file is missing claims a working install, and npm run check cannot see it | bin/check-ext-libs.mjs, test/check-ext-libs.mjs, package.json |
-| ch379 | core | a3 | triage | core's lint free leaves the Tron.on('lsp') listener registered, so an unloaded extension still handles lsp diagnostics and a reload adds a second one | ext/core/lint.mjs, test/ext-free.mjs |
 
 ## Done
 
@@ -622,6 +621,7 @@ busy is `next`, whatever its status was before.
 | ch377 | code | a3 | done:10c59c25 | ext/code's postinstall neither fails nor keeps the old client when the copy cannot run | ext/code/bin/postinstall, test/code-postinstall.mjs |
 | ch378 | core | a1 | done:2f78efc4 | css/ed.css's .edMl padding-top/bottom are dead: 'padding: 0' later in the same block resets them | css/ed.css, test/css-dup.mjs |
 | th57 | tooling | a2 | done:b92f95ed | the devtools broadcast is sent with no listener, so the channel is dead | js/main.mjs, bin/check-tron-channels.mjs, test/check-tron-channels.mjs |
+| ch379 | core | a3 | done:258a7a00 | core's lint free leaves the Tron.on('lsp') listener registered, so an unloaded extension still handles lsp diagnostics and a reload adds a second one | ext/core/lint.mjs, test/ext-free.mjs |
 
 ## Retired
 

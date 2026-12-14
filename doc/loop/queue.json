@@ -10343,7 +10343,7 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "core's lint free leaves the Tron.on('lsp') listener registered, so an unloaded extension still handles lsp diagnostics and a reload adds a second one",
       "files": [
@@ -10351,7 +10351,9 @@
         "test/ext-free.mjs"
       ],
       "repro": "ext/core/lint.mjs's init() calls Tron.on('lsp', ...) and drops the answer, and its free() never takes it back. js/tron.mjs's on() answers a closure that calls ipcRenderer.off (js/preload.js), so the listener lives in the preload's channel map whatever the module does: after Remove Extension on core the 'lsp' channel still dispatches publishDiagnostics into every matching view, and loading core again adds a second listener, so each event is handled twice. Nothing pins it -- test/ext-free.mjs covers Cmd.add, Mode.add, root and foreign Em.on and Pane.onSetBuf handles, and not Tron.on -- and the rule is the same one sentence: an extension's Tron.on must keep its off and call it. It passes on the rest of the tree: ext/code/code.mjs's netWatchOff is called in free and ext/code/comm.mjs's off is called in the spawn callback.",
-      "notes": "Found reading ext/core/lint.mjs's init against js/tron.mjs's 'returns an off fn' and the rules test/ext-free.mjs already enforces, which are the contracts an extension's free() has to keep. Proof: add the Tron.on rule to test/ext-free.mjs, watch it name ext/core/lint.mjs at base, then keep the handle and call it in free."
+      "notes": "Found reading ext/core/lint.mjs's init against js/tron.mjs's 'returns an off fn' and the rules test/ext-free.mjs already enforces, which are the contracts an extension's free() has to keep. Proof: add the Tron.on rule to test/ext-free.mjs, watch it name ext/core/lint.mjs at base, then keep the handle and call it in free.",
+      "doneHash": "258a7a00",
+      "proof": "node --max-old-space-size=768 ./node_modules/mocha/bin/mocha.js test/ext-free.mjs"
     }
   ],
   "measures": {

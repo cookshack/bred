@@ -222,6 +222,36 @@ function init
     return b || p.view.ele.querySelector('.switch-name')
   }
 
+  // The name cell of the row under the pointer, or 0 when the pointer is not in
+  // a row.
+  //
+  // The list is one flat grid: `refresh` appends each row's five cells as
+  // *siblings*, so there is no row element, and the row's `data-id`/`data-path`
+  // are on its name cell. A click lands on the deepest node under the pointer
+  // (`js/Em.mjs`'s `weRun` runs the clicked `data-run` ancestor's command but
+  // hands the event on unchanged), so climb to the grid's direct child first,
+  // then back to the row's first cell and take the name that follows it. Every
+  // row begins with `.switch-icon`, and the walk stops there: from a cell before
+  // the name it would otherwise cross into the row above. `js/Buf.mjs`'s
+  // `rowId` is the same walk for the Buffers list, which has the same shape.
+  function rowName
+  (el) {
+    let w, cell
+
+    w = el?.closest?.('.switch-list')
+    if (w == undefined)
+      return 0
+    cell = el
+    while (cell && ((cell.parentNode == w) == 0))
+      cell = cell.parentNode
+    while (cell && (Css.has(cell, 'switch-icon') == 0))
+      cell = cell.previousElementSibling
+    cell = cell?.nextElementSibling
+    if ((cell == undefined) || (Css.has(cell, 'switch-name') == 0))
+      return 0
+    return cell
+  }
+
   function openId
   (p, id, text) {
     let b
@@ -245,14 +275,15 @@ function init
 
   function select
   (u, we) {
-    let p, text
+    let p, text, el
 
     p = Pane.current()
     text = p.buf.text()
-    if (we.e.target.dataset.id)
-      openId(p, we.e.target.dataset.id, text)
-    else if (we.e.target.dataset.path)
-      Pane.open(we.e.target.dataset.path)
+    el = rowName(we?.e?.target) || we?.e?.target
+    if (el?.dataset.id)
+      openId(p, el.dataset.id, text)
+    else if (el?.dataset.path)
+      Pane.open(el.dataset.path)
   }
 
   function switchToSelected

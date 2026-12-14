@@ -1,6 +1,8 @@
 import { deepEqual, equal } from 'node:assert/strict'
 
 import * as Em from '../js/Em.mjs'
+import * as Buf from '../js/Buf.mjs'
+import * as Cmd from '../js/cmd.mjs'
 import * as Hist from '../js/hist.mjs'
 import * as Mess from '../js/mess.mjs'
 import * as Pane from '../js/Pane.mjs'
@@ -215,6 +217,104 @@ test('history', 'reopening the prompt starts at the newest entry',
          await wait(50)
          equal(Pane.current().buf.text(), 'newest',
                'the reopened prompt must start at the newest entry')
+       }
+       finally {
+         globalThis.DOMParser = saved
+       }
+     })
+
+// The switch prompt over a ring holding `names` ahead of the boot buffer, and
+// the list's name cells. The caller stubs DOMParser: `Recent.get` parses the
+// xbel with it, the sandbox has none, and the buffer listing is what these
+// tests need from the prompt.
+async function switchWith
+(names) {
+  let panes
+
+  panes = setupPanes()
+  switchInit()
+  await waitFor(() => panes.pB.view?.ready, 2000)
+  await wait(50)
+  names.forEach(name => Buf.add(name, 'div', globalThis.document.createElement('div'), '/tmp'))
+  switchPick()
+  await waitFor(() => Pane.current()?.buf?.vars('switch'), 2000)
+  await wait(300)
+  return [ ...Pane.current().view.ele.querySelectorAll('.switch-list .switch-name') ]
+}
+
+// A left click runs the clicked `data-run` ancestor's command (js/Em.mjs's
+// `weRun`) and hands the event on with the element under the pointer, which is
+// a cell or a node inside one -- never the row.
+function clickAt
+(el) {
+  Cmd.run('select', Pane.current().buf, 0, { e: { target: el } })
+}
+
+// The list is one flat grid: `refresh` appends each row's five cells as
+// siblings, so there is no row element and only the name cell carries the row's
+// `data-id`. A click lands on the deepest node under the pointer, and `select`
+// read the id off that node, so every other cell of a row (mode icon, mode,
+// path) ran nothing: a row looked clickable while most of it was dead.
+// js/Buf.mjs's `rowId` learned this for the Buffers list, which has the same
+// shape.
+test('click', 'a row\'s path cell selects that row\'s buffer',
+     async () => {
+       let saved
+
+       saved = globalThis.DOMParser
+       globalThis.DOMParser = class {
+         parseFromString
+         () {
+           return { querySelectorAll: () => [] }
+         }
+       }
+
+       try {
+         let cells, path, row
+
+         cells = await switchWith([ 'one', 'two' ])
+         row = cells.find(c => c.textContent.trim() == 'one')
+         equal(Boolean(row), true, 'the list shows the one buffer')
+         path = row.nextElementSibling.nextElementSibling.nextElementSibling
+         equal(path.classList.contains('switch-path'), true,
+               'the cell after the mode is the path')
+         clickAt(path)
+         await wait(100)
+         equal(Pane.current().buf.name, 'one',
+               'the buffer of the row whose path cell was clicked is shown')
+       }
+       finally {
+         globalThis.DOMParser = saved
+       }
+     })
+
+// The needle -- the text being typed, drawn over the selected row's name -- is
+// a child element of `.switch-name`, so a click on it reached `select` as an
+// element with no id as well: the selected row, the one Enter takes, ran
+// nothing when clicked on the very text the reader is typing.
+test('click', 'the needle inside the selected name selects that row\'s buffer',
+     async () => {
+       let saved
+
+       saved = globalThis.DOMParser
+       globalThis.DOMParser = class {
+         parseFromString
+         () {
+           return { querySelectorAll: () => [] }
+         }
+       }
+
+       try {
+         let cells, needle
+
+         cells = await switchWith([ 'one', 'two' ])
+         equal(cells.length, 3, 'the two added buffers and the boot buffer are listed')
+         needle = Pane.current().view.ele.querySelector('.switch-name.selected .switch-needle')
+         equal(Boolean(needle), true, 'the selected row draws the needle')
+         clickAt(needle)
+         await wait(100)
+         equal(Pane.current().buf.name, 'two',
+               'the selected row\'s buffer is shown')
        }
        finally {
          globalThis.DOMParser = saved

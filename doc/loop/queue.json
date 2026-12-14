@@ -10558,7 +10558,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "a marked Dir row's tick and fill are lost when the row scrolls out and back, and a cleared mark comes back, though the mark set is unchanged",
       "files": [
@@ -10566,7 +10566,9 @@
         "test/dir-marks.mjs"
       ],
       "repro": "in a dir with more files than fit the pane: press m on a file, scroll it out of view and back: its tick and row fill are gone although the file is still marked (the clear button is still shown and d would delete it). The other direction: press t (toggle marks), then U (clear marks), then scroll: ticks and fills come back although nothing is marked. The mark class lives in two places: js/dir.mjs's appendLines sets scroll.renderItem to clone the cells stored in vars('dir').lines, while mark/unmark/clear write the live DOM row and toggle writes the stored cells; only fill derives the class from the marked set.",
-      "notes": "read js/dir.mjs end to end; the virtualized listing renders rows from the cells stored at fill time, so a mark applied to a drawn row (or cleared from one) disagrees with what a later render shows"
+      "notes": "read js/dir.mjs end to end; the virtualized listing renders rows from the cells stored at fill time, so a mark applied to a drawn row (or cleared from one) disagrees with what a later render shows",
+      "doneHash": "cbc07318",
+      "proof": "npx mocha --exit test/dir-marks.mjs"
     },
     {
       "id": "ch390",

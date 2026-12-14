@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch384 | core | a3 | triage | the marked-file Copy, Move and Delete prompts replace the listing with a float, where marked Chmod nests | js/dir-ops.mjs, test/prompt-nest.mjs, test/pane-dir-ops.mjs |
+| ch385 | core | a1 | triage | the Messages log jumps to the newest line while you are scrolled up | js/about.mjs, js/scroll.mjs, test/scroll.mjs |
 
 ## Done
 

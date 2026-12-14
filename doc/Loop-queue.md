@@ -39,7 +39,6 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch389 | core | a1 | triage | a marked Dir row's tick and fill are lost when the row scrolls out and back, and a cleared mark comes back, though the mark set is unchanged | js/dir.mjs, test/dir-marks.mjs |
-| ch390 | core | a2 | triage | markdown italics and bold are not styled: *x* and **x** render in the same flat emph colour, with no slant and no weight | js/wode-theme.mjs, test/wode-theme.mjs |
 | ch391 | core | a3 | triage | a click runs the data-run command of an element the pointer is not on: weRun scans every element at the point, not the clicked element's ancestors | js/Em.mjs, test/em-click.mjs |
 
 ## Done
@@ -636,6 +635,7 @@ busy is `next`, whatever its status was before.
 | ch387 | core | a1 | done:21128f1f | compare buffers with a buffer that has no editor (Messages, About, Dir) diffs it as an empty file instead of refusing | js/compare.mjs, test/compare.mjs |
 | th60 | tooling | a2 | done:d6b7a3b2 | check-dispatch and check-cmd-names still scan data-afteraux, a data-* value js/Em.mjs stopped running in ch307, so a value there passes the check and does nothing | bin/check-dispatch.mjs, bin/check-cmd-names.mjs, test/check-dispatch.mjs, test/check-cmd-names.mjs |
 | ch388 | core | a3 | done:80a6f9e9 | in the switch list only the name cell of a row is a click target: the mode icon, mode name and path cells of every row do nothing, and the needle inside the selected name does nothing | js/switch.mjs, test/switch.mjs |
+| ch390 | core | a2 | done:fc4108d9 | markdown italics and bold are not styled: *x* and **x** render in the same flat emph colour, with no slant and no weight | js/wode-theme.mjs, test/wode-theme.mjs |
 
 ## Retired
 

@@ -51,7 +51,7 @@ function themeStyles
              { tag: tags.definition(tags.propertyName), color: Theme.fg('variable.name.def') },
              { tag: tags.function(tags.definition(tags.variableName)), color: Theme.fg('function.name.def') },
              { tag: tags.deleted, color: Theme.fg('minus') },
-             { tag: tags.emphasis, color: Theme.fg('bold') },
+             { tag: tags.emphasis, color: Theme.fg('emphasis'), fontStyle: 'italic' },
              { tag: tags.heading, color: Theme.fg('bold') },
              { tag: tags.heading1, color: Theme.fg('bold'), fontSize: '2rem' },
              { tag: tags.heading2, color: Theme.fg('bold'), fontSize: '1.75rem' },
@@ -70,7 +70,7 @@ function themeStyles
              { tag: tags.standard(tags.variableName), color: Theme.fg('variable.name.std') },
              { tag: tags.strikethrough, textDecoration: 'line-through' },
              { tag: [ tags.string, tags.special(tags.brace) ], color: Theme.fg('string') },
-             { tag: tags.strong, color: Theme.fg('bold') },
+             { tag: tags.strong, color: Theme.fg('bold'), fontWeight: 'bold' },
              { tag: tags.tagName, color: Theme.fg('tag') },
              { tag: tags.typeName, color: Theme.fg('type.identifier') },
              { tag: tags.variableName, color: Theme.fg('') } ]

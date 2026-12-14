@@ -4,6 +4,9 @@ import * as Ed from '../js/ed.mjs'
 import * as Em from '../js/Em.mjs'
 import * as Opt from '../js/opt.mjs'
 import * as WodeMode from '../js/wode-mode.mjs'
+import * as CMLang from '../lib/@codemirror/language.js'
+import * as CMState from '../lib/@codemirror/state.js'
+import { tags } from '../lib/@lezer/highlight.js'
 
 // `M-x dark mode` (js/welcome.mjs's dark mode button) writes core.theme.mode.
 // js/wode-theme.mjs's `init` built the CodeMirror extensions and the `:root`
@@ -127,6 +130,46 @@ test('theme', 'the sheet declares no variable whose value is an object',
        bad = (themeSheet()?.innerHTML.match(/--[A-Za-z0-9_-]+: \[object Object\]/g) || [])
        equal(bad.length, 0,
              'these declarations are objects, not values: ' + bad.join(', '))
+     })
+
+// The CSS the highlighter emits for a tag: CodeMirror turns the theme's
+// HighlightStyle into a StyleModule whose rules are keyed by generated class
+// names, and `highlightingFor` answers which class a tag is given in a state
+// that carries the extension. Between them they are what a markdown `*x*` is
+// drawn with, without a DOM.
+function highlightCss
+(tagList) {
+  let wext, made, state, all, style, mod, cls, rules
+
+  wext = WodeMode.wexts.find(b => b.spec.reconfOpts?.includes('core.theme.mode'))
+  made = wext.spec.make({})
+  state = CMState.EditorState.create({ extensions: made })
+  all = made.flat(4)
+  style = all.find(e => e?.value?.specs)
+  mod = all.find(e => e?.value?.getRules)
+  equal(style ? 1 : 0, 1, 'the theme extension carries no HighlightStyle')
+  equal(mod ? 1 : 0, 1, 'the theme extension carries no style module')
+  cls = CMLang.highlightingFor(state, tagList)
+  rules = mod.value.getRules().split('\n')
+  return rules.filter(l => l.includes('.' + cls) && l.includes('{')).join(' ')
+}
+
+// `themeStyles` gave tags.emphasis and tags.strong the same entry -- a colour
+// and nothing else -- so a markdown `*x*` and a `**x**` were drawn identically:
+// no slant, no weight, both in the emph colour. TRY.md's italic hourglass was
+// the same class of bug one layer up. This asks the highlighter what it emitted,
+// which is the CSS the parser's own tags end up with: emphasis has to say
+// font-style: italic and strong font-weight: bold.
+test('theme', 'markdown emphasis is slanted and strong is heavy',
+     () => {
+       let emph, strong
+
+       emph = highlightCss([ tags.emphasis ])
+       strong = highlightCss([ tags.strong ])
+       equal(/font-style:\s*italic/.test(emph), true,
+             'tags.emphasis is drawn without a slant: ' + emph)
+       equal(/font-weight:\s*bold/.test(strong), true,
+             'tags.strong is drawn without weight: ' + strong)
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

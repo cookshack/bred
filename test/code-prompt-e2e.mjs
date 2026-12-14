@@ -3748,6 +3748,42 @@ test('middle click', 'a middle click in the message log is blocked',
        equal(event.defaultPrevented, false, 'left click is left alone')
      })
 
+// The agent in the header is a toggle on the middle button: left click still
+// opens the chooser, so the two buttons stay distinct.
+test('middle click', 'the header agent toggles between build and planner',
+     async () => {
+       let agent, buf, panes, view
+
+       function middle
+       (el) {
+         Em.handle({ mouse: 1,
+                     buf,
+                     e: { button: 1,
+                          target: el,
+                          clientX: 0,
+                          clientY: 0,
+                          preventDefault: () => {},
+                          stopPropagation: () => {} } },
+                   view)
+       }
+
+       ({ panes, buf } = await setup())
+       await waitFor(() => panes.pB.view?.ele?.querySelector('.code-agent'))
+       view = panes.pB.view
+       agent = view.ele.querySelector('.code-agent')
+       panes.pB.focus()
+       buf.opts.set('code.agent', 'planner')
+
+       middle(agent)
+       equal(buf.opts.get('code.agent'), 'build', 'a middle click picks build')
+       equal(agent.innerText.trim().endsWith('build'), true, 'the header shows the new agent')
+
+       middle(agent)
+       equal(buf.opts.get('code.agent'), 'planner', 'another middle click goes back to planner')
+       equal(agent.innerText.trim().endsWith('planner'), true,
+             'and the header follows it back')
+     })
+
 test('focus', 'focusing by position makes the prompt current',
      async () => {
        let buf, live, panes, pv

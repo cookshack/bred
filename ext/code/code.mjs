@@ -2693,6 +2693,14 @@ function setAgent
   updateBufAgent(buf, agent)
 }
 
+function toggleAgent
+() {
+  let buf
+
+  buf = Pane.current().buf
+  setAgent(buf, Util.getAgent(buf) == 'planner' ? 'build' : 'planner')
+}
+
 function setModel
 (buf, providerID, modelID, variant) {
   buf.vars('code').provider = providerID
@@ -4332,6 +4340,7 @@ function init
   Cmd.add('cancel prompt or cancel', () => codeCancel(), mo)
 
   Cmd.add('set agent', () => promptAgent(), mo)
+  Cmd.add('toggle code agent', () => toggleAgent(), mo)
   Cmd.add('set agent planner', () => setAgent(Pane.current().buf, 'planner'), mo)
   Cmd.add('set agent build', () => setAgent(Pane.current().buf, 'build'), mo)
 

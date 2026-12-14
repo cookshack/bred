@@ -10209,7 +10209,8 @@
         "test/dir-hover.mjs"
       ],
       "repro": "hover a filename in a dir buf: the browser's own tooltip pops, and the symlink destination is only reachable that way; AGENTS.md says hover text uses data-hover, never title",
-      "notes": "found reading js/dir.mjs against the hover convention in AGENTS.md; fill's name div and the dir-link-dest span are the tree's only two title= sites"
+      "notes": "found reading js/dir.mjs against the hover convention in AGENTS.md; fill's name div and the dir-link-dest span are the tree's only two title= sites",
+      "note": "A dir listing's entry name and its symlink destination used the browser's title= bubble: the name is text-overflow: ellipsis, so a clipped name could only be read by hovering it, and a symlink's target was only visible there. Both now carry data-hover with the text they had in title, and the name keeps data-run: open link for the click; these were the tree's only two title= sites, checked by grepping js/ and ext/ for title: and \"title\": in attrs (the other hits are Electron BrowserWindow titles and man doc records). test/dir-hover.mjs renders a real Dir buf over a mocked dir.get (one long name, one symlink) and asserts the rendered entry exists, has no title, and carries the full name / the target as data-hover; both assertions fail on base for that title and pass after. 47 passing across test/dir-*.mjs; npm run check clean; gate red-at-base and suite ok at 65d79e00."
     }
   ],
   "measures": {

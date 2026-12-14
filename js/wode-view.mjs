@@ -458,6 +458,17 @@ function loadContent
   WodeCommon.runOnCursors(view)
 }
 
+// A revert sets `buf.reverting = 1` for the whole rebuild and writes 0 when it
+// is over (`revertV`, and the flush-failed path in `init`), so the change
+// listener has to read the value the code actually writes. It tested
+// `buf.reverting == null` instead, which is true only before the first revert:
+// `0 == null` is false, so one revert left every later change unmarked -- no
+// mod icon and no save question on close, for the life of the buffer (ch386).
+function isReverting
+(buf) {
+  return buf.reverting == 1 ? 1 : 0
+}
+
 function _viewInit
 (peer, view, text, modeWhenText, lineNum, whenReady, placeholder, spec) {
   let ed, buf, edWW, edW, oldText, opts, domEventHandlers
@@ -474,7 +485,7 @@ function _viewInit
   function onChange
   (update) {
     if (view?.ele) {
-      if (view.ready && buf.reverting == null) {
+      if (view.ready && (isReverting(buf) == 0)) {
         buf.modified = 1
         Ed.setIcon(buf, '.edMl-mod', 'save', 'save')
         updateMarks(view, update)

@@ -895,7 +895,7 @@ function suiteRedAllowed
 
 // th40's shape end to end: the lane's own proof is green, the suite at the tip
 // is red, and `merge` must not print "landed" or move main. The fakes make the
-// suite red without a real mocha: `npx` fails, `npm run check` passes.
+// suite red without a real mocha: `npm test` fails, `npm run check` passes.
 function mergeRedSuiteRefuses
 (dir) {
   let fake, before, out, laneTip, path
@@ -905,7 +905,7 @@ function mergeRedSuiteRefuses
   fake = Path.join(dir, 'fakebin')
   Fs.mkdirSync(fake)
   scriptFile(fake, 'npx', 'exit 1')
-  scriptFile(fake, 'npm', 'exit 0')
+  scriptFile(fake, 'npm', 'case "$*" in *test*) exit 1 ;; esac; exit 0')
   path = fake + ':' + process.env.PATH
 
   writeRowsCommitted(dir, [ queueRow('p1', { status: 'ready',

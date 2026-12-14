@@ -19,13 +19,13 @@ import { setupPanes, setBuf, waitFor, wait } from './pane-helpers.mjs'
 
 // Make Dir asked for a name the way every other prompt used to: a float in the
 // `bred-float` area that took the pane's buffer, so the directory you were
-// looking at disappeared behind the question. The prompts with something to
-// show under the line (dir-ops' marked copy/rename/chmod list their files) stay
-// in the float for that `under` element; the ones that ask for one string nest
-// in the pane and leave the buffer alone. Make Dir has nothing to show, so it
-// nests, and so do the single-entry Copy, Rename and Link. The rule is not a Dir
-// one: any prompt that asks for one string and has nothing to show under it
-// nests, wherever it is opened from.
+// looking at disappeared behind the question. A prompt nests in the pane and
+// leaves the buffer alone whether or not it has something to show under the
+// line; a list (`under`) travels with it, below the row, and is why the marked
+// dir-ops prompts used to float. Make Dir and the single-entry Copy, Rename and
+// Link have nothing to show, and the marked Copy, Move, Chmod and Delete show
+// the files they act on, so all of them nest. The rule is not a Dir one: any
+// prompt that asks a question belongs in the pane, wherever it is opened from.
 
 // vc.mjs adds the log modes and their search commands on init, and a suite that
 // runs this file alone has not initialised them.
@@ -162,10 +162,10 @@ test('nest', 'make dir asks in the pane instead of replacing its buffer',
        Cmd.run('cancel', after.nest.promptBuf)
      })
 
-// Chmod asks for a mode the same way Make Dir asked for a name: one string,
-// nothing to show under the line, so it belongs in the pane and must leave the
-// directory listing in place. The marked-file variant is different -- it lists
-// the files it will change through `under` -- and stays a float.
+// Chmod asks for a mode the same way Make Dir asked for a name: one string, so
+// it belongs in the pane and must leave the directory listing in place. The
+// marked-file variant lists the files it will change through `under`, which is
+// carried into the nested prompt the same way.
 test('nest', 'chmod asks in the pane instead of replacing its buffer',
      async () => {
        let after, before, float, p, panes, w
@@ -201,10 +201,10 @@ test('nest', 'chmod asks in the pane instead of replacing its buffer',
        Cmd.run('cancel', after.nest.promptBuf)
      })
 
-// Delete asks a yes/no question about the entry under point and has nothing to
-// show under the line, so it belongs in the pane for the reason Chmod does: its
-// float replaced the listing with the question. The marked-files variant lists
-// the files it will delete through `under`, so it stays a float, and so does the
+// Delete asks a yes/no question about the entry under point, so it belongs in
+// the pane for the reason Chmod does: its float replaced the listing with the
+// question. The marked-files variant questions the files you marked in that same
+// listing and lists them through `under`, so it nests too, and so does the
 // ENOTEMPTY confirm it raises (that one names the dirs in the same list).
 test('nest', 'delete asks in the pane instead of replacing its buffer',
      async () => {
@@ -515,6 +515,109 @@ test('nest', 'marked-file chmod asks in the pane with the files it will change',
              'the file list under the prompt does not name the marked file')
 
        Cmd.run('cancel', after.nest.promptBuf)
+     })
+
+// Copy and Move on marked files are the same question as Chmod's marked
+// variant: the listing you marked them in is the thing the prompt is about, and
+// the files it will copy or move are what it shows under the line.
+test('nest', 'marked-file copy asks in the pane with the files it will copy',
+     async () => {
+       let after, before, float, p, panes, under
+
+       panes = dirPane()
+       markOn(panes.pB, [ 'a.txt', 'b.txt' ])
+       before = Pane.current().buf
+       DirOps.copy()
+
+       await waitFor(prompted, 3000)
+       await wait(100)
+
+       p = Pane.current()
+       after = nestOf(p)
+       float = Area.getByName(Win.current(), 'bred-float')
+       under = after.promptView?.ele?.querySelector('.bred-prompt-under')
+
+       equal(p.buf == before, true,
+             'the pane kept its buffer: the prompt was ' + p.buf?.name)
+       equal(float ? 1 : 0, 0, 'the prompt went to a float area, replacing the listing')
+       equal(after.promptView?.ed ? 1 : 0, 1,
+             'the prompt buffer is not a view nested in the pane')
+       equal(under?.querySelector('.float-files') ? 1 : 0, 1,
+             'the files it will copy are not under the prompt')
+       equal(under?.textContent.includes('b.txt'), true,
+             'the file list under the prompt does not name the marked file')
+
+       Cmd.run('cancel', after.nest.promptBuf)
+     })
+
+test('nest', 'marked-file move asks in the pane with the files it will move',
+     async () => {
+       let after, before, float, p, panes, under
+
+       panes = dirPane()
+       markOn(panes.pB, [ 'a.txt', 'b.txt' ])
+       before = Pane.current().buf
+       DirOps.rename()
+
+       await waitFor(prompted, 3000)
+       await wait(100)
+
+       p = Pane.current()
+       after = nestOf(p)
+       float = Area.getByName(Win.current(), 'bred-float')
+       under = after.promptView?.ele?.querySelector('.bred-prompt-under')
+
+       equal(p.buf == before, true,
+             'the pane kept its buffer: the prompt was ' + p.buf?.name)
+       equal(float ? 1 : 0, 0, 'the prompt went to a float area, replacing the listing')
+       equal(after.promptView?.ed ? 1 : 0, 1,
+             'the prompt buffer is not a view nested in the pane')
+       equal(under?.querySelector('.float-files') ? 1 : 0, 1,
+             'the files it will move are not under the prompt')
+       equal(under?.textContent.includes('b.txt'), true,
+             'the file list under the prompt does not name the marked file')
+
+       Cmd.run('cancel', after.nest.promptBuf)
+     })
+
+// A delete is the question that must not hide its own evidence: the files it
+// will remove are the ones marked in the listing the confirm used to replace.
+test('nest', 'marked-file delete asks in the pane with the files it will delete',
+     async () => {
+       let before, confirm, float, p, panes, under
+
+       panes = dirPane()
+       markOn(panes.pB, [ 'a.txt', 'b.txt' ])
+       before = Pane.current().buf
+       DirOps.del()
+
+       await waitFor(() => {
+                       let cur
+
+                       cur = Pane.current()
+                       return ((cur?.view?.ele?.querySelector('.bred-confirm-w') ? 1 : 0)
+                               || (Area.getByName(Win.current(), 'bred-float') ? 1 : 0))
+                     }, 3000)
+       await wait(100)
+
+       p = Pane.current()
+       float = Area.getByName(Win.current(), 'bred-float')
+       confirm = before.views.find(v => v.ele)?.ele?.querySelector('.bred-confirm-w')
+       under = confirm?.querySelector('.bred-confirm-under')
+
+       equal(float ? 1 : 0, 0, 'the confirm went to a float area, replacing the listing')
+       equal(p.buf == before, true,
+             'the pane kept its buffer: the confirm was ' + p.buf?.name)
+       equal(confirm ? 1 : 0, 1, 'the confirm row is not in the pane')
+       equal(under?.querySelector('.float-files') ? 1 : 0, 1,
+             'the files it will delete are not under the confirm')
+       equal(under?.textContent.includes('b.txt'), true,
+             'the file list under the confirm does not name the marked file')
+
+       if (p.buf?.vars('prompt')?.confirm)
+         Cmd.run('nested cancel', p.buf)
+       else
+         Cmd.run('close demand')
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

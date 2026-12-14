@@ -336,8 +336,11 @@ function copy
     list = DirCommon.under(dir, marked)
     Prompt.ask({ text: 'Copy these files to',
                  hist,
+                 nest: 1,
                  placeholder: ph,
-                 under: divCl('float-files', list.divs) },
+                 // Rebuilt per view: the prompt has a view in each of the dir
+                 // buf's, and one list of nodes cannot be in two panes.
+                 under: () => divCl('float-files', DirCommon.under(dir, marked).divs) },
                dest => {
                  let absDest
 
@@ -440,8 +443,10 @@ function rename
     list = DirCommon.under(dir, marked)
     Prompt.ask({ text: 'Move these files to',
                  hist,
+                 nest: 1,
                  placeholder: ph,
-                 under: divCl('float-files', list.divs) },
+                 // Rebuilt per view, for the reason the marked Copy is.
+                 under: () => divCl('float-files', DirCommon.under(dir, marked).divs) },
                dest => {
                  let absDest
 
@@ -616,9 +621,10 @@ function delMarked
     nonEmpty = []
     Prompt.yn('RECURSIVELY delete these dirs?',
               { icon: 'trash',
-                under: divCl('float-files',
-                             dirs.map(item => [ divCl('float-f-name', item.name),
-                                                div(item.path) ])) },
+                nest: 1,
+                under: () => divCl('float-files',
+                                   dirs.map(item => [ divCl('float-f-name', item.name),
+                                                      div(item.path) ])) },
               yes => {
                 if (yes) {
                   pending = dirs.length
@@ -631,7 +637,8 @@ function delMarked
   nonEmpty = []
   Prompt.yn('Delete these?',
             { icon: 'trash',
-              under: divCl('float-files', list.divs) },
+              nest: 1,
+              under: () => divCl('float-files', DirCommon.under(dir, marked).divs) },
             yes => {
               if (yes) {
                 pending = list.paths.length

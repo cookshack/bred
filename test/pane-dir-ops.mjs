@@ -9,6 +9,7 @@ import * as DirOps from '../js/dir-ops.mjs'
 import * as Hist from '../js/hist.mjs'
 import * as Loc from '../js/loc.mjs'
 import * as Mess from '../js/mess.mjs'
+import * as Mode from '../js/mode.mjs'
 import * as Pane from '../js/Pane.mjs'
 import * as Prompt from '../js/prompt.mjs'
 import * as Win from '../js/win.mjs'
@@ -26,21 +27,38 @@ function test
 // the single-entry prompts (chmod, copy, rename, link) nest in the pane, which
 // asks the parent buf for its dir and calls nest on it; the fake has no view to
 // put the prompt in, so nest is a no-op and `submit` reaches the callback
-// through the prompt buf.
+// through the prompt buf. A nested confirm is a minor mode on its parent buf and
+// reaches y/n through `Cmd.get`, which walks `minors`, so this fake keeps that
+// stack; it has no mode machinery to start or stop.
 function fakeDirBuf
 (path) {
-  let vars
+  let buf, vars
 
   vars = {}
-  return { mode: { key: 'dir' },
-           path,
-           dir: path,
-           views: [],
-           nest: () => {},
-           vars: key => {
-             vars[key] = vars[key] || {}
-             return vars[key]
-           } }
+  buf = { mode: { key: 'dir' },
+          path,
+          dir: path,
+          views: [],
+          minors: [],
+          nest: () => {},
+          addMode: key => {
+            let mo
+
+            mo = Mode.get(key)
+            if (mo && (buf.minors.includes(mo) == 0))
+              buf.minors.push(mo)
+          },
+          rmMode: key => {
+            let mo
+
+            mo = Mode.get(key)
+            buf.minors = buf.minors.filter(m => (m == mo) == 0)
+          },
+          vars: key => {
+            vars[key] = vars[key] || {}
+            return vars[key]
+          } }
+  return buf
 }
 
 function pinBuf
@@ -50,8 +68,8 @@ function pinBuf
 }
 
 // A prompt that asks for one string (chmod, copy, rename, link) nests in the
-// pane; one with a file list to show under the line (marked copy/rename/chmod)
-// stays a float.
+// pane, and so does one with a file list to show under the line (marked
+// copy/rename/chmod/delete): the list is drawn under the question.
 function promptBuf
 () {
   let p, vars
@@ -579,7 +597,7 @@ test('rename', 'unmarked dir moves into the next pane dir',
 // nests in the pane like the single-entry prompts above it (ch187) and the
 // single-entry Delete confirm: the question is about the listing you picked the
 // entry from, and a float replaced that listing with the question. The two
-// marked-file variants list their files through `under` and stay in the float.
+// marked-file variants list their files through `under` and nest the same way.
 //
 // `mockTron` answers `file.stat` with ENOENT unless the path is a listed dir, so
 // an existing *file* destination needs its own bridge: the same answer minus
@@ -755,12 +773,12 @@ test('delete', 'marked non-empty dirs ask to recurse',
        calls = op.calls
 
        DirOps.del()
-       Cmd.run('yes')
+       Cmd.run('nested yes', op.pB.buf)
        await wait(30)
 
        equal(recursed(calls).length, 0)
 
-       Cmd.run('yes')
+       Cmd.run('nested yes', op.pB.buf)
        await wait(30)
 
        equal(recursed(calls).length, 2)
@@ -777,10 +795,10 @@ test('delete', 'only non-empty dirs get recursed',
        calls = op.calls
 
        DirOps.del()
-       Cmd.run('yes')
+       Cmd.run('nested yes', op.pB.buf)
        await wait(30)
 
-       Cmd.run('yes')
+       Cmd.run('nested yes', op.pB.buf)
        await wait(30)
 
        equal(calls.some(c => (c.name == 'file.rm') && (c.args[0] == '/here/f.txt')), true)
@@ -798,10 +816,10 @@ test('delete', 'declining recursion keeps non-empty dirs marked',
        calls = op.calls
 
        DirOps.del()
-       Cmd.run('yes')
+       Cmd.run('nested yes', op.pB.buf)
        await wait(30)
 
-       Cmd.run('no')
+       Cmd.run('nested no', op.pB.buf)
        await wait(30)
 
        equal(recursed(calls).length, 0)

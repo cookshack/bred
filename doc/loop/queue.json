@@ -10147,14 +10147,16 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "hunt",
       "title": "css/bred.css rules #paneStartMarker, an id no element has: the start marker is the startMarker class",
       "files": [
         "css/bred.css"
       ],
       "repro": "The frame's start marker is divCl('startMarker') (js/frame.mjs), an empty div that js/Pane.mjs and js/pane.mjs reach through frame.startMarker.nextElementSibling: it is a layout anchor, not a styled box. Nothing in the tree gives any element the id paneStartMarker (the string appears nowhere outside css/bred.css), so '#paneStartMarker { visibility: hidden; display: flex }' cannot match and has not since the marker became a class. Empty and childless, the marker draws nothing whether the rule matches or not, so the rule is dead rather than the class missing a rule. Delete it.",
-      "notes": "The id half of the reverse CSS hunt whose class half is ch371: every id a stylesheet rules, against the id the code creates. 11 id selectors in css/ and ext/*/*.css -- echo, mini, mini-execute, mini-panel, mini-panel-l and outer (all divId/divIdCl in js/win.mjs), two048/minesweeper canvases (getElementById), and the sample stylesheets -- and paneStartMarker is the one nothing creates."
+      "notes": "The id half of the reverse CSS hunt whose class half is ch371: every id a stylesheet rules, against the id the code creates. 11 id selectors in css/ and ext/*/*.css -- echo, mini, mini-execute, mini-panel, mini-panel-l and outer (all divId/divIdCl in js/win.mjs), two048/minesweeper canvases (getElementById), and the sample stylesheets -- and paneStartMarker is the one nothing creates.",
+      "doneHash": "1c267e19",
+      "proof": "! grep -q 'paneStartMarker' css/bred.css"
     },
     {
       "id": "ch373",

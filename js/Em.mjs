@@ -297,17 +297,28 @@ function look
     cb()
 }
 
+// The command a click runs: the `data-run` on the element clicked, or on the
+// nearest ancestor that carries one. That ancestry is the rule the rest of the
+// app keeps -- `js/bred.mjs`'s hover climbs from `e.target` with a `closest`
+// over the attributes it answers to, and the alternate-click branch below
+// climbs from `e.target` for its own.
+//
+// `document.elementsFromPoint` is not that list. It answers every element whose
+// box contains the point, in paint order, the ones drawn *under* the clicked
+// element included, so a click on a spot an element covers still found the
+// covered element's command: the menu dropdown (`.bred-context.bred-open`) has a
+// 0.3rem padding-top and a 1px border with no `data-run` and is drawn over a
+// pane's listing, so a click on that strip ran whatever row of the listing was
+// under it. test/em-click.mjs pins both halves.
 function weRun
 (we) {
-  if (we.e) {
-    let targets
+  let el, target
 
-    targets = globalThis.document.elementsFromPoint(we.e.clientX, we.e.clientY)
-    for (let i = 0; i < targets.length; i++)
-      if (targets[i].dataset.run)
-        return { after: targets[i].dataset.after,
-                 cmd: targets[i].dataset.run }
-  }
+  target = we.e?.target
+  el = target?.closest?.('[data-run]')
+  if (el)
+    return { after: el.dataset.after,
+             cmd: el.dataset.run }
 }
 
 // Original handle function, wrapped by handle.

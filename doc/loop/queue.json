@@ -10105,6 +10105,21 @@
         "test/watch.mjs"
       ],
       "repro": "Open a file in bred and save it from another shell. js/wode-watch.mjs's changed() runs console.log('WODE 👀 watch ev') and console.log({ data }) before it marks the buffers modifiedOnDisk, so every change event of every watched file adds two entries to the devtools console. The module's own test (test/watch.mjs, 'opening a watch writes no WODE debug line') pins that opening a watch writes no debug line to the message log, and the ch183-ch226 sweep removed the d() calls on ordinary paths, but it read Mess.d and never console.log, so this hot path still prints. Pin it: stub console.log and console.debug, deliver a 'change' on the watched channel through the fake tron the file already builds, and assert nothing was logged."
+    },
+    {
+      "id": "th54",
+      "area": "tooling",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "pick --claim says nothing is available and never names the skip, so a worker reads the queue as empty",
+      "files": [
+        "bin/loop.mjs",
+        "test/loop.mjs"
+      ],
+      "repro": "With a2/a3 at main, no claims and th52 the only open row (triage, lane a1), 'bin/loop.mjs pick --claim --n 1 --ttl 720 --triage' printed 'loop: nothing available: no ready item' and exited 2, while 'bin/loop.mjs pick --n 3 --triage' on the same tree printed 'skip th52 hot'. The claim path runs the same choose(), then prints only lane skips and the per-candidate skips inside its own claim loop, so a row Queue.pick dropped for hot, dirty or overlap is never named: a worker reads 'no ready item' as an empty queue and goes to the supply step, which is how the 2026-12-14 incidents were diagnosed by hand. Suggested rule: when the claim path takes nothing, print every skip reason the pick returned, as pick does. Judge it on the message, not on this row's heat: the files were hot only because two loop commits on main (b83cc53c, 0fdd2471) carry no Loop-* trailer, which is the separate question of what isOurs should count.",
+      "notes": "found while doing th52, which could only be taken with --hot 0 for exactly this silence; measured at 17:41Z on 2026-12-14"
     }
   ],
   "measures": {

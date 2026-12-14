@@ -41,6 +41,7 @@ busy is `next`, whatever its status was before.
 | th52 | tooling | a1 | triage | a filing on an empty queue always takes lane a1, so two of them starve pick while a2 and a3 are free | bin/loop.mjs, test/loop.mjs |
 | th53 | tooling | a1 | triage | a cleanly stopped supervisor still reads as alive for five minutes: RunState.live ignores the stopped beat | bin/loop-run-state.mjs, test/loop.mjs |
 | ch370 | core | a2 | triage | every file change prints two debug lines to the console: js/wode-watch.mjs's changed() logs 'WODE 👀 watch ev' and the event object | js/wode-watch.mjs, test/watch.mjs |
+| th54 | tooling | a1 | triage | pick --claim says nothing is available and never names the skip, so a worker reads the queue as empty | bin/loop.mjs, test/loop.mjs |
 
 ## Done
 

@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch377 | code | a3 | triage | ext/code's postinstall neither fails nor keeps the old client when the copy cannot run | ext/code/bin/postinstall, test/code-postinstall.mjs |
+| ch378 | core | a1 | triage | css/ed.css's .edMl padding-top/bottom are dead: 'padding: 0' later in the same block resets them | css/ed.css, test/css-dup.mjs |
 
 ## Done
 

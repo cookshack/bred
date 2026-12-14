@@ -10284,6 +10284,20 @@
       ],
       "repro": "ext/code/bin/postinstall does 'rm -rf lib/opencode' then 'cp -r node_modules/@opencode/client/dist/. lib/opencode/', and its last command is the 'echo' that writes version.json, so a failed copy exits 0. ext/*/package.json runs it as 'bin/postinstall && touch .READY', so npm marks the extension installed with no vendored client, and the tree is left with the previous lib DELETED. Nothing notices: bin/check-oc-events.mjs answers clean for a missing client by design ('a tree mid-install has no vendored client'). Run the script with a cwd that has lib/opencode from a working install and a node_modules with no @opencode/client: it exits 0, and lib/opencode is gone.",
       "notes": "Same family as th56 (a generated lib in ext/*/lib is gitignored, so a script that silently does nothing shows in no diff); this one is destructive as well as silent. Proof: a test that runs the script in a scratch cwd for the three states and asserts exit status and the surviving lib."
+    },
+    {
+      "id": "ch378",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "css/ed.css's .edMl padding-top/bottom are dead: 'padding: 0' later in the same block resets them",
+      "files": [
+        "css/ed.css",
+        "test/css-dup.mjs"
+      ],
+      "repro": "css/ed.css declares padding-top and padding-bottom 0.3rem on .edMl and then 'padding: 0' in the same block, so both longhands are reset and can never take effect. test/css-dup.mjs only compares a property against itself, so nothing pins the shape; the rule that finds it is 'a block longhand whose shorthand appears later in the same block, neither !important' -- 911 declaration blocks over 34 sheets, and this is the only hit in either direction."
     }
   ],
   "measures": {

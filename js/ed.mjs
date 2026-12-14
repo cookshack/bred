@@ -37,7 +37,7 @@ export let ctags
 let bepRow, bepCol, bepGt, bepLt, bepLtEq, posRow, posCol, tokenRe, nonTokenRe, onCursors
 let offToBep, posToBep
 let pageBreakRe, pageCmds, search
-let emRevert, ctagsFiles
+let emRevert, ctagsFiles, themeStyle
 
 export { bepRow, bepCol, bepGt, bepLt, bepLtEq, posRow, posCol, nonTokenRe, onCursors }
 export { offToBep, posToBep }
@@ -945,8 +945,12 @@ function initTheme
 
   css = ':root {\n'
 
+  // `clrs` carries the `*Rgb` entries too, which are objects. Written out they
+  // land as the token `[object Object]`, which is not a colour: a rule reading
+  // the var computes to the property's initial value and nothing says why.
   Object.entries(theme.clrs).forEach(kv => {
-                                       css += '  --theme-clr-' + nameToCss(kv[0]) + ': ' + kv[1] + ';\n'
+                                       if (typeof kv[1] == 'string')
+                                         css += '  --theme-clr-' + nameToCss(kv[0]) + ': ' + kv[1] + ';\n'
                                      })
 
   css += '\n'
@@ -971,7 +975,15 @@ function initTheme
                                                })
 
   css += '}\n'
-  globalThis.document.head.appendChild(globalThis.document.createElement('style')).innerHTML = css
+
+  // One sheet, rewritten in place. Appending a new one left the old theme's
+  // `:root` block in the document, so a theme change could only be undone by a
+  // restart and every change added another sheet.
+  if (themeStyle == undefined) {
+    themeStyle = globalThis.document.createElement('style')
+    globalThis.document.head.appendChild(themeStyle)
+  }
+  themeStyle.innerHTML = css
 }
 
 function setBackend

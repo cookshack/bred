@@ -16,7 +16,7 @@ import * as CMLang from '../lib/@codemirror/language.js'
 export let themeExtension, themeExtensionPart, Theme
 export let themeHighlightingCode, themeExtensionCode
 
-let themeTags, themeHighlighting
+let themeTags, themeHighlighting, themeMode
 
 export
 function handleCustomTags
@@ -98,23 +98,25 @@ function themeStyles
   return styles
 }
 
-export
-function init
+// Builds the two themes and the `:root` sheet for the mode the opt holds now.
+// `init` calls it once; a mode change calls it again, which is what makes
+// `M-x dark mode` re-theme a running window instead of waiting for a restart.
+// `themeTags` already carries any custom tags a language added, so a rebuild
+// keeps their colours.
+function buildTheme
 () {
   let theme, themeCode, themeSettings
-
-  function makeTheme
-  () {
-    return [ themeExtension, themeHighlighting ]
-  }
 
   if (Opt.get('core.theme.mode') == 'light')
     Theme = ThemeLight
   else
     Theme = ThemeDark
+  themeMode = Opt.get('core.theme.mode')
+
+  // The page sheet is chrome, not an editor extension: a window with no ed view
+  // still reads `--clr-bg`, so it is rebuilt here rather than by a view.
   Ed.initTheme(Theme)
 
-  themeTags = LZHighlight.tags
   themeSettings = { backgroundImage: '',
                     foreground: Theme.meanings.text,
                     caret: Theme.meanings.pointCurrent,
@@ -140,8 +142,38 @@ function init
   themeHighlightingCode = themeCode[0]
   themeExtensionCode = themeCode[1]
   Tron.acmd('hover.css', [ Theme.meanings.text, Theme.meanings.fill ])
+}
+
+function makeTheme
+() {
+  // `reconfigureOpt` calls this for each view when a listed opt changes. The
+  // theme the extension was built for is the only thing that can make it stale.
+  if (Opt.get('core.theme.mode') == themeMode)
+    return [ themeExtension, themeHighlighting ]
+  buildTheme()
+  return [ themeExtension, themeHighlighting ]
+}
+
+function reTheme
+() {
+  if (Opt.get('core.theme.mode') == themeMode)
+    return
+  buildTheme()
+}
+
+export
+function init
+() {
+  themeTags = LZHighlight.tags
+
+  buildTheme()
 
   themeExtensionPart = new CMState.Compartment
+
+  // `make` is only reached through a view. A window whose ed views are all in
+  // another win, or a buffer with none, never gets there, and its page sheet and
+  // hovers still have to follow the opt.
+  Opt.onSet('core.theme.mode', reTheme)
 
   Wode.register({ backend: 'cm',
                   part: themeExtensionPart,

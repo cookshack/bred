@@ -34,12 +34,6 @@ last two hours, not counting the loop's own commits. An item whose files are
 busy is `next`, whatever its status was before.
 
 <!-- loop:queue -->
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch385 | core | a1 | triage | the Messages log jumps to the newest line while you are scrolled up | js/about.mjs, js/scroll.mjs, test/scroll.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -629,6 +623,7 @@ busy is `next`, whatever its status was before.
 | ch382 | core | a1 | done:bf41c24a | the switch prompt's history keeps its position between openings | js/switch.mjs, test/switch.mjs |
 | ch383 | core | a2 | done:515b7c0e | a window opened with 'new window' cannot reach its Code server or GitHub: bred-new-window.html's connect-src omits 127.0.0.1 and api.github.com | bred-new-window.html, test/csp.mjs |
 | ch384 | core | a3 | done:ae9ba326 | the marked-file Copy, Move and Delete prompts replace the listing with a float, where marked Chmod nests | js/dir-ops.mjs, test/prompt-nest.mjs, test/pane-dir-ops.mjs |
+| ch385 | core | a1 | done:3d338597 | the Messages log jumps to the newest line while you are scrolled up | js/about.mjs, js/scroll.mjs, test/scroll.mjs |
 
 ## Retired
 

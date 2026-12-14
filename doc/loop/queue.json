@@ -9982,6 +9982,21 @@
       ],
       "repro": "grep -n Backtab js/man.mjs: Em.on('Backtab', 'man next link', 'Manpage Keys') and we?.e?.key == 'Backtab', neither of which can fire -- Chromium sends Tab with shiftKey for shift-tab, and js/Em.mjs looks a binding up by e.key, so shift-tab already runs the Tab binding's command (which reads shiftKey), while bin/check-dispatch.mjs checks the command a binding names and not the key spelling",
       "notes": "found by diffing the literal tokens of every Em.on sequence against KeyboardEvent.key values: 530 bindings, 1 dead token, 1 dead comparison"
+    },
+    {
+      "id": "th50",
+      "area": "tooling",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the merge gate runs the whole suite as one mocha process at the 2s default, so a green row parks on a test npm test passes",
+      "files": [
+        "bin/loop.mjs",
+        "bin/loop-merge.mjs",
+        "test/loop.mjs"
+      ],
+      "repro": "merge any row while the rig is busy: the gate's suite fails with 'Timeout of 2000ms exceeded' in test/main-code-search.mjs (the cap case takes 2213ms), a test bin/run-tests passes at its 5s default; opts.suite is 'npx mocha --exit' in both round and merge"
     }
   ],
   "measures": {

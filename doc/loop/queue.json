@@ -10423,7 +10423,8 @@
         "js/switch.mjs",
         "test/switch.mjs"
       ],
-      "repro": "open the switch prompt (C-x b), press A-p twice to reach the oldest entry, close it, reopen and press A-p once: nothing moves and it says 'Start of history', where a fresh prompt must show the newest entry and capture the typed text as current. switch.mjs resets the history only when it creates its buffer, so the position (and the stale current) survives every later opening"
+      "repro": "open the switch prompt (C-x b), press A-p twice to reach the oldest entry, close it, reopen and press A-p once: nothing moves and it says 'Start of history', where a fresh prompt must show the newest entry and capture the typed text as current. switch.mjs resets the history only when it creates its buffer, so the position (and the stale current) survives every later opening",
+      "note": "The switch prompt keeps its buffer between openings and reset its history only inside the branch that created that buffer, so the walk position outlived a close: after A-p twice to the oldest entry, the next C-x b started at the top, its first A-p said 'Start of history' and left the line empty, and `current` still held the previous prompt's text. Moved hist.reset() out of the creation branch so it runs on every sw(), which is what js/prompt.mjs already does with the history it is handed. Pinned by test/switch.mjs's 'reopening the prompt starts at the newest entry', which drives the real A-p key through Em.handle and fails at base ('' != 'newest'), plus test/switch.mjs's 8 existing cases, test/hist.mjs and test/prompt-history.mjs (47 passing) and npm run check green after."
     }
   ],
   "measures": {

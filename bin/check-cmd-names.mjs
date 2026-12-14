@@ -23,20 +23,25 @@ import Fs from 'node:fs'
 import Path from 'node:path'
 import Url from 'node:url'
 
-import { canon, collect, scan } from './check-dispatch.mjs'
+import { canon, collect, dataAttrs, scan } from './check-dispatch.mjs'
 
 // A reference is `{ kind, name }`, where `kind` is the surface as it is written
 // so a failure names the spelling that has to change.
 export
 function refs
 (text) {
-  let out
+  let out, attrs
 
   out = []
+  // The markup spelling comes from check-dispatch's list, which is js/Em.mjs's
+  // read set: a `data-*` value the dispatcher does not run is not a command name
+  // to check, and scanning one let a dead value look checked (ch307). The single
+  // quote is written \x27 so the pattern is a single-quoted string like the rest.
+  attrs = dataAttrs.join('|')
   text = uncommented(text)
   addLookups(out, text, /Cmd\.(get|getMo|runMo)\(\s*'([^']+)'\s*[,)]/g)
-  addAttributes(out, text, /\b(data-(?:run|after)(?:aux)?)\s*=\s*"([^"]*)"/g)
-  addAttributes(out, text, /\b(data-(?:run|after)(?:aux)?)\s*=\s*'([^']*)'/g)
+  addAttributes(out, text, new RegExp('\\b(' + attrs + ')\\s*=\\s*"([^"]*)"', 'g'))
+  addAttributes(out, text, new RegExp('\\b(' + attrs + ')\\s*=\\s*\\x27([^\\x27]*)\\x27', 'g'))
   return out
 }
 

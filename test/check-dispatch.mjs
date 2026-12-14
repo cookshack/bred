@@ -1,6 +1,7 @@
 import { equal } from 'node:assert/strict'
 
 import { canon, check } from '../bin/check-dispatch.mjs'
+import * as Dispatch from '../bin/check-dispatch.mjs'
 import Fs from 'node:fs'
 import Os from 'node:os'
 import Path from 'node:path'
@@ -123,14 +124,13 @@ function auxDataRun
 
 test('dispatch', 'the alternate-click attribute is checked too', auxDataRun)
 
-// `data-after`/`data-afteraux` are the fourth way the code dispatches a
-// command: `Em.originalHandle` runs `Cmd.run(run.after, ...)` immediately after
-// the `data-run` command (`weRun` reads `targets[i].dataset.after`), and
-// `data-afteraux` after `data-runaux`. Both name a command exactly as
+// `data-after` is the fourth way the code dispatches a command: `weRun` reads
+// `targets[i].dataset.after` and `Em.originalHandle` runs it with `Cmd.run`
+// immediately after the `data-run` command. It names a command exactly as
 // `data-run` does, so a renamed one is the same silent dead click -- but the
-// scan read only `data-run(?:aux)?`, so neither was checked. The tree uses
-// them: `MenuCommon.item` writes `'data-after': 'close menu'` and js/man.mjs
-// writes `'data-after': 'man suggestion'`.
+// scan read only `data-run(?:aux)?`, so it was not checked. The tree uses it:
+// `MenuCommon.item` writes `'data-after': 'close menu'` and js/man.mjs writes
+// `'data-after': 'man suggestion'`.
 function deadDataAfter
 () {
   let errors
@@ -146,18 +146,61 @@ function deadDataAfter
 
 test('dispatch', 'a data-after value with no command is reported', deadDataAfter)
 
-// The aux spelling has its own attribute, read by the same handling.
-function deadDataAfterAux
+// `data-afteraux` is not a dispatch spelling at all: ch307 deleted the read of
+// it from js/Em.mjs, which runs `data-after` after `data-run` and `data-runaux`
+// on the aux click, so a value written there runs nothing. Scanning it was worse
+// than useless -- a dead name there read as checked.
+function noDataAfterAux
 () {
   let errors
 
-  errors = checkNames({ 'js/a.mjs': "Cmd.add('open link', () => 0)\n" +
-                                    "let x = { 'data-runaux': 'open link', 'data-afteraux': 'open lnkk' }\n" })
-  equal(errors.length, 1)
-  equal(errors[ 0 ].includes('"Open Lnkk"'), true)
+  errors = checkNames({ 'js/a.mjs': "Cmd.add('save', () => 0)\n" +
+                                    "let x = { 'data-run': 'save', 'data-afteraux': 'savee' }\n" })
+  equal(errors.length, 0, 'not a dispatch attribute')
 }
 
-test('dispatch', 'a data-afteraux value with no command is reported', deadDataAfterAux)
+test('dispatch', 'data-afteraux is not read as a dispatch attribute', noDataAfterAux)
+
+// The attribute list is not a choice: it is exactly the `data-*` values
+// js/Em.mjs runs as commands. This pin is what ch307 needed -- the read went and
+// both checks went on validating the spelling for weeks.
+function attrsAreEms
+() {
+  let root, em, read
+
+  root = Path.resolve(Path.dirname(Url.fileURLToPath(import.meta.url)), '..')
+  em = Fs.readFileSync(Path.join(root, 'js/Em.mjs'), 'utf8')
+  read = emReads(em)
+  equal(read.join(','), Dispatch.dataAttrs.slice().sort().join(','),
+        'the attributes the check scans must be the ones Em runs')
+}
+
+test('dispatch', 'the scanned attributes are the ones Em runs', attrsAreEms)
+
+// The attributes js/Em.mjs reads as command names: a `dataset.x` read, in the
+// kebab spelling the DOM uses (`data-runaux`), and a `[data-x]` selector. Em
+// reads no other data-* attribute today, so the two sets must be equal; if it
+// ever reads one that is not dispatch, the pin says so and the list above is
+// where to say why.
+function emReads
+(text) {
+  let out, re, m
+
+  out = []
+  re = /dataset\.([A-Za-z0-9]+)/g
+  while ((m = re.exec(text))) {
+    let name
+
+    name = 'data-' + m[ 1 ].replace(/[A-Z]/g, c => '-' + c.toLowerCase())
+    if (out.includes(name) == 0)
+      out.push(name)
+  }
+  re = /\[(data-[a-z-]+)\]/g
+  while ((m = re.exec(text)))
+    if (out.includes(m[ 1 ]) == 0)
+      out.push(m[ 1 ])
+  return out.sort()
+}
 
 // A menu spec entry dispatches a command derived from its own label when it does
 // not name one, so the label `Save As...` asks for the command `save as...`,

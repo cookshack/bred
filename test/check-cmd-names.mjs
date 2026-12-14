@@ -52,7 +52,10 @@ function checkNames
 }
 
 // Every surface this check owns is read: the three literal lookups and the
-// attribute written in both quote styles.
+// attribute written in both quote styles. A `data-afteraux` is not one of them:
+// js/Em.mjs runs `data-after` and `data-runaux` and nothing else, so a value
+// written under that spelling runs nothing and must not be checked as a command
+// (it is here to prove the spelling is not read).
 function readsEverySurface
 () {
   let found
@@ -61,11 +64,12 @@ function readsEverySurface
                  "Cmd.getMo('b')",
                  "Cmd.runMo('c', 'Ed')",
                  '[data-run="d"]',
-                 'data-afteraux=\'e\'' ].join('\n'))
+                 "data-afteraux='e'",
+                 "data-after='f'" ].join('\n'))
   equal(found.length, 5)
   equal(found.map(r => r.kind).join(','),
-        'Cmd.get,Cmd.getMo,Cmd.runMo,data-run,data-afteraux')
-  equal(found[ 4 ].name, 'e')
+        'Cmd.get,Cmd.getMo,Cmd.runMo,data-run,data-after')
+  equal(found[ 4 ].name, 'f')
 }
 
 test('refs', 'the lookups and both attribute quotes are read', readsEverySurface)
@@ -148,7 +152,7 @@ function deadSingleQuote
   let errors
 
   errors = checkNames({ 'js/a.mjs': "Cmd.add('close menu', () => 0)\n" +
-                                    "let a = \"data-afteraux='close menuu'\"\n" })
+                                    "let a = \"data-after='close menuu'\"\n" })
   equal(errors.length, 1)
   equal(errors[ 0 ].includes('"Close Menuu"'), true)
 }

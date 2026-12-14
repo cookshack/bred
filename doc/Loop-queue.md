@@ -38,7 +38,6 @@ busy is `next`, whatever its status was before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch367 | code | a1 | triage | a failed delete in Code Sessions tells the user nothing and raises an unhandled rejection | ext/code/sessions.mjs, test/code-sessions.mjs |
 | ch368 | core | a1 | triage | changing core.theme.mode does not re-theme the running window | js/wode-theme.mjs, js/ed.mjs, test/wode-theme.mjs |
 
 ## Done
@@ -601,6 +600,7 @@ busy is `next`, whatever its status was before.
 | ch365 | core | a3 | done:91ab05ed | css/bred.css dresses .filter-clr-emph, a class no source writes; the css test's filter-clr- exemption conflates the class with the --filter-clr-* custom property and hides it | css/bred.css, test/bred-css.mjs |
 | ch366 | core | a1 | done:b76188e8 | five extension exports are named only inside their own module: ascii's make, hex's open, minimap's overCap and syntax-tree's isTree and make are dead surface | ext/ascii/ascii.mjs, ext/hex/hex.mjs, ext/minimap/minimap.mjs, ext/syntax-tree/syntax-tree.mjs, test/extension-exports.mjs |
 | th49 | tooling | a3 | done:f62fe55a | five exports of bin/loop-subagent.mjs are named only inside their own module: childPrefix, authHeaders, parent, modelRef and watch say 'reach in' and nothing does | bin/loop-subagent.mjs, test/module-exports.mjs |
+| ch367 | code | a1 | done:04b4cb86 | a failed delete in Code Sessions tells the user nothing and raises an unhandled rejection | ext/code/sessions.mjs, test/code-sessions.mjs |
 | mh12 | man | a2 | done:1e96e2e9 | a key binding can name a key the browser never sends, and nothing notices: 'Backtab' in the man viewer | bin/check-dispatch.mjs, js/man.mjs, test/check-dispatch.mjs, test/man-viewer.mjs |
 | th50 | tooling | a3 | done:b83cc53c3057ac83e7114c8a1976f3b6cca7812b | the merge gate runs the whole suite as one mocha process at the 2s default, so a green row parks on a test npm test passes | bin/loop.mjs, bin/loop-merge.mjs, test/loop.mjs |
 

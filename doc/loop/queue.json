@@ -9957,7 +9957,7 @@
       "area": "code",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "a failed delete in Code Sessions tells the user nothing and raises an unhandled rejection",
       "files": [
@@ -9965,7 +9965,9 @@
         "test/code-sessions.mjs"
       ],
       "repro": "the ✗ on a session row asks, answers yes, session.remove rejects (server down): the row stays, no message is shown, and the rejection reaches the window unhandled",
-      "note": "Landed the carried fix for the failed delete in Code Sessions: the remove chain now reports through Mess.yell instead of leaving the rejection unhandled, so a delete the server refuses says why and leaves the row listed. The carried commit verified, rebased onto 0ba7b351, proof 'npx mocha test/code-sessions.mjs' red at base and 43 passing after, npm run check clean, gate suite ok; landed ad55c71d. The earlier park was th50's 2 s mocha default, since fixed by the operator, so the row needed no code change."
+      "note": "Landed the carried fix for the failed delete in Code Sessions: the remove chain now reports through Mess.yell instead of leaving the rejection unhandled, so a delete the server refuses says why and leaves the row listed. The carried commit verified, rebased onto 0ba7b351, proof 'npx mocha test/code-sessions.mjs' red at base and 43 passing after, npm run check clean, gate suite ok; landed ad55c71d. The earlier park was th50's 2 s mocha default, since fixed by the operator, so the row needed no code change.",
+      "doneHash": "04b4cb86",
+      "proof": "npx mocha test/code-sessions.mjs"
     },
     {
       "id": "mh12",

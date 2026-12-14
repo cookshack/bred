@@ -34,12 +34,6 @@ last two hours, not counting the loop's own commits. An item whose files are
 busy is `next`, whatever its status was before.
 
 <!-- loop:queue -->
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch400 | core | a1 | triage | a second Cmd.add of one name silently replaces the first body: View mode's own toggle is dead, so the minor mode cannot be turned off | js/cmd.mjs, js/view-mode.mjs, test/cmd.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -645,6 +639,7 @@ busy is `next`, whatever its status was before.
 | ch397 | core | a1 | done:6be1a1b6 | a click on a Dir row's owner, group, size or date cell runs nothing: only the tick, the mode and the name are click targets | js/dir.mjs, css/dir.css, test/dir-click.mjs |
 | ch398 | core | a2 | done:9636987a | a click on a tab's icon does nothing: switch to tab reads the id off the clicked node, not the tab | js/bred.mjs, test/tab-switch.mjs |
 | ch399 | core | a3 | done:45eb321c | only the value cell of an Options row is a click target: a click on an option's name or type cell runs nothing, in the Options page and in the Help: Buffer | js/opt-ui.mjs, js/about.mjs, css/options.css, test/options-click.mjs |
+| ch400 | core | a1 | done:e7f7c9a5 | a second Cmd.add of one name silently replaces the first body: View mode's own toggle is dead, so the minor mode cannot be turned off | js/cmd.mjs, js/view-mode.mjs, test/cmd.mjs |
 
 ## Retired
 

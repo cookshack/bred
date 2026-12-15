@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch440 | core | a2 | triage | the File > Buffer > Close menu item throws a TypeError on a real mouse click instead of closing the buffer | js/bred.mjs, test/menu-close-buffer.mjs |
+| ch441 | core | a1 | triage | Save As to a failing path leaves the buffer pointing at the path it failed to write | js/wode.mjs, test/wode-save-as.mjs |
 
 ## Done
 

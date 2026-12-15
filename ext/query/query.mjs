@@ -876,7 +876,7 @@ function stamp
 export
 function init
 () {
-  let hist, mo, chMo, chToolMo, extRo, allSubs, models
+  let hist, mo, chMo, chToolMo, extRo, allSubs, models, suggestSeq
 
   function updateCredits
   (buf, key) {
@@ -1657,30 +1657,35 @@ function init
 
   function suggest
   (under, query, placeholder) {
+    let seq
+
     // A suggest read that cannot be answered leaves the prompt with no
     // suggestions, which is the same as finding none; only the reason is lost,
     // and this runs on every keystroke, so it is a warning and not a yell.
+    seq = suggestSeq = (suggestSeq || 0) + 1
     Tron.acmd('profile.hist.suggest', [ query ])
       .then(data => {
-              let frag
+              if (seq == suggestSeq) {
+                let frag
 
-              frag = new globalThis.DocumentFragment()
-              append(frag,
-                     divCl('bred-prompt-sug0',
-                           [ divCl('bred-prompt-sug0-type',
-                                   img(Icon.path('search'), '🔍', 'filter-clr-text')),
-                             divCl('bred-prompt-sug0-text', query || placeholder) ]))
-              data.urls?.forEach(url => {
-                                   append(frag,
-                                          divCl('bred-prompt-sug',
-                                                url.item.href,
-                                                { 'data-run': 'close demand',
-                                                  'data-after': 'open link',
-                                                  'data-path': url.item.href }))
-                                 })
-              under.innerHTML = ''
-              append(under, frag)
-              Css.enable(under)
+                frag = new globalThis.DocumentFragment()
+                append(frag,
+                       divCl('bred-prompt-sug0',
+                             [ divCl('bred-prompt-sug0-type',
+                                     img(Icon.path('search'), '🔍', 'filter-clr-text')),
+                               divCl('bred-prompt-sug0-text', query || placeholder) ]))
+                data.urls?.forEach(url => {
+                                     append(frag,
+                                            divCl('bred-prompt-sug',
+                                                  url.item.href,
+                                                  { 'data-run': 'close demand',
+                                                    'data-after': 'open link',
+                                                    'data-path': url.item.href }))
+                                   })
+                under.innerHTML = ''
+                append(under, frag)
+                Css.enable(under)
+              }
             })
       .catch(err => console.warn('Error reading search history: ' + err.message))
   }

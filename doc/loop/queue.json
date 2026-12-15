@@ -10809,7 +10809,7 @@
       "area": "code",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "loop workers and fresh Code buffers default to goat deepseek-v4.1-flash, not synthetic 12/14",
       "files": [
@@ -10820,7 +10820,9 @@
       ],
       "repro": "bin/code was switched to synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1214 in cc186965, but bin/loop-run.mjs's model() default and ext/code/code.mjs's Opt.declare defaults still name goat/deepseek/deepseek-v4.1-flash. A loop run with no --model or LOOP_MODEL therefore spawns workers on goat (failing with insufficient credits in out/loop/run.log), and a fresh Code buffer picks the old Goat model instead of the 12/14 build.",
       "notes": "Also note existing profiles keep stored code.provider.agent/code.model.agent because Opt.declare does not overwrite existing values.",
-      "note": "bin/loop-run.mjs's default model and ext/code/code.mjs's code.provider.agent/code.model.agent defaults now name Synthetic's 12/14 build (synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1214) instead of the stale goat/deepseek/deepseek-v4.1-flash. Pinned with a stub-opencode supervisor test (default argv) and a Code.init default-options test; both were red at base ('goat' vs 'synthetic' and '--model goat/...' in the worker argv), green after. Full suite passed at the integrated tip; npm run check clean."
+      "note": "bin/loop-run.mjs's default model and ext/code/code.mjs's code.provider.agent/code.model.agent defaults now name Synthetic's 12/14 build (synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1214) instead of the stale goat/deepseek/deepseek-v4.1-flash. Pinned with a stub-opencode supervisor test (default argv) and a Code.init default-options test; both were red at base ('goat' vs 'synthetic' and '--model goat/...' in the worker argv), green after. Full suite passed at the integrated tip; npm run check clean.",
+      "doneHash": "b222bde0",
+      "proof": "npx mocha --exit test/code-default-model.mjs test/loop.mjs --grep \"Synthetic 12/14\""
     },
     {
       "id": "ch404",

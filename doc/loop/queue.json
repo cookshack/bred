@@ -11549,7 +11549,8 @@
         "test/prompt-file-race.mjs"
       ],
       "repro": "in the Open prompt (C-x C-f), typing a character starts a second dir.get while the first is in flight; js/prompt-file.mjs's refresh() has no sequence guard (js/dir.mjs's fill() does: fillSeq), so if the older reply arrives last it clears .bred-open-under and draws the old unfiltered listing over the new one. Reproduce with a fake tron whose dir.get replies are held and resolved out of order: open the prompt, type 'a', resolve the newer request with a filtered listing, then resolve the older request with both names; at base the older reply repaints two rows over the filtered one.",
-      "notes": "Same stale-reply race js/dir.mjs fill() already guards with fillSeq and js/switch.mjs guards with refreshSeq; prompt-file refresh has none."
+      "notes": "Same stale-reply race js/dir.mjs fill() already guards with fillSeq and js/switch.mjs guards with refreshSeq; prompt-file refresh has none.",
+      "note": "The Open prompt's refresh() had no sequence guard on its dir.get replies, so an older reply landing after a newer keystroke's reply cleared .bred-open-under and repainted the old unfiltered listing. Each refresh now numbers itself (refreshSeq, matching js/dir.mjs fill()'s fillSeq) and drops any reply behind the latest. New test/prompt-file-race.mjs holds dir.get replies and resolves the newer request (filtered to a.txt) before the older one (a.txt and b.txt): red at base with 2 !== 1 rows, green after with 1 row; prompt-file, prompt-file-log and prompt-file-race are 27 passing and npm run check is clean. Merge gate reported files 2 inside the set, red at base, green after the rebase, suite ok and landed main at b6095890."
     }
   ],
   "measures": {

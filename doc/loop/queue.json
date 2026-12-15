@@ -11069,7 +11069,8 @@
         "test/execute-eventless-links.mjs"
       ],
       "repro": "in any buffer run A-x Execute prompt and pick Open Link (or Open Link in New Tab, Open Link in Other Pane, Open Externally, Open Menu Item, Context Menu), or Cmd.exec with no event: each handler reads we.e.target or we.e.preventDefault before checking we, so it throws Cannot read properties of undefined (reading 'e') instead of reporting the missing target or doing nothing",
-      "notes": "js/bred.mjs Cmd.add handlers for open link/new tab/other pane, open externally, open menu item and context menu all dereference we.e unguarded; Cmd.exec from Execute passes no we, so each throws. Guard the event and let the existing fallback messages (Target missing path / Target missing URL / missing data-menu) run; context menu has no fallback so return when no event. Sibling ch412/ch414/ch415 fixed the same shape elsewhere."
+      "notes": "js/bred.mjs Cmd.add handlers for open link/new tab/other pane, open externally, open menu item and context menu all dereference we.e unguarded; Cmd.exec from Execute passes no we, so each throws. Guard the event and let the existing fallback messages (Target missing path / Target missing URL / missing data-menu) run; context menu has no fallback so return when no event. Sibling ch412/ch414/ch415 fixed the same shape elsewhere.",
+      "note": "Guarded the we.e reads in js/bred.mjs's open link, open link in new tab, open link in other pane, open externally, open menu item and context menu commands so Cmd.exec from the Execute prompt (no event) no longer throws TypeError; the existing missing-path/missing-URL/missing-menu fallbacks now run, and context menu returns when there is no click. Added test/execute-eventless-links.mjs: 6 tests red at base with Cannot read properties of undefined (reading 'e'), green after the fix; npm run check clean and switch/em-click/dir-click tests still pass (21 passing)."
     },
     {
       "id": "ch418",

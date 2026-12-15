@@ -145,7 +145,7 @@ function descendText
 export
 function init
 () {
-  let mo, buffer, under, ml
+  let mo, buffer, under, ml, refreshSeq
   let cbCreate, cbOpen, dirsOnly, hist
 
   function divW
@@ -327,8 +327,10 @@ function init
 
   function refresh
   () {
-    let dir, text, path
+    let dir, text, path, seq
 
+    refreshSeq = (refreshSeq || 0) + 1
+    seq = refreshSeq
     text = buffer.text() || ''
     under.innerHTML = ''
     // `~user` is a path the user is typing past `~`, not a name in this dir, so
@@ -350,6 +352,10 @@ function init
     Tron.cmd('dir.get', dir, (err, data) => {
                                let co, textFile
 
+                               // A newer refresh was started while this reply
+                               // was in flight, so this listing is stale.
+                               if (seq < refreshSeq)
+                                 return
                                if (err) {
                                  Mess.yell('open: ' + err.message)
                                  return

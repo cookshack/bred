@@ -4226,23 +4226,26 @@ test('loop-run', '--once runs the whole pool once, then stops', withRepo(supervi
 // model in the loop: the supervisor spawns `opencode` by name, so a stub script
 // that prints its arguments is exactly what the worker would have been handed.
 function supervisorStubPrintsArgv
-(dir, argv) {
+(dir, argv, env) {
   let stub
 
   stub = Path.join(dir, 'stub')
   Fs.mkdirSync(stub, { recursive: true })
   Fs.writeFileSync(Path.join(stub, 'opencode'), '#!/bin/sh\necho "$@"\n', { mode: 0o755 })
   return supervisor(dir, [ '--once', '--workers', '1', '--backoff', '0' ].concat(argv || []),
-                    { PATH: stub + ':' + process.env.PATH,
-                      OPENCODE_SESSION_ID: undefined,
-                      OPENCODE_URL: undefined })
+                    Object.assign({ PATH: stub + ':' + process.env.PATH,
+                                    OPENCODE_SESSION_ID: undefined,
+                                    OPENCODE_URL: undefined,
+                                    LOOP_MODEL: undefined },
+                                  env || {}))
 }
 
 function supervisorTellsTheWorkerTheServer
 (dir) {
   let log, res
 
-  res = supervisorStubPrintsArgv(dir, [ '--server', 'http://127.0.0.1:4999' ])
+  res = supervisorStubPrintsArgv(dir, [ '--model', 'test/model',
+                                        '--server', 'http://127.0.0.1:4999' ])
   log = Fs.readFileSync(Path.join(dir, 'out', 'loop', 'worker-1.log'), 'utf8')
 
   equal(res.code, 0, res.out)
@@ -4267,10 +4270,12 @@ function supervisorSendsThePromptUnquoted
   Fs.mkdirSync(stub, { recursive: true })
   Fs.writeFileSync(Path.join(stub, 'opencode'),
                    '#!/bin/sh\necho "$@" > out/argv\ncat > out/prompt\n', { mode: 0o755 })
-  res = supervisor(dir, [ '--once', '--workers', '1', '--backoff', '0' ],
+  res = supervisor(dir, [ '--once', '--workers', '1', '--backoff', '0',
+                          '--model', 'test/model' ],
                    { PATH: stub + ':' + process.env.PATH,
                      OPENCODE_SESSION_ID: undefined,
-                     OPENCODE_URL: undefined })
+                     OPENCODE_URL: undefined,
+                     LOOP_MODEL: undefined })
   file = Path.join(dir, 'out', 'prompt')
   if (Fs.existsSync(file) == false)
     return equal(1, 0, 'the worker never ran: ' + res.out)
@@ -4293,8 +4298,8 @@ test('loop-run', 'a worker prompt arrives without quotes', withRepo(supervisorSe
 // rig restarted, because the sessions from the run before are still listed.
 //
 // The server is unreachable on purpose: the title is chosen before the session is
-// created, so the count is the observable effect of a real spawn without a model
-// or a server in the loop.
+// created, so the count is the observable effect of a real spawn without a server
+// in the loop. The model is explicit so the worker still spawns without a parent.
 function supervisorTitlesAdvance
 (dir) {
   let labels, res, stub
@@ -4302,10 +4307,12 @@ function supervisorTitlesAdvance
   stub = Path.join(dir, 'stub')
   Fs.mkdirSync(stub, { recursive: true })
   Fs.writeFileSync(Path.join(stub, 'opencode'), '#!/bin/sh\nexit 2\n', { mode: 0o755 })
-  res = supervisor(dir, [ '--workers', '1', '--idle-limit', '2', '--backoff', '0' ],
+  res = supervisor(dir, [ '--workers', '1', '--idle-limit', '2', '--backoff', '0',
+                          '--model', 'test/model' ],
                    { PATH: stub + ':' + process.env.PATH,
                      OPENCODE_SESSION_ID: 'ses_test_parent',
-                     OPENCODE_URL: 'http://127.0.0.1:1' })
+                     OPENCODE_URL: 'http://127.0.0.1:1',
+                     LOOP_MODEL: undefined })
   labels = JSON.parse(Fs.readFileSync(Path.join(dir, 'out', 'loop', 'labels.json'), 'utf8'))
 
   equal(res.code, 0, res.out)
@@ -4320,7 +4327,7 @@ function supervisorDefaultsToBredsServer
 (dir) {
   let log, res
 
-  res = supervisorStubPrintsArgv(dir)
+  res = supervisorStubPrintsArgv(dir, [ '--model', 'test/model' ])
   log = Fs.readFileSync(Path.join(dir, 'out', 'loop', 'worker-1.log'), 'utf8')
 
   equal(res.code, 0, res.out)
@@ -4331,25 +4338,83 @@ function supervisorDefaultsToBredsServer
 test('loop-run', 'with no flag a worker joins the server bred watches',
      withRepo(supervisorDefaultsToBredsServer))
 
-// The model default follows bin/code's Synthetic 12/14 build. The old default
-// named goat/deepseek/deepseek-v4.1-flash, so a supervisor started without
-// --model or LOOP_MODEL put every worker on the stale provider (which failed
-// with insufficient credits) while the TUI was already on Synthetic.
-function supervisorDefaultsToSyntheticBuild
+// There is no built-in model and no ambient fallback: a plain-shell run left to
+// opencode would use whichever model its server happened to pick (the old Goat
+// default went stale, and ambient once chose a provider whose key had expired).
+// Refuse instead of guessing, and say what to pass.
+function supervisorRefusesWithoutModel
+(dir) {
+  let res
+
+  res = supervisor(dir, [ '--once' ],
+                   { LOOP_MODEL: undefined,
+                     OPENCODE_SESSION_ID: undefined,
+                     OPENCODE_URL: undefined })
+
+  equal(res.code, 1, res.out)
+  equal(res.out.includes('no model'), true, res.out)
+  equal(res.out.includes('--model'), true, res.out)
+  equal(res.out.includes('LOOP_MODEL'), true, res.out)
+  equal(Fs.existsSync(Path.join(dir, 'out', 'loop', 'worker-1.log')), false,
+        'and no worker is spawned: ' + res.out)
+}
+
+test('loop-run', 'without a parent or a model it refuses and says to specify one',
+     withRepo(supervisorRefusesWithoutModel))
+
+function supervisorPassesExplicitModel
 (dir) {
   let log, res
 
-  res = supervisorStubPrintsArgv(dir)
+  res = supervisorStubPrintsArgv(dir, [ '--model', 'flag/model' ])
   log = Fs.readFileSync(Path.join(dir, 'out', 'loop', 'worker-1.log'), 'utf8')
 
   equal(res.code, 0, res.out)
-  equal(log.includes('--model synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1214'), true,
-        'with no flag it is the 12/14 build: ' + log)
-  equal(log.includes('goat/'), false, 'and not the old goat spec: ' + log)
+  equal(log.includes('--model flag/model'), true, 'the flag reaches the worker: ' + log)
 }
 
-test('loop-run', 'with no flag a worker uses Synthetic 12/14',
-     withRepo(supervisorDefaultsToSyntheticBuild))
+test('loop-run', 'passes the explicit model to the worker',
+     withRepo(supervisorPassesExplicitModel))
+
+function supervisorUsesLoopModel
+(dir) {
+  let log, res
+
+  res = supervisorStubPrintsArgv(dir, [], { LOOP_MODEL: 'env/model' })
+  log = Fs.readFileSync(Path.join(dir, 'out', 'loop', 'worker-1.log'), 'utf8')
+
+  equal(res.code, 0, res.out)
+  equal(log.includes('--model env/model'), true, 'LOOP_MODEL reaches the worker: ' + log)
+}
+
+test('loop-run', 'LOOP_MODEL supplies the worker model',
+     withRepo(supervisorUsesLoopModel))
+
+// A parented run without an explicit model inherits the parent's model through
+// the child session. If the child cannot be created, the worker must not drop to
+// a top-level opencode run where it would use an ambient model instead.
+function supervisorRefusesWhenParentModelIsUnavailable
+(dir) {
+  let marker, res, stub
+
+  stub = Path.join(dir, 'stub')
+  Fs.mkdirSync(stub, { recursive: true })
+  marker = Path.join(dir, 'out', 'spawned')
+  Fs.writeFileSync(Path.join(stub, 'opencode'),
+                   '#!/bin/sh\ntouch "' + marker + '"\nexit 2\n', { mode: 0o755 })
+  res = supervisor(dir, [ '--once', '--workers', '1', '--backoff', '0' ],
+                   { PATH: stub + ':' + process.env.PATH,
+                     LOOP_MODEL: undefined,
+                     OPENCODE_SESSION_ID: 'ses_test_parent',
+                     OPENCODE_URL: 'http://127.0.0.1:1' })
+
+  equal(res.code, 0, res.out)
+  equal(res.out.includes('no model'), true, res.out)
+  equal(Fs.existsSync(marker), false, 'the worker is not spawned without a model: ' + res.out)
+}
+
+test('loop-run', 'a failed parent session does not fall back to an ambient model',
+     withRepo(supervisorRefusesWhenParentModelIsUnavailable))
 
 // The subsession rig has no pid to put in a lease (every agent shares one server
 // process), so its leases are kept alive by renewal on a timer. Two ways that

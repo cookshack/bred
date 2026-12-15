@@ -167,7 +167,7 @@ async function openSession
   }
   if (res.sessionID == 0)
     return { sessionID: 0, why: res.why || 'no session' }
-  return { sessionID: res.sessionID }
+  return { sessionID: res.sessionID, model: res.model }
 }
 
 // The supervisor runs `settle` after every worker, and `settle` refuses outside
@@ -243,13 +243,17 @@ function truncate
   }
 }
 
-// The worker's model. Explicit rather than inherited: the ambient default in a
-// fresh container was a provider whose key had expired, and the only symptom was
-// an auth error in a log file nobody reads. A supervisor that names the thing it
-// spawns can be told where to look.
+// The worker's model: --model, or LOOP_MODEL, or -- when the rig is started from
+// a Code chat -- the parent session's model. There is no built-in default and no
+// ambient fallback: a top-level worker left to opencode would use whichever model
+// that server happened to pick, and the old hardcoded default went stale when the
+// TUI moved off Goat. Startup refuses a top-level run that names no model.
 function model
 () {
-  return option('--model', process.env.LOOP_MODEL || 'synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1214')
+  let ref
+
+  ref = option('--model', process.env.LOOP_MODEL)
+  return (ref == undefined || ref.length == 0) ? undefined : ref
 }
 
 // The worker command. `--cmd` exists so a test can drive the supervisor without
@@ -289,12 +293,14 @@ function spawnWorker
            ? [ 'opencode',
                'run',
                '--auto',
-               '--agent', option('--agent', 'build'),
-               '--model', model(),
-               // Named explicitly, because the default is the background service
-               // rather than this server: see `serverUrl`.
-               '--server', serverUrl() ]
-             .concat(session ? [ '--session', session ] : [])
+               '--agent', option('--agent', 'build') ]
+             // Omitted when a child session was created: the session already carries
+             // the parent's model, and `opencode run` uses that rather than falling
+             // back to whatever the ambient server default is.
+             .concat(model() == undefined ? [] : [ '--model', model() ])
+             // Named explicitly, because the default is the background service
+             // rather than this server: see `serverUrl`.
+             .concat([ '--server', serverUrl() ], session ? [ '--session', session ] : [])
            : [ 'sh', '-c', cmd ]
 
   child = spawn('sh',
@@ -415,6 +421,18 @@ function begin
   if (state.stopping) {
     delete state.running[ n ]
     drainWaiters()
+    return
+  }
+  // A top-level worker with no model would let opencode choose any ambient model.
+  // `main` refuses that at startup for a plain-shell run; this also covers a
+  // parented run whose child session could not be created or whose parent has no
+  // model, where dropping to a top-level worker would lose the inherited model.
+  if ((option('--cmd') == undefined) && (model() == undefined) &&
+      ((open.sessionID == 0) || (open.model == undefined))) {
+    Fs.rmSync(Path.join(RunState.dir(root), 'worker-' + n + '.outcome.json'), { force: true })
+    say('worker ' + n + '  no model (' + (open.why || 'the parent session has no model') +
+        '); pass --model or set LOOP_MODEL')
+    finish(1, 'no model')
     return
   }
   child = spawnWorker(n, open.sessionID)
@@ -890,6 +908,12 @@ async function main
   if (canonical() == 0) {
     console.error('loop-run: runs from the main checkout; a lane has its own queue, so nothing ' +
                   'it settled would be main\'s')
+    return 1
+  }
+
+  if ((option('--cmd') == undefined) && (model() == undefined) && (parentSession() == 0)) {
+    console.error('loop-run: no model: pass --model provider/model or set LOOP_MODEL ' +
+                  '(or start from a Code chat to inherit its model)')
     return 1
   }
 

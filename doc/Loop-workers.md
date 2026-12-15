@@ -155,6 +155,13 @@ failures. Each worker's output goes to `out/loop/worker-<n>.log`, and the tail o
 a failed one is copied into `out/loop/log.jsonl` with the exit, so "it kept
 stopping" has an answer.
 
+The worker model is `--model`, else `LOOP_MODEL`, else the parent session's model
+when the rig is started from a Code chat (`OPENCODE_SESSION_ID`). There is no
+built-in default and no ambient fallback: a plain-shell run with neither the flag
+nor `LOOP_MODEL` (and no parent) refuses to start and says to specify the model,
+because letting opencode choose its ambient default can land on a stale or
+unusable provider.
+
 The rig's own lines -- `start`, `worker 2  exit 0  15m48s`, `settle`, `stop` -- are
 appended to `out/loop/run.log`, truncated at the start of each run. Tail that, not
 `run.out`: workers' suites print through the same descriptor, so on the first

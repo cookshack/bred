@@ -11250,6 +11250,20 @@
       "notes": "Found from ch421: it added guard we?.key==undefined to stop the eventless Execute-prompt TypeError, but ch424's carried attempt showed Em's wrapped event has we.e.key, so every real key now returns early. The hex insert path is untested in the suite, so the full suite stayed green.",
       "doneHash": "871d8fe4",
       "proof": "npx mocha --exit test/hex-eventless.mjs test/hex.mjs"
+    },
+    {
+      "id": "ch428",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the Execute prompt's self insert command throws a TypeError when run with no event",
+      "files": [
+        "js/exec.mjs",
+        "test/execute-selfinsert-eventless.mjs"
+      ],
+      "repro": "in an Execute buffer run A-x Execute prompt and pick self insert (or Cmd.exec('self insert', executeBuf, 0)): selfIns reads we.e.key with no guard, so it throws TypeError Cannot read properties of undefined (reading 'e') instead of doing nothing when no key was typed. Sibling rows ch421/ch424/ch425 fixed the same eventless shape for Hex, Wode and add char to search; the earlier hunt only read inline Cmd.add callbacks, so the named selfIns handler in js/exec.mjs was missed."
     }
   ],
   "measures": {

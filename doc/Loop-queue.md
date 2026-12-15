@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch426 | core | a3 | triage | a malformed regex in match lines, match buffers or the flush/keep lines regex commands throws SyntaxError instead of reporting it | js/ed.mjs, ext/search-lines/search-lines.mjs, ext/search-buffers/search-buffers.mjs, test/invalid-regex.mjs |
+| ch428 | core | a2 | triage | the Execute prompt's self insert command throws a TypeError when run with no event | js/exec.mjs, test/execute-selfinsert-eventless.mjs |
 
 ## Done
 

@@ -12064,6 +12064,20 @@
       "repro": "an LSP def/caller URI for a path with a space (file:///tmp/My%20File.js) renders ':My%20File.js' in the Assist sidebar instead of ':My File.js'; the label and data display must percent-decode the file URL, as lint's handleLspDiagnostics does",
       "retracted": "duplicate of ch467, filed concurrently with the same symptom and files: the Assist sidebar shows percent-encoded file URI paths. ch467 is already claimed on a2 with the fix in progress.",
       "notes": "RETRACTED: duplicate of ch467, filed concurrently with the same symptom and files: the Assist sidebar shows percent-encoded file URI paths. ch467 is already claimed on a2 with the fix in progress."
+    },
+    {
+      "id": "ch470",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a literal path with a percent escape under the point opens a different file",
+      "files": [
+        "js/common-util.mjs",
+        "test/common-util.mjs"
+      ],
+      "repro": "U.urlAt('/tmp/a%20b', 0) builds file:///tmp/a%20b by string concatenation, so view url at point / Open at point hands Loc a URL that percent-decodes to /tmp/a b -- a different file. A path is a literal name and must percent-encode its own % (and #, ?) before becoming a file URL, as Open.link and dir-ops do; http URLs stay as they are."
     }
   ],
   "measures": {

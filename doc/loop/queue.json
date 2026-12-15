@@ -11559,7 +11559,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "the Go prompt's search suggestions can be overwritten by a stale profile.hist.suggest reply",
       "files": [
@@ -11568,7 +11568,8 @@
       ],
       "repro": "in the Go prompt (ext/query/query.mjs suggest()), each keystroke calls profile.hist.suggest without a sequence guard and the callback clears .bred-prompt-under and paints its urls; two keystrokes before the first reply give two callbacks, so an older reply landing last repaints the old suggestions over the newer ones (js/man.mjs already guards its suggester with sugSeq). Reproduce with a fake tron whose profile.hist.suggest promises are held and resolved out of order: open go, type 'a', resolve the newer suggest with http://new, then resolve the older with http://old; at base the old list replaces http://new.",
       "notes": "Found reading ext/query/query.mjs after pick exited 2 on an empty queue. Sibling guards: js/man.mjs sugSeq, js/switch.mjs refreshSeq, js/dir.mjs fillSeq, js/prompt-file.mjs refreshSeq.",
-      "note": "Fixed the Go prompt's suggest() in ext/query/query.mjs: each profile.hist.suggest request now takes a sequence number (suggestSeq, like js/man.mjs's sugSeq) and the reply only repaints .bred-prompt-under when it is still the latest, so an older keystroke's reply cannot replace the newer suggestions. Added test/query-suggest-race.mjs holding two suggest promises and resolving the newer before the older; red at base with 'the stale suggest reply repainted over the newer list' (http://old over http://new), green after; query-suggest-race plus query-path, query-question, query-subtool, prompt-nest-query and check-tron-promises 33 passing, npm run check clean, merge gate suite ok at 5cd9399f, landed main -> 3f5b0263."
+      "doneHash": "e7f01896",
+      "proof": "npx mocha --exit test/query-suggest-race.mjs"
     },
     {
       "id": "mh13",
@@ -11584,21 +11585,6 @@
       ],
       "repro": "in a .TS table, put .ne 5 on a line of its own (tab(;) allbox; ll. with rows a;b and c;d around it): tbl hands the .-led control line to roff, .ne asks for vertical space and prints no text, so groff -Tutf8 -t -man draws only the a/b and c/d rows; bred's tableRequest whitelist is sp/br/nf/fi (plus .IP with no tag), so the line is split on the tab and toText draws a third row '.ne 5 | '",
       "notes": "Found in p131's grooming notes as an unfiled sibling of the row-level comment fix: a .-led request outside tableRequests still becomes a row; .ne is a no-output request so tbl draws no row."
-    },
-    {
-      "id": "ch446",
-      "area": "core",
-      "lane": "a3",
-      "type": "triage",
-      "status": "triage",
-      "source": "human",
-      "title": "a nested prompt keeps the text typed into it after cancel, so the next prompt opens pre-filled",
-      "files": [
-        "js/prompt.mjs",
-        "test/prompt-nest-cancel.mjs"
-      ],
-      "repro": "open any nested prompt on a buffer (e.g. Make Dir in Dir), type 'foo', then press Escape/C-g to cancel and open the same prompt again: js/prompt.mjs's initNest cancel retracts the nested container and clears suggestions but never clears vars.nest.promptBuf, while ensurePromptBuf reuses that prompt buffer for the next ask; submit clears it (promptBuf.clear()) but cancel does not, so the reopened prompt still shows 'foo' and Enter would act on the cancelled text",
-      "notes": "Found reading js/prompt.mjs after pick --claim exited 2 on a dry queue; reproduced with a node probe: append 'stale text' to the nested prompt buffer, Cmd.run('cancel', promptBuf), Prompt.ask({ nest: 1 }) again, and the prompt buffer reports 'stale text' again."
     }
   ],
   "measures": {

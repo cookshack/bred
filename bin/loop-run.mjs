@@ -249,7 +249,7 @@ function truncate
 // spawns can be told where to look.
 function model
 () {
-  return option('--model', process.env.LOOP_MODEL || 'goat/deepseek/deepseek-v4.1-flash')
+  return option('--model', process.env.LOOP_MODEL || 'synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1214')
 }
 
 // The worker command. `--cmd` exists so a test can drive the supervisor without

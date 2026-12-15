@@ -4206,8 +4206,8 @@ function init
   agentCycle = 0
 
   Opt.declare('code.agent', 'str', 'planner')
-  Opt.declare('code.model.agent', 'str', 'deepseek/deepseek-v4.1-flash')
-  Opt.declare('code.provider.agent', 'str', 'goat')
+  Opt.declare('code.model.agent', 'str', 'hf:deepseek-ai/DeepSeek-V4.1-Flash-1214')
+  Opt.declare('code.provider.agent', 'str', 'synthetic')
   Opt.declare('code.variant.agent', 'str', '')
   Opt.declare('code.key', 'str', '')
   // Extra directories offered as mount checkboxes. Kept an option so personal

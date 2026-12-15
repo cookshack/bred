@@ -4331,6 +4331,26 @@ function supervisorDefaultsToBredsServer
 test('loop-run', 'with no flag a worker joins the server bred watches',
      withRepo(supervisorDefaultsToBredsServer))
 
+// The model default follows bin/code's Synthetic 12/14 build. The old default
+// named goat/deepseek/deepseek-v4.1-flash, so a supervisor started without
+// --model or LOOP_MODEL put every worker on the stale provider (which failed
+// with insufficient credits) while the TUI was already on Synthetic.
+function supervisorDefaultsToSyntheticBuild
+(dir) {
+  let log, res
+
+  res = supervisorStubPrintsArgv(dir)
+  log = Fs.readFileSync(Path.join(dir, 'out', 'loop', 'worker-1.log'), 'utf8')
+
+  equal(res.code, 0, res.out)
+  equal(log.includes('--model synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1214'), true,
+        'with no flag it is the 12/14 build: ' + log)
+  equal(log.includes('goat/'), false, 'and not the old goat spec: ' + log)
+}
+
+test('loop-run', 'with no flag a worker uses Synthetic 12/14',
+     withRepo(supervisorDefaultsToSyntheticBuild))
+
 // The subsession rig has no pid to put in a lease (every agent shares one server
 // process), so its leases are kept alive by renewal on a timer. Two ways that
 // went wrong, both found by running it:

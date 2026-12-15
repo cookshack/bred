@@ -12030,7 +12030,8 @@
         "test/assist-uri.mjs"
       ],
       "repro": "An LSP result reports a definition or caller in a file whose path has a space, with uri file:///tmp/My%20File.js. The Assist sidebar builds its Def/Callers location labels with uriPath(uri), which calls U.stripFilePrefix(uri) without decoding, so the label shows /tmp/My%20File.js instead of /tmp/My File.js (and ~ shortening still works but leaves the escape). It should decode the file URI path like js/main-files.mjs's uriPath.",
-      "notes": "Found reading ext/assist/assist.mjs after pick --claim exited 2 on an empty queue; remaining raw stripFilePrefix site in the LSP URI surface fixed for js/main-files.mjs, ext/core/lint.mjs, and the Recent/Open URL writers."
+      "notes": "Found reading ext/assist/assist.mjs after pick --claim exited 2 on an empty queue; remaining raw stripFilePrefix site in the LSP URI surface fixed for js/main-files.mjs, ext/core/lint.mjs, and the Recent/Open URL writers.",
+      "note": "ext/assist/assist.mjs uriPath stripped file:// from an LSP URI without percent-decoding, so the Assist sidebar's Def and Callers location labels showed /tmp/My%20File.js for a path with a space. It now decodes file: URI paths (keeping malformed escapes raw) before the home shortening. Added test/assist-uri.mjs, which fails at base with the encoded label and passes after; npx mocha --exit test/assist-uri.mjs green, npm run check clean, merge gate red at base, green after rebase, suite ok at 28780f3e."
     },
     {
       "id": "ch468",

@@ -11516,7 +11516,8 @@
       ],
       "repro": "open Langs with M-x langs (or a Lang page by clicking a language), press s: initLangs/initLang's copied source command queries .describe_cmd-file, which only Describe Cmd's view has, so p.view.ele.querySelector('.describe_cmd-file') is null and .innerText throws TypeError instead of doing nothing; the binding was copy-pasted from initDescribeCmd and the Lang/Langs views have no describe_cmd markup",
       "doneHash": "94c0e781",
-      "proof": "npx mocha --exit test/about-source.mjs"
+      "proof": "npx mocha --exit test/about-source.mjs",
+      "note": "Removed the copy-pasted source command and its s binding from the Lang and Langs modes in js/about.mjs; both handlers read Describe Cmd's .describe_cmd-file/.describe_cmd-line from a view that never draws them, so pressing s queried null and threw TypeError reading innerText. Added test/about-source.mjs, which boots the real app in a child, opens Langs and Lang, resolves s through Em and runs it: it failed at base with TypeError in Langs and passes after the fix (also about-log.mjs and npm run check green)."
     },
     {
       "id": "ch443",

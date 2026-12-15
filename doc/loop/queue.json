@@ -11797,7 +11797,8 @@
         "test/prompt-file-atpoint.mjs"
       ],
       "repro": "A line holds a file URL whose path has a space, e.g. file:///tmp/a%20b.txt, and the Open prompt is opened at point (open file with a universal argument, spec atPoint). js/prompt-file.mjs sets the placeholder to url.pathname, which is still /tmp/a%20b.txt, so the prompt suggests a literal file named a%20b.txt instead of a b.txt. Loc.make(url.href).expand() (or url.pathname decoded) gives /tmp/a b.txt.",
-      "notes": "Sibling of ch453 in js/bred.mjs and js/browse.mjs, explicitly noted there as left for another row: js/prompt-file.mjs duplicates the raw url.pathname read."
+      "notes": "Sibling of ch453 in js/bred.mjs and js/browse.mjs, explicitly noted there as left for another row: js/prompt-file.mjs duplicates the raw url.pathname read.",
+      "note": "js/prompt-file.mjs's at-point Open prompt placeholder used url.pathname from U.urlAt, which keeps file URL percent escapes, so a line with file:///tmp/a%20b.txt suggested a literal a%20b.txt. It now expands url.href through Loc.make(...).expand(), decoding the URI path. Added test/prompt-file-atpoint.mjs, red at base with the encoded placeholder and green after (1 passing); npm run check clean; merge suite ok at 4f4a54da."
     }
   ],
   "measures": {

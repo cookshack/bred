@@ -38,7 +38,6 @@ busy is `next`, whatever its status was before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch443 | code | a1 | triage | chatAgent's final response buffer is parsed unguarded, so a malformed or error body leaves the agent busy forever | ext/query/query.mjs, test/query-chat-stream.mjs |
 | ch444 | core | a3 | triage | the Open prompt's directory listing can be overwritten by a stale dir.get reply | js/prompt-file.mjs, test/prompt-file-race.mjs |
 
 ## Done
@@ -689,6 +688,7 @@ busy is `next`, whatever its status was before.
 | ch440 | core | a2 | done:3da8088d | the File > Buffer > Close menu item throws a TypeError on a real mouse click instead of closing the buffer | js/bred.mjs, test/menu-close-buffer.mjs |
 | ch441 | core | a1 | done:e63d2427 | Save As to a failing path leaves the buffer pointing at the path it failed to write | js/wode.mjs, test/wode-save-as.mjs |
 | ch442 | core | a2 | done:94c0e781 | pressing s in a Lang or Langs buffer throws TypeError reading describe_cmd-file of null | js/about.mjs, test/about-source.mjs |
+| ch443 | code | a1 | done:8e63a9d8 | chatAgent's final response buffer is parsed unguarded, so a malformed or error body leaves the agent busy forever | ext/query/query.mjs, test/query-chat-stream.mjs |
 
 ## Retired
 

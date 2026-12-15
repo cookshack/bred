@@ -11524,7 +11524,7 @@
       "area": "code",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "chatAgent's final response buffer is parsed unguarded, so a malformed or error body leaves the agent busy forever",
       "files": [
@@ -11533,7 +11533,8 @@
       ],
       "repro": "run 'agent' against a fetch whose body is not valid JSON (e.g. an HTML error page served with 200) or a JSON error/missing-choices body: chatAgent's read() calls JSON.parse(buffer) and json.choices[0].message inside reader.read().then with no catch, and returns early on json.error without cbEnd, so the throw becomes an unhandled rejection and the buffer stays busy=1 forever",
       "notes": "Found while following the JSON.parse audit note on ch437: chat's SSE line was fixed, chatAgent's final buffer at ext/query/query.mjs:1247 and its json.choices[0] dereference were not.",
-      "note": "ext/query/query.mjs chatAgent's final response parse now catches a malformed JSON body, reports an error body through cb and calls cbEnd, and treats a missing or empty choices array as a fetch failure instead of throwing inside reader.read().then and leaving the buffer busy forever. Added three agent response pins to test/query-chat-stream.mjs: at base they failed with the SyntaxError on 'not json', busy=1 after an error body, and the TypeError reading choices[0] on {}; with the fix all 5 pins pass, npm run check is clean, and the merge gate reported red at base, green after rebase, suite ok at 5b029621, landed cfa006fb."
+      "doneHash": "8e63a9d8",
+      "proof": "npx mocha --exit test/query-chat-stream.mjs"
     },
     {
       "id": "ch444",

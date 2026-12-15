@@ -40,6 +40,7 @@ busy is `next`, whatever its status was before.
 |----|------|------|--------|-------|-------|
 | ch401 | core | a2 | triage | a click on a Dir row's mode cell chmods the point's row, not the row clicked | js/dir.mjs, js/dir-ops.mjs, test/dir-click.mjs |
 | ch402 | core | a1 | triage | code.mounts.extra entry '/' normalises to an empty path | js/main-code-mounts.mjs, test/main-code-mounts.mjs |
+| ch403 | code | a3 | triage | loop workers and fresh Code buffers default to goat deepseek-v4.1-flash, not synthetic 12/14 | bin/loop-run.mjs, ext/code/code.mjs, test/loop.mjs, test/code-default-model.mjs |
 
 ## Done
 

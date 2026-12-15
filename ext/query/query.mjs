@@ -1060,9 +1060,27 @@ function init
                                  if (data == '[DONE]')
                                    break
 
-                                 json = JSON.parse(data)
-                                 delta = json.choices[0].delta
-                                 if (delta.content?.length) {
+                                 try {
+                                   json = JSON.parse(data)
+                                 }
+                                 catch {
+                                   // A malformed frame is one line to skip, not
+                                   // the end of the stream: the read promise is
+                                   // not returned to go()'s catch, so a throw
+                                   // here stops the loop and leaves it busy.
+                                   continue
+                                 }
+                                 if (json.error) {
+                                   let text
+
+                                   text = (typeof json.error == 'string')
+                                     ? json.error
+                                     : (json.error.message || JSON.stringify(json.error))
+                                   cb && cb({ content: '\n' + text })
+                                   continue
+                                 }
+                                 delta = json.choices?.[0]?.delta
+                                 if (delta?.content?.length) {
                                    // sometimes the response is formatted entirely into a very narrow column, hoping this helps
                                    // if msg starts w/ nl then strip nl
                                    if (delta.content.startsWith('\n'))

@@ -34,13 +34,6 @@ last two hours, not counting the loop's own commits. An item whose files are
 busy is `next`, whatever its status was before.
 
 <!-- loop:queue -->
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch419 | code | a1 | triage | the Code Sessions open and delete session commands throw a TypeError from the Execute prompt | ext/code/sessions.mjs, test/code-sessions-eventless.mjs |
-| ch420 | core | a2 | triage | js/scroll.mjs exports atEnd, which only the module itself calls | js/scroll.mjs, test/module-exports.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -665,6 +658,7 @@ busy is `next`, whatever its status was before.
 | ch416 | core | a1 | done:f7997c2c | the Dir buffer's switch-to-buf command throws a TypeError when run from the Execute prompt | js/dir.mjs, test/dir-switch-eventless.mjs |
 | ch417 | core | a2 | done:2559a7ee | the open link, open externally, menu item and context menu commands throw a TypeError from the Execute prompt | js/bred.mjs, test/execute-eventless-links.mjs |
 | ch418 | core | a3 | done:8f037b55 | the query-replace To field throws a TypeError when From is empty and history is empty | js/ed.mjs, test/qr-empty.mjs |
+| ch419 | code | a1 | done:743d0362 | the Code Sessions open and delete session commands throw a TypeError from the Execute prompt | ext/code/sessions.mjs, test/code-sessions-eventless.mjs |
 
 ## Retired
 

@@ -10785,6 +10785,20 @@
         "test/dir-click.mjs"
       ],
       "repro": "in a Dir listing with the point on one entry, clicking the .dir-mode cell of another row opens the chmod prompt for the point's entry instead of the clicked row, because chmod resolves DirCommon.current() (the point's element) and ignores the click target"
+    },
+    {
+      "id": "ch402",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "code.mounts.extra entry '/' normalises to an empty path",
+      "files": [
+        "js/main-code-mounts.mjs",
+        "test/main-code-mounts.mjs"
+      ],
+      "repro": "put '/' in code.mounts.extra: Mounts.candidateList offers a row with path '' and label '', and argList mounts ':' instead of '/:/'"
     }
   ],
   "measures": {

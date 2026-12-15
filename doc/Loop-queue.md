@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch401 | core | a2 | triage | a click on a Dir row's mode cell chmods the point's row, not the row clicked | js/dir.mjs, js/dir-ops.mjs, test/dir-click.mjs |
+| ch402 | core | a1 | triage | code.mounts.extra entry '/' normalises to an empty path | js/main-code-mounts.mjs, test/main-code-mounts.mjs |
 
 ## Done
 

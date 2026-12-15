@@ -34,6 +34,12 @@ last two hours, not counting the loop's own commits. An item whose files are
 busy is `next`, whatever its status was before.
 
 <!-- loop:queue -->
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch401 | core | a2 | triage | a click on a Dir row's mode cell chmods the point's row, not the row clicked | js/dir.mjs, js/dir-ops.mjs, test/dir-click.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

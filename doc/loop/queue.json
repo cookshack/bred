@@ -10770,6 +10770,21 @@
       "note": "js/view-mode.mjs registered 'view mode' seven lines after its Mode.add('View', { minor: 1 }), and Cmd.add answers a name it already holds by assigning the new body over the old one, so the literal replaced the toggle Mode.add installs for the minor mode -- the only caller of buf.toggleMode in the tree -- with a body that only adds the mode; a buffer that had View mode could never lose it. The literal is deleted (every caller turns the mode on with buf.addMode('view')), and test/cmd.mjs now scans the 72 commands Mode.add registers against the 522 literal Cmd.add names in js/ and ext/, with a planted pair of lines so a scan that stopped matching is caught. On the old tree it reported 'View Mode: mode js/view-mode.mjs:14 vs Cmd.add js/view-mode.mjs:36' and the proof was red there; on the rebased lane it is zero and npx mocha test/cmd.mjs is green (33 passing). A per-function scan of the 660 registrations and a cross-file scan of the 267 global ones found no other collision, so this was the only command whose body was lost. A warning from add on every replacement was tried first and rejected: an extension's init and a test's setup re-add a name with a new closure (ext/samples/samples.mjs, test/save.mjs), which loses nothing, and the warning failed the suite in trees that cannot reach Opt.",
       "doneHash": "e7f7c9a5",
       "proof": "npx mocha test/cmd.mjs"
+    },
+    {
+      "id": "ch401",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a click on a Dir row's mode cell chmods the point's row, not the row clicked",
+      "files": [
+        "js/dir.mjs",
+        "js/dir-ops.mjs",
+        "test/dir-click.mjs"
+      ],
+      "repro": "in a Dir listing with the point on one entry, clicking the .dir-mode cell of another row opens the chmod prompt for the point's entry instead of the clicked row, because chmod resolves DirCommon.current() (the point's element) and ignores the click target"
     }
   ],
   "measures": {

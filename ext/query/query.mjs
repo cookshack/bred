@@ -1092,7 +1092,12 @@ function init
                              }
 
                              read()
-                           })
+                           }, err => {
+                                if (cancelled)
+                                  return
+                                cb && cb({ content: 'fetch failed: ' + (err?.message || String(err)) })
+                                cbEnd && cbEnd()
+                              })
       }
 
       reader = response.body?.getReader() || Mess.toss('Error reading response body')
@@ -1316,7 +1321,12 @@ function init
                              buffer += decoder.decode(value, { stream: true })
 
                              read()
-                           })
+                           }, err => {
+                                if (cancelled)
+                                  return
+                                cb && cb({ content: 'fetch failed: ' + (err?.message || String(err)) })
+                                cbEnd && cbEnd()
+                              })
       }
 
       reminds = 0

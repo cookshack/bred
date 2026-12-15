@@ -55,8 +55,17 @@ function frames
   return new Response(stream, { status: 200 })
 }
 
+function rejecting
+(message) {
+  return new Response(new ReadableStream({ pull
+                                           (controller) {
+                                             controller.error(new Error(message))
+                                           } }),
+                      { status: 200 })
+}
+
 async function runQuery
-(command, prefix, chunks) {
+(command, prefix, chunks, makeResponse) {
   let fetched, prevFetch, rejected, prevUnhandled
 
   setupPanes()
@@ -73,7 +82,7 @@ async function runQuery
                          return new Response(JSON.stringify({ data: { limit_remaining: 5 } } ),
                                              { status: 200,
                                                headers: { 'content-type': 'application/json' } })
-                       return frames(chunks)
+                       return makeResponse ? makeResponse() : frames(chunks)
                      }
   try {
     let buf, input, p
@@ -97,13 +106,13 @@ async function runQuery
 }
 
 function runChat
-(chunks) {
-  return runQuery('chat buffer', 'Chat:', chunks)
+(chunks, makeResponse) {
+  return runQuery('chat buffer', 'Chat:', chunks, makeResponse)
 }
 
 function runAgent
-(chunks) {
-  return runQuery('agent buffer', 'Agent:', chunks)
+(chunks, makeResponse) {
+  return runQuery('agent buffer', 'Agent:', chunks, makeResponse)
 }
 
 test('chat stream', 'a malformed SSE frame does not stop the stream or leave it busy',
@@ -164,6 +173,26 @@ test('agent response', 'a body with no choices completes the agent instead of th
        equal(res.rejected.length, 0, 'the body without choices threw: ' + res.rejected[0])
        equal(res.buf.vars('query').busy, 0, 'the agent stayed busy after a body without choices')
        equal(res.buf.text().includes('choices'), true, 'the missing choices were not reported')
+     })
+
+test('chat stream', 'a rejected reader read completes the chat and reports the error',
+     async () => {
+       let res
+
+       res = await runChat([], () => rejecting('stream boom'))
+       equal(res.rejected.length, 0, 'the rejected read threw: ' + res.rejected[0])
+       equal(res.buf.vars('query').busy, 0, 'the chat stayed busy after the rejected read')
+       equal(res.buf.text().includes('stream boom'), true, 'the rejected read was not reported')
+     })
+
+test('agent response', 'a rejected reader read completes the agent and reports the error',
+     async () => {
+       let res
+
+       res = await runAgent([], () => rejecting('agent boom'))
+       equal(res.rejected.length, 0, 'the rejected read threw: ' + res.rejected[0])
+       equal(res.buf.vars('query').busy, 0, 'the agent stayed busy after the rejected read')
+       equal(res.buf.text().includes('agent boom'), true, 'the rejected read was not reported')
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

@@ -11283,7 +11283,8 @@
         "test/close-qr-eventless.mjs"
       ],
       "repro": "in a query-replace prompt (mode qr), run close qr and pass through from the Execute prompt (Cmd.exec('close qr and pass through', qrBuf, 0) with no event): closeQr runs, then closeAndPassThrough reads we.mouse with we undefined and throws TypeError Cannot read properties of undefined (reading 'mouse') instead of simply closing the prompt.",
-      "notes": "same eventless shape as ch421/ch424/ch425/ch428; the earlier hunts only inspected Cmd.add handlers that read we.e, not we.mouse."
+      "notes": "same eventless shape as ch421/ch424/ch425/ch428; the earlier hunts only inspected Cmd.add handlers that read we.e, not we.mouse.",
+      "note": "Guarded closeAndPassThrough in js/ed.mjs on a missing event: closeQr still closes the query-replace prompt, then returns instead of dereferencing we.mouse. Added test/close-qr-eventless.mjs, which failed at base with Cannot read properties of undefined (reading 'mouse') and passes after the guard; qr-empty and npm run check also pass."
     },
     {
       "id": "ch430",

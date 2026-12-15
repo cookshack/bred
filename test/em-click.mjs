@@ -53,6 +53,28 @@ async function click
   await wait(20)
 }
 
+// The whole gesture a window sees: a press at `from` and the click the browser
+// fires at `to` when it lets go. The handler above starts at `handleMouse` and
+// so never sees the press, which is the point of this one.
+async function dragClick
+(at, under, from, to) {
+  let restore
+
+  restore = [ globalThis.document.elementFromPoint,
+              globalThis.document.elementsFromPoint ]
+  globalThis.document.elementFromPoint = () => at
+  globalThis.document.elementsFromPoint = () => [ at, ...under ]
+  try {
+    Bred.mouseDown({ clientX: from.x, clientY: from.y })
+    Bred.handleClick({ button: 0, type: 'click', target: at, clientX: to.x, clientY: to.y })
+  }
+  finally {
+    globalThis.document.elementFromPoint = restore[0]
+    globalThis.document.elementsFromPoint = restore[1]
+  }
+  await wait(20)
+}
+
 // The panes with a ready view in the current one, so the click is handled now
 // rather than buffered until the view finishes initializing.
 async function setup
@@ -118,6 +140,37 @@ test('em click', 'a click on a child of the row runs the row\'s command',
        await click(span, [ row, panes.pA.view.ele ])
 
        equal(ran, 1, 'the row\'s command ran from a click on its child')
+     })
+
+// A press and release that share an ancestor is a click however far the mouse
+// travelled between them. Selecting text in the top bar therefore ran the bar's
+// own command (its `data-run` is `messages`) on mouseup, so reading the error
+// there opened the message log and lost what was highlighted. A gesture that
+// moved is a drag: it selected, it did not pick anything.
+test('em click', 'a mouseup far from the press runs no command',
+     async () => {
+       let panes, ran, row
+
+       ran = 0
+       panes = await setup()
+       row = addRow(panes.pA)
+       Cmd.add('em-click-row', () => ran++)
+       await dragClick(row, [ panes.pA.view.ele ], { x: 10, y: 10 }, { x: 220, y: 12 })
+
+       equal(ran, 0, 'the drag\'s mouseup ran the row\'s command')
+     })
+
+test('em click', 'a press and release in the same place still runs the command',
+     async () => {
+       let panes, ran, row
+
+       ran = 0
+       panes = await setup()
+       row = addRow(panes.pA)
+       Cmd.add('em-click-row', () => ran++)
+       await dragClick(row, [ panes.pA.view.ele ], { x: 10, y: 10 }, { x: 11, y: 11 })
+
+       equal(ran, 1, 'a one pixel wobble was taken for a drag')
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

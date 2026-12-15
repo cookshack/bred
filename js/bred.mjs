@@ -1487,6 +1487,47 @@ function handleMouse
             view)
 }
 
+// Where the mouse went down, for telling a click from the mouseup that ends a
+// drag. A press of a few pixels is a click; anything further selected text.
+let pressX, pressY
+
+export
+function mouseDown
+(e) {
+  pressX = e.clientX
+  pressY = e.clientY
+}
+
+function dragged
+(e) {
+  return (Math.abs(e.clientX - pressX) > 3) || (Math.abs(e.clientY - pressY) > 3)
+}
+
+// A press and release that share an ancestor is a click however far the mouse
+// travelled between them, so selecting text in the echo bar ran the bar's own
+// command (`messages`) on mouseup, and the same for any `data-run` under the
+// release point. A gesture that moved is a drag: it selected, it did not pick.
+export
+function handleClick
+(e) {
+  if (((e.type == 'click') || (e.type == 'auxclick')) && dragged(e))
+    return
+  if (e.button == 0) {
+    // main button
+    if ((e.target.tagName == 'INPUT')
+        && (e.target.getAttribute('type') == 'color'))
+      // special case for color picker
+      return
+    if (e.target.closest?.('[data-native]'))
+      // native control, eg a checkbox the ui handles itself
+      return
+    handleMouse('click', e)
+  }
+  else if (e.button == 1)
+    // aux button (usually wheel/middle)
+    handleMouse('click.aux', e)
+}
+
 function initHandlers
 () {
 
@@ -1497,24 +1538,6 @@ function initHandlers
     view = View.current()
     Em.handle({ mouse: 0, e, buf: view?.buf },
               view)
-  }
-
-  function handleClick
-  (e) {
-    if (e.button == 0) {
-      // main button
-      if ((e.target.tagName == 'INPUT')
-          && (e.target.getAttribute('type') == 'color'))
-        // special case for color picker
-        return
-      if (e.target.closest?.('[data-native]'))
-        // native control, eg a checkbox the ui handles itself
-        return
-      handleMouse('click', e)
-    }
-    else if (e.button == 1)
-      // aux button (usually wheel/middle)
-      handleMouse('click.aux', e)
   }
 
   function handleWheel
@@ -1536,6 +1559,7 @@ function initHandlers
   globalThis.onclick = handleClick
   globalThis.oncontextmenu = e => handleMouse('context', e)
   globalThis.onkeydown = handleKeyDown
+  globalThis.onmousedown = mouseDown
   globalThis.onpaste = handleClick
   globalThis.onwheel = handleWheel
 }

@@ -11619,7 +11619,8 @@
         "test/loop.mjs"
       ],
       "repro": "run settle (or any read-modify-write queue command) while another process runs file/note: it loads queue.json before the other commit, then commitQueue saves its stale snapshot over it, so the new row disappears from main -- observed ch446 filed at 31a94212 (17:56:47) and deleted by settle 00a301e0 (17:56:54). Reproduce by delaying a git call between loadQueue and commitQueue while a second command commits a row.",
-      "notes": "Seen live: ch446 was filed, then settle 1 merge removed it. The queue writers (file, note, retract, settle/applyMerges, apply, mark) do read-modify-write with no lock, and commitQueue saves the whole snapshot before git add/commit. Fix by serialising queue mutations under a queue lock."
+      "notes": "Seen live: ch446 was filed, then settle 1 merge removed it. The queue writers (file, note, retract, settle/applyMerges, apply, mark) do read-modify-write with no lock, and commitQueue saves the whole snapshot before git add/commit. Fix by serialising queue mutations under a queue lock.",
+      "note": "Serialised every queue read-modify-write under a queue lock in .git/loop-queue.lock: apply, file, note, retract, settle/applyMerges and mark acquire it before loading the queue and release it after the commit, with stale-holder takeover by dead pid. ch446 had been filed at 31a94212 and deleted by settle 00a301e0 because the settle committed a stale snapshot; a shim git now pauses settle after its load while a file commits, and the new test/loop.mjs case fails at base with the filed row missing and passes with the lock (test/loop.mjs: 186 passing; npm run check clean; merge gate suite ok at 94094ddb, landed main -> f8be62ed)."
     },
     {
       "id": "ch447",

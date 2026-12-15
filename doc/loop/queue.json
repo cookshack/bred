@@ -11472,7 +11472,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "the File > Buffer > Close menu item throws a TypeError on a real mouse click instead of closing the buffer",
       "files": [
@@ -11480,7 +11480,9 @@
         "test/menu-close-buffer.mjs"
       ],
       "repro": "click File > Buffer > Close in the menu bar: the event is a real MouseEvent whose target is the .bred-menu1-item outside any pane, so close buffer's mouse branch runs Pane.holding(we.e.target.parentNode.querySelector('.pane')) -- null, since the menu item's parent is .bred-menu1 with no .pane -- and the next line reads p.buf, throwing TypeError Cannot read properties of undefined (reading 'buf') and leaving the buffer open. Reproduced headless with setupPanes + Bred.initCmds + a dispatched MouseEvent on a .bred-menu1-item with data-run close buffer. The keyboard C-x k path is unaffected because its event is not a MouseEvent and takes the Pane.current() branch.",
-      "note": "close buffer's MouseEvent branch resolved the pane with Pane.holding(we.e.target.parentNode.querySelector('.pane')), which is undefined for a menu item (its parent .bred-menu1 has no .pane), so File > Buffer > Close threw TypeError reading p.buf instead of closing. It now falls back to Pane.current() when no pane holds the target; the pane close button still resolves through its .pane and C-x k still takes the non-MouseEvent Pane.current() branch. New test/menu-close-buffer.mjs dispatches a real MouseEvent at a .bred-menu1-item; red at base with the TypeError (0 passing, 1 failing), green after (1 passing), test/prompt-nest-close.mjs still passes, npm run check clean, merge gate suite ok at db89ac26."
+      "note": "close buffer's MouseEvent branch resolved the pane with Pane.holding(we.e.target.parentNode.querySelector('.pane')), which is undefined for a menu item (its parent .bred-menu1 has no .pane), so File > Buffer > Close threw TypeError reading p.buf instead of closing. It now falls back to Pane.current() when no pane holds the target; the pane close button still resolves through its .pane and C-x k still takes the non-MouseEvent Pane.current() branch. New test/menu-close-buffer.mjs dispatches a real MouseEvent at a .bred-menu1-item; red at base with the TypeError (0 passing, 1 failing), green after (1 passing), test/prompt-nest-close.mjs still passes, npm run check clean, merge gate suite ok at db89ac26.",
+      "doneHash": "3da8088d",
+      "proof": "npx mocha --exit test/menu-close-buffer.mjs"
     },
     {
       "id": "ch441",

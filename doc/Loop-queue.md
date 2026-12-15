@@ -38,7 +38,6 @@ busy is `next`, whatever its status was before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch440 | core | a2 | triage | the File > Buffer > Close menu item throws a TypeError on a real mouse click instead of closing the buffer | js/bred.mjs, test/menu-close-buffer.mjs |
 | ch441 | core | a1 | triage | Save As to a failing path leaves the buffer pointing at the path it failed to write | js/wode.mjs, test/wode-save-as.mjs |
 
 ## Done
@@ -686,6 +685,7 @@ busy is `next`, whatever its status was before.
 | ch437 | code | a1 | done:52d4ad41 | a malformed or error SSE frame stops a query chat and leaves it busy | ext/query/query.mjs, test/query-chat-stream.mjs |
 | ch438 | code | a3 | done:96e70fba | the fim command ignores the typed description and sends the prompt function to Ollama | ext/query/query.mjs, test/query-fim-prompt.mjs |
 | ch439 | code | a1 | done:80af72bc | Code Sessions draws a stale list or search reply over the current view | ext/code/sessions.mjs, test/code-sessions-search-race.mjs |
+| ch440 | core | a2 | done:3da8088d | the File > Buffer > Close menu item throws a TypeError on a real mouse click instead of closing the buffer | js/bred.mjs, test/menu-close-buffer.mjs |
 
 ## Retired
 

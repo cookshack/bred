@@ -69,6 +69,13 @@ function init
       let home, path
 
       path = U.stripFilePrefix(uri)
+      if (uri.startsWith('file://'))
+        try {
+          path = decodeURIComponent(path)
+        }
+        catch {
+          // malformed escape: keep the raw text rather than throwing
+        }
       home = Loc.home()
       if (path.startsWith(home))
         path = ':' + path.slice(home.length)

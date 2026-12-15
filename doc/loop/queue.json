@@ -11653,7 +11653,8 @@
         "test/query-chat-stream.mjs"
       ],
       "repro": "chat() and chatAgent() both call reader.read().then(...) with no rejection handler; when a body stream errors mid-response the read promise rejects unhandled and cbEnd never runs, so the query buffer stays busy forever",
-      "notes": "Sibling of ch437/ch443 in the same stream readers: those fixed malformed frames and final body errors inside the callback, but not a rejected reader.read() promise."
+      "notes": "Sibling of ch437/ch443 in the same stream readers: those fixed malformed frames and final body errors inside the callback, but not a rejected reader.read() promise.",
+      "note": "chat() and chatAgent() now pass a rejection handler to reader.read().then(), report 'fetch failed: <message>' through cb and call cbEnd unless the user cancelled, so a stream read error no longer leaves the query buffer busy forever or throws an unhandled rejection. Added two failing tests to test/query-chat-stream.mjs (one per path) that inject a ReadableStream error; they failed at base with the unhandled rejection and now pass: npx mocha --exit test/query-chat-stream.mjs (7 passing), plus all test/query-*.mjs (31 passing) and npm run check."
     },
     {
       "id": "ch449",

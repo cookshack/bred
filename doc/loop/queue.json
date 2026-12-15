@@ -11996,7 +11996,8 @@
       "repro": "Open a directory containing a file literally named a%20b.txt (or a#b.txt) and run 'open in external web browser' (W) or 'open in web browser' (w) on it. js/dir-ops.mjs builds the URL as 'file://' + el.dataset.path, so file:///tmp/a%20b.txt is handed to shell.openExternal and a%20b.txt is opened as 'a b.txt' (and '#' becomes a fragment). The literal path's segments must be percent-encoded before the file:// URL is built.",
       "notes": "Found auditing the remaining 'file://' + literal path producers after ch460/ch462; dir-ops' shell.open (extern/editIfSupported/view) and Browse.browse still prepend file:// to an unescaped dataset.path. shell.show strips the prefix without decoding so it is not affected.",
       "doneHash": "c17b795b",
-      "proof": "npx mocha --exit test/dir-ops-url.mjs"
+      "proof": "npx mocha --exit test/dir-ops-url.mjs",
+      "note": "js/dir-ops.mjs built file URLs as 'file://' + dataset.path for the external/web-browser commands, so a literal name holding % or # was decoded or split as URL syntax (:a%20b.txt opened as a b.txt; # became a fragment). Added fileUrl() to percent-encode each path segment before adding file:// and used it for all three shell.open sites plus Browse.browse; shell.show still passes the prefixed literal path because main-shell strips the prefix without decoding. Pinned in test/dir-ops-url.mjs: at base shell.open got file:///tmp/probe/a%20b.txt and now gets file:///tmp/probe/a%2520b.txt; npm run check, the new test, and test/pane-dir-ops.mjs + test/dir-click.mjs are green. Merge gate red at base, green after rebase, suite ok at c17b795b; landed 26cc32ac."
     },
     {
       "id": "ch466",

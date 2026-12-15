@@ -11177,6 +11177,21 @@
       "doneHash": "aa5ce671",
       "proof": "npx mocha --exit test/module-exports.mjs",
       "note": "Expanded test/module-exports.mjs to pin js/scroll.mjs under alias Scroll; at base it failed naming atEnd, and removing the export keyword from atEnd makes it pass while atEnd stays in place for the module's own scroll-end check. Measured: test/module-exports.mjs 5 passing and test/scroll.mjs 30 passing (35 together), npm run check clean, merge gate red at base and green after rebase, suite ok at aa5ce671, landed at 1401e562."
+    },
+    {
+      "id": "ch424",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "hunt",
+      "title": "the Wode self insert command throws from the Execute prompt instead of doing nothing",
+      "files": [
+        "js/wode.mjs",
+        "test/wode-selfinsert-eventless.mjs"
+      ],
+      "repro": "in an Ed/Wode buffer run A-x Execute prompt and pick self insert (or Cmd.exec with no event): Wode.selfInsert reads we.key before any guard, so it throws TypeError Cannot read properties of undefined (reading 'key') instead of doing nothing when no key was typed",
+      "notes": "Probe from the eventless Cmd.add hunt: Cmd.add('self insert', Backend.selfInsert, mo) in js/ed.mjs registers the Wode backend's selfInsert, which dereferences we.key before Ed.charForInsert(we) even runs. Siblings ch420 (step computed), ch421 (hex self insert), ch422 (VC Log click)."
     }
   ],
   "measures": {

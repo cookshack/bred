@@ -10999,6 +10999,21 @@
       ],
       "repro": "open a Dom buffer (ext/step) and click a row's class text or any attribute name/value: the row is not selected and its CSS rules do not open, because the .dom-el-css and .dom-el-attrs cells are siblings in the .dom-el-line flex row with no data-run/data-id, while only .dom-el-name carries data-run select; select() also reads we.e.target.previousElementSibling, which only works when the clicked cell is .dom-el-name.",
       "notes": "Row .dom-el-line has cells pm (data-run expand), name (data-run select), css, attrs. Arm css/attrs (and attrs children climb to attrs) with select and find the row's .dom-el-pm from closest('.dom-el-line') so every cell of the row selects it."
+    },
+    {
+      "id": "ch414",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the VC Annotate show command throws a TypeError when run from the Execute prompt",
+      "files": [
+        "js/vc.mjs",
+        "test/vc-annotate-show.mjs"
+      ],
+      "repro": "in a VC Annotate buffer, A-x Execute and pick Show (or any Cmd.exec with no event): show() reads we.e.target.dataset.hash before checking we, so it throws Cannot read properties of undefined (reading 'e') instead of showing the commit on the line",
+      "notes": "js/vc.mjs's VC Annotate show has an else branch that falls back to lineCommit() when there is no clicked hash, so it is meant to work from the keyboard/Execute prompt; guard we?.e?.target?.dataset?.hash like showPr does."
     }
   ],
   "measures": {

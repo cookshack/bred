@@ -3,7 +3,7 @@ import { equal, ok } from 'node:assert/strict'
 // makeCmDiag is not exported, but we can reach it via _internals
 import * as Lint from '../ext/core/lint.mjs'
 
-let tests, makeCmDiag
+let tests, makeCmDiag, handleLspDiagnostics
 
 function test
 (group, name, cb) {
@@ -20,6 +20,7 @@ globalThis.HTMLDocument = class HTMLDocument {}
 // we need makeCmDiag — expose via internals for testing
 // (handler is in the diff but not exported; we need to reach it)
 makeCmDiag = Lint._internals?.makeCmDiag
+handleLspDiagnostics = Lint._internals?.handleLspDiagnostics
 
 // --- mock helpers ---
 
@@ -242,6 +243,53 @@ if (makeCmDiag) {
          }
        })
 }
+
+// --- handleLspDiagnostics tests ---
+
+test('handleLspDiagnostics', 'percent-encoded URI attaches diagnostics to a path with a space',
+     () => {
+       let dispatched, buf, diag, effects, data
+
+       dispatched = []
+       buf = { path: '/tmp/My File.js',
+               views: [ { ele: {},
+                          ed: { state: { doc: makeDoc([ 'const a = 1;' ]),
+                                         field: () => null },
+                                dispatch: tr => dispatched.push(tr) } } ] }
+       globalThis.bred = { _shared: () => ({ buf: { buffers: [ buf ] } }) }
+       diag = { range: { start: { line: 0, character: 0 },
+                         end: { line: 0, character: 1 } },
+                severity: 1,
+                message: 'unexpected token',
+                source: 'eslint' }
+       data = { response: { params: { uri: 'file:///tmp/My%20File.js', diagnostics: [ diag ] } } }
+       handleLspDiagnostics(data)
+       equal(dispatched.length, 1, 'diagnostics attach to the buffer whose path has a space')
+       effects = dispatched[0].effects
+       equal(effects[0].value.length, 1, 'the pushed diagnostic is kept')
+       equal(effects[0].value[0].message, 'unexpected token')
+     })
+
+test('handleLspDiagnostics', 'a malformed percent escape falls back to the raw path',
+     () => {
+       let dispatched, buf, diag, data
+
+       dispatched = []
+       buf = { path: '/tmp/a%ZZ.js',
+               views: [ { ele: {},
+                          ed: { state: { doc: makeDoc([ 'const a = 1;' ]),
+                                         field: () => null },
+                                dispatch: tr => dispatched.push(tr) } } ] }
+       globalThis.bred = { _shared: () => ({ buf: { buffers: [ buf ] } }) }
+       diag = { range: { start: { line: 0, character: 0 },
+                         end: { line: 0, character: 1 } },
+                severity: 1,
+                message: 'unexpected token',
+                source: 'eslint' }
+       data = { response: { params: { uri: 'file:///tmp/a%ZZ.js', diagnostics: [ diag ] } } }
+       handleLspDiagnostics(data)
+       equal(dispatched.length, 1, 'a malformed escape does not drop the diagnostics')
+     })
 
 // --- eslintConfigFor tests ---
 

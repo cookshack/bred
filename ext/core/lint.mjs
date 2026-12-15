@@ -196,13 +196,31 @@ function makeCmDiag
            source: diag.source }
 }
 
+// An LSP file URI is percent-encoded, so a path with a space arrives as `%20`;
+// compare it against Buf.path, which holds the decoded path. A malformed
+// escape falls back to the raw text rather than throwing out of the handler.
+function uriPath
+(uri) {
+  if (uri.startsWith('file://')) {
+    let path
+
+    path = uri.slice(7)
+    try {
+      return decodeURIComponent(path)
+    }
+    catch {
+      return path
+    }
+  }
+  return uri
+}
+
 function handleLspDiagnostics
 (data) {
-  let uri, path, buf
+  let uri, buf
 
   uri = data.response.params.uri
-  path = uri.startsWith('file://') ? uri.slice(7) : uri
-  buf = Buf.find(b => b.path == path)
+  buf = Buf.find(b => b.path == uriPath(uri))
   if (buf)
     buf.views.forEach(view => {
                         if (view.ed && view.ele) {
@@ -261,4 +279,4 @@ function free
 
 export let _internals
 
-_internals = { eslintConfigFor, makeCmDiag }
+_internals = { eslintConfigFor, makeCmDiag, handleLspDiagnostics }

@@ -10948,6 +10948,22 @@
         "test/docker.mjs"
       ],
       "repro": "in a Docker Containers buffer, put the point on row A (or the header) and click row B's name: the row decoration runs 'show details' with no data-id, and showDetails() ignores we and reads Ed.bepRow(p.view, p.view.bep), so the details buffer it opens is for row A (or it says 'That is the header') instead of the clicked row B."
+    },
+    {
+      "id": "ch411",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "minesweeper and 2048 listen for prefixed game-won/game-lost events the web components never dispatch, so the restart emoji never changes",
+      "files": [
+        "ext/2048/2048.mjs",
+        "ext/minesweeper/minesweeper.mjs",
+        "test/game-events.mjs"
+      ],
+      "repro": "open minesweeper or 2048, win or lose the game: the restart button stays 🙂 instead of becoming 😎 or 😑, because the extension listens for 'minesweeper:game-won'/'2048:game-won' while the bundled component dispatches bare 'game-won'/'game-lost'",
+      "notes": "both lib web components construct Event('game-won')/Event('game-lost'); the listeners on the custom element in both extensions use a prefixed name. Also spotted 2048's Easy/Normal/Hard call setGameModeConfiguration with minesweeper's bombs field, but rows/columns are accepted."
     }
   ],
   "measures": {

@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch410 | code | a2 | triage | a click on a Docker row opens the point's container details, not the clicked row | ext/docker/docker.mjs, test/docker.mjs |
+| ch411 | core | a1 | triage | minesweeper and 2048 listen for prefixed game-won/game-lost events the web components never dispatch, so the restart emoji never changes | ext/2048/2048.mjs, ext/minesweeper/minesweeper.mjs, test/game-events.mjs |
 
 ## Done
 

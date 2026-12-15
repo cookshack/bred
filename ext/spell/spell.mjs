@@ -118,8 +118,8 @@ function init
 
                                            view = View.current()
                                            win = Win.current()
-                                           x = win.lastContext?.x ?? 0
-                                           y = win.lastContext?.y ?? 0
+                                           x = win.lastContextClick?.x ?? 0
+                                           y = win.lastContextClick?.y ?? 0
                                            view.goXY(x, y)
                                            checkAtPoint(view)
                                          }

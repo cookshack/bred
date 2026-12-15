@@ -2,6 +2,25 @@ import Fs from 'node:fs'
 import * as CMState from '@codemirror/state'
 import * as U from './common-util.mjs'
 
+// An LSP file URI is percent-encoded, so a path with a space arrives as `%20`;
+// read that as the path it names. A plain path is left alone so a file whose
+// own name holds `%20` still opens, and a malformed escape falls back to the
+// raw text rather than throwing out of a reply.
+function uriPath
+(uri) {
+  let path
+
+  path = U.stripFilePrefix(uri)
+  if (path == uri)
+    return path
+  try {
+    return decodeURIComponent(path)
+  }
+  catch {
+    return path
+  }
+}
+
 export
 function onLines
 (e, ch, onArgs) {
@@ -16,7 +35,7 @@ function onLines
                   try {
                     let content
 
-                    content = Fs.readFileSync(U.stripFilePrefix(file.from.uri),
+                    content = Fs.readFileSync(uriPath(file.from.uri),
                                               { encoding: 'utf8' })
                     text = state.toText(content || '')
                   }

@@ -124,6 +124,20 @@ test('onLines', 'a missing file is reported on the file and the other files stil
        equal(sends[0].data[1].fromRanges[0].line.text, 'one', 'the readable file still fills')
      })
 
+test('onLines', 'a percent-encoded file URI finds the file with a space in its name',
+     () => {
+       let files, path, uri
+
+       path = tmpFile('a b.js', 'one\ntwo\n')
+       uri = new URL('file://' + path).href
+       files = [ { from: { uri }, fromRanges: [ range(1) ] } ]
+
+       call(files)
+
+       equal(sends[0].data[0].err, undefined, 'the encoded URI is decoded before reading')
+       equal(sends[0].data[0].fromRanges[0].line.text, 'two')
+     })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,
                                                                                                      t.cb))))

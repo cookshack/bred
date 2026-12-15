@@ -2020,12 +2020,12 @@ User →
                                 nest: 1 },
                               message => {
                                 hist.add(message)
-                                Shell.spawn1('llm', [ model, prompt ], { end: 1 }, buf => {
-                                                                                     buf.append(premo + ' ' + prompt + '\n\n')
-                                                                                     buf.opts.set('core.line.wrap.enabled', 1)
-                                                                                     buf.opts.set('core.lint.enabled', 0)
-                                                                                     buf.mode = 'richdown'
-                                                                                   })
+                                Shell.spawn1('llm', [ model, message ], { end: 1 }, buf => {
+                                                                                      buf.append(premo + ' ' + message + '\n\n')
+                                                                                      buf.opts.set('core.line.wrap.enabled', 1)
+                                                                                      buf.opts.set('core.lint.enabled', 0)
+                                                                                      buf.mode = 'richdown'
+                                                                                    })
                               })
                  })
 

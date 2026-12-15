@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch403 | code | a3 | triage | loop workers and fresh Code buffers default to goat deepseek-v4.1-flash, not synthetic 12/14 | bin/loop-run.mjs, ext/code/code.mjs, test/loop.mjs, test/code-default-model.mjs |
+| ch404 | core | a1 | triage | search-lines and search-buffers 'select in other pane' reads the result buffer after switching panes | ext/search-lines/search-lines.mjs, ext/search-buffers/search-buffers.mjs, test/search-lines.mjs, test/search-buffers.mjs |
 
 ## Done
 

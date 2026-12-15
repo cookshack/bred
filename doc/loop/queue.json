@@ -10820,6 +10820,23 @@
       ],
       "repro": "bin/code was switched to synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1214 in cc186965, but bin/loop-run.mjs's model() default and ext/code/code.mjs's Opt.declare defaults still name goat/deepseek/deepseek-v4.1-flash. A loop run with no --model or LOOP_MODEL therefore spawns workers on goat (failing with insufficient credits in out/loop/run.log), and a fresh Code buffer picks the old Goat model instead of the 12/14 build.",
       "notes": "Also note existing profiles keep stored code.provider.agent/code.model.agent because Opt.declare does not overwrite existing values."
+    },
+    {
+      "id": "ch404",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "search-lines and search-buffers 'select in other pane' reads the result buffer after switching panes",
+      "files": [
+        "ext/search-lines/search-lines.mjs",
+        "ext/search-buffers/search-buffers.mjs",
+        "test/search-lines.mjs",
+        "test/search-buffers.mjs"
+      ],
+      "repro": "in a Search Lines or Search Buffers results buffer, press o (select in other pane): nextOrSplit focuses the other pane first and follow() then reads vars('Search Lines'/'Search Buffers').lines from that pane's buffer, so lines is undefined and nothing opens; the result line must be read from the search pane before switching and opened in the other pane",
+      "notes": "Both extensions' follow(other) move p = Pane.current() after Pane.nextOrSplit(); the goto helper beside them already takes the right order but follow does not call it. search-files keeps the old pane to read the line first."
     }
   ],
   "measures": {

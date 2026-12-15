@@ -38,7 +38,6 @@ busy is `next`, whatever its status was before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch453 | core | a3 | triage | view url at point opens a file URL's percent-encoded pathname instead of the file | js/bred.mjs, js/browse.mjs, test/view-url-encoded.mjs |
 | ch454 | core | a1 | triage | the Open prompt's at-point placeholder keeps a file URL's percent-encoded path | js/prompt-file.mjs, test/prompt-file-atpoint.mjs |
 
 ## Done
@@ -702,6 +701,7 @@ busy is `next`, whatever its status was before.
 | ch450 | core | a2 | done:2687e996 | a stale LSP reply overwrites the Assist sidebar's Def, Callers and Signature after the cursor moves | ext/assist/assist.mjs, test/assist-callers-race.mjs |
 | ch451 | core | a3 | done:4e71a71d | an internal markdown link to a heading with a double quote throws an invalid-selector error instead of scrolling | js/bred.mjs, test/rich-anchor.mjs |
 | mh15 | man | a2 | done:b62032f2 | a man page link with a quoted # fragment throws instead of scrolling to its anchor | js/man.mjs, test/man-viewer.mjs |
+| ch453 | core | a3 | done:ee4f5d06 | view url at point opens a file URL's percent-encoded pathname instead of the file | js/bred.mjs, js/browse.mjs, test/view-url-encoded.mjs |
 
 ## Retired
 

@@ -11770,7 +11770,7 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "view url at point opens a file URL's percent-encoded pathname instead of the file",
       "files": [
@@ -11779,7 +11779,9 @@
         "test/view-url-encoded.mjs"
       ],
       "repro": "A line holds a file URL whose path has a space, e.g. file:///tmp/a%20b.txt. Move the point onto it and run view url at point (or browse url at point): U.urlAt returns the URL whose pathname is still /tmp/a%20b.txt, and Pane.open(url.pathname) calls Loc.expand on that plain path, which decodes nothing (Loc.expand decodes only when the path still carries the file: scheme). Pane.open then stats and opens a literal file named a%20b.txt, not a b.txt. Pane.open(url.href), or Loc.make(url.href).expand(), decodes it. Same bug in js/prompt-file.mjs's atPoint placeholder (url.pathname), left for another row.",
-      "notes": "Found reading js/bred.mjs open link / url-at-point after pick --claim exited 2 with TRY.md exhausted and the hunts ledger clean; js/browse.mjs and js/prompt-file.mjs duplicate the url.pathname read."
+      "notes": "Found reading js/bred.mjs open link / url-at-point after pick --claim exited 2 with TRY.md exhausted and the hunts ledger clean; js/browse.mjs and js/prompt-file.mjs duplicate the url.pathname read.",
+      "doneHash": "ee4f5d06",
+      "proof": "npx mocha --exit test/view-url-encoded.mjs"
     },
     {
       "id": "ch454",

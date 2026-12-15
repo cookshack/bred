@@ -38,9 +38,7 @@ busy is `next`, whatever its status was before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch441 | core | a1 | triage | Save As to a failing path leaves the buffer pointing at the path it failed to write | js/wode.mjs, test/wode-save-as.mjs |
 | ch442 | core | a2 | triage | pressing s in a Lang or Langs buffer throws TypeError reading describe_cmd-file of null | js/about.mjs, test/about-source.mjs |
-| ch443 | code | a3 | triage | chatAgent's final response buffer is parsed unguarded, so a malformed or error body leaves the agent busy forever | ext/query/query.mjs, test/query-chat-stream.mjs |
 
 ## Done
 
@@ -688,6 +686,7 @@ busy is `next`, whatever its status was before.
 | ch438 | code | a3 | done:96e70fba | the fim command ignores the typed description and sends the prompt function to Ollama | ext/query/query.mjs, test/query-fim-prompt.mjs |
 | ch439 | code | a1 | done:80af72bc | Code Sessions draws a stale list or search reply over the current view | ext/code/sessions.mjs, test/code-sessions-search-race.mjs |
 | ch440 | core | a2 | done:3da8088d | the File > Buffer > Close menu item throws a TypeError on a real mouse click instead of closing the buffer | js/bred.mjs, test/menu-close-buffer.mjs |
+| ch441 | core | a1 | done:e63d2427 | Save As to a failing path leaves the buffer pointing at the path it failed to write | js/wode.mjs, test/wode-save-as.mjs |
 
 ## Retired
 

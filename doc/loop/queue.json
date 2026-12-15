@@ -11489,7 +11489,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "Save As to a failing path leaves the buffer pointing at the path it failed to write",
       "files": [
@@ -11498,7 +11498,9 @@
       ],
       "repro": "open a file buffer, C-x C-w and give a path whose write fails (e.g. a directory you cannot write); file.save answers an error and the Messages log shows it, but buf.dir/buf.file/buf.name were already changed before the write, so the buffer and its tab are renamed to the failed target and the next save tries there instead of the original file",
       "notes": "Found reading js/wode.mjs vsaveAs: write(loc) assigns view.buf.dir/file/name before saveTo and only calls addToRecents after success, so the failed path sticks. test/wode-save-as.mjs pins only the success path.",
-      "note": "vsaveAs's write() assigned buf.dir/file/name before saveTo, so a failed Save As renamed the buffer and its tab to the path it failed to write and sent the next save there. Moved the dir/file/name assignments into saveTo's success branch, beside addToRecents. Added a failing-write case to test/wode-save-as.mjs using a fake file.save that answers EACCES: red at base with b.path '/tmp/b.txt' instead of '/tmp/a.txt', green after (3 passing in the file); npm run check clean; merge gate red at base, green after rebase, suite ok, landed 8a3757f8."
+      "note": "vsaveAs's write() assigned buf.dir/file/name before saveTo, so a failed Save As renamed the buffer and its tab to the path it failed to write and sent the next save there. Moved the dir/file/name assignments into saveTo's success branch, beside addToRecents. Added a failing-write case to test/wode-save-as.mjs using a fake file.save that answers EACCES: red at base with b.path '/tmp/b.txt' instead of '/tmp/a.txt', green after (3 passing in the file); npm run check clean; merge gate red at base, green after rebase, suite ok, landed 8a3757f8.",
+      "doneHash": "e63d2427",
+      "proof": "npx mocha --exit test/wode-save-as.mjs"
     },
     {
       "id": "ch442",
@@ -11513,21 +11515,6 @@
         "test/about-source.mjs"
       ],
       "repro": "open Langs with M-x langs (or a Lang page by clicking a language), press s: initLangs/initLang's copied source command queries .describe_cmd-file, which only Describe Cmd's view has, so p.view.ele.querySelector('.describe_cmd-file') is null and .innerText throws TypeError instead of doing nothing; the binding was copy-pasted from initDescribeCmd and the Lang/Langs views have no describe_cmd markup"
-    },
-    {
-      "id": "ch443",
-      "area": "code",
-      "lane": "a3",
-      "type": "triage",
-      "status": "triage",
-      "source": "human",
-      "title": "chatAgent's final response buffer is parsed unguarded, so a malformed or error body leaves the agent busy forever",
-      "files": [
-        "ext/query/query.mjs",
-        "test/query-chat-stream.mjs"
-      ],
-      "repro": "run 'agent' against a fetch whose body is not valid JSON (e.g. an HTML error page served with 200) or a JSON error/missing-choices body: chatAgent's read() calls JSON.parse(buffer) and json.choices[0].message inside reader.read().then with no catch, and returns early on json.error without cbEnd, so the throw becomes an unhandled rejection and the buffer stays busy=1 forever",
-      "notes": "Found while following the JSON.parse audit note on ch437: chat's SSE line was fixed, chatAgent's final buffer at ext/query/query.mjs:1247 and its json.choices[0] dereference were not."
     }
   ],
   "measures": {

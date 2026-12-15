@@ -39,7 +39,6 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch450 | core | a2 | triage | a stale LSP reply overwrites the Assist sidebar's Def, Callers and Signature after the cursor moves | ext/assist/assist.mjs, test/assist-callers-race.mjs |
-| ch451 | core | a3 | triage | an internal markdown link to a heading with a double quote throws an invalid-selector error instead of scrolling | js/bred.mjs, test/rich-anchor.mjs |
 
 ## Done
 
@@ -699,6 +698,7 @@ busy is `next`, whatever its status was before.
 | ch448 | core | a2 | done:fbd9f36c | a query chat or agent response stream whose read rejects leaves the buffer busy forever and throws an unhandled rejection | ext/query/query.mjs, test/query-chat-stream.mjs |
 | ch449 | core | a3 | done:a32b3269 | a Search Buffers scan that finishes last overwrites a newer scan's lines and re-inserts stale results | ext/search-buffers/search-buffers.mjs, test/search-buffers.mjs |
 | mh14 | man | a1 | done:faaa6268 | an mdoc name that is an Object.prototype property is taken as a macro, so .Nm constructor prints nothing and .Xr constructor 1 loses the name | js/man-parse.mjs, test/man-parse.mjs |
+| ch451 | core | a3 | done:4e71a71d | an internal markdown link to a heading with a double quote throws an invalid-selector error instead of scrolling | js/bred.mjs, test/rich-anchor.mjs |
 
 ## Retired
 

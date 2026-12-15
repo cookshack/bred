@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch445 | core | a1 | triage | the Go prompt's search suggestions can be overwritten by a stale profile.hist.suggest reply | ext/query/query.mjs, test/query-suggest-race.mjs |
+| mh13 | man | a2 | triage | a .ne request at table-row level is drawn as a table row; groff draws no row for it | js/man-parse.mjs, test/man-parse.mjs |
 
 ## Done
 

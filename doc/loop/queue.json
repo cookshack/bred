@@ -11568,6 +11568,21 @@
       ],
       "repro": "in the Go prompt (ext/query/query.mjs suggest()), each keystroke calls profile.hist.suggest without a sequence guard and the callback clears .bred-prompt-under and paints its urls; two keystrokes before the first reply give two callbacks, so an older reply landing last repaints the old suggestions over the newer ones (js/man.mjs already guards its suggester with sugSeq). Reproduce with a fake tron whose profile.hist.suggest promises are held and resolved out of order: open go, type 'a', resolve the newer suggest with http://new, then resolve the older with http://old; at base the old list replaces http://new.",
       "notes": "Found reading ext/query/query.mjs after pick exited 2 on an empty queue. Sibling guards: js/man.mjs sugSeq, js/switch.mjs refreshSeq, js/dir.mjs fillSeq, js/prompt-file.mjs refreshSeq."
+    },
+    {
+      "id": "mh13",
+      "area": "man",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a .ne request at table-row level is drawn as a table row; groff draws no row for it",
+      "files": [
+        "js/man-parse.mjs",
+        "test/man-parse.mjs"
+      ],
+      "repro": "in a .TS table, put .ne 5 on a line of its own (tab(;) allbox; ll. with rows a;b and c;d around it): tbl hands the .-led control line to roff, .ne asks for vertical space and prints no text, so groff -Tutf8 -t -man draws only the a/b and c/d rows; bred's tableRequest whitelist is sp/br/nf/fi (plus .IP with no tag), so the line is split on the tab and toText draws a third row '.ne 5 | '",
+      "notes": "Found in p131's grooming notes as an unfiled sibling of the row-level comment fix: a .-led request outside tableRequests still becomes a row; .ne is a no-output request so tbl draws no row."
     }
   ],
   "measures": {

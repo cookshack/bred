@@ -829,6 +829,8 @@ function initShell
   (u, we) {
     let p
 
+    if (we?.e?.key == undefined)
+      return
     p = Pane.current()
     if (U.isPresent(p.buf.vars('shell').code)) {
       let char

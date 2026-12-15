@@ -70,7 +70,9 @@ function focus
 (we) {
   let target, p
 
-  target = we.e?.target || globalThis.document.elementFromPoint(we.e.clientX, we.e.clientY)
+  if (we?.e == undefined)
+    return
+  target = we.e.target || globalThis.document.elementFromPoint(we.e.clientX, we.e.clientY)
   p = Pane.holding(target)
   if (p)
     p.focusViewAt(target)

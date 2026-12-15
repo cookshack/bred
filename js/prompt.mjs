@@ -906,6 +906,8 @@ function init
   Cmd.add('choose', (u, we) => {
                       let cb
 
+                      if (we?.e == undefined)
+                        return
                       Cmd.run('close demand')
                       cb = chooseCb
                       chooseCb = null

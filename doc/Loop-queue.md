@@ -34,6 +34,12 @@ last two hours, not counting the loop's own commits. An item whose files are
 busy is `next`, whatever its status was before.
 
 <!-- loop:queue -->
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch434 | core | a3 | triage | the llm command sends the prompt function instead of the typed text to llm | ext/query/query.mjs, test/query-llm-prompt.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

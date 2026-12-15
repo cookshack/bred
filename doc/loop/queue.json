@@ -11361,6 +11361,21 @@
       "notes": "js/vc.mjs initStash has three Cmd.add handlers that index the regex exec result before checking it; the nonempty-line guard only checks line.trim().length, so the else branch's Failed to extract stash num is unreachable for a nonmatching line and the command dies with TypeError.",
       "doneHash": "938d8962",
       "proof": "npx mocha --exit test/stash-nonstash-line.mjs"
+    },
+    {
+      "id": "ch434",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the llm command sends the prompt function instead of the typed text to llm",
+      "files": [
+        "ext/query/query.mjs",
+        "test/query-llm-prompt.mjs"
+      ],
+      "repro": "run 'llm' from the prompt, type hi and submit: ext/query/query.mjs's llm callback uses the module's prompt function in Shell.spawn1's args and in the buffer header instead of the asked message, so llm receives a function and the header prints its source",
+      "notes": "ext/query/query.mjs Cmd.add('llm') Prompt.ask callback binds message, calls hist.add(message), then passes [ model, prompt ] and premo + ' ' + prompt; prompt is the module-level function prompt(type, model)."
     }
   ],
   "measures": {

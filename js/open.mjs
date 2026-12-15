@@ -81,7 +81,7 @@ function link
       else
         Shell.runToString(Pane.current().dir,
                           'file',
-                          [ '-b', '--mime-type', U.stripFilePrefix(path) ],
+                          [ '-b', '--mime-type', Loc.make(path).expand() ],
                           0,
                           mimeType => {
                             mimeType = mimeType && mimeType.trim()

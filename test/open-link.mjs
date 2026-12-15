@@ -40,6 +40,31 @@ test('link', 'a literal path with a percent escape keeps its percent',
        equal(calls[0]?.[1], '/tmp/a%20b')
      })
 
+// The literal path's `%` was escaped to `%25` for the file URL, so the file(1)
+// operand must decode the URL back before asking about the file on disk.
+test('link', 'the mime check decodes the escaped file URL',
+     async () => {
+       let calls, saved
+
+       setupPanes()
+       Open.init()
+       saved = globalThis.tron.cmd
+       calls = []
+       globalThis.tron.cmd = (name, args) => {
+                               calls.push([ name, args ])
+                               return Promise.resolve({ err: 0, ch: 0 })
+                             }
+       try {
+         Open.link('/tmp/a%20b.zzz', 0)
+         await new Promise(r => setTimeout(r, 20))
+       }
+       finally {
+         globalThis.tron.cmd = saved
+       }
+       equal(calls[0]?.[0], 'shell')
+       equal(calls[0]?.[1]?.[3]?.[2], '/tmp/a%20b.zzz')
+     })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,
                                                                                                      t.cb))))

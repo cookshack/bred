@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | mh14 | man | a1 | triage | an mdoc name that is an Object.prototype property is taken as a macro, so .Nm constructor prints nothing and .Xr constructor 1 loses the name | js/man-parse.mjs, test/man-parse.mjs |
+| ch450 | core | a2 | triage | a stale LSP reply overwrites the Assist sidebar's Def, Callers and Signature after the cursor moves | ext/assist/assist.mjs, test/assist-callers-race.mjs |
 
 ## Done
 

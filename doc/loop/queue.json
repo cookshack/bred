@@ -11690,6 +11690,21 @@
       ],
       "repro": "ManParse.parse('.Dd t\\n.Dt T 1\\n.Os\\n.Sh NAME\\n.Nm constructor\\n') prints no name, and .Xr constructor 1 prints only '1'; groff -Tutf8 -mdoc prints 'constructor' and 'constructor(1)'. mdocInlineNames, mdocNoArg and mdocEncloseNames are plain objects keyed by page names, so mdocInline's mdocInlineNames[args[end]] == undefined sees Object.prototype.constructor as an inline macro and ends the argument list before the name; manFontStyles, manFontCopies, tableCellMacros, tableRequests, manMacroNames, spaceUnits, escapeChars and escapeIgnored in the same module are plain too.",
       "notes": "Same rule as mh8/mh9, which set the prototype of fonts/predefinedStrings/predefinedRegisters and man-roff's maps to null but left the mdoc/man table maps in js/man-parse.mjs plain."
+    },
+    {
+      "id": "ch450",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a stale LSP reply overwrites the Assist sidebar's Def, Callers and Signature after the cursor moves",
+      "files": [
+        "ext/assist/assist.mjs",
+        "test/assist-callers-race.mjs"
+      ],
+      "repro": "Assist refresh() calls view.getCallers(setDefCaller, setSig) on every cursor settle with no sequence guard; Lsp.callers answers asynchronously, so moving the cursor or switching buffers before an earlier request answers lets that older reply land last and paint the previous symbol's def, callers and signature into .assist-def/.assist-callers/.assist-sig over the newer result. Reproduce by stubbing a target view's getCallers to hold its callbacks, refreshing twice, resolving the newer callback with a new def and then the older with an old def; at base the sidebar shows the old def.",
+      "notes": "Same stale-async-reply family as ch439/ch444/ch445/ch449; found reading ext/assist/assist.mjs after pick exited 2 on an empty queue."
     }
   ],
   "measures": {

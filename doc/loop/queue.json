@@ -10930,7 +10930,8 @@
         "test/prompt-dir-click.mjs"
       ],
       "repro": "open the Open Directory prompt (C-x d) on a listing with two directories; the first row is selected; click the second row: cbOpen receives the first/selected row's path, because select()'s dirsOnly branch ignores the click event and always reads .selected or the first .bred-open-under-f, while selectFile() honors we.e.target",
-      "notes": "js/prompt-file.mjs select(): the dirsOnly branch never looks at we. A mouse click runs data-run select on the clicked .bred-open-under-f row, but select() opens the selected/first row instead. Keyboard Enter has no we and must keep using the selected row; the click path should read we.e.target like selectFile and selectDir do."
+      "notes": "js/prompt-file.mjs select(): the dirsOnly branch never looks at we. A mouse click runs data-run select on the clicked .bred-open-under-f row, but select() opens the selected/first row instead. Keyboard Enter has no we and must keep using the selected row; the click path should read we.e.target like selectFile and selectDir do.",
+      "note": "Fixed js/prompt-file.mjs select(): its dirsOnly branch ignored the click event and always opened the .selected or first .bred-open-under-f row, so clicking the second directory in the Open Directory prompt opened the first. It now reads we.e.target on a left click like selectFile/selectDir, and still falls back to the selected row for keyboard Enter. Added test/prompt-dir-click.mjs, which failed at base opening /tmp/alpha for a click on /tmp/beta and passes after; test/prompt-file.mjs and test/prompt-file-log.mjs still pass and npm run check is clean."
     }
   ],
   "measures": {

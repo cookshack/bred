@@ -37,12 +37,15 @@ tests = {}
 Scroll.init()
 Dir.init()
 
+let tronCalls
+
 function mockTron
 () {
   let entries
 
   async function cmd
-  (name) {
+  (name, args) {
+    tronCalls.push({ name, args })
     if (name == 'dir.get')
       return 'dir-get-ch'
     if (name == 'file.stat')
@@ -62,6 +65,7 @@ function mockTron
       cb({ err: 0 })
   }
 
+  tronCalls = []
   entries = [ { name: 'sub',
                 stat: { mode: 0o040755, size: 1, mtimeMs: 1 },
                 hidden: 0,
@@ -198,6 +202,42 @@ test('click', 'a click on a row\'s size cell opens that entry',
        await realClick(nameCell(p, 'sub'))
        equal(trimSlash(Pane.current().buf.dir || ''), '/tmp/probe/sub',
              'a click on the name does not open the entry either')
+     })
+
+// The mode cell is a `data-run="chmod"` shortcut, but `chmod` resolved its
+// target from the point overlay, not from the click. With the point on one
+// entry, clicking another row's mode cell opened the prompt for the point's
+// entry (and answered with the clicked row's mode).
+test('click', 'a click on a row\'s mode cell chmods that row, not the point\'s row',
+     async () => {
+       let p, savedElementFromPoint
+
+       p = await openDir('/tmp/probe')
+       Dir.selectFile(p.view, 'sub')
+       // The point sits on `sub`'s row; elementFromPoint is what point.over()
+       // asks for the element under the overlay, and happy-dom has no layout.
+       savedElementFromPoint = globalThis.document.elementFromPoint
+       globalThis.document.elementFromPoint = () => nameCell(p, 'sub')
+       try {
+         let cells, mode, promptVars
+
+         cells = rowOf(nameCell(p, 'note.txt'))
+         mode = cells.find(cell => cell.classList.contains('dir-mode'))
+         equal(Boolean(mode), true, 'the row draws a mode cell')
+         tronCalls.length = 0
+         await realClick(mode)
+         promptVars = p.buf.vars('prompt')
+         await waitFor(() => promptVars.nest?.cb ? 1 : 0, 3000)
+         promptVars.nest.cb('755')
+         await wait(50)
+         equal(tronCalls.some(c => (c.name == 'file.chmod')
+                                   && (c.args[0] == '755')
+                                   && (c.args[1] == '/tmp/probe/note.txt')), true,
+               'chmod targeted the clicked row, got ' + JSON.stringify(tronCalls))
+       }
+       finally {
+         globalThis.document.elementFromPoint = savedElementFromPoint
+       }
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

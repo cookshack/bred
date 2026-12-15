@@ -71,7 +71,7 @@ function chmodMarked
 
 export
 function chmod
-() {
+(u, we) {
   let p, el, path, marked, hist
 
   hist = Hist.ensure('dir.chmod')
@@ -83,7 +83,9 @@ function chmod
     return
   }
 
-  el = DirCommon.current(p)
+  // A click on a row's mode cell names that row; `DirCommon.current` is only
+  // the fallback for the command prompt and keys, where there is no target.
+  el = we?.e?.target?.closest?.('.dir-mode') || DirCommon.current(p)
   if (el && el.dataset.path)
     path = el.dataset.name ?? el.dataset.path
   else {

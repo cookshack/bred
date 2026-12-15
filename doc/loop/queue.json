@@ -11900,7 +11900,8 @@
       "repro": "A directory entry whose literal name holds a valid percent escape, such as /tmp/a%20b (no extension), has data-path /tmp/a%20b. Clicking it runs Open.link, which prepends file:// and Loc.expand decodes %20 to a space, so file.stat and the open use /tmp/a b instead of the file that exists. Open.link should escape a literal path's % before making it a file: URL.",
       "notes": "Found reading js/open.mjs after ch459 went to the busy a3 lane.",
       "doneHash": "418012f6",
-      "proof": "npx mocha --exit test/open-link.mjs"
+      "proof": "npx mocha --exit test/open-link.mjs",
+      "note": "Open.link now escapes a literal absolute path's own percent signs (% -> %25) before prepending file://, so Loc's URI decoding preserves a directory entry literally named a%20b instead of opening /tmp/a b. Pinned in test/open-link.mjs by capturing the path Pane.open passes to file.stat; it fails at base with /tmp/a b and passes with /tmp/a%20b. Also filed ch459 for the switch prompt leaving Recent file URLs undecoded (on busy lane a3, left queued)."
     },
     {
       "id": "ch461",

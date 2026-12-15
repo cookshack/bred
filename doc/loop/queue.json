@@ -10904,7 +10904,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "context-menu step and spell commands read the clamped menu position instead of the click",
       "files": [
@@ -10913,7 +10913,9 @@
         "test/context-click.mjs"
       ],
       "repro": "right-click near the bottom or right edge so the context menu is clamped: win.lastContext is moved to keep the menu on screen, while win.lastContextClick keeps the real click. ext/step/step.mjs xyEl (Css Computed, Css Rules, Dom Right) and ext/spell/spell.mjs spell check word at click read win.lastContext, so they inspect/check whatever sits under the clamped menu (and (0,0) when only lastContextClick is set, as test/pane-e2e.mjs's stubContextClick does) instead of the clicked element.",
-      "note": "ext/step xyEl (Css Computed, Css Rules, Dom Right, Dom And Css Right) and ext/spell spell check word at click now read win.lastContextClick (the actual click) instead of win.lastContext (the menu position, clamped near a window edge). test/context-click.mjs failed at base with y 77 vs expected 22 for both paths and passes with the fix; step-dom and prompt-nest-spell still pass."
+      "note": "ext/step xyEl (Css Computed, Css Rules, Dom Right, Dom And Css Right) and ext/spell spell check word at click now read win.lastContextClick (the actual click) instead of win.lastContext (the menu position, clamped near a window edge). test/context-click.mjs failed at base with y 77 vs expected 22 for both paths and passes with the fix; step-dom and prompt-nest-spell still pass.",
+      "doneHash": "ea40e2d1",
+      "proof": "npx mocha --exit test/context-click.mjs"
     },
     {
       "id": "ch409",

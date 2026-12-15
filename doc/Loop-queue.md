@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch437 | code | a1 | triage | a malformed or error SSE frame stops a query chat and leaves it busy | ext/query/query.mjs, test/query-chat-stream.mjs |
+| ch438 | code | a3 | triage | the fim command ignores the typed description and sends the prompt function to Ollama | ext/query/query.mjs, test/query-fim-prompt.mjs |
 
 ## Done
 

@@ -11412,6 +11412,20 @@
       ],
       "repro": "VcGithub.get on an ok response whose response.json() rejects: get's .then discards the res.json().then() promise instead of returning it, so the outer .catch never runs, cb is never called and the rejection is unhandled",
       "notes": "js/vc-github.mjs get() has res.text().then(...) and res.json().then(...) without return; fix return both so the outer catch reports body failures to cb"
+    },
+    {
+      "id": "ch437",
+      "area": "code",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a malformed or error SSE frame stops a query chat and leaves it busy",
+      "files": [
+        "ext/query/query.mjs",
+        "test/query-chat-stream.mjs"
+      ],
+      "repro": "run a query chat against a fetch whose SSE stream contains a line 'data: {oops' or an error frame 'data: {\"error\":\"boom\"}'; JSON.parse/json.choices[0] throws inside the reader.read callback, the fetch promise's catch never sees it, the read loop stops, cbEnd never runs and the buffer stays busy"
     }
   ],
   "measures": {

@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch436 | core | a2 | triage | vc-github get never reports a body that fails to parse | js/vc-github.mjs, test/vc-github.mjs |
+| ch437 | code | a1 | triage | a malformed or error SSE frame stops a query chat and leaves it busy | ext/query/query.mjs, test/query-chat-stream.mjs |
 
 ## Done
 

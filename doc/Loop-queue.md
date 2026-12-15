@@ -34,12 +34,6 @@ last two hours, not counting the loop's own commits. An item whose files are
 busy is `next`, whatever its status was before.
 
 <!-- loop:queue -->
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch452 | core | a1 | triage | Dom.append silently drops the number 0 as text content | js/dom.mjs, test/dom-css.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -745,5 +739,6 @@ busy is `next`, whatever its status was before.
 | ch353 | core | a1 | retired | js/wode-view.mjs exports vonFocus and voffFocus, which nothing outside the module names: both are called only from the module's own init | js/wode-view.mjs, test/module-exports.mjs |
 | ch356 | core | a2 | retired | two functions are referenced only from a branch that cannot run: ext/core/lang.mjs's autocompleteTags sits behind '0 && (autocomplete = autocompleteTags)', and js/wode-view.mjs's ensureCursorVisible behind 'if (0)' | ext/core/lang.mjs, js/wode-view.mjs, test/dead-branch-exports.mjs |
 | th48 | tooling | a1 | retired | four exports of bin/loop-subagent.mjs are named only inside their own module: childPrefix, authHeaders, parent, modelRef and watch are dead surface | bin/loop-subagent.mjs, test/subagent-exports.mjs |
+| ch452 | core | a1 | retired | Dom.append silently drops the number 0 as text content | js/dom.mjs, test/dom-css.mjs |
 
 <!-- /loop:queue -->

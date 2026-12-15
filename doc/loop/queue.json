@@ -11156,6 +11156,21 @@
       ],
       "repro": "open a VC Log buffer, press A-x Execute and pick click (or Cmd.exec('click', buf, 0)): click reads we.e.x and we.e.y before checking the event, so with no event it throws TypeError Cannot read properties of undefined (reading 'e') instead of returning",
       "notes": "Probe from the eventless Cmd.add hunt: the sibling of ch414 (VC Annotate show) and ch415/416/419. click is registered on the VC Log mode and Em.on('click', 'click', mo), so it is in Cmd.getAll(callerBuf) in the Execute prompt; Em mouse clicks supply we.e.x/y, the palette path has no event."
+    },
+    {
+      "id": "ch423",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "js/scroll.mjs exports atEnd, which only the module itself calls",
+      "files": [
+        "js/scroll.mjs",
+        "test/module-exports.mjs"
+      ],
+      "repro": "the module-exports rule applied to js/scroll.mjs names atEnd as an export no Scroll.atEnd use outside the module reads; atEnd is called only inside js/scroll.mjs, so the export is a dead surface (the same rule test/module-exports.mjs pins for vc, ed, shell and the rest)",
+      "notes": "Add js/scroll.mjs with alias Scroll to test/module-exports.mjs, watch it fail naming atEnd, then drop the export keyword from atEnd and leave its internal callers unchanged."
     }
   ],
   "measures": {

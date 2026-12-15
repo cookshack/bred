@@ -2502,7 +2502,7 @@ function tableCell
 // and fill requests, of which mount(8) writes `.sp` at the top of every T{
 // cell and ps(1) writes `.br` inside them. `.IP` with no tag draws no text
 // either, only the break and indent a cell span cannot hold, so it joins them.
-tableRequests = { sp: 1, br: 1, nf: 1, fi: 1 }
+tableRequests = { sp: 1, br: 1, nf: 1, fi: 1, ne: 1 }
 
 // A `.`-led comment request is a control line tbl hands to roff, which reads
 // `\"` (or `\#`) to the end of the line and prints nothing, so the line owns no

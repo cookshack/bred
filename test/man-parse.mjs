@@ -1521,6 +1521,25 @@ test('tables', 'a comment line in a table body is not a row',
              false)
      })
 
+test('tables', 'a no-output request in a table body is not a row',
+     () => {
+       let r, table, page
+
+       // p131. tbl hands a `.`-led control line to roff: `.ne 5` only asks
+       // for vertical space and prints nothing, so `groff -Tutf8 -t -man`
+       // on `a;b` / `.ne 5` / `c;d` draws the two rows around it and no row
+       // for the request itself. The whitelist of dropped table requests must
+       // include `.ne` or the line is split on the tab and becomes data.
+       page = '.TH T 1\n.TS\ntab(;) allbox;\nll.\na;b\n.ne 5\nc;d\n.TE\n'
+       r = parsed(page)
+       equal(r.ok, 1)
+       table = r.doc.blocks.filter(b => b.kind == 'table')[0]
+       equal(table.rows.length, 2)
+       equal(flat(table.rows[0].cells[0].spans), 'a')
+       equal(flat(table.rows[1].cells[0].spans), 'c')
+       equal(asText(page).includes('.ne'), false)
+     })
+
 test('tables', 'a bare Nm in a T{ cell prints the document name',
      () => {
        let r, table, page

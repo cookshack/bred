@@ -10840,6 +10840,21 @@
       ],
       "repro": "in a Search Lines or Search Buffers results buffer, press o (select in other pane): nextOrSplit focuses the other pane first and follow() then reads vars('Search Lines'/'Search Buffers').lines from that pane's buffer, so lines is undefined and nothing opens; the result line must be read from the search pane before switching and opened in the other pane",
       "notes": "Both extensions' follow(other) move p = Pane.current() after Pane.nextOrSplit(); the goto helper beside them already takes the right order but follow does not call it. search-files keeps the old pane to read the line first."
+    },
+    {
+      "id": "ch405",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a code.mounts.extra entry of ~ is labelled with the full home path, not ~",
+      "files": [
+        "js/main-code-mounts.mjs",
+        "test/main-code-mounts.mjs"
+      ],
+      "repro": "put '~' in code.mounts.extra: Mounts.entry expands it to the home directory, but labelFor only rewrites a path that starts with home + '/', so candidateList('/w', '/home/matt', () => 1, ['~']) offers { path: '/home/matt', label: '/home/matt' } where every other home path is labelled ~/...; a home entry should be labelled '~'",
+      "notes": "read js/main-code-mounts.mjs end to end after ch402 fixed normal('/'); entry handles path == '~' explicitly but labelFor misses src == home"
     }
   ],
   "measures": {

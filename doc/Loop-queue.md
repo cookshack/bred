@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch404 | core | a1 | triage | search-lines and search-buffers 'select in other pane' reads the result buffer after switching panes | ext/search-lines/search-lines.mjs, ext/search-buffers/search-buffers.mjs, test/search-lines.mjs, test/search-buffers.mjs |
+| ch405 | core | a2 | triage | a code.mounts.extra entry of ~ is labelled with the full home path, not ~ | js/main-code-mounts.mjs, test/main-code-mounts.mjs |
 
 ## Done
 

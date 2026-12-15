@@ -11266,6 +11266,21 @@
         "test/execute-selfinsert-eventless.mjs"
       ],
       "repro": "in an Execute buffer run A-x Execute prompt and pick self insert (or Cmd.exec('self insert', executeBuf, 0)): selfIns reads we.e.key with no guard, so it throws TypeError Cannot read properties of undefined (reading 'e') instead of doing nothing when no key was typed. Sibling rows ch421/ch424/ch425 fixed the same eventless shape for Hex, Wode and add char to search; the earlier hunt only read inline Cmd.add callbacks, so the named selfIns handler in js/exec.mjs was missed."
+    },
+    {
+      "id": "ch429",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "close qr and pass through throws a TypeError when run with no event",
+      "files": [
+        "js/ed.mjs",
+        "test/close-qr-eventless.mjs"
+      ],
+      "repro": "in a query-replace prompt (mode qr), run close qr and pass through from the Execute prompt (Cmd.exec('close qr and pass through', qrBuf, 0) with no event): closeQr runs, then closeAndPassThrough reads we.mouse with we undefined and throws TypeError Cannot read properties of undefined (reading 'mouse') instead of simply closing the prompt.",
+      "notes": "same eventless shape as ch421/ch424/ch425/ch428; the earlier hunts only inspected Cmd.add handlers that read we.e, not we.mouse."
     }
   ],
   "measures": {

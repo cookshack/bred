@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch428 | core | a2 | triage | the Execute prompt's self insert command throws a TypeError when run with no event | js/exec.mjs, test/execute-selfinsert-eventless.mjs |
+| ch429 | core | a1 | triage | close qr and pass through throws a TypeError when run with no event | js/ed.mjs, test/close-qr-eventless.mjs |
 
 ## Done
 

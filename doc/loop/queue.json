@@ -10857,7 +10857,8 @@
         "test/main-code-mounts.mjs"
       ],
       "repro": "put '~' in code.mounts.extra: Mounts.entry expands it to the home directory, but labelFor only rewrites a path that starts with home + '/', so candidateList('/w', '/home/matt', () => 1, ['~']) offers { path: '/home/matt', label: '/home/matt' } where every other home path is labelled ~/...; a home entry should be labelled '~'",
-      "notes": "read js/main-code-mounts.mjs end to end after ch402 fixed normal('/'); entry handles path == '~' explicitly but labelFor misses src == home"
+      "notes": "read js/main-code-mounts.mjs end to end after ch402 fixed normal('/'); entry handles path == '~' explicitly but labelFor misses src == home",
+      "note": "A code.mounts.extra entry of '~' expands to the home directory in entry(), but labelFor only rewrote paths under home + '/', so a home entry's checkbox label was the full /home/matt path while every other home path read ~/...; labelFor now returns '~' for src == home. Added test/main-code-mounts.mjs 'a home entry is labelled ~' (red at base: '/h' !== '~', green after), proof npx mocha --exit test/main-code-mounts.mjs 34 passing, npm run check clean, merge gate red at base and green after rebase, suite ok at e0ee60c7."
     }
   ],
   "measures": {

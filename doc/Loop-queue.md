@@ -34,6 +34,12 @@ last two hours, not counting the loop's own commits. An item whose files are
 busy is `next`, whatever its status was before.
 
 <!-- loop:queue -->
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| mh15 | man | a2 | triage | a man page link with a quoted # fragment throws instead of scrolling to its anchor | js/man.mjs, test/man-viewer.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

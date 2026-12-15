@@ -11745,6 +11745,21 @@
       "repro": "Dom.append accepts a number as text content (typeof content == 'number' branch), but its outer 'if (content)' skips 0 as falsy, so Dom.append(el, 0) appends nothing; test/dom-css.mjs only checks 3. Reproduce: Dom.append(d, 0) leaves d.childNodes empty instead of containing the text '0'.",
       "notes": "Found reading js/dom.mjs after pick exited 2 on an empty queue. append's contract says text OR element OR array, and the number branch proves numbers are content; 0 is the only number it drops. RETRACTED: Not a defect: Dom.append treats 0 as the absent-content sentinel by convention -- ext/rich/rich.mjs builds a non-task list_item as [ 0, rest(token) ] and create() relies on append skipping 0, so appending text '0' made every list item render with a leading 0 (test/rich.mjs caught it at the merge gate). test/dom-css.mjs's number test covered 3 as real content while 0 is deliberately falsy; retracting the row.",
       "retracted": "Not a defect: Dom.append treats 0 as the absent-content sentinel by convention -- ext/rich/rich.mjs builds a non-task list_item as [ 0, rest(token) ] and create() relies on append skipping 0, so appending text '0' made every list item render with a leading 0 (test/rich.mjs caught it at the merge gate). test/dom-css.mjs's number test covered 3 as real content while 0 is deliberately falsy; retracting the row."
+    },
+    {
+      "id": "mh15",
+      "area": "man",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a man page link with a quoted # fragment throws instead of scrolling to its anchor",
+      "files": [
+        "js/man.mjs",
+        "test/man-viewer.mjs"
+      ],
+      "repro": "A man page whose .UR target is an in-page fragment with a double quote or backslash, e.g. .UR #x\"y, renders an anchor href=\"#x\\\"y\". Clicking it enters follow() and runs contentEl(view).querySelector(\"[id=\\\"\" + href.slice(1) + \"\\\"]\") with the raw fragment; the selector is invalid and querySelector throws a DOMException instead of scrolling, while gotoSection already matches ids with a find.",
+      "notes": "Found while auditing unescaped values interpolated into quoted CSS attribute selectors after ch451 fixed the rich anchor lookup: js/man.mjs:234 is the remaining site fed page text."
     }
   ],
   "measures": {

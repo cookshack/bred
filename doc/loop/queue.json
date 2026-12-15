@@ -12031,6 +12031,20 @@
       ],
       "repro": "An LSP result reports a definition or caller in a file whose path has a space, with uri file:///tmp/My%20File.js. The Assist sidebar builds its Def/Callers location labels with uriPath(uri), which calls U.stripFilePrefix(uri) without decoding, so the label shows /tmp/My%20File.js instead of /tmp/My File.js (and ~ shortening still works but leaves the escape). It should decode the file URI path like js/main-files.mjs's uriPath.",
       "notes": "Found reading ext/assist/assist.mjs after pick --claim exited 2 on an empty queue; remaining raw stripFilePrefix site in the LSP URI surface fixed for js/main-files.mjs, ext/core/lint.mjs, and the Recent/Open URL writers."
+    },
+    {
+      "id": "ch468",
+      "area": "code",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a split Code view loses the docker container id, so the docker icon says Missing container id",
+      "files": [
+        "ext/code/code.mjs",
+        "test/code-viewcopy-docker.mjs"
+      ],
+      "repro": "open a Code buffer attached to a docker container, then split it so the new view is copied from the existing one (viewCopy): the copied header copies the container name but leaves .code-docker's data-id empty, so clicking the docker icon in the copied view calls docker details with id '' and yells Missing container id instead of opening the container's details buffer"
     }
   ],
   "measures": {

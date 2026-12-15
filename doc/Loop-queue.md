@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch467 | core | a2 | triage | the Assist sidebar shows percent-encoded file URI paths | ext/assist/assist.mjs, test/assist-uri.mjs |
+| ch468 | code | a1 | triage | a split Code view loses the docker container id, so the docker icon says Missing container id | ext/code/code.mjs, test/code-viewcopy-docker.mjs |
 
 ## Done
 

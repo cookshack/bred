@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | mh15 | man | a2 | triage | a man page link with a quoted # fragment throws instead of scrolling to its anchor | js/man.mjs, test/man-viewer.mjs |
+| ch453 | core | a3 | triage | view url at point opens a file URL's percent-encoded pathname instead of the file | js/bred.mjs, js/browse.mjs, test/view-url-encoded.mjs |
 
 ## Done
 

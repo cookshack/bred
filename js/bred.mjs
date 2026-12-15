@@ -824,7 +824,7 @@ function initCmds
                                  pos = pos.col
                                  url = U.urlAt(l, pos)
                                  if (url?.protocol == 'file:')
-                                   Pane.open(url.pathname)
+                                   Pane.open(url.href)
                                  else if (url)
                                    Tron.cmd('shell.open', [ url.href ], err => err && Mess.yell('shell.open: ' + err.message))
                                  else

@@ -412,7 +412,7 @@ function initBrowse
                                    pos = pos.col
                                    url = U.urlAt(l, pos)
                                    if (url?.protocol == 'file:')
-                                     Pane.open(url.pathname)
+                                     Pane.open(url.href)
                                    else if ((url?.protocol == 'http:')
              || (url?.protocol == 'https:'))
                                      browse(url.href)

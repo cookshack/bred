@@ -11117,7 +11117,7 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "hunt",
       "title": "the Css Rules Computed command throws from the Execute prompt instead of showing Pane.current()",
       "files": [
@@ -11126,7 +11126,8 @@
       ],
       "repro": "in a Css Rules buffer run A-x Execute prompt and pick Computed (or Cmd.exec with no event): computed() tests if (we.e) before any guard, so it throws TypeError Cannot read properties of undefined (reading 'e') instead of taking the else branch that reads Pane.current(), the plain fallback it was written for",
       "notes": "Probe from the eventless Cmd.add hunt: Cmd.add handlers that dereference the second we argument without optional chaining before a guard. Sibling rows ch412/ch414/ch415/ch417/ch419 fixed the we.e.target shape; this one is the branch that already has an eventless else.",
-      "note": "ext/step/step.mjs's Css Rules Computed command guarded we.e as if we were always present; the Execute prompt runs mode commands with Cmd.exec(name, buf, u) and no event, so choosing Computed threw Cannot read properties of undefined (reading 'e') before its Pane.current() fallback. Guarded it with we?.e and added test/step-eventless.mjs, which fails at base with that TypeError and passes after, opening the Css Comp buffer for the current Css Rules element."
+      "doneHash": "ebdad50e",
+      "proof": "npx mocha --exit test/step-eventless.mjs"
     },
     {
       "id": "ch421",

@@ -10934,6 +10934,20 @@
       "note": "Fixed js/prompt-file.mjs select(): its dirsOnly branch ignored the click event and always opened the .selected or first .bred-open-under-f row, so clicking the second directory in the Open Directory prompt opened the first. It now reads we.e.target on a left click like selectFile/selectDir, and still falls back to the selected row for keyboard Enter. Added test/prompt-dir-click.mjs, which failed at base opening /tmp/alpha for a click on /tmp/beta and passes after; test/prompt-file.mjs and test/prompt-file-log.mjs still pass and npm run check is clean.",
       "doneHash": "db14fc8a",
       "proof": "npx mocha --exit test/prompt-dir-click.mjs"
+    },
+    {
+      "id": "ch410",
+      "area": "code",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a click on a Docker row opens the point's container details, not the clicked row",
+      "files": [
+        "ext/docker/docker.mjs",
+        "test/docker.mjs"
+      ],
+      "repro": "in a Docker Containers buffer, put the point on row A (or the header) and click row B's name: the row decoration runs 'show details' with no data-id, and showDetails() ignores we and reads Ed.bepRow(p.view, p.view.bep), so the details buffer it opens is for row A (or it says 'That is the header') instead of the clicked row B."
     }
   ],
   "measures": {

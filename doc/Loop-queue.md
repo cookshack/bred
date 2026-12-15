@@ -34,6 +34,12 @@ last two hours, not counting the loop's own commits. An item whose files are
 busy is `next`, whatever its status was before.
 
 <!-- loop:queue -->
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch410 | code | a2 | triage | a click on a Docker row opens the point's container details, not the clicked row | ext/docker/docker.mjs, test/docker.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

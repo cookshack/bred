@@ -10956,7 +10956,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "minesweeper and 2048 listen for prefixed game-won/game-lost events the web components never dispatch, so the restart emoji never changes",
       "files": [
@@ -10966,7 +10966,8 @@
       ],
       "repro": "open minesweeper or 2048, win or lose the game: the restart button stays 🙂 instead of becoming 😎 or 😑, because the extension listens for 'minesweeper:game-won'/'2048:game-won' while the bundled component dispatches bare 'game-won'/'game-lost'",
       "notes": "both lib web components construct Event('game-won')/Event('game-lost'); the listeners on the custom element in both extensions use a prefixed name. Also spotted 2048's Easy/Normal/Hard call setGameModeConfiguration with minesweeper's bombs field, but rows/columns are accepted.",
-      "note": "Both bundled game components dispatch bare 'game-won'/'game-lost' events, but ext/minesweeper and ext/2048 listened for 'minesweeper:game-won'/'2048:game-won', so winning or losing never changed the restart emoji from 🙂. Changed both listeners to the bare names and added test/game-events.mjs, which dispatches the component events on the opened game elements and asserts 😎/😑; red at base, green after. Suite ok."
+      "doneHash": "d8e575a8",
+      "proof": "npx mocha --exit test/game-events.mjs"
     },
     {
       "id": "ch412",

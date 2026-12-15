@@ -40,6 +40,7 @@ busy is `next`, whatever its status was before.
 |----|------|------|--------|-------|-------|
 | ch406 | core | a3 | triage | Docker stop by clicking a row edits the point's line instead of the clicked row | ext/docker/docker.mjs, test/docker.mjs |
 | ch407 | code | a1 | triage | a Code buffer's lint opt is set with buf.opt, which is a getter, so the write is ignored | ext/code/code.mjs, ext/code/sessions.mjs, test/code-lint-opt.mjs |
+| ch408 | core | a2 | triage | context-menu step and spell commands read the clamped menu position instead of the click | ext/step/step.mjs, ext/spell/spell.mjs, test/context-click.mjs |
 
 ## Done
 

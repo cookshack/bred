@@ -15,6 +15,14 @@ import * as Shell from './shell.mjs'
 import * as Tron from './tron.mjs'
 import * as U from './common-util.mjs'
 
+// A dir entry's dataset.path is a literal file name, not a URL. Escape each
+// segment so a name holding `%`, `#` or `?` is not decoded or split as URL
+// syntax when the path is handed to shell.open or a webview.
+function fileUrl
+(path) {
+  return 'file://' + path.split('/').map(encodeURIComponent).join('/')
+}
+
 function placeholder
 (p, from) {
   let dir
@@ -260,7 +268,7 @@ function extern
 
   el = DirCommon.current()
   if (el && el.dataset.path)
-    Tron.cmd('shell.open', [ 'file://' + el.dataset.path ], err => err && Mess.yell('shell.open: ' + err.message))
+    Tron.cmd('shell.open', [ fileUrl(el.dataset.path) ], err => err && Mess.yell('shell.open: ' + err.message))
   else
     Mess.say('Move to a file first')
 }
@@ -271,7 +279,7 @@ function browse
 
   el = DirCommon.current()
   if (el && el.dataset.path)
-    Browse.browse('file://' + el.dataset.path)
+    Browse.browse(fileUrl(el.dataset.path))
   else
     Mess.say('Move to a file first')
 }
@@ -680,12 +688,12 @@ function editIfSupported
         return
       }
     }
-    Tron.cmd('shell.open', [ 'file://' + el.dataset.path ], err => {
-                                                              if (err) {
-                                                                Mess.yell('shell.open: ' + err.message)
-                                                                return
-                                                              }
-                                                            })
+    Tron.cmd('shell.open', [ fileUrl(el.dataset.path) ], err => {
+                                                           if (err) {
+                                                             Mess.yell('shell.open: ' + err.message)
+                                                             return
+                                                           }
+                                                         })
   }
   else
     Mess.say('Move to a file first')
@@ -720,12 +728,12 @@ function view
         return
       }
     }
-    Tron.cmd('shell.open', [ 'file://' + el.dataset.path ], err => {
-                                                              if (err) {
-                                                                Mess.yell('shell.open: ' + err.message)
-                                                                return
-                                                              }
-                                                            })
+    Tron.cmd('shell.open', [ fileUrl(el.dataset.path) ], err => {
+                                                           if (err) {
+                                                             Mess.yell('shell.open: ' + err.message)
+                                                             return
+                                                           }
+                                                         })
   }
   else
     Mess.say('Move to a file first')

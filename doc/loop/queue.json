@@ -11367,7 +11367,7 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "the llm command sends the prompt function instead of the typed text to llm",
       "files": [
@@ -11375,7 +11375,9 @@
         "test/query-llm-prompt.mjs"
       ],
       "repro": "run 'llm' from the prompt, type hi and submit: ext/query/query.mjs's llm callback uses the module's prompt function in Shell.spawn1's args and in the buffer header instead of the asked message, so llm receives a function and the header prints its source",
-      "notes": "ext/query/query.mjs Cmd.add('llm') Prompt.ask callback binds message, calls hist.add(message), then passes [ model, prompt ] and premo + ' ' + prompt; prompt is the module-level function prompt(type, model)."
+      "notes": "ext/query/query.mjs Cmd.add('llm') Prompt.ask callback binds message, calls hist.add(message), then passes [ model, prompt ] and premo + ' ' + prompt; prompt is the module-level function prompt(type, model).",
+      "doneHash": "f0217bdb",
+      "proof": "npx mocha --exit --timeout 5000 test/query-llm-prompt.mjs"
     },
     {
       "id": "ch435",

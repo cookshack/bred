@@ -12079,7 +12079,8 @@
       ],
       "repro": "U.urlAt('/tmp/a%20b', 0) builds file:///tmp/a%20b by string concatenation, so view url at point / Open at point hands Loc a URL that percent-decodes to /tmp/a b -- a different file. A path is a literal name and must percent-encode its own % (and #, ?) before becoming a file URL, as Open.link and dir-ops do; http URLs stay as they are.",
       "doneHash": "ae530be7",
-      "proof": "npx mocha --exit test/common-util.mjs test/prompt-file-atpoint.mjs"
+      "proof": "npx mocha --exit test/common-util.mjs test/prompt-file-atpoint.mjs",
+      "note": "U.urlAt built file URLs for absolute and ~/ paths by string concatenation, so a literal /tmp/a%20b became file:///tmp/a%20b and Loc decoded it to /tmp/a b; # and ? were read as URL syntax too. It now percent-encodes the path with U.fileUri before making the URL, leaving http(s) URLs alone. test/common-util.mjs pins /tmp/a%20b -> %2520 and /tmp/a#b?c -> %23/%3F (red at base: got file:///tmp/a%20b); proof npx mocha --exit test/common-util.mjs test/prompt-file-atpoint.mjs is green, suite and check passed at the merge tip."
     }
   ],
   "measures": {

@@ -260,19 +260,25 @@ function initFlushLines
 
     function flush
     (needle) {
-      let psn, match
+      let psn, match, re
 
       if (regex)
-        regex = new RegExp(needle)
+        try {
+          re = new RegExp(needle)
+        }
+        catch {
+          Mess.yell('Invalid regex: ' + needle)
+          return
+        }
 
       match = text => text.includes(needle)
       if (other)
-        if (regex)
-          match = text => regex.test(text) == 0
+        if (re)
+          match = text => re.test(text) == 0
         else
           match = text => text.includes(needle) == 0
-      else if (regex)
-        match = text => regex.test(text)
+      else if (re)
+        match = text => re.test(text)
 
       hist.add(needle)
       psn = Backend.makePsn(view, Backend.vgetBepEnd(view))

@@ -18,7 +18,16 @@ import * as CMView from '../../lib/@codemirror/view.js'
 async function searchBufs
 (dir, regex, needle, hist) {
   if (needle && needle.length) {
-    let p, buf, name, lines
+    let p, buf, name, lines, re
+
+    if (regex)
+      try {
+        re = new RegExp(needle, 'i')
+      }
+      catch {
+        Mess.yell('Invalid regex: ' + needle)
+        return
+      }
 
     hist.add(needle)
 
@@ -35,8 +44,8 @@ async function searchBufs
     buf.opts.set('minimap.enabled', 0)
     buf.vars('Search Buffers').needle = needle
     buf.vars('Search Buffers').regex = regex
-    if (regex)
-      regex = new RegExp(needle, 'i')
+    if (re)
+      regex = re
     lines = []
     {
       let bufs

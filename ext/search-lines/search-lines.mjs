@@ -71,7 +71,16 @@ function init
   function searchLines
   (dir, target, view, regex, needle) {
     if (needle && needle.length) {
-      let p, buf, name, lines
+      let p, buf, name, lines, re
+
+      if (regex)
+        try {
+          re = new RegExp(needle, 'i')
+        }
+        catch {
+          Mess.yell('Invalid regex: ' + needle)
+          return
+        }
 
       hist.add(needle)
 
@@ -91,8 +100,8 @@ function init
       // The buffer this scan reads lines from is the only thing a rerun can
       // scan again; there is no other record of it.
       buf.vars('Search Lines').src = target
-      if (regex)
-        regex = new RegExp(needle, 'i')
+      if (re)
+        regex = re
       {
         let psn
 

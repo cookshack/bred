@@ -11355,7 +11355,8 @@
         "test/stash-nonstash-line.mjs"
       ],
       "repro": "open any non-stash buffer, put a nonempty line like hello on it, and run 'stash open' (or 'stash apply' or 'stash drop') from the Execute prompt: /[^@]+@{([^}]+)/.exec(line) answers null and [1] throws instead of the intended 'Failed to extract stash num' warning",
-      "notes": "js/vc.mjs initStash has three Cmd.add handlers that index the regex exec result before checking it; the nonempty-line guard only checks line.trim().length, so the else branch's Failed to extract stash num is unreachable for a nonmatching line and the command dies with TypeError."
+      "notes": "js/vc.mjs initStash has three Cmd.add handlers that index the regex exec result before checking it; the nonempty-line guard only checks line.trim().length, so the else branch's Failed to extract stash num is unreachable for a nonmatching line and the command dies with TypeError.",
+      "note": "The stash open, apply and drop commands in js/vc.mjs indexed /[^@]+@{([^}]+)/.exec(line)[1] before checking the match, so any nonempty line with no stash@{n} threw a TypeError and the existing 'Failed to extract stash num' branch could not fire. They now use ?.[1]; added test/stash-nonstash-line.mjs running all three from the Execute path on a 'hello' line, which fails at base with Cannot read properties of null (reading '1') and passes after. npm run check and the vc test pass; merged as ch433 and suite green at the tip."
     }
   ],
   "measures": {

@@ -10861,6 +10861,21 @@
       "note": "A code.mounts.extra entry of '~' expands to the home directory in entry(), but labelFor only rewrote paths under home + '/', so a home entry's checkbox label was the full /home/matt path while every other home path read ~/...; labelFor now returns '~' for src == home. Added test/main-code-mounts.mjs 'a home entry is labelled ~' (red at base: '/h' !== '~', green after), proof npx mocha --exit test/main-code-mounts.mjs 34 passing, npm run check clean, merge gate red at base and green after rebase, suite ok at e0ee60c7.",
       "doneHash": "e0ee60c7",
       "proof": "npx mocha --exit test/main-code-mounts.mjs"
+    },
+    {
+      "id": "ch406",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "Docker stop by clicking a row edits the point's line instead of the clicked row",
+      "files": [
+        "ext/docker/docker.mjs",
+        "test/docker.mjs"
+      ],
+      "repro": "in a Docker Containers buffer with two rows, leave the point on the header (bufStart puts it there) and click the second row's stop glyph: the click names the right container id, but stop() removes the glyph and inserts 'Stopping...' at the point's row, mangling the header, while the clicked row keeps its glyph; the clicked row's id must be located in vars.ids and that row edited",
+      "notes": "ext/docker/docker.mjs stop(): the click branch reads id from we.e.target.dataset.id, then unconditionally edits the line at Ed.Backend.vgetBep(p.view) instead of the line of the clicked id. Mouse clicks don't move the point, so clicking ⏹ on another row edits the point's row. The key path has no click target and must still edit the point's row; both can find the row from vars('docker').ids."
     }
   ],
   "measures": {

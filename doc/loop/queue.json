@@ -11705,6 +11705,21 @@
       ],
       "repro": "Assist refresh() calls view.getCallers(setDefCaller, setSig) on every cursor settle with no sequence guard; Lsp.callers answers asynchronously, so moving the cursor or switching buffers before an earlier request answers lets that older reply land last and paint the previous symbol's def, callers and signature into .assist-def/.assist-callers/.assist-sig over the newer result. Reproduce by stubbing a target view's getCallers to hold its callbacks, refreshing twice, resolving the newer callback with a new def and then the older with an old def; at base the sidebar shows the old def.",
       "notes": "Same stale-async-reply family as ch439/ch444/ch445/ch449; found reading ext/assist/assist.mjs after pick exited 2 on an empty queue."
+    },
+    {
+      "id": "ch451",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "an internal markdown link to a heading with a double quote throws an invalid-selector error instead of scrolling",
+      "files": [
+        "js/bred.mjs",
+        "test/rich-anchor.mjs"
+      ],
+      "repro": "Rich renders a heading as data-target = text.toLowerCase().replaceAll(' ', '-'), so '# Section \"x' gets data-target 'section-\"x'. An internal link [go](#section-\"x) keeps the quote in href; clicking it runs open externally, which builds querySelector('[data-target=\"' + url.slice(1) + '\"]') and throws a DOMException for the invalid selector instead of scrolling to the heading. The same raw interpolation in js/bred.mjs also fails for a backslash.",
+      "notes": "Same class as ch447 in js/dir.mjs: a CSS attribute selector value taken from text needs escaping for quotes/backslashes/controls. Fix by escaping the value as a CSS string in js/bred.mjs."
     }
   ],
   "measures": {

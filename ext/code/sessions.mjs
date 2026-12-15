@@ -882,7 +882,12 @@ function init
 
   function openCodeSession
   (u, we) {
-    openSession(we.e.target)
+    let target
+
+    target = we?.e?.target
+    if (target == null)
+      return
+    openSession(target)
   }
 
   // Open the session a row names. A click lands on one of the row's cells and
@@ -1159,9 +1164,14 @@ function init
 
   function deleteSession
   (u, we) {
-    let buf, sessionID
+    let buf, target, sessionID
 
-    sessionID = we.e.target.dataset.sessionId
+    target = we?.e?.target
+    if (target == null)
+      return
+    sessionID = target.dataset.sessionId
+    if (sessionID == null)
+      return
 
     // The list the ✗ was clicked on. It has to be read here, not from
     // `View.current()` inside the callback: nesting the confirm leaves the list

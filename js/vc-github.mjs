@@ -59,10 +59,8 @@ function get
     .then(res => {
             if (res.ok) {
               if (spec.accept?.endsWith('diff'))
-                res.text().then(data => cb(0, res.status, data, res.headers))
-              else
-                res.json().then(data => cb(0, res.status, data, res.headers))
-              return
+                return res.text().then(data => cb(0, res.status, data, res.headers))
+              return res.json().then(data => cb(0, res.status, data, res.headers))
             }
             cb(new Error('HTTP ' + res.status), res.status, 0, res.headers)
           })

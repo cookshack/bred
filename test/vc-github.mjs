@@ -13,7 +13,7 @@ function test
                                             receive: (ch, cb2) => cb2({ err: 0 }),
                                             acmd: async () => ({}) }
                         Opt.set('core.vc.github.token', 'test-token')
-                        cb()
+                        return cb()
                       } })
 }
 
@@ -198,6 +198,20 @@ test('get', 'network error reports',
        got = 0
        await VcGithub.get('http://x', 0, err => got = { err })
        equal(got.err.message, 'down')
+     })
+
+test('get', 'a body that fails to parse reports to cb',
+     async () => {
+       let bad, got
+
+       bad = response(200, 0)
+       bad.json = () => Promise.reject(new Error('bad json'))
+       stubFetch([ bad ])
+       got = 0
+       await VcGithub.get('http://x', 0, (err, status, data) => got = { err, status, data })
+       await new Promise(r => setTimeout(r, 20))
+       equal(got && got.err && got.err.message, 'bad json',
+             'get reported the body parse error to cb')
      })
 
 test('getPr', 'basic caches pr and reviews',

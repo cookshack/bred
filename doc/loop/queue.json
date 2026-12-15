@@ -12012,7 +12012,8 @@
         "test/open-link.mjs"
       ],
       "repro": "Open a file literally named /tmp/a%20b.zzz (an extension Ed does not handle) via Open.link. ch460 escaped the literal % to %25 in the file URL, but the shell 'file -b --mime-type' fallback passes U.stripFilePrefix(path) undecoded, so it asks file about /tmp/a%2520b.zzz (ENOENT) instead of /tmp/a%20b.zzz; the mime type comes back empty and the file falls to shell.open instead of opening in bred.",
-      "notes": "Found auditing the rest of Open.link after ch460; the escape fixed file.stat/Pane.open through Loc, but line 84 builds the file(1) operand from the escaped path."
+      "notes": "Found auditing the rest of Open.link after ch460; the escape fixed file.stat/Pane.open through Loc, but line 84 builds the file(1) operand from the escaped path.",
+      "note": "Open.link prefixed file:// to a literal path, escaping its own % to %25 so Loc/Pane.open would not decode a literal %20 into a space (ch460), but the fallback file(1) mime check still passed U.stripFilePrefix(path) undecoded, so it asked about /tmp/a%2520b.zzz (ENOENT) instead of /tmp/a%20b.zzz and misclassified the file. It now decodes the URL through Loc.make(path).expand() before passing the operand. Added a test in test/open-link.mjs asserting the shell command's mime operand is /tmp/a%20b.zzz: it failed at base with /tmp/a%2520b.zzz and passes after; npm run check and the merge gate (red at base, green after rebase, suite ok at fc4f8a95) were green."
     }
   ],
   "measures": {

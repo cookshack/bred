@@ -11857,7 +11857,7 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "the Switch prompt needle overlay mangles a split-word needle into part of the candidate name",
       "files": [
@@ -11865,7 +11865,9 @@
         "test/switch.mjs"
       ],
       "repro": "Open the Switch prompt (C-x b) on a ring containing a buffer named 'one two'. Type 'o t' so the split-word filter matches 'one two'. In js/switch.mjs refresh(), the candidate block only handles a needle that is a literal substring of the candidate name: lname.indexOf(lneedle) is -1, and needle = name.slice(0, -1 + lneedle.length) replaces 'o t' with 'on', so the needle line shows 'on' instead of the typed words. Expected: the displayed needle keeps the typed split-word text ('o t').",
-      "notes": "Found writing the red test for the previous stale-candidate row while reading js/switch.mjs refresh()."
+      "notes": "Found writing the red test for the previous stale-candidate row while reading js/switch.mjs refresh().",
+      "doneHash": "90c1ddc6",
+      "proof": "npx mocha --exit test/switch.mjs"
     },
     {
       "id": "ch459",

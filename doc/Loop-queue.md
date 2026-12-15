@@ -38,7 +38,6 @@ busy is `next`, whatever its status was before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch458 | core | a3 | triage | the Switch prompt needle overlay mangles a split-word needle into part of the candidate name | js/switch.mjs, test/switch.mjs |
 | ch459 | core | a3 | triage | the switch prompt's Recent rows show percent-encoded file URLs undecoded | js/switch.mjs, test/switch.mjs |
 | ch460 | core | a2 | triage | Open.link decodes percent escapes in a literal directory path | js/open.mjs, test/open-link.mjs |
 
@@ -707,6 +706,7 @@ busy is `next`, whatever its status was before.
 | ch454 | core | a1 | done:e03aae44 | the Open prompt's at-point placeholder keeps a file URL's percent-encoded path | js/prompt-file.mjs, test/prompt-file-atpoint.mjs |
 | ch455 | core | a2 | done:2f453b67 | Code Sessions search treats % and _ in the phrase as SQL wildcards | js/main-code-search.mjs, test/main-code-search.mjs |
 | ch457 | core | a1 | done:a3f5b6cc | assist callers cannot read a file whose path has a space in its LSP URI | js/main-files.mjs, test/main-files.mjs |
+| ch458 | core | a3 | done:90c1ddc6 | the Switch prompt needle overlay mangles a split-word needle into part of the candidate name | js/switch.mjs, test/switch.mjs |
 
 ## Retired
 

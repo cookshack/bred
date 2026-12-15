@@ -525,3 +525,4 @@
 {"ts":"2026-12-15T17:15:36.590Z","id":"ch462","lane":"a2","hash":"c4271107","tip":"c4271107af908cfdebc8ee86fccf549c09959c77","proof":"npx mocha --exit test/recent.mjs"}
 {"ts":"2026-12-15T17:18:26.366Z","id":"ch463","lane":"a1","hash":"a7894e76","tip":"a7894e761dea3c468ba22284bfede8fd274fbe33","proof":"npx mocha --exit test/lsp-uri.mjs"}
 {"ts":"2026-12-15T17:20:53.311Z","id":"ch464","lane":"a2","hash":"c392894c","tip":"c392894c469046f9d6d0e8dfde7cd9c654dbd051","proof":"npx mocha --exit test/recent.mjs"}
+{"ts":"2026-12-15T17:23:39.079Z","id":"ch465","lane":"a3","hash":"c17b795b","tip":"c17b795bb119aa78416940187112139f51ba9a26","proof":"npx mocha --exit test/dir-ops-url.mjs"}

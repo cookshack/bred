@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch412 | core | a3 | triage | the Options and Help: Buffer toggle option commands throw a TypeError when run from the Execute prompt | js/opt-ui.mjs, js/about.mjs, test/toggle-option-eventless.mjs |
+| ch413 | core | a1 | triage | a click on a Step Dom row's class or attribute cells does nothing, while the tag name cell selects the row | ext/step/step.mjs, test/step-dom.mjs |
 
 ## Done
 

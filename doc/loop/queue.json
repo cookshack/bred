@@ -10984,6 +10984,21 @@
       ],
       "repro": "open Options (or Help: Buffer) and run A-x then pick toggle option: Cmd.exec calls the command with no we event, and both handlers read we.e.target before any guard, so it throws Cannot read properties of undefined (reading 'e') instead of saying no option was named",
       "notes": "js/opt-ui.mjs toggle option and js/about.mjs toggle both do 'if (we.e.target.dataset.name) ... else Mess.toss(...)'; with we undefined from the Execute prompt, we.e throws. Guard we?.e?.target?.dataset?.name and report the missing name with Mess.yell rather than throwing."
+    },
+    {
+      "id": "ch413",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a click on a Step Dom row's class or attribute cells does nothing, while the tag name cell selects the row",
+      "files": [
+        "ext/step/step.mjs",
+        "test/step-dom.mjs"
+      ],
+      "repro": "open a Dom buffer (ext/step) and click a row's class text or any attribute name/value: the row is not selected and its CSS rules do not open, because the .dom-el-css and .dom-el-attrs cells are siblings in the .dom-el-line flex row with no data-run/data-id, while only .dom-el-name carries data-run select; select() also reads we.e.target.previousElementSibling, which only works when the clicked cell is .dom-el-name.",
+      "notes": "Row .dom-el-line has cells pm (data-run expand), name (data-run select), css, attrs. Arm css/attrs (and attrs children climb to attrs) with select and find the row's .dom-el-pm from closest('.dom-el-line') so every cell of the row selects it."
     }
   ],
   "measures": {

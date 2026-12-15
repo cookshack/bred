@@ -45,7 +45,7 @@ function pick
 export
 function init
 () {
-  let mo, buf, under, ml, hist
+  let mo, buf, under, ml, hist, refreshSeq
 
   function divW
   () {
@@ -57,7 +57,7 @@ function init
 
   function refresh
   (view) {
-    let text, needles, vars, all, needle, candidate, regex
+    let text, needles, vars, all, needle, candidate, regex, seq
 
     function match
     (name) {
@@ -67,6 +67,8 @@ function init
 
     text = buf.text() || ''
     under.innerHTML = ''
+    refreshSeq = (refreshSeq || 0) + 1
+    seq = refreshSeq
     vars = view.buf.vars('switch')
     vars.needle = vars.needle || ''
     vars.full = vars.cb ? 0 : 1
@@ -97,6 +99,12 @@ function init
     Recent.get(0, (err, recents) => {
                     let rec, eNeedle
 
+                    // Only the newest refresh draws: a reply from a keystroke
+                    // before the latest one would append a second list or
+                    // repaint the stale unfiltered rows. `refresh` runs on
+                    // every change and Recent.get answers asynchronously.
+                    if (seq < refreshSeq)
+                      return
                     if (err)
                       Mess.toss(err)
 

@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch441 | core | a1 | triage | Save As to a failing path leaves the buffer pointing at the path it failed to write | js/wode.mjs, test/wode-save-as.mjs |
+| ch442 | core | a2 | triage | pressing s in a Lang or Langs buffer throws TypeError reading describe_cmd-file of null | js/about.mjs, test/about-source.mjs |
 
 ## Done
 

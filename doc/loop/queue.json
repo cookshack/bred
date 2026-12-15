@@ -11498,6 +11498,20 @@
       ],
       "repro": "open a file buffer, C-x C-w and give a path whose write fails (e.g. a directory you cannot write); file.save answers an error and the Messages log shows it, but buf.dir/buf.file/buf.name were already changed before the write, so the buffer and its tab are renamed to the failed target and the next save tries there instead of the original file",
       "notes": "Found reading js/wode.mjs vsaveAs: write(loc) assigns view.buf.dir/file/name before saveTo and only calls addToRecents after success, so the failed path sticks. test/wode-save-as.mjs pins only the success path."
+    },
+    {
+      "id": "ch442",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "pressing s in a Lang or Langs buffer throws TypeError reading describe_cmd-file of null",
+      "files": [
+        "js/about.mjs",
+        "test/about-source.mjs"
+      ],
+      "repro": "open Langs with M-x langs (or a Lang page by clicking a language), press s: initLangs/initLang's copied source command queries .describe_cmd-file, which only Describe Cmd's view has, so p.view.ele.querySelector('.describe_cmd-file') is null and .innerText throws TypeError instead of doing nothing; the binding was copy-pasted from initDescribeCmd and the Lang/Langs views have no describe_cmd markup"
     }
   ],
   "measures": {

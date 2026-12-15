@@ -4,6 +4,7 @@ import Path from 'node:path'
 import * as MainFile from '../js/main-file.mjs'
 import * as Mess from '../js/mess.mjs'
 import * as Recent from '../js/recent.mjs'
+import { setupPanes } from './pane-helpers.mjs'
 
 let tests
 
@@ -263,6 +264,35 @@ test('get', 'a store that cannot be read for another reason is still an error',
        got = await getFiles({ err: { message: 'EACCES: permission denied',
                                      code: 'EACCES' } })
        equal(got.err?.message, 'EACCES: permission denied')
+     })
+
+// A file path is a literal name, not a URL: a file actually named
+// `/tmp/a%20b` carries that name. Recent.add prepended `file://` without
+// escaping the path's own `%`, so it recorded `file:///tmp/a%20b`, which the
+// Recent list decodes to `/tmp/a b` -- a different file.
+test('add', 'a file path with a percent escape keeps its percent in the recorded URL',
+     () => {
+       let calls, prevCmd, prevOn
+
+       setupPanes()
+       calls = []
+       prevCmd = globalThis.tron.cmd
+       prevOn = globalThis.tron.on
+       globalThis.tron.cmd = (name, args) => {
+                               if (name == 'shell.run')
+                                 calls.push(args)
+                               return Promise.resolve(args[0])
+                             }
+       globalThis.tron.on = () => () => {}
+       try {
+         Recent.add('/tmp/a%20b', 'text/plain')
+       }
+       finally {
+         globalThis.tron.cmd = prevCmd
+         globalThis.tron.on = prevOn
+       }
+       equal(calls.length, 1)
+       equal(calls[0][3][0], 'file:///tmp/a%2520b', 'the recorded URL kept the literal path')
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

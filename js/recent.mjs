@@ -37,7 +37,9 @@ async function add
     // ok
   }
   else if (path.startsWith('/'))
-    path = 'file://' + path
+    // A path is a file name, not a URL: escape its own `%` so Loc's URI
+    // decoding does not turn a literal `%20` into a space.
+    path = 'file://' + path.replace(/%/g, '%25')
   else
     Mess.toss('Must be an absolute path')
   Shell.run(p.dir, Loc.appDir().join('bin/add-recent'), [ path, mtype ])

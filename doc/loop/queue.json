@@ -10964,6 +10964,22 @@
       ],
       "repro": "open minesweeper or 2048, win or lose the game: the restart button stays 🙂 instead of becoming 😎 or 😑, because the extension listens for 'minesweeper:game-won'/'2048:game-won' while the bundled component dispatches bare 'game-won'/'game-lost'",
       "notes": "both lib web components construct Event('game-won')/Event('game-lost'); the listeners on the custom element in both extensions use a prefixed name. Also spotted 2048's Easy/Normal/Hard call setGameModeConfiguration with minesweeper's bombs field, but rows/columns are accepted."
+    },
+    {
+      "id": "ch412",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the Options and Help: Buffer toggle option commands throw a TypeError when run from the Execute prompt",
+      "files": [
+        "js/opt-ui.mjs",
+        "js/about.mjs",
+        "test/toggle-option-eventless.mjs"
+      ],
+      "repro": "open Options (or Help: Buffer) and run A-x then pick toggle option: Cmd.exec calls the command with no we event, and both handlers read we.e.target before any guard, so it throws Cannot read properties of undefined (reading 'e') instead of saying no option was named",
+      "notes": "js/opt-ui.mjs toggle option and js/about.mjs toggle both do 'if (we.e.target.dataset.name) ... else Mess.toss(...)'; with we undefined from the Execute prompt, we.e throws. Guard we?.e?.target?.dataset?.name and report the missing name with Mess.yell rather than throwing."
     }
   ],
   "measures": {

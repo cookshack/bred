@@ -40,6 +40,7 @@ busy is `next`, whatever its status was before.
 |----|------|------|--------|-------|-------|
 | ch410 | code | a2 | triage | a click on a Docker row opens the point's container details, not the clicked row | ext/docker/docker.mjs, test/docker.mjs |
 | ch411 | core | a1 | triage | minesweeper and 2048 listen for prefixed game-won/game-lost events the web components never dispatch, so the restart emoji never changes | ext/2048/2048.mjs, ext/minesweeper/minesweeper.mjs, test/game-events.mjs |
+| ch412 | core | a3 | triage | the Options and Help: Buffer toggle option commands throw a TypeError when run from the Execute prompt | js/opt-ui.mjs, js/about.mjs, test/toggle-option-eventless.mjs |
 
 ## Done
 

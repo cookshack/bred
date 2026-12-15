@@ -3259,9 +3259,15 @@ function viewCopy
         {
           let elDocker
 
-          elDocker = toH.querySelector('.code-docker-name')
-          if (elDocker)
-            elDocker.innerText = to.buf.vars('code').containerName || ''
+          elDocker = toH.querySelector('.code-docker')
+          if (elDocker) {
+            let elName
+
+            elDocker.dataset.id = to.buf.vars('code').containerID || ''
+            elName = elDocker.querySelector('.code-docker-name')
+            if (elName)
+              elName.innerText = to.buf.vars('code').containerName || ''
+          }
         }
       }
     }

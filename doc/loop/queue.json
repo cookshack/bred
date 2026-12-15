@@ -11724,7 +11724,8 @@
       "repro": "Rich renders a heading as data-target = text.toLowerCase().replaceAll(' ', '-'), so '# Section \"x' gets data-target 'section-\"x'. An internal link [go](#section-\"x) keeps the quote in href; clicking it runs open externally, which builds querySelector('[data-target=\"' + url.slice(1) + '\"]') and throws a DOMException for the invalid selector instead of scrolling to the heading. The same raw interpolation in js/bred.mjs also fails for a backslash.",
       "notes": "Same class as ch447 in js/dir.mjs: a CSS attribute selector value taken from text needs escaping for quotes/backslashes/controls. Fix by escaping the value as a CSS string in js/bred.mjs.",
       "doneHash": "4e71a71d",
-      "proof": "npx mocha --exit test/rich-anchor.mjs"
+      "proof": "npx mocha --exit test/rich-anchor.mjs",
+      "note": "js/bred.mjs's open externally handler built [data-target=\"...\"] from the raw #fragment, so a Rich heading whose text contains a double quote (or backslash) produced an invalid selector and querySelector threw a DOMException instead of scrolling. Escaped the attribute value as a CSS string (quotes, backslashes and control characters) like js/dir.mjs's ch447 fix. Red test test/rich-anchor.mjs failed with the DOMException; green after the change. Proof: npx mocha --exit test/rich-anchor.mjs; npm run check clean; merge suite ok at 4e71a71d."
     }
   ],
   "measures": {

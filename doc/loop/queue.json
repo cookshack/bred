@@ -11515,6 +11515,21 @@
         "test/about-source.mjs"
       ],
       "repro": "open Langs with M-x langs (or a Lang page by clicking a language), press s: initLangs/initLang's copied source command queries .describe_cmd-file, which only Describe Cmd's view has, so p.view.ele.querySelector('.describe_cmd-file') is null and .innerText throws TypeError instead of doing nothing; the binding was copy-pasted from initDescribeCmd and the Lang/Langs views have no describe_cmd markup"
+    },
+    {
+      "id": "ch443",
+      "area": "code",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "chatAgent's final response buffer is parsed unguarded, so a malformed or error body leaves the agent busy forever",
+      "files": [
+        "ext/query/query.mjs",
+        "test/query-chat-stream.mjs"
+      ],
+      "repro": "run 'agent' against a fetch whose body is not valid JSON (e.g. an HTML error page served with 200) or a JSON error/missing-choices body: chatAgent's read() calls JSON.parse(buffer) and json.choices[0].message inside reader.read().then with no catch, and returns early on json.error without cbEnd, so the throw becomes an unhandled rejection and the buffer stays busy=1 forever",
+      "notes": "Found while following the JSON.parse audit note on ch437: chat's SSE line was fixed, chatAgent's final buffer at ext/query/query.mjs:1247 and its json.choices[0] dereference were not."
     }
   ],
   "measures": {

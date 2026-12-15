@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch442 | core | a2 | triage | pressing s in a Lang or Langs buffer throws TypeError reading describe_cmd-file of null | js/about.mjs, test/about-source.mjs |
+| ch443 | code | a1 | triage | chatAgent's final response buffer is parsed unguarded, so a malformed or error body leaves the agent busy forever | ext/query/query.mjs, test/query-chat-stream.mjs |
 
 ## Done
 

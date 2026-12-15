@@ -10913,6 +10913,21 @@
         "test/context-click.mjs"
       ],
       "repro": "right-click near the bottom or right edge so the context menu is clamped: win.lastContext is moved to keep the menu on screen, while win.lastContextClick keeps the real click. ext/step/step.mjs xyEl (Css Computed, Css Rules, Dom Right) and ext/spell/spell.mjs spell check word at click read win.lastContext, so they inspect/check whatever sits under the clamped menu (and (0,0) when only lastContextClick is set, as test/pane-e2e.mjs's stubContextClick does) instead of the clicked element."
+    },
+    {
+      "id": "ch409",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a click on a row in the Open Directory prompt opens the selected or first directory, not the row clicked",
+      "files": [
+        "js/prompt-file.mjs",
+        "test/prompt-dir-click.mjs"
+      ],
+      "repro": "open the Open Directory prompt (C-x d) on a listing with two directories; the first row is selected; click the second row: cbOpen receives the first/selected row's path, because select()'s dirsOnly branch ignores the click event and always reads .selected or the first .bred-open-under-f, while selectFile() honors we.e.target",
+      "notes": "js/prompt-file.mjs select(): the dirsOnly branch never looks at we. A mouse click runs data-run select on the clicked .bred-open-under-f row, but select() opens the selected/first row instead. Keyboard Enter has no we and must keep using the selected row; the click path should read we.e.target like selectFile and selectDir do."
     }
   ],
   "measures": {

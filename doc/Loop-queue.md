@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch408 | core | a2 | triage | context-menu step and spell commands read the clamped menu position instead of the click | ext/step/step.mjs, ext/spell/spell.mjs, test/context-click.mjs |
+| ch409 | core | a1 | triage | a click on a row in the Open Directory prompt opens the selected or first directory, not the row clicked | js/prompt-file.mjs, test/prompt-dir-click.mjs |
 
 ## Done
 

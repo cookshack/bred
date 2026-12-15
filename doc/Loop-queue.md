@@ -34,6 +34,12 @@ last two hours, not counting the loop's own commits. An item whose files are
 busy is `next`, whatever its status was before.
 
 <!-- loop:queue -->
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch431 | core | a3 | triage | the switch prompt duplicates its listing and can repaint a stale one when Recent.get answers after a newer keystroke | js/switch.mjs, test/switch-refresh-race.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

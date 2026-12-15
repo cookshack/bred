@@ -11307,6 +11307,21 @@
       "note": "Guarded the remaining eventless command handlers missed by the inline-handler sweep: Bred.focus now returns when we?.e is absent so Click and Click Aux no-op from Execute, Prompt's Choose returns with no event instead of dereferencing we.e while a chooser is armed, and Shell self insert returns when we?.e?.key is undefined while a process is busy. Added test/eventless-named-commands.mjs, which failed on all three with TypeError reading 'e' before the change and passes after; merge reported red at base, green after rebase, suite ok at 3f22bd97, check passed.",
       "doneHash": "3f22bd97",
       "proof": "npx mocha --exit test/eventless-named-commands.mjs"
+    },
+    {
+      "id": "ch431",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the switch prompt duplicates its listing and can repaint a stale one when Recent.get answers after a newer keystroke",
+      "files": [
+        "js/switch.mjs",
+        "test/switch-refresh-race.mjs"
+      ],
+      "repro": "open the switch prompt (C-x b) with three buffers and type two characters before Recent.get answers: each refresh clears .switch-under before issuing Recent.get but its async callback appends another .switch-list without clearing, so the prompt shows three copies of every row (7 .switch-name cells where the ring has 3), and if an older callback answers after a newer one the stale unfiltered listing is appended on top.",
+      "notes": "Reproduced in node with test/pane-helpers setupPanes: stub tron file.get to hold the xbel reply, open switch, append 'o' then 'n', resolve the three pending replies -> .switch-under holds 3 .switch-list nodes and 7 .switch-name cells. The prompt's refresh has no request generation guard, unlike a debounce/seq."
     }
   ],
   "measures": {

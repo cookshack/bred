@@ -11377,7 +11377,8 @@
       "repro": "run 'llm' from the prompt, type hi and submit: ext/query/query.mjs's llm callback uses the module's prompt function in Shell.spawn1's args and in the buffer header instead of the asked message, so llm receives a function and the header prints its source",
       "notes": "ext/query/query.mjs Cmd.add('llm') Prompt.ask callback binds message, calls hist.add(message), then passes [ model, prompt ] and premo + ' ' + prompt; prompt is the module-level function prompt(type, model).",
       "doneHash": "f0217bdb",
-      "proof": "npx mocha --exit --timeout 5000 test/query-llm-prompt.mjs"
+      "proof": "npx mocha --exit --timeout 5000 test/query-llm-prompt.mjs",
+      "note": "fixed Cmd.add('llm') in ext/query/query.mjs: its Prompt.ask callback bound message but passed the module-level prompt function to Shell.spawn1 and printed it in the header; both now use message. Added test/query-llm-prompt.mjs, which drives the command through its nested prompt, captures the shell.run args, and checks the header text; red failed with 'llm received a function as its prompt', green passes after the fix."
     },
     {
       "id": "ch435",

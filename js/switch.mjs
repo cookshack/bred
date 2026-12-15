@@ -115,6 +115,7 @@ function init
                                         let loc
 
                                         loc = Loc.make(r.href)
+                                        loc.expand()
                                         rec.push({ name: loc.filename,
                                                    path: loc.path })
                                       }

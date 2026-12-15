@@ -507,6 +507,55 @@ test('needle', 'a split-word needle keeps the text that was typed',
        }
      })
 
+// A Recent row is built from the entry's `file:` URL, whose path is
+// percent-encoded. Without expanding it, the row shows `My%20File.txt` instead
+// of the file's name, and opening the row passes the encoded text down.
+test('recent', 'a Recent row decodes a percent-encoded file URL',
+     async () => {
+       let parser, saved
+
+       saved = globalThis.DOMParser
+       parser = class {
+         parseFromString
+         () {
+           let bookmark, info, meta, byType
+
+           bookmark = { getAttribute: name => name == 'href'
+                                                   ? 'file:///tmp/My%20File.txt'
+                                                   : '2026-01-01T00:00:00Z' }
+           info = { parentNode: bookmark }
+           meta = { parentNode: info }
+           byType = { getAttribute: () => 'text/plain', parentNode: meta }
+           return { querySelectorAll: () => [ byType ] }
+         }
+       }
+
+       try {
+         let panes, row, names
+
+         panes = setupPanes()
+         switchInit()
+         await waitFor(() => panes.pB.view?.ready, 2000)
+         await wait(50)
+
+         globalThis.DOMParser = parser
+         switchPick()
+         await waitFor(() => Pane.current()?.buf?.vars('switch'), 2000)
+         await wait(300)
+
+         names = [ ...Pane.current().view.ele.querySelectorAll('.switch-name') ]
+           .map(c => c.textContent.trim())
+         row = [ ...Pane.current().view.ele.querySelectorAll('.switch-name') ]
+           .find(c => c.textContent.trim() == 'My File.txt')
+         equal(Boolean(row), true, 'the Recent row shows My File.txt, not ' + names.join(' | '))
+         equal(row.dataset.path, '/tmp/My File.txt',
+               'the row opens the decoded path')
+       }
+       finally {
+         globalThis.DOMParser = saved
+       }
+     })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,
                                                                                                      t.cb))))

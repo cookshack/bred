@@ -10793,7 +10793,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "code.mounts.extra entry '/' normalises to an empty path",
       "files": [
@@ -10801,7 +10801,8 @@
         "test/main-code-mounts.mjs"
       ],
       "repro": "put '/' in code.mounts.extra: Mounts.candidateList offers a row with path '' and label '', and argList mounts ':' instead of '/:/'",
-      "note": "Mounts.normal stripped a trailing slash from '/' and returned '', so a code.mounts.extra entry '/' offered a candidate with an empty path and label, and argList emitted an invalid ':' mount. normal now strips trailing slashes only while the path is longer than one character, keeping '/' intact; added candidateList and argList pins for the root entry."
+      "doneHash": "5f90e9f9",
+      "proof": "npx mocha --exit test/main-code-mounts.mjs"
     },
     {
       "id": "ch403",

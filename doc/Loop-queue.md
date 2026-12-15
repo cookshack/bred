@@ -39,7 +39,6 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch455 | core | a2 | triage | Code Sessions search treats % and _ in the phrase as SQL wildcards | js/main-code-search.mjs, test/main-code-search.mjs |
-| ch456 | core | a3 | triage | the Switch prompt keeps the old candidate's needle when a typed needle matches nothing | js/switch.mjs, test/switch.mjs |
 | ch457 | core | a1 | triage | assist callers cannot read a file whose path has a space in its LSP URI | js/main-files.mjs, test/main-files.mjs |
 
 ## Done
@@ -751,5 +750,6 @@ busy is `next`, whatever its status was before.
 | ch356 | core | a2 | retired | two functions are referenced only from a branch that cannot run: ext/core/lang.mjs's autocompleteTags sits behind '0 && (autocomplete = autocompleteTags)', and js/wode-view.mjs's ensureCursorVisible behind 'if (0)' | ext/core/lang.mjs, js/wode-view.mjs, test/dead-branch-exports.mjs |
 | th48 | tooling | a1 | retired | four exports of bin/loop-subagent.mjs are named only inside their own module: childPrefix, authHeaders, parent, modelRef and watch are dead surface | bin/loop-subagent.mjs, test/subagent-exports.mjs |
 | ch452 | core | a1 | retired | Dom.append silently drops the number 0 as text content | js/dom.mjs, test/dom-css.mjs |
+| ch456 | core | a3 | retired | the Switch prompt keeps the old candidate's needle when a typed needle matches nothing | js/switch.mjs, test/switch.mjs |
 
 <!-- /loop:queue -->

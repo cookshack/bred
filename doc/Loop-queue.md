@@ -40,6 +40,7 @@ busy is `next`, whatever its status was before.
 |----|------|------|--------|-------|-------|
 | ch420 | core | a3 | triage | the Css Rules Computed command throws from the Execute prompt instead of showing Pane.current() | ext/step/step.mjs, test/step-eventless.mjs |
 | ch421 | core | a1 | triage | the Hex self insert command throws from the Execute prompt instead of doing nothing | ext/hex/hex.mjs, test/hex-eventless.mjs |
+| ch422 | core | a3 | triage | the VC Log click command throws a TypeError when run from the Execute prompt | js/vc.mjs, test/vc-log-click-eventless.mjs |
 
 ## Done
 

@@ -11141,6 +11141,21 @@
       ],
       "repro": "in a Hex buffer run A-x Execute prompt and pick self insert (or Cmd.exec with no event): insert() reads we.key before any guard, so it throws TypeError Cannot read properties of undefined (reading 'key') instead of doing nothing when no key was typed",
       "notes": "Probe from the eventless Cmd.add hunt: Cmd.add handlers that dereference the second we argument without optional chaining before a guard. Sibling rows ch412/ch414/ch415/ch417/ch419 fixed we.e.target; this is we.key on the mode-scoped self insert."
+    },
+    {
+      "id": "ch422",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the VC Log click command throws a TypeError when run from the Execute prompt",
+      "files": [
+        "js/vc.mjs",
+        "test/vc-log-click-eventless.mjs"
+      ],
+      "repro": "open a VC Log buffer, press A-x Execute and pick click (or Cmd.exec('click', buf, 0)): click reads we.e.x and we.e.y before checking the event, so with no event it throws TypeError Cannot read properties of undefined (reading 'e') instead of returning",
+      "notes": "Probe from the eventless Cmd.add hunt: the sibling of ch414 (VC Annotate show) and ch415/416/419. click is registered on the VC Log mode and Em.on('click', 'click', mo), so it is in Cmd.getAll(callerBuf) in the Execute prompt; Em mouse clicks supply we.e.x/y, the palette path has no event."
     }
   ],
   "measures": {

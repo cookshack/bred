@@ -11960,7 +11960,8 @@
       "repro": "Open /tmp/My File.js in an LSP buffer: js/lsp.mjs and js/main-lsp.mjs build textDocument URIs as 'file://' + file, so didOpen and completion send file:///tmp/My File.js instead of file:///tmp/My%20File.js, and a literal % is decoded as an escape by the server. Each path segment must be percent-encoded.",
       "notes": "Found by auditing the producer side of the file:// URI surface that ch457/ch460/ch462 covered on the decode/Recent side; also affects workspaceFolders.url in initialize.",
       "doneHash": "a7894e76",
-      "proof": "npx mocha --exit test/lsp-uri.mjs"
+      "proof": "npx mocha --exit test/lsp-uri.mjs",
+      "note": "js/lsp.mjs and js/main-lsp.mjs built LSP textDocument URIs as 'file://' + path, so a path with a space reached the server with a raw space and a literal % was read as an escape; both now encode each path segment through a new U.fileUri helper, covering callers/completion requests and didOpen/didChange/workspaceFolders. Added test/lsp-uri.mjs (2 tests) and taught test/fixtures/lsp/fake-clangd to report frame URIs/roots: both tests failed at base on the unencoded file:///tmp/My File.js workspace and document URIs, pass after the change; npm run check and the lsp test files pass."
     },
     {
       "id": "ch464",

@@ -22,6 +22,28 @@ import * as Subagent from './subagent.mjs'
 import * as Ui from './ui.mjs'
 import * as Util from './util.mjs'
 
+// The list and a search both draw into one pane's `.code-sessions-w` and both
+// answer asynchronously across IPC. Each request takes a newer generation and a
+// reply from an older one is dropped, so quitting or restarting a search cannot
+// have the previous request repaint the pane over the current one.
+let drawSeqs
+
+drawSeqs = new WeakMap()
+
+function nextDrawSeq
+(buf) {
+  let seq
+
+  seq = (drawSeqs.get(buf) || 0) + 1
+  drawSeqs.set(buf, seq)
+  return seq
+}
+
+function currentDrawSeq
+(buf) {
+  return drawSeqs.get(buf) || 0
+}
+
 // The bred workspace id stamped into a session's metadata, when it has one.
 // The list provides metadata as an object; the search query as JSON text.
 function workspaceOf
@@ -632,12 +654,14 @@ function extractSnippet
 export
 function showSearchResults
 (buf, phrase) {
-  let view, w
+  let seq, view, w
 
   function draw
   (res) {
     let el, rows
 
+    if (seq < currentDrawSeq(buf))
+      return
     w.innerHTML = ''
     el = view.eleOrReserved?.querySelector('.edMl-file')
     if (res?.error) {
@@ -692,6 +716,7 @@ function showSearchResults
   if (w == null)
     return
 
+  seq = nextDrawSeq(buf)
   w.innerHTML = 'Searching...'
   buf.vars('Code Sessions').searchActive = phrase
 
@@ -728,11 +753,13 @@ function updateCount
 // buffer was opened, not only after a search.
 export
 function showSessions
-(view, answer) {
+(view, answer, seq) {
   let rows, w
 
   w = view.eleOrReserved?.querySelector('.code-sessions-w')
   if (w == null)
+    return
+  if (seq && (seq < currentDrawSeq(view.buf)))
     return
   w.innerHTML = ''
   if (answer?.error) {
@@ -776,15 +803,16 @@ function showSessions
 export
 function fetchSessionList
 (view, showSubagents) {
-  let w
+  let seq, w
 
   w = view.eleOrReserved?.querySelector('.code-sessions-w')
   if (w == null)
     return
+  seq = nextDrawSeq(view.buf)
   w.innerHTML = 'Fetching...'
   return Tron.acmd('code.listSessions', [ Util.apiDir(view.buf), showSubagents ? 1 : 0 ])
-    .then(answer => showSessions(view, answer),
-          err => showSessions(view, { error: err?.message || String(err) }))
+    .then(answer => showSessions(view, answer, seq),
+          err => showSessions(view, { error: err?.message || String(err) }, seq))
 }
 
 export

@@ -10877,7 +10877,8 @@
       "repro": "in a Docker Containers buffer with two rows, leave the point on the header (bufStart puts it there) and click the second row's stop glyph: the click names the right container id, but stop() removes the glyph and inserts 'Stopping...' at the point's row, mangling the header, while the clicked row keeps its glyph; the clicked row's id must be located in vars.ids and that row edited",
       "notes": "ext/docker/docker.mjs stop(): the click branch reads id from we.e.target.dataset.id, then unconditionally edits the line at Ed.Backend.vgetBep(p.view) instead of the line of the clicked id. Mouse clicks don't move the point, so clicking ⏹ on another row edits the point's row. The key path has no click target and must still edit the point's row; both can find the row from vars('docker').ids.",
       "doneHash": "a305546d",
-      "proof": "npx mocha --exit test/docker.mjs"
+      "proof": "npx mocha --exit test/docker.mjs",
+      "note": "In ext/docker/docker.mjs stop() now locates the clicked container id in vars('docker').ids and edits that row's line; the key path keeps using the point's row. Previously a click read the id from the decoration but edited the line at the point, so clicking ⏹ on a row while the point sat on the header removed the header's last char and inserted Stopping... there. Added test/docker.mjs: red at base on the header assertion ('ID  NAME  IMAGStopping...'), green after (1 passing), npm run check clean, merge gate suite ok and landed at 826e0a10."
     },
     {
       "id": "ch407",

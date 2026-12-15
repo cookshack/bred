@@ -11890,7 +11890,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "Open.link decodes percent escapes in a literal directory path",
       "files": [
@@ -11898,7 +11898,9 @@
         "test/open-link.mjs"
       ],
       "repro": "A directory entry whose literal name holds a valid percent escape, such as /tmp/a%20b (no extension), has data-path /tmp/a%20b. Clicking it runs Open.link, which prepends file:// and Loc.expand decodes %20 to a space, so file.stat and the open use /tmp/a b instead of the file that exists. Open.link should escape a literal path's % before making it a file: URL.",
-      "notes": "Found reading js/open.mjs after ch459 went to the busy a3 lane."
+      "notes": "Found reading js/open.mjs after ch459 went to the busy a3 lane.",
+      "doneHash": "418012f6",
+      "proof": "npx mocha --exit test/open-link.mjs"
     },
     {
       "id": "ch461",

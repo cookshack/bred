@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch453 | core | a3 | triage | view url at point opens a file URL's percent-encoded pathname instead of the file | js/bred.mjs, js/browse.mjs, test/view-url-encoded.mjs |
+| ch454 | core | a1 | triage | the Open prompt's at-point placeholder keeps a file URL's percent-encoded path | js/prompt-file.mjs, test/prompt-file-atpoint.mjs |
 
 ## Done
 

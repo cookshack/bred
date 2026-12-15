@@ -636,18 +636,6 @@ function initDescribeWord
 
 function initLang
 () {
-  let mo
-
-  function source
-  () {
-    let p, file, line
-
-    p = Pane.current()
-    file = p.view.ele.querySelector('.describe_cmd-file').innerText
-    line = p.view.ele.querySelector('.describe_cmd-line').innerText
-    Pane.open(file, line)
-  }
-
   function refresh
   (view) {
     let w, frag, id, lang
@@ -726,28 +714,13 @@ function initLang
   if (Win.root())
     Win.shared().lang = {}
 
-  mo = Mode.add('Lang')
-
-  Cmd.add('source', () => source(), mo)
-  Em.on('s', 'source', mo)
+  Mode.add('Lang')
 
   Cmd.add('lang', cmdLang)
 }
 
 function initLangs
 () {
-  let mo
-
-  function source
-  () {
-    let p, file, line
-
-    p = Pane.current()
-    file = p.view.ele.querySelector('.describe_cmd-file').innerText
-    line = p.view.ele.querySelector('.describe_cmd-line').innerText
-    Pane.open(file, line)
-  }
-
   function refresh
   (view) {
     let w, frag, langs
@@ -804,10 +777,7 @@ function initLangs
   if (Win.root())
     Win.shared().langs = {}
 
-  mo = Mode.add('Langs')
-
-  Cmd.add('source', () => source(), mo)
-  Em.on('s', 'source', mo)
+  Mode.add('Langs')
 
   Cmd.add('langs', () => cmdLangs())
 

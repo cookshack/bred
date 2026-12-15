@@ -38,7 +38,6 @@ busy is `next`, whatever its status was before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch404 | core | a1 | triage | search-lines and search-buffers 'select in other pane' reads the result buffer after switching panes | ext/search-lines/search-lines.mjs, ext/search-buffers/search-buffers.mjs, test/search-lines.mjs, test/search-buffers.mjs |
 | ch405 | core | a2 | triage | a code.mounts.extra entry of ~ is labelled with the full home path, not ~ | js/main-code-mounts.mjs, test/main-code-mounts.mjs |
 
 ## Done
@@ -650,6 +649,7 @@ busy is `next`, whatever its status was before.
 | ch401 | core | a2 | done:c76d3edb | a click on a Dir row's mode cell chmods the point's row, not the row clicked | js/dir.mjs, js/dir-ops.mjs, test/dir-click.mjs |
 | ch402 | core | a1 | done:5f90e9f9 | code.mounts.extra entry '/' normalises to an empty path | js/main-code-mounts.mjs, test/main-code-mounts.mjs |
 | ch403 | code | a3 | done:b222bde0 | loop workers and fresh Code buffers default to goat deepseek-v4.1-flash, not synthetic 12/14 | bin/loop-run.mjs, ext/code/code.mjs, test/loop.mjs, test/code-default-model.mjs |
+| ch404 | core | a1 | done:2820b917 | search-lines and search-buffers 'select in other pane' reads the result buffer after switching panes | ext/search-lines/search-lines.mjs, ext/search-buffers/search-buffers.mjs, test/search-lines.mjs, test/search-buffers.mjs |
 
 ## Retired
 

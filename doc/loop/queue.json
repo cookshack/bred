@@ -10829,7 +10829,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "search-lines and search-buffers 'select in other pane' reads the result buffer after switching panes",
       "files": [
@@ -10840,7 +10840,9 @@
       ],
       "repro": "in a Search Lines or Search Buffers results buffer, press o (select in other pane): nextOrSplit focuses the other pane first and follow() then reads vars('Search Lines'/'Search Buffers').lines from that pane's buffer, so lines is undefined and nothing opens; the result line must be read from the search pane before switching and opened in the other pane",
       "notes": "Both extensions' follow(other) move p = Pane.current() after Pane.nextOrSplit(); the goto helper beside them already takes the right order but follow does not call it. search-files keeps the old pane to read the line first.",
-      "note": "search-lines and search-buffers 'select in other pane' moved Pane.current() after Pane.nextOrSplit(), so follow() read vars('Search Lines'/'Search Buffers').lines from the other pane's buffer, found undefined and opened nothing; both now read the result line from the search pane first and call goto(line, other) to open it in the other pane. Added a failing test for each ('select in other pane opens the source in the other pane'): both fail at base with the other pane still on its old buffer, both pass after the fix; proof npx mocha --exit test/search-lines.mjs test/search-buffers.mjs (6 passing) and npm run check."
+      "note": "search-lines and search-buffers 'select in other pane' moved Pane.current() after Pane.nextOrSplit(), so follow() read vars('Search Lines'/'Search Buffers').lines from the other pane's buffer, found undefined and opened nothing; both now read the result line from the search pane first and call goto(line, other) to open it in the other pane. Added a failing test for each ('select in other pane opens the source in the other pane'): both fail at base with the other pane still on its old buffer, both pass after the fix; proof npx mocha --exit test/search-lines.mjs test/search-buffers.mjs (6 passing) and npm run check.",
+      "doneHash": "2820b917",
+      "proof": "npx mocha --exit test/search-lines.mjs test/search-buffers.mjs"
     },
     {
       "id": "ch405",

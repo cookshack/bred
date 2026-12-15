@@ -1521,7 +1521,9 @@ function selfInsert
 (u, we) {
   let char, view, bracket
 
-  if ([ 'Alt', 'Control', 'CapsLock', 'Shift' ].includes(we.key))
+  if (we?.e?.key == undefined)
+    return
+  if ([ 'Alt', 'Control', 'CapsLock', 'Shift' ].includes(we.e.key))
     return
 
   char = Ed.charForInsert(we)

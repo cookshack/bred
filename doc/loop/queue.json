@@ -11421,14 +11421,16 @@
       "area": "code",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "a malformed or error SSE frame stops a query chat and leaves it busy",
       "files": [
         "ext/query/query.mjs",
         "test/query-chat-stream.mjs"
       ],
-      "repro": "run a query chat against a fetch whose SSE stream contains a line 'data: {oops' or an error frame 'data: {\"error\":\"boom\"}'; JSON.parse/json.choices[0] throws inside the reader.read callback, the fetch promise's catch never sees it, the read loop stops, cbEnd never runs and the buffer stays busy"
+      "repro": "run a query chat against a fetch whose SSE stream contains a line 'data: {oops' or an error frame 'data: {\"error\":\"boom\"}'; JSON.parse/json.choices[0] throws inside the reader.read callback, the fetch promise's catch never sees it, the read loop stops, cbEnd never runs and the buffer stays busy",
+      "doneHash": "52d4ad41",
+      "proof": "npx mocha --exit test/query-chat-stream.mjs"
     },
     {
       "id": "ch438",

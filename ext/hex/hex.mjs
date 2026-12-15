@@ -212,9 +212,9 @@ function init
   (u, we) {
     let char, p, line, u8es
 
-    if (we?.key == undefined)
+    if (we?.e?.key == undefined)
       return
-    if ([ 'Alt', 'Control', 'CapsLock', 'Shift' ].includes(we.key))
+    if ([ 'Alt', 'Control', 'CapsLock', 'Shift' ].includes(we.e.key))
       return
 
     char = Ed.charForInsert(we)

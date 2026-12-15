@@ -11085,6 +11085,21 @@
       ],
       "repro": "in an Ed buffer, run query replace (A-%), press Enter on the empty From field then Enter on the empty To field with no QR history: submitTo reads st.fromBuf.placeholder.length though placeholder is undefined, throwing Cannot read properties of undefined (reading 'length') instead of Mess.toss('Empty')",
       "notes": "submitTo should default the placeholder to '' before checking its length, so an empty From reports 'Empty' instead of a TypeError; pin it in test/qr-empty.mjs"
+    },
+    {
+      "id": "ch419",
+      "area": "code",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the Code Sessions open and delete session commands throw a TypeError from the Execute prompt",
+      "files": [
+        "ext/code/sessions.mjs",
+        "test/code-sessions-eventless.mjs"
+      ],
+      "repro": "in a Code Sessions buffer run A-x Execute prompt and pick Open Code Session or Delete Session (or Cmd.exec with no event): openCodeSession reads we.e.target and deleteSession reads we.e.target.dataset.sessionId before any guard, so both throw Cannot read properties of undefined (reading 'e') instead of doing nothing when no row was clicked",
+      "notes": "Probe with setupPanes + Sessions.init([], {}) + Cmd.exec('open code session', { mode: Mode.get('Code Sessions') }, 0) and the delete command reproduced TypeError Cannot read properties of undefined (reading 'e') for both. Sibling rows ch412/ch414/ch415/ch417 fixed the same eventless we.e shape."
     }
   ],
   "measures": {

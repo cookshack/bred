@@ -41,6 +41,7 @@ busy is `next`, whatever its status was before.
 | ch415 | code | a3 | triage | the Code buffer's toggle details and toggle question option commands throw a TypeError from the Execute prompt | ext/code/code.mjs, test/code-eventless-toggles.mjs |
 | ch417 | core | a2 | triage | the open link, open externally, menu item and context menu commands throw a TypeError from the Execute prompt | js/bred.mjs, test/execute-eventless-links.mjs |
 | ch418 | core | a3 | triage | the query-replace To field throws a TypeError when From is empty and history is empty | js/ed.mjs, test/qr-empty.mjs |
+| ch419 | code | a1 | triage | the Code Sessions open and delete session commands throw a TypeError from the Execute prompt | ext/code/sessions.mjs, test/code-sessions-eventless.mjs |
 
 ## Done
 

@@ -40,6 +40,7 @@ busy is `next`, whatever its status was before.
 |----|------|------|--------|-------|-------|
 | ch436 | core | a2 | triage | vc-github get never reports a body that fails to parse | js/vc-github.mjs, test/vc-github.mjs |
 | ch437 | code | a1 | triage | a malformed or error SSE frame stops a query chat and leaves it busy | ext/query/query.mjs, test/query-chat-stream.mjs |
+| ch438 | code | a1 | triage | the fim command ignores the typed description and sends the prompt function to Ollama | ext/query/query.mjs, test/query-fim-prompt.mjs |
 
 ## Done
 

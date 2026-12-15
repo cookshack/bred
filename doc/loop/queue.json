@@ -11427,6 +11427,20 @@
         "test/query-chat-stream.mjs"
       ],
       "repro": "run a query chat against a fetch whose SSE stream contains a line 'data: {oops' or an error frame 'data: {\"error\":\"boom\"}'; JSON.parse/json.choices[0] throws inside the reader.read callback, the fetch promise's catch never sees it, the read loop stops, cbEnd never runs and the buffer stays busy"
+    },
+    {
+      "id": "ch438",
+      "area": "code",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the fim command ignores the typed description and sends the prompt function to Ollama",
+      "files": [
+        "ext/query/query.mjs",
+        "test/query-fim-prompt.mjs"
+      ],
+      "repro": "run M-x fim from a buffer, type a description and submit: fim(p.dir, p.view) is called without the message and gen() passes the outer prompt() function as the prompt field, so Ollama never receives the description or the buffer prefix the fmt originally built"
     }
   ],
   "measures": {

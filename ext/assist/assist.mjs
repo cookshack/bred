@@ -16,7 +16,7 @@ import * as U from '../../js/common-util.mjs'
 import * as View from '../../js/view.mjs'
 import * as Win from '../../js/win.mjs'
 
-let onCursor, onFocus, onSetBuf, icon, refreshNow, tout
+let onCursor, onFocus, onSetBuf, icon, refreshNow, tout, callerSeqs
 
 // Which view a sidebar describes: the buffered view of its own tab. Read from
 // the sidebar view, never from focus -- a click inside a sidebar focuses the
@@ -62,7 +62,7 @@ function init
   function refresh
   (v, // assist
    view) { // target
-    let body, elCode, mode, scrolled
+    let body, elCode, mode, scrolled, seq
 
     function uriPath
     (uri) {
@@ -265,6 +265,9 @@ function init
       }
     }
 
+    seq = (callerSeqs.get(v) || 0) + 1
+    callerSeqs.set(v, seq)
+
     if (view.buf.mode?.key == 'assist')
       return
 
@@ -297,7 +300,14 @@ function init
     else
       Css.retract(elCode)
 
-    view.getCallers(setDefCaller, setSig)
+    view.getCallers(results => {
+                      if (seq == callerSeqs.get(v))
+                        setDefCaller(results)
+                    },
+                    results => {
+                      if (seq == callerSeqs.get(v))
+                        setSig(results)
+                    })
 
     // A long lane list scrolls itself. Removing the extras below would throw
     // that position away, and a lane finishing repaints the list from scratch,
@@ -430,6 +440,7 @@ function init
   }
 
   refreshNow = refresh
+  callerSeqs = new WeakMap()
 
   onCursor = Ed.onCursor(() => update())
   onSetBuf = Pane.onSetBuf(() => update())

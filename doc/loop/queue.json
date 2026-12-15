@@ -11376,6 +11376,21 @@
       ],
       "repro": "run 'llm' from the prompt, type hi and submit: ext/query/query.mjs's llm callback uses the module's prompt function in Shell.spawn1's args and in the buffer header instead of the asked message, so llm receives a function and the header prints its source",
       "notes": "ext/query/query.mjs Cmd.add('llm') Prompt.ask callback binds message, calls hist.add(message), then passes [ model, prompt ] and premo + ' ' + prompt; prompt is the module-level function prompt(type, model)."
+    },
+    {
+      "id": "ch435",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "opening a Docker details buffer reports the view ready twice, once before its details arrive",
+      "files": [
+        "ext/docker/docker.mjs",
+        "test/docker.mjs"
+      ],
+      "repro": "open a Docker container details buffer (show details on a docker ps row): onDetailsViewInit calls the view-ready cb immediately and onDetailsPs calls the same cb again when docker ps returns, so the whenReady callback runs twice",
+      "notes": "ext/docker/docker.mjs onDetailsViewInit starts Shell.runToString with cb -> onDetailsPs (which calls cb on every path) and then calls cb(v) synchronously as well; the id-missing else path still needs its own cb"
     }
   ],
   "measures": {

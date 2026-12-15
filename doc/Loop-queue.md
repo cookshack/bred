@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch434 | core | a3 | triage | the llm command sends the prompt function instead of the typed text to llm | ext/query/query.mjs, test/query-llm-prompt.mjs |
+| ch435 | core | a1 | triage | opening a Docker details buffer reports the view ready twice, once before its details arrive | ext/docker/docker.mjs, test/docker.mjs |
 
 ## Done
 

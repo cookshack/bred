@@ -10784,7 +10784,8 @@
         "js/dir-ops.mjs",
         "test/dir-click.mjs"
       ],
-      "repro": "in a Dir listing with the point on one entry, clicking the .dir-mode cell of another row opens the chmod prompt for the point's entry instead of the clicked row, because chmod resolves DirCommon.current() (the point's element) and ignores the click target"
+      "repro": "in a Dir listing with the point on one entry, clicking the .dir-mode cell of another row opens the chmod prompt for the point's entry instead of the clicked row, because chmod resolves DirCommon.current() (the point's element) and ignores the click target",
+      "note": "A click on a Dir row's .dir-mode cell resolved the chmod target from DirCommon.current (the point overlay) and ignored the click, so clicking another row's mode cell prompted for the point's entry. The mode cell now carries the row's data-name/data-path and chmod prefers the clicked .dir-mode, falling back to DirCommon.current for keys and the command prompt. Added test/dir-click.mjs case pinning point on 'sub' + click on 'note.txt' mode cell; it failed at base with file.chmod on /tmp/probe/sub and passes after, with test/dir-click, pane-dir-ops and dir-marks green and npm run check clean."
     },
     {
       "id": "ch402",

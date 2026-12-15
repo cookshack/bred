@@ -34,12 +34,6 @@ last two hours, not counting the loop's own commits. An item whose files are
 busy is `next`, whatever its status was before.
 
 <!-- loop:queue -->
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch409 | core | a1 | triage | a click on a row in the Open Directory prompt opens the selected or first directory, not the row clicked | js/prompt-file.mjs, test/prompt-dir-click.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -654,6 +648,7 @@ busy is `next`, whatever its status was before.
 | ch406 | core | a3 | done:a305546d | Docker stop by clicking a row edits the point's line instead of the clicked row | ext/docker/docker.mjs, test/docker.mjs |
 | ch407 | code | a1 | done:32fb0521 | a Code buffer's lint opt is set with buf.opt, which is a getter, so the write is ignored | ext/code/code.mjs, ext/code/sessions.mjs, test/code-lint-opt.mjs |
 | ch408 | core | a2 | done:ea40e2d1 | context-menu step and spell commands read the clamped menu position instead of the click | ext/step/step.mjs, ext/spell/spell.mjs, test/context-click.mjs |
+| ch409 | core | a1 | done:db14fc8a | a click on a row in the Open Directory prompt opens the selected or first directory, not the row clicked | js/prompt-file.mjs, test/prompt-dir-click.mjs |
 
 ## Retired
 

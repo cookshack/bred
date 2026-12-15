@@ -25,7 +25,7 @@ tests = {}
 
 function fakeShell
 () {
-  let sends
+  let ons, sends
 
   async function cmd
   (name, args) {
@@ -50,15 +50,17 @@ function fakeShell
   }
 
   function on
-  () {
+  (ch, cb) {
+    ons.push({ ch, cb })
     return () => {}
   }
 
+  ons = []
   sends = []
   globalThis.tron.cmd = cmd
   globalThis.tron.receive = receive
   globalThis.tron.on = on
-  return { sends }
+  return { ons, sends }
 }
 
 test('stop', 'a click on a row edits that row rather than the point line',
@@ -122,6 +124,30 @@ test('show details', 'a click on a row opens the clicked container, not the poin
              'the clicked container is the one shown, not the point row')
        equal(details?.name, 'Docker > ' + id,
              'the details buffer is named for the clicked container')
+     })
+
+test('show details', 'the details view reports ready once, not again after its details load',
+     async () => {
+       let panes, shell, buf, id, ready, rec
+
+       panes = setupPanes()
+       await waitFor(() => panes.pA.view?.ready && panes.pB.view?.ready)
+       Docker.init()
+       shell = fakeShell()
+       panes.pA.focus()
+       id = 'bbbbbbbbbbbb'
+       buf = Buf.add('Docker > ' + id, 'Docker Details', Ed.divW(0, 'Docker > ' + id), '/tmp')
+       buf.vars('docker details').id = id
+       buf.addMode('view')
+       ready = 0
+       panes.pA.setBuf(buf, {}, () => ready++)
+       await waitFor(() => shell.ons.some(o => String(o.ch).startsWith('shellCh')))
+       rec = shell.ons.find(o => String(o.ch).startsWith('shellCh'))
+       rec.cb({ stdout: 'bbbbbbbbbbbb\tname\timage\tUp\t80\t2026-01-01\tcmd\n',
+                close: 1,
+                code: 0 })
+       await waitFor(() => buf.text().includes('Status'))
+       equal(ready, 1, 'the details view reports ready once, not before and again after its details')
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

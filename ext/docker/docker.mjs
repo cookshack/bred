@@ -187,20 +187,16 @@ function showDetailsInner
 }
 
 function onDetailsPs
-(v, cb, str, code) {
+(v, str, code) {
   let parts, labels, maxW, i
 
   if (code) {
     v.buf.append('Failed to get container details\n')
-    if (cb)
-      cb(v)
     return
   }
   parts = str.trim().split('\t')
   if (parts.length < 2) {
     v.buf.append('Empty\n')
-    if (cb)
-      cb(v)
     return
   }
   labels = [ 'ID', 'Name', 'Image', 'Status', 'Ports', 'Created', 'Command' ]
@@ -216,8 +212,6 @@ function onDetailsPs
   v.buf.append(labels[5].padEnd(maxW) + '  ' + parts[5] + '\n')
   v.buf.append(labels[6].padEnd(maxW) + '  ' + (parts[6] || '-') + '\n')
   v.bufStart()
-  if (cb)
-    cb(v)
 }
 
 function detailsViewInit
@@ -231,7 +225,7 @@ function onDetailsViewInit
 
   id = v.buf.vars('docker details').id
   if (id)
-    Shell.runToString(v.buf.dir, 'docker', [ 'ps', '--no-trunc', '--filter', 'id=' + id, '--format', '{{.ID}}\t{{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}\t{{.CreatedAt}}\t{{.Command}}' ], 0, (str, code) => onDetailsPs(v, cb, str, code))
+    Shell.runToString(v.buf.dir, 'docker', [ 'ps', '--no-trunc', '--filter', 'id=' + id, '--format', '{{.ID}}\t{{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}\t{{.CreatedAt}}\t{{.Command}}' ], 0, (str, code) => onDetailsPs(v, str, code))
   else
     v.buf.append('Container id missing\n')
   if (cb)

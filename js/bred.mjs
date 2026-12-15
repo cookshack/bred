@@ -925,7 +925,11 @@ function initCmds
 
                             if (we?.e && (we?.e instanceof globalThis.MouseEvent))
                               if (we.e.button == 0)
-                                p = Pane.holding(we.e.target.parentNode.querySelector('.pane'))
+                                // A menu item is outside every pane, so its
+                                // parent has no `.pane`: fall back to the
+                                // current pane rather than reading p.buf from
+                                // the undefined result.
+                                p = Pane.holding(we.e.target?.parentNode?.querySelector?.('.pane')) || Pane.current()
                               else
                                 return
                             else

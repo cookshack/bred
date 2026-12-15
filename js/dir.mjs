@@ -178,6 +178,23 @@ function put
   }
 }
 
+// Escape a value for the quoted string of a CSS attribute selector. A filename
+// may hold a double quote, a backslash or a control character, and interpolating
+// it raw into `[data-path="..."]` makes a selector that is invalid or names
+// another value, so querySelector throws instead of answering.
+function cssAttr
+(value) {
+  return String(value)
+    .replace(/[\\"\x00-\x1f\x7f]/g, ch => '\\' + ch.charCodeAt(0).toString(16) + ' ')
+}
+
+function nameAt
+(root, path) {
+  if ((root == null) || (path == null))
+    return 0
+  return root.querySelector('.dir-name[data-path="' + cssAttr(path) + '"]')
+}
+
 export
 function selectFile
 (v, name, skipScroll) {
@@ -206,14 +223,14 @@ function putByIndex
     return
   scroll = v.vars('dir').scroll
   path = lines[idx].at(-1).firstElementChild.dataset.path
-  el = v.ele.querySelector('.dir-name[data-path="' + path + '"]')
+  el = nameAt(v.ele, path)
   surf = v.ele.querySelector('.dir-w')
   if (el && (visible(el, surf))) {
     put(v, el, skipScroll)
     return
   }
   el = scroll.toIndex(idx)
-  el = v.ele.querySelector('.dir-name[data-path="' + path + '"]')
+  el = nameAt(v.ele, path)
   put(v, el, skipScroll)
 }
 
@@ -357,7 +374,7 @@ function redraw
   if (path) {
     let el
 
-    el = view.ele.querySelector('.dir-name[data-path="' + path + '"]')
+    el = nameAt(view.ele, path)
     if (el && visible(el)) {
       put(view, el, 1)
       return

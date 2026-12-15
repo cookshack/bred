@@ -38,7 +38,6 @@ busy is `next`, whatever its status was before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch422 | core | a3 | triage | the VC Log click command throws a TypeError when run from the Execute prompt | js/vc.mjs, test/vc-log-click-eventless.mjs |
 | ch424 | core | a2 | triage | the Wode self insert command throws from the Execute prompt instead of doing nothing | js/wode.mjs, test/wode-selfinsert-eventless.mjs |
 | ch425 | core | a1 | triage | the add char to search command throws from the Execute prompt while a search is active | js/bred.mjs, test/search-eventless.mjs |
 
@@ -669,6 +668,7 @@ busy is `next`, whatever its status was before.
 | ch419 | code | a1 | done:743d0362 | the Code Sessions open and delete session commands throw a TypeError from the Execute prompt | ext/code/sessions.mjs, test/code-sessions-eventless.mjs |
 | ch420 | core | a3 | done:ebdad50e | the Css Rules Computed command throws from the Execute prompt instead of showing Pane.current() | ext/step/step.mjs, test/step-eventless.mjs |
 | ch421 | core | a1 | done:d7e393fa | the Hex self insert command throws from the Execute prompt instead of doing nothing | ext/hex/hex.mjs, test/hex-eventless.mjs |
+| ch422 | core | a3 | done:653d8e67 | the VC Log click command throws a TypeError when run from the Execute prompt | js/vc.mjs, test/vc-log-click-eventless.mjs |
 | ch423 | core | a2 | done:aa5ce671 | js/scroll.mjs exports atEnd, which only the module itself calls | js/scroll.mjs, test/module-exports.mjs |
 
 ## Retired

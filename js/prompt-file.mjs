@@ -437,7 +437,7 @@ function init
         pos = pos.col
         url = U.urlAt(l, pos)
         if (url?.protocol == 'file:')
-          ph = url.pathname
+          ph = Loc.make(url.href).expand()
       }
     }
 

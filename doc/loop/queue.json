@@ -11338,6 +11338,21 @@
       ],
       "repro": "the Extensions page (.bred-exts-all) is a flat two-column grid whose cells are siblings; each extension row's .bred-exts-name carries no data-run and no data-name, so js/Em.mjs's weRun climbs from the name cell and finds no command and only the Add/Remove button answers, while the same flat-grid row rule already makes every cell the target in switch, Buffers, Dir, Options and the tab bar",
       "notes": "found reading the row builders the ch388/ch399 hunt covered, Extensions was omitted from its population"
+    },
+    {
+      "id": "ch433",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the stash open, apply and drop commands throw a TypeError on a nonempty buffer line with no stash@{n}",
+      "files": [
+        "js/vc.mjs",
+        "test/stash-nonstash-line.mjs"
+      ],
+      "repro": "open any non-stash buffer, put a nonempty line like hello on it, and run 'stash open' (or 'stash apply' or 'stash drop') from the Execute prompt: /[^@]+@{([^}]+)/.exec(line) answers null and [1] throws instead of the intended 'Failed to extract stash num' warning",
+      "notes": "js/vc.mjs initStash has three Cmd.add handlers that index the regex exec result before checking it; the nonempty-line guard only checks line.trim().length, so the else branch's Failed to extract stash num is unreachable for a nonmatching line and the command dies with TypeError."
     }
   ],
   "measures": {

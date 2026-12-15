@@ -11530,6 +11530,21 @@
       ],
       "repro": "run 'agent' against a fetch whose body is not valid JSON (e.g. an HTML error page served with 200) or a JSON error/missing-choices body: chatAgent's read() calls JSON.parse(buffer) and json.choices[0].message inside reader.read().then with no catch, and returns early on json.error without cbEnd, so the throw becomes an unhandled rejection and the buffer stays busy=1 forever",
       "notes": "Found while following the JSON.parse audit note on ch437: chat's SSE line was fixed, chatAgent's final buffer at ext/query/query.mjs:1247 and its json.choices[0] dereference were not."
+    },
+    {
+      "id": "ch444",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the Open prompt's directory listing can be overwritten by a stale dir.get reply",
+      "files": [
+        "js/prompt-file.mjs",
+        "test/prompt-file-race.mjs"
+      ],
+      "repro": "in the Open prompt (C-x C-f), typing a character starts a second dir.get while the first is in flight; js/prompt-file.mjs's refresh() has no sequence guard (js/dir.mjs's fill() does: fillSeq), so if the older reply arrives last it clears .bred-open-under and draws the old unfiltered listing over the new one. Reproduce with a fake tron whose dir.get replies are held and resolved out of order: open the prompt, type 'a', resolve the newer request with a filtered listing, then resolve the older request with both names; at base the older reply repaints two rows over the filtered one.",
+      "notes": "Same stale-reply race js/dir.mjs fill() already guards with fillSeq and js/switch.mjs guards with refreshSeq; prompt-file refresh has none."
     }
   ],
   "measures": {

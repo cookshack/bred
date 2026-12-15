@@ -235,28 +235,32 @@ function onDetailsViewInit
 
 function stop
 (we) {
-  let p, id
+  let p, id, row
 
   p = Pane.current()
   if (p.buf.mode.name == 'Docker') {
-    if (we?.e && (we.e.button == 0))
-      id = we.e.target.dataset.id
-    else {
-      let row, ids
+    let ids
 
+    ids = p.buf.vars('docker').ids
+    if (we?.e && (we.e.button == 0)) {
+      id = we.e.target.dataset.id
+      row = ids?.indexOf(id)
+      row = (row >= 0) ? row + 1 : -1
+    }
+    else {
       row = Ed.bepRow(p.view, p.view.bep)
-      ids = p.buf.vars('docker').ids
       id = ids?.[row - 1]
     }
     if (id) {
       let bep, psn, lineFrom, lineTo
 
-      bep = Ed.Backend.vgetBep(p.view)
+      if (row < 0)
+        row = Ed.bepRow(p.view, p.view.bep)
+      bep = Ed.Backend.makeBep(p.view, row, 0)
       psn = Ed.Backend.makePsn(p.view, bep)
       psn.lineEnd()
       lineTo = psn.bep
-      psn.lineStart()
-      lineFrom = psn.bep
+      lineFrom = bep
       Ed.makeRange(p.view, lineTo - 1, lineTo).remove()
       p.buf.insert('Stopping...', lineTo - 1)
       Shell.runToString(p.buf.dir, 'docker', [ 'stop', id ], 0,

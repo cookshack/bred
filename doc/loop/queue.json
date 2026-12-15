@@ -11709,7 +11709,8 @@
       "repro": "Assist refresh() calls view.getCallers(setDefCaller, setSig) on every cursor settle with no sequence guard; Lsp.callers answers asynchronously, so moving the cursor or switching buffers before an earlier request answers lets that older reply land last and paint the previous symbol's def, callers and signature into .assist-def/.assist-callers/.assist-sig over the newer result. Reproduce by stubbing a target view's getCallers to hold its callbacks, refreshing twice, resolving the newer callback with a new def and then the older with an old def; at base the sidebar shows the old def.",
       "notes": "Same stale-async-reply family as ch439/ch444/ch445/ch449; found reading ext/assist/assist.mjs after pick exited 2 on an empty queue.",
       "doneHash": "2687e996",
-      "proof": "npx mocha --exit test/assist-callers-race.mjs"
+      "proof": "npx mocha --exit test/assist-callers-race.mjs",
+      "note": "Assist refresh() now numbers each repaint per sidebar view and drops stale view.getCallers def/callers and signature callbacks, so an older LSP reply landing after a newer cursor or buffer repaint cannot overwrite .assist-def/.assist-callers/.assist-sig. Added test/assist-callers-race.mjs, red at base with the stale oldSymbol def painted over newSymbol and green after (1 passing); npm run check clean; merge suite ok."
     },
     {
       "id": "ch451",

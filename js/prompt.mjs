@@ -781,6 +781,7 @@ function initNest
       return
     clearSuggest(parent, vars)
     retractNest(parent)
+    vars.nest.promptBuf.clear()
     p.focus()
   }
 

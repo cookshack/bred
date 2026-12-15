@@ -40,6 +40,7 @@ busy is `next`, whatever its status was before.
 |----|------|------|--------|-------|-------|
 | ch459 | core | a3 | triage | the switch prompt's Recent rows show percent-encoded file URLs undecoded | js/switch.mjs, test/switch.mjs |
 | ch460 | core | a2 | triage | Open.link decodes percent escapes in a literal directory path | js/open.mjs, test/open-link.mjs |
+| ch461 | core | a1 | triage | LSP diagnostics never attach for a file whose path holds a space | ext/core/lint.mjs, test/lint.mjs |
 
 ## Done
 

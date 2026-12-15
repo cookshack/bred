@@ -11898,6 +11898,21 @@
       ],
       "repro": "A directory entry whose literal name holds a valid percent escape, such as /tmp/a%20b (no extension), has data-path /tmp/a%20b. Clicking it runs Open.link, which prepends file:// and Loc.expand decodes %20 to a space, so file.stat and the open use /tmp/a b instead of the file that exists. Open.link should escape a literal path's % before making it a file: URL.",
       "notes": "Found reading js/open.mjs after ch459 went to the busy a3 lane."
+    },
+    {
+      "id": "ch461",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "LSP diagnostics never attach for a file whose path holds a space",
+      "files": [
+        "ext/core/lint.mjs",
+        "test/lint.mjs"
+      ],
+      "repro": "Open /tmp/My File.js, let the language server publish diagnostics for uri file:///tmp/My%20File.js; ext/core/lint.mjs handleLspDiagnostics does uri.slice(7), comparing '/tmp/My%20File.js' to Buf.path '/tmp/My File.js', finds no buffer, and drops every diagnostic. The URI must be percent-decoded like js/main-files.mjs's uriPath.",
+      "notes": "Found auditing file:// URI path handling after ch457; remaining raw slice in ext/core/lint.mjs."
     }
   ],
   "measures": {

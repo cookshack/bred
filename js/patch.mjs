@@ -292,7 +292,14 @@ function refineBlocks
                                             return 0
                                           t1 = Date.now()
                                           changes = diffChars(texts.old, texts.new, { timeout })
-                                          // A timed out diff is truncated, so leave it for a later pass.
+                                          // A diff that runs past its timeout returns
+                                          // undefined, not a truncated result: nothing to
+                                          // map and nothing worth caching, and mapping it
+                                          // threw on `changes.length` in mapChanges (a
+                                          // long line in a commit patch). The next pass
+                                          // tries the block again.
+                                          if (changes == undefined)
+                                            return
                                           if ((Date.now() - t1) < timeout)
                                             cacheAdd(cache, key, changes)
                                         }

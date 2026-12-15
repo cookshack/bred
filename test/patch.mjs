@@ -396,6 +396,38 @@ test('refineBlocks', 'an identical block maps to its own lines',
        deepStrictEqual(linesOf(got), [ 8, 9 ])
      })
 
+// A line long and different enough that a character diff cannot finish inside a
+// millisecond: the timeout aborts it and the diff answers undefined. Mapping
+// that undefined as a list of changes threw `Cannot read properties of
+// undefined (reading 'length')` on every draw of a commit carrying such a line
+// (a one-line doc/loop/queue.json entry), and the editor never settled.
+function slowBlock
+() {
+  let a, b, i, x, y
+
+  a = ''
+  b = ''
+  x = 1
+  y = 7
+  for (i = 0; i < 3000; i++) {
+    x = ((x * 1103515245) + 12345) % 2147483648
+    y = ((y * 1103515245) + 12345) % 2147483648
+    a += String.fromCharCode(97 + (x % 26))
+    b += String.fromCharCode(97 + (y % 26))
+  }
+  return '--- a/f\n+++ b/f\n@@ -1,1 +1,1 @@\n-' + a + '\n+' + b + '\n'
+}
+
+test('refineBlocks', 'a diff that times out is skipped, not mapped as undefined',
+     () => {
+       let cache, got
+
+       cache = new Map()
+       got = refineBlocks(slowBlock(), 4, 5, cache, { budget: 100000, timeout: 1 })
+       deepStrictEqual(got, [])
+       equal(cache.size, 0, 'a timed out diff is not something to cache')
+     })
+
 test('decorateRefines', 'refines out of order do not throw',
      () => {
        let state, plus, minus

@@ -43,11 +43,15 @@ fi
 
 "$BRED/bin/oc-ensure"
 
+# The TUI's model: the 12/14 build, fully qualified. It resolves through the
+# mounted host config (infra-setup declares it under provider.synthetic, since
+# opencode's catalog does not list it yet), so the name must match that entry
+# exactly.
 exec docker run -it --rm --name "bred-code-tui-$$" \
   --label bred.code=1 --label "bred.pid=$$" \
   "${ARGS[@]}" \
   -e "BRED_WORKTREE_ROOT=$WT_ROOT" \
   -e "BRED_WORKSPACE=$WORKSPACE" \
-  -e "OPENCODE_CONFIG_CONTENT={\"model\":\"goat/deepseek/deepseek-v4.1-flash\",\"default_agent\":\"planner\"}" \
+  -e "OPENCODE_CONFIG_CONTENT={\"model\":\"synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1214\",\"default_agent\":\"planner\"}" \
   -w "$PWD" \
   opencode-bred

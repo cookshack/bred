@@ -11849,7 +11849,8 @@
       ],
       "repro": "An LSP returns a percent-encoded file URI such as file:///tmp/a%20b.js for a caller's source file. js/main-files.mjs onLines does U.stripFilePrefix(file.from.uri) without decoding the URI, so it calls Fs.readFileSync('/tmp/a%20b.js'), gets ENOENT, and every caller range carries err instead of its line text. Reproduce by creating /tmp/a b.js and calling MainFiles.onLines with uri new URL('file:///tmp/a b.js').href; the reply has err ENOENT for the file and no line text.",
       "doneHash": "a3f5b6cc",
-      "proof": "npx mocha --exit test/main-files.mjs"
+      "proof": "npx mocha --exit test/main-files.mjs",
+      "note": "js/main-files.mjs onLines stripped file:// from an LSP caller URI without percent-decoding, so a path with a space was read as a%20b and every caller range came back ENOENT. Decoded the URI path (leaving plain paths and malformed escapes untouched) and added a test with a space in the filename; the test failed at base with ENOENT and now passes, npm run check and test/main-files.mjs are green. Filed row ch457 and landed it."
     },
     {
       "id": "ch458",

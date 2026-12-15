@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch415 | code | a3 | triage | the Code buffer's toggle details and toggle question option commands throw a TypeError from the Execute prompt | ext/code/code.mjs, test/code-eventless-toggles.mjs |
+| ch416 | core | a1 | triage | the Dir buffer's switch-to-buf command throws a TypeError when run from the Execute prompt | js/dir.mjs, test/dir-switch-eventless.mjs |
 
 ## Done
 

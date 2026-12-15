@@ -11602,6 +11602,21 @@
       ],
       "repro": "open any nested prompt on a buffer (e.g. Make Dir in Dir), type 'foo', then press Escape/C-g to cancel and open the same prompt again: js/prompt.mjs's initNest cancel retracts the nested container and clears suggestions but never clears vars.nest.promptBuf, while ensurePromptBuf reuses that prompt buffer for the next ask; submit clears it (promptBuf.clear()) but cancel does not, so the reopened prompt still shows 'foo' and Enter would act on the cancelled text",
       "notes": "Found reading js/prompt.mjs after pick --claim exited 2 on a dry queue; reproduced with a node probe: append 'stale text' to the nested prompt buffer, Cmd.run('cancel', promptBuf), Prompt.ask({ nest: 1 }) again, and the prompt buffer reports 'stale text' again. Re-filed after a concurrent settle's queue write dropped the first ch446 row."
+    },
+    {
+      "id": "th61",
+      "area": "tooling",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a queue writer clobbers rows added while it works from a stale queue",
+      "files": [
+        "bin/loop.mjs",
+        "test/loop.mjs"
+      ],
+      "repro": "run settle (or any read-modify-write queue command) while another process runs file/note: it loads queue.json before the other commit, then commitQueue saves its stale snapshot over it, so the new row disappears from main -- observed ch446 filed at 31a94212 (17:56:47) and deleted by settle 00a301e0 (17:56:54). Reproduce by delaying a git call between loadQueue and commitQueue while a second command commits a row.",
+      "notes": "Seen live: ch446 was filed, then settle 1 merge removed it. The queue writers (file, note, retract, settle/applyMerges, apply, mark) do read-modify-write with no lock, and commitQueue saves the whole snapshot before git add/commit. Fix by serialising queue mutations under a queue lock."
     }
   ],
   "measures": {

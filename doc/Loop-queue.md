@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch446 | core | a3 | triage | a nested prompt keeps the text typed into it after cancel, so the next prompt opens pre-filled | js/prompt.mjs, test/prompt-nest-cancel.mjs |
+| th61 | tooling | a1 | triage | a queue writer clobbers rows added while it works from a stale queue | bin/loop.mjs, test/loop.mjs |
 
 ## Done
 

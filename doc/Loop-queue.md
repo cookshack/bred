@@ -34,12 +34,6 @@ last two hours, not counting the loop's own commits. An item whose files are
 busy is `next`, whatever its status was before.
 
 <!-- loop:queue -->
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch444 | core | a3 | triage | the Open prompt's directory listing can be overwritten by a stale dir.get reply | js/prompt-file.mjs, test/prompt-file-race.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -689,6 +683,7 @@ busy is `next`, whatever its status was before.
 | ch441 | core | a1 | done:e63d2427 | Save As to a failing path leaves the buffer pointing at the path it failed to write | js/wode.mjs, test/wode-save-as.mjs |
 | ch442 | core | a2 | done:94c0e781 | pressing s in a Lang or Langs buffer throws TypeError reading describe_cmd-file of null | js/about.mjs, test/about-source.mjs |
 | ch443 | code | a1 | done:8e63a9d8 | chatAgent's final response buffer is parsed unguarded, so a malformed or error body leaves the agent busy forever | ext/query/query.mjs, test/query-chat-stream.mjs |
+| ch444 | core | a3 | done:a2e13451 | the Open prompt's directory listing can be overwritten by a stale dir.get reply | js/prompt-file.mjs, test/prompt-file-race.mjs |
 
 ## Retired
 

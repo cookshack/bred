@@ -39,7 +39,6 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch415 | code | a3 | triage | the Code buffer's toggle details and toggle question option commands throw a TypeError from the Execute prompt | ext/code/code.mjs, test/code-eventless-toggles.mjs |
-| ch416 | core | a1 | triage | the Dir buffer's switch-to-buf command throws a TypeError when run from the Execute prompt | js/dir.mjs, test/dir-switch-eventless.mjs |
 | ch417 | core | a2 | triage | the open link, open externally, menu item and context menu commands throw a TypeError from the Execute prompt | js/bred.mjs, test/execute-eventless-links.mjs |
 | ch418 | core | a3 | triage | the query-replace To field throws a TypeError when From is empty and history is empty | js/ed.mjs, test/qr-empty.mjs |
 
@@ -663,6 +662,7 @@ busy is `next`, whatever its status was before.
 | ch412 | core | a3 | done:e7327239 | the Options and Help: Buffer toggle option commands throw a TypeError when run from the Execute prompt | js/opt-ui.mjs, js/about.mjs, test/toggle-option-eventless.mjs |
 | ch413 | core | a1 | done:a9cbcd82 | a click on a Step Dom row's class or attribute cells does nothing, while the tag name cell selects the row | ext/step/step.mjs, test/step-dom.mjs |
 | ch414 | core | a2 | done:0f6603aa | the VC Annotate show command throws a TypeError when run from the Execute prompt | js/vc.mjs, test/vc-annotate-show.mjs |
+| ch416 | core | a1 | done:f7997c2c | the Dir buffer's switch-to-buf command throws a TypeError when run from the Execute prompt | js/dir.mjs, test/dir-switch-eventless.mjs |
 
 ## Retired
 

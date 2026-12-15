@@ -11043,7 +11043,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "the Dir buffer's switch-to-buf command throws a TypeError when run from the Execute prompt",
       "files": [
@@ -11051,7 +11051,9 @@
         "test/dir-switch-eventless.mjs"
       ],
       "repro": "open a Dir buffer and run A-x Execute prompt -> switch-to-buf (or Cmd.exec with no event): the global command registered by Dir.init reads we.e.target.closest before any guard, so it throws Cannot read properties of undefined (reading 'e') instead of reporting the missing buffer id",
-      "notes": "the handler already has an else Mess.yell('Missing buffer: ' + id) fallback, so an eventless run should report the missing id rather than throw. Probe with setupPanes + Scroll.init + Dir.init and Cmd.exec('switch-to-buf', { mode: Mode.get('Dir') }, 0) reproduced the TypeError."
+      "notes": "the handler already has an else Mess.yell('Missing buffer: ' + id) fallback, so an eventless run should report the missing id rather than throw. Probe with setupPanes + Scroll.init + Dir.init and Cmd.exec('switch-to-buf', { mode: Mode.get('Dir') }, 0) reproduced the TypeError.",
+      "doneHash": "f7997c2c",
+      "proof": "npx mocha --exit test/dir-switch-eventless.mjs"
     },
     {
       "id": "ch417",

@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch439 | code | a1 | triage | Code Sessions draws a stale list or search reply over the current view | ext/code/sessions.mjs, test/code-sessions-search-race.mjs |
+| ch440 | core | a2 | triage | the File > Buffer > Close menu item throws a TypeError on a real mouse click instead of closing the buffer | js/bred.mjs, test/menu-close-buffer.mjs |
 
 ## Done
 

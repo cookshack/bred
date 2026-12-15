@@ -1318,13 +1318,14 @@ function vsaveAs
 
   function write
   (loc) {
-    view.buf.dir = loc.dirname
-    view.buf.file = loc.filename
-    view.buf.name = loc.filename
     saveTo(view, loc.path,
            err => {
-             if (err == undefined)
+             if (err == undefined) {
+               view.buf.dir = loc.dirname
+               view.buf.file = loc.filename
+               view.buf.name = loc.filename
                view.buf.addToRecents()
+             }
              finish(err)
            })
   }

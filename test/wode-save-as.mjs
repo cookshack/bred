@@ -111,6 +111,64 @@ test('save as', 'asks for a path and writes the buffer there',
        }
      })
 
+// A bridge whose write fails, the shape of Save As to a directory you cannot
+// write. The buffer must stay attached to the file it still holds.
+function saveAsErrorTron
+(saved) {
+  let base
+
+  base = globalThis.tron
+  globalThis.tron = { ...base,
+                      cmd: async (name, args) => {
+                        if (name == 'file.save') {
+                          saved.push(args)
+                          return 'save-as-ch'
+                        }
+                        if (name == 'file.stat')
+                          return 'save-as-stat-ch'
+                        return base.cmd(name, args)
+                      },
+                      receive: (ch, cb) => {
+                        if (ch == 'save-as-ch')
+                          cb({ err: { message: 'EACCES: permission denied' } })
+                        else if (ch == 'save-as-stat-ch')
+                          cb({ err: { code: 'ENOENT', message: 'no such file' } })
+                        else
+                          base.receive(ch, cb)
+                      } }
+  return base
+}
+
+test('save as', 'a failed write leaves the buffer on its original path',
+     async () => {
+       let b, base, panes, saved
+
+       panes = setupPanes()
+       b = fileBuf('a.txt')
+       await setBuf(panes.pB, b)
+       await wait(250)
+       saved = []
+       base = saveAsErrorTron(saved)
+       try {
+         let promptBuf, pv
+
+         Cmd.run('save as', b)
+         await wait(100)
+         equal(nestOf(panes.pB) ? 1 : 0, 1, 'save as did not ask where to save')
+         promptBuf = nestOf(panes.pB)
+         pv = await promptView(panes.pB, promptBuf)
+         type(pv, 'b.txt')
+         Cmd.run('submit', promptBuf)
+         await waitFor(() => saved.length > 0 ? 1 : 0, 2000)
+         await wait(50)
+         equal(b.path, '/tmp/a.txt', 'the buffer kept the failed path instead of its original')
+         equal(b.name, 'a.txt', 'the buffer was renamed by a failed save')
+       }
+       finally {
+         globalThis.tron = base
+       }
+     })
+
 test('save as', 'writes no debug lines to the message log',
      async () => {
        let b, before, debris, panes

@@ -936,7 +936,7 @@ function init
       if (ts)
         buf.vars('code').sessionStart = ts
       buf.vars('code').thinkingHidden = 1
-      buf.opt('core.lint.enabled', 1)
+      buf.opts.set('core.lint.enabled', 1)
       // A stored session has already sent its first prompt, and `applyNav`
       // reads this flag while the view is built: setting it in setBuf's
       // callback was too late, so the mode hid the message nav on the way in

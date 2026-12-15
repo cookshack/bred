@@ -89,7 +89,7 @@ function codeInit
   buf.vars('code').provider = provider
   buf.vars('code').model = model
   buf.vars('code').thinkingHidden = 1
-  buf.opt('core.lint.enabled', 1)
+  buf.opts.set('core.lint.enabled', 1)
 
   Comm.ensureClient(buf).then(c => {
                                 c.session.create({ location: { directory: Util.apiDir(buf) },
@@ -3016,7 +3016,7 @@ function code
     buf.vars('code').model = model
     buf.vars('code').variant = variant
     buf.vars('code').thinkingHidden = 1
-    buf.opt('core.lint.enabled', 1)
+    buf.opts.set('core.lint.enabled', 1)
 
     pane.setBuf(buf, {}, () => {
                            if (prompt)

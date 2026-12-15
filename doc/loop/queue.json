@@ -11938,6 +11938,24 @@
       ],
       "repro": "Recent.add('/tmp/a%20b', 'text/plain') sends file:///tmp/a%20b to add-recent; Loc.cleanHref decodes it back to /tmp/a b, a different file. A literal path must escape its own % as %25 before prepending file://, as Open.link already does (ch460).",
       "notes": "Read while checking file:// URI handling after ch460. Same write-side shape as ch460 in js/open.mjs, but Recent.add still prepends file:// to the literal path unescaped."
+    },
+    {
+      "id": "ch463",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "LSP document URIs are not percent-encoded, so a path with a space or % names another document",
+      "files": [
+        "js/common-util.mjs",
+        "js/lsp.mjs",
+        "js/main-lsp.mjs",
+        "test/lsp-uri.mjs",
+        "test/fixtures/lsp/fake-clangd"
+      ],
+      "repro": "Open /tmp/My File.js in an LSP buffer: js/lsp.mjs and js/main-lsp.mjs build textDocument URIs as 'file://' + file, so didOpen and completion send file:///tmp/My File.js instead of file:///tmp/My%20File.js, and a literal % is decoded as an escape by the server. Each path segment must be percent-encoded.",
+      "notes": "Found by auditing the producer side of the file:// URI surface that ch457/ch460/ch462 covered on the decode/Recent side; also affects workspaceFolders.url in initialize."
     }
   ],
   "measures": {

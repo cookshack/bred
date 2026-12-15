@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch462 | core | a2 | triage | Recent records a literal % in a file path as a URL escape, so a%20b opens as a b | js/recent.mjs, test/recent.mjs |
+| ch463 | core | a1 | triage | LSP document URIs are not percent-encoded, so a path with a space or % names another document | js/common-util.mjs, js/lsp.mjs, js/main-lsp.mjs, test/lsp-uri.mjs, test/fixtures/lsp/fake-clangd |
 
 ## Done
 

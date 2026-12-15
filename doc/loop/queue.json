@@ -11323,7 +11323,8 @@
       "repro": "open the switch prompt (C-x b) with three buffers and type two characters before Recent.get answers: each refresh clears .switch-under before issuing Recent.get but its async callback appends another .switch-list without clearing, so the prompt shows three copies of every row (7 .switch-name cells where the ring has 3), and if an older callback answers after a newer one the stale unfiltered listing is appended on top.",
       "notes": "Reproduced in node with test/pane-helpers setupPanes: stub tron file.get to hold the xbel reply, open switch, append 'o' then 'n', resolve the three pending replies -> .switch-under holds 3 .switch-list nodes and 7 .switch-name cells. The prompt's refresh has no request generation guard, unlike a debounce/seq.",
       "doneHash": "4fdf693a",
-      "proof": "npx mocha --exit test/switch-refresh-race.mjs"
+      "proof": "npx mocha --exit test/switch-refresh-race.mjs",
+      "note": "js/switch.mjs's refresh now tags each Recent.get request with an incrementing generation and ignores a reply whose seq is older than the latest, so a slow xbel read can neither append a second .switch-list nor repaint the stale unfiltered rows after a newer keystroke. test/switch-refresh-race.mjs holds file.get replies, opens the switch prompt, types 'on', answers newest-first, and at base saw 3 .switch-list nodes (7 .switch-name cells) where the newest needle has 1 result; after the guard it asserts 1 list and 1 name 'one'. npx mocha --exit test/switch-refresh-race.mjs and test/switch.mjs (13 passing) are green; npm run check clean; merge gate red at base, green after rebase, suite ok at 4fdf693a, landed 628b7356."
     },
     {
       "id": "ch432",

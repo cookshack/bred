@@ -230,8 +230,10 @@ function init
       let el
 
       // heading ids restart at one in every page, so resolve inside this
-      // view's content instead of the whole document
-      el = contentEl(view).querySelector('[id="' + href.slice(1) + '"]')
+      // view's content instead of the whole document. Match ids directly
+      // rather than interpolating the fragment into an attribute selector: a
+      // quoted or backslash fragment makes the selector invalid and throws.
+      el = [ ...contentEl(view).querySelectorAll('[id]') ].find(e => e.id == href.slice(1))
       if (el)
         el.scrollIntoView({ block: 'start' })
     }

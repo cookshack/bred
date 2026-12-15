@@ -1482,6 +1482,30 @@ test('viewer', 'a relative link that is not a page is refused, not followed',
        equal(msgs[msgs.length - 1].text, 'Cannot open example.com/x link')
      })
 
+test('viewer', 'an in-page link whose fragment holds a quote scrolls to it',
+     async () => {
+       let b, a, ev, errs, target, scrolled, onError
+
+       setup({ links: '.TH LINKS 1\n.SH LINKS\n.UR #x"y\ntext\n.UE\n' })
+       b = await opened('links')
+       target = globalThis.document.createElement('div')
+       target.id = 'x"y'
+       scrolled = 0
+       target.scrollIntoView = () => scrolled += 1
+       b.views[0].ele.querySelector('.manpage-w').appendChild(target)
+       a = b.views[0].ele.querySelector('a')
+       equal(a.getAttribute('href'), '#x"y')
+       errs = []
+       onError = e => errs.push(e.error || e)
+       globalThis.window.addEventListener('error', onError)
+       ev = new globalThis.window.Event('click', { bubbles: 1, cancelable: 1 })
+       a.dispatchEvent(ev)
+       globalThis.window.removeEventListener('error', onError)
+       equal(errs.map(e => e?.message).join('; '), '', 'the click threw')
+       equal(scrolled, 1, 'the quoted-id target was scrolled into view')
+       equal(ev.defaultPrevented, true)
+     })
+
 test('viewer', 'a link with no href is inert',
      async () => {
        let b, a, ev

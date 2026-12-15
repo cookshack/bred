@@ -40,6 +40,7 @@ busy is `next`, whatever its status was before.
 |----|------|------|--------|-------|-------|
 | ch464 | core | a2 | triage | Recent records a literal % in a directory path as a URL escape | js/recent.mjs, test/recent.mjs |
 | ch465 | core | a3 | triage | Dir's external and web-browser commands percent-mangle a path holding % or # | js/dir-ops.mjs, test/dir-ops-url.mjs |
+| ch466 | core | a1 | triage | Open.link's mime check strips file:// from a percent-encoded URL without decoding it | js/open.mjs, test/open-link.mjs |
 
 ## Done
 

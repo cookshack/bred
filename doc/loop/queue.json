@@ -11992,6 +11992,21 @@
       ],
       "repro": "Open a directory containing a file literally named a%20b.txt (or a#b.txt) and run 'open in external web browser' (W) or 'open in web browser' (w) on it. js/dir-ops.mjs builds the URL as 'file://' + el.dataset.path, so file:///tmp/a%20b.txt is handed to shell.openExternal and a%20b.txt is opened as 'a b.txt' (and '#' becomes a fragment). The literal path's segments must be percent-encoded before the file:// URL is built.",
       "notes": "Found auditing the remaining 'file://' + literal path producers after ch460/ch462; dir-ops' shell.open (extern/editIfSupported/view) and Browse.browse still prepend file:// to an unescaped dataset.path. shell.show strips the prefix without decoding so it is not affected."
+    },
+    {
+      "id": "ch466",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "Open.link's mime check strips file:// from a percent-encoded URL without decoding it",
+      "files": [
+        "js/open.mjs",
+        "test/open-link.mjs"
+      ],
+      "repro": "Open a file literally named /tmp/a%20b.zzz (an extension Ed does not handle) via Open.link. ch460 escaped the literal % to %25 in the file URL, but the shell 'file -b --mime-type' fallback passes U.stripFilePrefix(path) undecoded, so it asks file about /tmp/a%2520b.zzz (ENOENT) instead of /tmp/a%20b.zzz; the mime type comes back empty and the file falls to shell.open instead of opening in bred.",
+      "notes": "Found auditing the rest of Open.link after ch460; the escape fixed file.stat/Pane.open through Loc, but line 84 builds the file(1) operand from the escaped path."
     }
   ],
   "measures": {

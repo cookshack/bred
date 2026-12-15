@@ -3259,6 +3259,7 @@ function mdocListStart
             ohang: 1,
             inset: 1,
             column: 1 }
+  Object.setPrototypeOf(types, null)
   type = 'item'
   for (let i = 0; i < args.length; i++) {
     let arg
@@ -3458,6 +3459,7 @@ function mdocStandard
             '-susv3': 'SUSv3',
             '-c99': 'ISO C99',
             '-ieee754': 'IEEE Std 754-1985' }
+  Object.setPrototypeOf(names, null)
   return names[token] || token.replace(/^-/, '')
 }
 
@@ -3552,6 +3554,23 @@ mdocLbNames = { libarchive: 'Reading and Writing Streaming Archives Library (lib
                 libvgl: 'Video Graphics Library (libvgl, -lvgl)',
                 libx86_64: 'x86_64 Architecture Library (libx86_64, -lx86_64)',
                 libz: 'Compression Library (libz, -lz)' }
+
+// The rest of the module tables are keyed by a name taken from the page too,
+// so each has to answer a miss for an Object.prototype name: plain objects made
+// `.Nm constructor` take constructor for an inline macro and drop the name.
+Object.setPrototypeOf(escapeChars, null)
+Object.setPrototypeOf(escapeIgnored, null)
+Object.setPrototypeOf(manFontStyles, null)
+Object.setPrototypeOf(spaceUnits, null)
+Object.setPrototypeOf(manFontCopies, null)
+Object.setPrototypeOf(manMacroNames, null)
+Object.setPrototypeOf(tableCellMacros, null)
+Object.setPrototypeOf(tableRequests, null)
+Object.setPrototypeOf(mdocInlineNames, null)
+Object.setPrototypeOf(mdocNoArg, null)
+Object.setPrototypeOf(mdocEncloseNames, null)
+Object.setPrototypeOf(mdocAtNames, null)
+Object.setPrototypeOf(mdocLbNames, null)
 
 // The platform macros print their name and then, in the same font, any
 // version or further words: `.Ox 3.2` is "OpenBSD 3.2" and `.Ox 3.2 .` is

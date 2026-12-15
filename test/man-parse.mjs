@@ -1345,6 +1345,27 @@ test('prototype', 'a string or register defined with such a name is still used',
        equal(asText('.TH T 1\n.nr constructor 7\n\\n[constructor] here\n'), '7 here\n')
      })
 
+test('prototype', 'an mdoc Nm named like a prototype property prints the name',
+     () => {
+       let r, paras
+
+       r = parsed('.Dd t\n.Dt T 1\n.Os\n.Sh NAME\n.Nm constructor\n')
+       paras = r.doc.blocks.filter(b => b.kind == 'para')
+       equal(paras.length, 1)
+       equal(flat(paras[0].spans), 'constructor')
+     })
+
+test('prototype', 'an mdoc Xr named like a prototype property links the name',
+     () => {
+       let r, link
+
+       r = parsed('.Dd t\n.Dt T 1\n.Os\n.Sh SEE ALSO\n.Xr constructor 1 .\n')
+       link = r.doc.blocks[1].spans[0]
+       equal(link.text, 'constructor(1)')
+       equal(link.href, 'man:constructor(1)')
+       equal(flat(r.doc.blocks[1].spans), 'constructor(1).')
+     })
+
 test('text', 'toText walks the block model',
      () => {
        equal(asText('.TH T 1\n.SH NAME\n.B ls\n.TP\n.B \\-a\nall\n'),

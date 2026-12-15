@@ -11885,7 +11885,8 @@
       "repro": "Open a file whose name contains a space (it enters Recent as file:///.../My%20File.txt), open the switch prompt (C-x b), and its Recent row shows My%20File.txt instead of My File.txt, so typing the actual name matches nothing. switch.mjs builds the row with Loc.make(r.href) but never calls expand(), which is where Loc decodes a file: URL.",
       "notes": "Found reading js/switch.mjs after pick --claim found the queue empty.",
       "doneHash": "0d792016",
-      "proof": "npx mocha --exit test/switch.mjs"
+      "proof": "npx mocha --exit test/switch.mjs",
+      "note": "switch.mjs refresh() now calls Loc.make(r.href).expand() when building each Recent row, so a file: URL's percent-encoded path is decoded: the row shows and filters by My File.txt and data-path is /tmp/My File.txt instead of My%20File.txt. Added a switch.mjs test stubbing Recent with file:///tmp/My%20File.txt; it failed at base on the displayed encoded name and passes with the fix; proof npx mocha --exit test/switch.mjs (15 passing)."
     },
     {
       "id": "ch460",

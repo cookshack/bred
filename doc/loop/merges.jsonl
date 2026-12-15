@@ -506,3 +506,4 @@
 {"ts":"2026-12-15T15:56:42.539Z","id":"ch445","lane":"a1","hash":"e7f01896","tip":"e7f01896c25d04a7b89a10f4db38d450ca5badf9","proof":"npx mocha --exit test/query-suggest-race.mjs"}
 {"ts":"2026-12-15T15:59:03.751Z","id":"mh13","lane":"a2","hash":"be89e97b","tip":"be89e97b748b4a9ca0c355dd7612aed5807b3a17","proof":"npx mocha --exit test/man-parse.mjs"}
 {"ts":"2026-12-15T16:01:23.949Z","id":"ch446","lane":"a3","hash":"96dd0009","tip":"96dd0009dd96ada237bab1a6b5d6af8c6bd33d8f","proof":"npx mocha --exit test/prompt-nest-cancel.mjs"}
+{"ts":"2026-12-15T16:14:41.650Z","id":"th61","lane":"a1","hash":"6937fb03","tip":"6937fb039f454b048217c98e77a93386c7a93628","proof":"npx mocha --exit test/loop.mjs"}

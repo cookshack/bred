@@ -596,7 +596,7 @@ function initCmds
                           })
 
   Cmd.add('open menu item', (u, we) => {
-                              if (we.e.target.dataset.menu) {
+                              if (we?.e?.target?.dataset?.menu) {
                                 let el
 
                                 el = globalThis.document.querySelector('#' + we.e.target.dataset.menu)
@@ -624,6 +624,8 @@ function initCmds
   Cmd.add('context menu', (u, we) => {
                             let win
 
+                            if (we?.e == undefined)
+                              return
                             we.e.preventDefault()
                             win = Win.current()
                             win.context.open(we, () => {
@@ -703,8 +705,8 @@ function initCmds
   Cmd.add('open externally', (u, we) => {
                                let el, url
 
-                               el = we.e.target.closest('[data-url]') || we.e.target
-                               url = el.dataset.url?.trim()
+                               el = we?.e?.target?.closest?.('[data-url]') || we?.e?.target
+                               url = el?.dataset.url?.trim()
                                if (url)
                                  if (url.startsWith('#')) {
                                    let p, target
@@ -730,8 +732,8 @@ function initCmds
   Cmd.add('open link', (u, we) => {
                          let el
 
-                         el = we.e.target.closest('[data-path]') || we.e.target
-                         if (el.dataset.path)
+                         el = we?.e?.target?.closest?.('[data-path]') || we?.e?.target
+                         if (el?.dataset.path)
                            Open.link(el.dataset.path,
                                      el.dataset.line)
                          else
@@ -741,8 +743,8 @@ function initCmds
   Cmd.add('open link in new tab', (u, we) => {
                                     let el
 
-                                    el = we.e.target.closest('[data-path]') || we.e.target
-                                    if (el.dataset.path)
+                                    el = we?.e?.target?.closest?.('[data-path]') || we?.e?.target
+                                    if (el?.dataset.path)
                                       Open.link(el.dataset.path,
                                                 el.dataset.line,
                                                 1)
@@ -753,8 +755,8 @@ function initCmds
   Cmd.add('open link in other pane', (u, we) => {
                                        let el
 
-                                       el = we.e.target.closest('[data-path]') || we.e.target
-                                       if (el.dataset.path) {
+                                       el = we?.e?.target?.closest?.('[data-path]') || we?.e?.target
+                                       if (el?.dataset.path) {
                                          Pane.nextOrSplit()
                                          Open.link(el.dataset.path,
                                                    el.dataset.line)

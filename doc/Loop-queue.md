@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | mh13 | man | a2 | triage | a .ne request at table-row level is drawn as a table row; groff draws no row for it | js/man-parse.mjs, test/man-parse.mjs |
+| ch446 | core | a3 | triage | a nested prompt keeps the text typed into it after cancel, so the next prompt opens pre-filled | js/prompt.mjs, test/prompt-nest-cancel.mjs |
 
 ## Done
 

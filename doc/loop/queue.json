@@ -11878,6 +11878,21 @@
       ],
       "repro": "Open a file whose name contains a space (it enters Recent as file:///.../My%20File.txt), open the switch prompt (C-x b), and its Recent row shows My%20File.txt instead of My File.txt, so typing the actual name matches nothing. switch.mjs builds the row with Loc.make(r.href) but never calls expand(), which is where Loc decodes a file: URL.",
       "notes": "Found reading js/switch.mjs after pick --claim found the queue empty."
+    },
+    {
+      "id": "ch460",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "Open.link decodes percent escapes in a literal directory path",
+      "files": [
+        "js/open.mjs",
+        "test/open-link.mjs"
+      ],
+      "repro": "A directory entry whose literal name holds a valid percent escape, such as /tmp/a%20b (no extension), has data-path /tmp/a%20b. Clicking it runs Open.link, which prepends file:// and Loc.expand decodes %20 to a space, so file.stat and the open use /tmp/a b instead of the file that exists. Open.link should escape a literal path's % before making it a file: URL.",
+      "notes": "Found reading js/open.mjs after ch459 went to the busy a3 lane."
     }
   ],
   "measures": {

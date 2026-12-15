@@ -38,7 +38,6 @@ busy is `next`, whatever its status was before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch429 | core | a1 | triage | close qr and pass through throws a TypeError when run with no event | js/ed.mjs, test/close-qr-eventless.mjs |
 | ch430 | core | a2 | triage | the click, choose and Shell self insert commands throw a TypeError from the Execute prompt | js/bred.mjs, js/prompt.mjs, js/shell.mjs, test/eventless-named-commands.mjs |
 
 ## Done
@@ -675,6 +674,7 @@ busy is `next`, whatever its status was before.
 | ch426 | core | a3 | done:2f9a6f33 | a malformed regex in match lines, match buffers or the flush/keep lines regex commands throws SyntaxError instead of reporting it | js/ed.mjs, ext/search-lines/search-lines.mjs, ext/search-buffers/search-buffers.mjs, test/invalid-regex.mjs |
 | ch427 | core | a1 | done:871d8fe4 | Hex self insert ignores every real key event: the guard tests we.key, but Em supplies we.e.key | ext/hex/hex.mjs, test/hex-eventless.mjs |
 | ch428 | core | a2 | done:cee22cae | the Execute prompt's self insert command throws a TypeError when run with no event | js/exec.mjs, test/execute-selfinsert-eventless.mjs |
+| ch429 | core | a1 | done:5426125d | close qr and pass through throws a TypeError when run with no event | js/ed.mjs, test/close-qr-eventless.mjs |
 
 ## Retired
 

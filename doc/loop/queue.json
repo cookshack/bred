@@ -11620,6 +11620,20 @@
       ],
       "repro": "run settle (or any read-modify-write queue command) while another process runs file/note: it loads queue.json before the other commit, then commitQueue saves its stale snapshot over it, so the new row disappears from main -- observed ch446 filed at 31a94212 (17:56:47) and deleted by settle 00a301e0 (17:56:54). Reproduce by delaying a git call between loadQueue and commitQueue while a second command commits a row.",
       "notes": "Seen live: ch446 was filed, then settle 1 merge removed it. The queue writers (file, note, retract, settle/applyMerges, apply, mark) do read-modify-write with no lock, and commitQueue saves the whole snapshot before git add/commit. Fix by serialising queue mutations under a queue lock."
+    },
+    {
+      "id": "ch447",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a Dir entry whose name holds a double quote makes redraw and cursor movement throw an invalid-selector error",
+      "files": [
+        "js/dir.mjs",
+        "test/dir-quote.mjs"
+      ],
+      "repro": "have a file or directory whose name contains a double quote (for example a\"b) and scroll or move the cursor in the Dir listing: js/dir.mjs builds '.dir-name[data-path=\"' + path + '\"]' and hands it to querySelector at lines 209, 216 and 360 without escaping, so the selector is invalid and querySelector throws a DOMException instead of keeping the cursor on the row; the name lookup should compare dataset.path directly, as selectFile already compares dataset.name"
     }
   ],
   "measures": {

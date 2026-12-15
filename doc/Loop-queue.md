@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | th61 | tooling | a1 | triage | a queue writer clobbers rows added while it works from a stale queue | bin/loop.mjs, test/loop.mjs |
+| ch447 | core | a2 | triage | a Dir entry whose name holds a double quote makes redraw and cursor movement throw an invalid-selector error | js/dir.mjs, test/dir-quote.mjs |
 
 ## Done
 

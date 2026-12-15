@@ -2128,11 +2128,23 @@ function initShared
 // separate documents, and `initNewWindow` is a separate entry point, so an
 // assignment made only in `init` left a second window's throw in DevTools and
 // out of its Messages buffer.
+//
+// The bar gets the message and nothing else. It used to get
+// `source:line message`, which for a throw put `file:///.../mess.mjs:63` -- the
+// `throw` statement, not the cause -- in front of every fault, and the bar is a
+// single short line in the top corner. Where the error came from belongs in the
+// log, which is what `trace` writes.
+export
 function initErrorHandler
 () {
   globalThis.onerror = (e, source, lineno, colno, err) => {
-                         Mess.trace(source + ':' + lineno + ' ' + err?.message)
-                         Mess.yell(source + ':' + lineno + ' ' + err?.message)
+                         // Mess.toss has already traced, yelled and its message
+                         // is in the log: the throw follows the report, so a
+                         // second report would only add the throw site.
+                         if (err?.tossed)
+                           return true
+                         Mess.trace(source + ':' + lineno + ' ' + (err?.message || ''))
+                         Mess.yell(err?.message || ('Error at ' + source + ':' + lineno))
                          // cancel err
                          return true
                        }

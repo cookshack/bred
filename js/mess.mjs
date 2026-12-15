@@ -58,9 +58,17 @@ function trace
 export
 function toss
 (msg) {
+  let err
+
   trace(msg)
   yell(msg)
-  throw new Error(msg)
+  // Already reported: the window's error handler is told about the throw that
+  // follows, and without this it reported the same fault a second time with the
+  // throw's own file and line where the message belongs (js/bred.mjs's
+  // initErrorHandler). The stack here is the one that points at the cause.
+  err = new Error(msg)
+  err.tossed = 1
+  throw err
 }
 
 export

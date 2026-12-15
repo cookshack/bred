@@ -147,6 +147,38 @@ test('text', 'undefined renders as its own text too',
        equal(Mess.messages().at(-1).text, 'undefined')
      })
 
+// `toss` reports the fault itself -- a backtrace and the yell -- and then
+// throws. The throw is what the window's error handler sees, and without the
+// mark on the error it reported the same message a second time, with the
+// `throw` statement's own file and line in front of it where the bar holds the
+// short text the user needs. See js/bred.mjs's initErrorHandler.
+test('toss', 'the thrown error says it was already reported',
+     () => {
+       let err
+
+       clear()
+       try {
+         Mess.toss('boom')
+       }
+       catch (e) {
+         err = e
+       }
+       equal(err?.message, 'boom')
+       equal(err.tossed, 1, 'the error handler cannot tell it was reported')
+     })
+
+test('toss', 'the message is recorded once, as a yell',
+     () => {
+       clear()
+       try {
+         Mess.toss('boom')
+       }
+       catch {
+       }
+       equal(Mess.messages().filter(m => m.text == 'boom').length, 1)
+       equal(Mess.messages().at(-1).type, 'yell')
+     })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,
                                                                                                      t.cb))))

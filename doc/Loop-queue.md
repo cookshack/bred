@@ -39,7 +39,6 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch424 | core | a2 | triage | the Wode self insert command throws from the Execute prompt instead of doing nothing | js/wode.mjs, test/wode-selfinsert-eventless.mjs |
-| ch425 | core | a1 | triage | the add char to search command throws from the Execute prompt while a search is active | js/bred.mjs, test/search-eventless.mjs |
 | ch426 | core | a3 | triage | a malformed regex in match lines, match buffers or the flush/keep lines regex commands throws SyntaxError instead of reporting it | js/ed.mjs, ext/search-lines/search-lines.mjs, ext/search-buffers/search-buffers.mjs, test/invalid-regex.mjs |
 
 ## Done
@@ -671,6 +670,7 @@ busy is `next`, whatever its status was before.
 | ch421 | core | a1 | done:d7e393fa | the Hex self insert command throws from the Execute prompt instead of doing nothing | ext/hex/hex.mjs, test/hex-eventless.mjs |
 | ch422 | core | a3 | done:653d8e67 | the VC Log click command throws a TypeError when run from the Execute prompt | js/vc.mjs, test/vc-log-click-eventless.mjs |
 | ch423 | core | a2 | done:aa5ce671 | js/scroll.mjs exports atEnd, which only the module itself calls | js/scroll.mjs, test/module-exports.mjs |
+| ch425 | core | a1 | done:80865e32 | the add char to search command throws from the Execute prompt while a search is active | js/bred.mjs, test/search-eventless.mjs |
 
 ## Retired
 

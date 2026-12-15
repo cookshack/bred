@@ -11203,7 +11203,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "hunt",
       "title": "the add char to search command throws from the Execute prompt while a search is active",
       "files": [
@@ -11212,7 +11212,8 @@
       ],
       "repro": "in a Wode/Ed buffer start a search (Cmd.run('find', buf)), then run add char to search from the Execute prompt (Cmd.exec('add char to search', buf, 0)): it reads we.e.key without a guard, so with no key event it throws TypeError Cannot read properties of undefined (reading 'e') instead of leaving the search needle alone",
       "notes": "Probe from the eventless Cmd.add hunt (d9e53a1f): addCharToSearch in js/bred.mjs reads we.e.key inside if (s.st), so the palette path throws only while an incremental search is active; sibling rows ch420-ch422/ch424 guard the same deref in step, hex, vc log and wode self insert.",
-      "note": "Guarded addCharToSearch in js/bred.mjs so an eventless Execute prompt call with no we.e.key returns before touching s.st.needle; test/search-eventless.mjs starts an incremental search on a Wode buffer, runs the command via Cmd.exec with no event, and asserts no TypeError, failing at base with Cannot read properties of undefined (reading 'e'). Proof npx mocha --exit test/search-eventless.mjs passed;"
+      "doneHash": "80865e32",
+      "proof": "npx mocha --exit test/search-eventless.mjs"
     },
     {
       "id": "ch426",

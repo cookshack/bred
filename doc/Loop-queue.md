@@ -38,7 +38,6 @@ busy is `next`, whatever its status was before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch464 | core | a2 | triage | Recent records a literal % in a directory path as a URL escape | js/recent.mjs, test/recent.mjs |
 | ch465 | core | a3 | triage | Dir's external and web-browser commands percent-mangle a path holding % or # | js/dir-ops.mjs, test/dir-ops-url.mjs |
 | ch466 | core | a1 | triage | Open.link's mime check strips file:// from a percent-encoded URL without decoding it | js/open.mjs, test/open-link.mjs |
 
@@ -713,6 +712,7 @@ busy is `next`, whatever its status was before.
 | ch461 | core | a1 | done:18df18f0 | LSP diagnostics never attach for a file whose path holds a space | ext/core/lint.mjs, test/lint.mjs |
 | ch462 | core | a2 | done:c4271107 | Recent records a literal % in a file path as a URL escape, so a%20b opens as a b | js/recent.mjs, test/recent.mjs |
 | ch463 | core | a1 | done:a7894e76 | LSP document URIs are not percent-encoded, so a path with a space or % names another document | js/common-util.mjs, js/lsp.mjs, js/main-lsp.mjs, test/lsp-uri.mjs, test/fixtures/lsp/fake-clangd |
+| ch464 | core | a2 | done:c392894c | Recent records a literal % in a directory path as a URL escape | js/recent.mjs, test/recent.mjs |
 
 ## Retired
 

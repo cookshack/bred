@@ -11968,7 +11968,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "Recent records a literal % in a directory path as a URL escape",
       "files": [
@@ -11977,7 +11977,9 @@
       ],
       "repro": "Recent.add('/tmp/a%20b', 'inode/directory') sends the literal path to profile.hist.add, which stores file:///tmp/a%20b; the Recent list decodes that as /tmp/a b, a different directory. The directory branch bypasses the file branch's escaping of a literal %.",
       "notes": "Follow-up to ch462: Recent.add's inode/directory branch returns before the escaping the file branch now does, so a directory literally named a%20b is still recorded as another directory.",
-      "note": "Recent.add's directory branch now escapes a literal % in a path before sending it to profile.hist.add, matching the file branch's fix in ch462; a directory named a%20b is no longer recorded as /tmp/a%20b and decoded as /tmp/a b. Added test/recent.mjs case pinning the escaped path sent to profile.hist.add; proof npx mocha --exit test/recent.mjs (10 passing) and npm run check pass."
+      "note": "Recent.add's directory branch now escapes a literal % in a path before sending it to profile.hist.add, matching the file branch's fix in ch462; a directory named a%20b is no longer recorded as /tmp/a%20b and decoded as /tmp/a b. Added test/recent.mjs case pinning the escaped path sent to profile.hist.add; proof npx mocha --exit test/recent.mjs (10 passing) and npm run check pass.",
+      "doneHash": "c392894c",
+      "proof": "npx mocha --exit test/recent.mjs"
     },
     {
       "id": "ch465",

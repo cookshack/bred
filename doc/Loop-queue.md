@@ -40,6 +40,7 @@ busy is `next`, whatever its status was before.
 |----|------|------|--------|-------|-------|
 | ch424 | core | a2 | triage | the Wode self insert command throws from the Execute prompt instead of doing nothing | js/wode.mjs, test/wode-selfinsert-eventless.mjs |
 | ch425 | core | a1 | triage | the add char to search command throws from the Execute prompt while a search is active | js/bred.mjs, test/search-eventless.mjs |
+| ch426 | core | a3 | triage | a malformed regex in match lines, match buffers or the flush/keep lines regex commands throws SyntaxError instead of reporting it | js/ed.mjs, ext/search-lines/search-lines.mjs, ext/search-buffers/search-buffers.mjs, test/invalid-regex.mjs |
 
 ## Done
 

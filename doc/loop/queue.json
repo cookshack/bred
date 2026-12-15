@@ -11211,6 +11211,23 @@
       ],
       "repro": "in a Wode/Ed buffer start a search (Cmd.run('find', buf)), then run add char to search from the Execute prompt (Cmd.exec('add char to search', buf, 0)): it reads we.e.key without a guard, so with no key event it throws TypeError Cannot read properties of undefined (reading 'e') instead of leaving the search needle alone",
       "notes": "Probe from the eventless Cmd.add hunt (d9e53a1f): addCharToSearch in js/bred.mjs reads we.e.key inside if (s.st), so the palette path throws only while an incremental search is active; sibling rows ch420-ch422/ch424 guard the same deref in step, hex, vc log and wode self insert."
+    },
+    {
+      "id": "ch426",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a malformed regex in match lines, match buffers or the flush/keep lines regex commands throws SyntaxError instead of reporting it",
+      "files": [
+        "js/ed.mjs",
+        "ext/search-lines/search-lines.mjs",
+        "ext/search-buffers/search-buffers.mjs",
+        "test/invalid-regex.mjs"
+      ],
+      "repro": "in a buffer run match lines (or match buffers) and submit '[': ext/search-lines/search-lines.mjs:95 and ext/search-buffers/search-buffers.mjs:39 call new RegExp(needle, 'i') with no catch, so the prompt callback throws SyntaxError Invalid regular expression out through Cmd.run instead of reporting the bad pattern and leaving the buffer alone; js/ed.mjs:266 does the same for flush lines regex / keep lines regex. All three are user input typed at a prompt, and js/point.mjs:551 already catches the same bad-pattern case, saying an invalid pattern is a miss, not an exception through Cmd.run.",
+      "notes": "Found reading the new RegExp sites after pick --claim exited 2 on a dry queue: three in-process compilations take a prompt needle unescaped and uncaught; js/switch.mjs escapes, js/shell.mjs escapes, js/point.mjs catches. Rule: a RegExp built from a prompt string must catch SyntaxError and report the bad pattern instead of throwing out of the prompt callback."
     }
   ],
   "measures": {

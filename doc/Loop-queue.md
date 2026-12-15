@@ -40,7 +40,6 @@ busy is `next`, whatever its status was before.
 |----|------|------|--------|-------|-------|
 | ch467 | core | a2 | triage | the Assist sidebar shows percent-encoded file URI paths | ext/assist/assist.mjs, test/assist-uri.mjs |
 | ch468 | code | a1 | triage | a split Code view loses the docker container id, so the docker icon says Missing container id | ext/code/code.mjs, test/code-viewcopy-docker.mjs |
-| ch469 | code | a2 | triage | Assist sidebar shows percent-encoded LSP paths | ext/assist/assist.mjs, test/assist-callers-race.mjs |
 
 ## Done
 
@@ -763,5 +762,6 @@ busy is `next`, whatever its status was before.
 | th48 | tooling | a1 | retired | four exports of bin/loop-subagent.mjs are named only inside their own module: childPrefix, authHeaders, parent, modelRef and watch are dead surface | bin/loop-subagent.mjs, test/subagent-exports.mjs |
 | ch452 | core | a1 | retired | Dom.append silently drops the number 0 as text content | js/dom.mjs, test/dom-css.mjs |
 | ch456 | core | a3 | retired | the Switch prompt keeps the old candidate's needle when a typed needle matches nothing | js/switch.mjs, test/switch.mjs |
+| ch469 | code | a2 | retired | Assist sidebar shows percent-encoded LSP paths | ext/assist/assist.mjs, test/assist-callers-race.mjs |
 
 <!-- /loop:queue -->

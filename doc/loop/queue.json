@@ -12051,14 +12051,16 @@
       "area": "code",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "retired",
       "source": "human",
       "title": "Assist sidebar shows percent-encoded LSP paths",
       "files": [
         "ext/assist/assist.mjs",
         "test/assist-callers-race.mjs"
       ],
-      "repro": "an LSP def/caller URI for a path with a space (file:///tmp/My%20File.js) renders ':My%20File.js' in the Assist sidebar instead of ':My File.js'; the label and data display must percent-decode the file URL, as lint's handleLspDiagnostics does"
+      "repro": "an LSP def/caller URI for a path with a space (file:///tmp/My%20File.js) renders ':My%20File.js' in the Assist sidebar instead of ':My File.js'; the label and data display must percent-decode the file URL, as lint's handleLspDiagnostics does",
+      "retracted": "duplicate of ch467, filed concurrently with the same symptom and files: the Assist sidebar shows percent-encoded file URI paths. ch467 is already claimed on a2 with the fix in progress.",
+      "notes": "RETRACTED: duplicate of ch467, filed concurrently with the same symptom and files: the Assist sidebar shows percent-encoded file URI paths. ch467 is already claimed on a2 with the fix in progress."
     }
   ],
   "measures": {

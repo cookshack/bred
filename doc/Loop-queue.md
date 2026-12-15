@@ -34,6 +34,12 @@ last two hours, not counting the loop's own commits. An item whose files are
 busy is `next`, whatever its status was before.
 
 <!-- loop:queue -->
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch436 | core | a2 | triage | vc-github get never reports a body that fails to parse | js/vc-github.mjs, test/vc-github.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

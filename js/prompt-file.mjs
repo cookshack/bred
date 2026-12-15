@@ -215,8 +215,12 @@ function init
 
       // Open
       p = Pane.current()
-      el = p.view.ele.querySelector('.bred-open-under-f.selected')
-      el = el || p.view.ele.querySelector('.bred-open-under-f')
+      if (we?.e && (we.e.button == 0))
+        el = we.e.target
+      else {
+        el = p.view.ele.querySelector('.bred-open-under-f.selected')
+        el = el || p.view.ele.querySelector('.bred-open-under-f')
+      }
       path = el?.dataset.path
       if (path && path.length) {
         if (p.buf.text().length)

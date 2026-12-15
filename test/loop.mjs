@@ -2949,6 +2949,111 @@ function twoWorkers
 test('settle', 'derives the queue from the log, twice', withRepo(settleIdempotent))
 test('settle', 'a finished worker leaves the tree clean for the next one', withRepo(twoWorkers))
 test('settle', 'survives a torn line', withRepo(settleTornLine))
+
+function waitForFile
+(file, ms) {
+  let deadline
+
+  deadline = Date.now() + ms
+  while (Fs.existsSync(file) == 0) {
+    if (Date.now() > deadline)
+      return 0
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20)
+  }
+  return 1
+}
+
+function collectChild
+(child) {
+  let text
+
+  text = ''
+  child.stdout.on('data', d => {
+                            text += d
+                          })
+  child.stderr.on('data', d => {
+                            text += d
+                          })
+  return new Promise(resolve => {
+                       child.on('exit', code => resolve({ code, out: text }))
+                     })
+}
+
+// Every queue writer loads the whole file, changes a row, saves the snapshot and
+// commits it. A settle that loaded before a `file` committed then overwrote the
+// new row -- ch446 was filed at 31a94212 and deleted by the settle 00a301e0.
+// A shim git pauses settle inside landedCommit, after its load and before its
+// save, while a `file` runs over the same queue.
+function checkConcurrentFile
+(dir, results) {
+  let rows
+
+  equal(results[ 0 ].code, 0, 'settle exits 0: ' + results[ 0 ].out)
+  equal(results[ 1 ].code, 0, 'file exits 0: ' + results[ 1 ].out)
+  rows = queueOf(dir).items
+  equal(rows.filter(i => i.id == 'p1')[ 0 ].status, 'done',
+        'settle marked its merge: ' + JSON.stringify(rows))
+  equal(rows.some(i => i.title == 'filed during settle'), true,
+        'the row filed while settle worked is kept: ' + JSON.stringify(rows))
+}
+
+function queueWriteKeepsConcurrentFile
+(dir) {
+  let hash, shim, marker, release, settleEnv, settle, settleP, fileP, locked, gitPath
+
+  gitPath = spawnSync('sh', [ '-c', 'command -v git' ], { encoding: 'utf8' }).stdout.trim()
+  Fs.writeFileSync(Path.join(dir, '.gitignore'), 'node_modules\next/*/lib\nwt/\n')
+  writeRowsCommitted(dir, [ queueRow('p1', { status: 'ready', files: [ 'a.js' ] }) ])
+  hash = git(dir, [ 'rev-parse', '--short=8', 'HEAD' ])
+  Fs.writeFileSync(Path.join(dir, 'doc', 'loop', 'merges.jsonl'),
+                   JSON.stringify({ id: 'p1', lane: 'a1', hash }) + '\n')
+  git(dir, [ 'add', '-A' ])
+  git(dir, [ 'commit', '-qm', 'log' ])
+
+  shim = Path.join(dir, 'shim')
+  marker = Path.join(shim, 'marker')
+  release = Path.join(shim, 'release')
+  Fs.mkdirSync(shim)
+  Fs.writeFileSync(Path.join(shim, 'git'),
+                   '#!/bin/sh\n' +
+                   'if [ "$1" = merge-base ] && [ "$2" = --is-ancestor ]; then\n' +
+                   '  echo delayed > "$LOOP_DELAY_MARKER"\n' +
+                   '  while [ ! -f "$LOOP_DELAY_RELEASE" ]; do sleep 0.02; done\n' +
+                   'fi\n' +
+                   'exec "$REAL_GIT" "$@"\n')
+  Fs.chmodSync(Path.join(shim, 'git'), 0o755)
+  settleEnv = { ...gitEnv(),
+                BRED_WORKTREE_ROOT: Path.join(dir, 'wt'),
+                BRED_WORKSPACE: 'test1234',
+                PATH: shim + ':' + process.env.PATH,
+                REAL_GIT: gitPath,
+                LOOP_DELAY_MARKER: marker,
+                LOOP_DELAY_RELEASE: release }
+  settle = spawn('node', [ Path.join(dir, 'bin', 'loop.mjs'), 'settle' ], { cwd: dir, env: settleEnv })
+  settleP = collectChild(settle)
+  equal(waitForFile(marker, 10000), 1, 'settle reached its git call')
+  locked = Fs.existsSync(Path.join(dir, '.git', 'loop-queue.lock'))
+  try {
+    if (locked)
+      fileP = collectChild(spawn('node', [ Path.join(dir, 'bin', 'loop.mjs'), 'file',
+                                           '--title', 'filed during settle', '--files', 'b.js' ],
+                                 { cwd: dir,
+                                   env: { ...gitEnv(),
+                                          BRED_WORKTREE_ROOT: Path.join(dir, 'wt'),
+                                          BRED_WORKSPACE: 'test1234' } }))
+    else
+      fileP = Promise.resolve({ code: 0,
+                                out: loop(dir, [ 'file', '--title', 'filed during settle',
+                                                 '--files', 'b.js' ]) })
+  }
+  finally {
+    Fs.writeFileSync(release, 'go\n')
+  }
+  return Promise.all([ settleP, fileP ]).then(results => checkConcurrentFile(dir, results))
+}
+
+test('queue writes', 'a queue write keeps a row filed while it worked from a stale queue',
+     withRepo(queueWriteKeepsConcurrentFile))
 // The door the rig never had: a symptom somebody noticed becomes a row, and the
 // defaults come from the files so filing one is cheap enough to do every time.
 function filesSymptom

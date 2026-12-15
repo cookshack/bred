@@ -1953,7 +1953,7 @@ function replaceBlock
 // "new": 1 with an id that is not taken, and `done` belongs to `mark`.
 function applyCmd
 () {
-  let file, text, batch, q, changes, problems, i
+  let file, text, batch
 
   // A queue write must happen in the canonical checkout: `root` resolves from
   // the script, so from a lane this would edit the lane's queue and leave main's
@@ -1985,26 +1985,34 @@ function applyCmd
     return 1
   }
 
-  q = loadQueue()
-  changes = []
-  problems = []
-  i = 0
+  acquireQueueLock()
+  try {
+    let q, changes, problems, i
 
-  while (i < batch.items.length) {
-    problems = problems.concat(applyRow(q, batch.items[ i ], changes))
-    i += 1
+    q = loadQueue()
+    changes = []
+    problems = []
+    i = 0
+
+    while (i < batch.items.length) {
+      problems = problems.concat(applyRow(q, batch.items[ i ], changes))
+      i += 1
+    }
+
+    problems = problems.concat(Queue.check(q))
+    if (problems.length > 0) {
+      problems.forEach(p => console.error('loop: ' + p))
+      console.error('loop: nothing written (' + problems.length + ' problem(s))')
+      return 1
+    }
+
+    commitQueue(q, 'loop: apply ' + changes.length + (changes.length == 1 ? ' row' : ' rows'))
+    changes.forEach(c => console.log('applied  ' + c))
+    return 0
   }
-
-  problems = problems.concat(Queue.check(q))
-  if (problems.length > 0) {
-    problems.forEach(p => console.error('loop: ' + p))
-    console.error('loop: nothing written (' + problems.length + ' problem(s))')
-    return 1
+  finally {
+    releaseQueueLock()
   }
-
-  commitQueue(q, 'loop: apply ' + changes.length + (changes.length == 1 ? ' row' : ' rows'))
-  changes.forEach(c => console.log('applied  ' + c))
-  return 0
 }
 
 // One proposal: validate its shape, find or create the row, apply the fields,
@@ -2556,6 +2564,68 @@ function lockHolder
   catch {
     return {}
   }
+}
+
+// Every queue writer is a read-modify-write of one file: load the whole queue,
+// change one row, save that snapshot and commit it. Two running at once lose a
+// change -- ch446 was filed at 31a94212 and deleted by the settle 00a301e0 seven
+// seconds later, because the settle had loaded its snapshot before the file
+// landed. The merge lock is the wrong guard: it is held across a suite run,
+// while a file or note is a millisecond edit that must not wait minutes for a
+// merge gate. This lock is held only for the edit, from the load to the commit.
+function queueLockPath
+() {
+  return Path.join(Path.resolve(root, git(root, 'rev-parse', '--git-common-dir')), 'loop-queue.lock')
+}
+
+function queueLockHolder
+() {
+  try {
+    return JSON.parse(Fs.readFileSync(queueLockPath(), 'utf8'))
+  }
+  catch {
+    return {}
+  }
+}
+
+function acquireQueueLock
+() {
+  let deadline, meta
+
+  meta = JSON.stringify({ pid: process.pid, host: Os.hostname(), started: new Date().toISOString() })
+  deadline = Date.now() + 60000
+
+  while (1) {
+    let holder
+
+    try {
+      Fs.writeFileSync(queueLockPath(), meta, { flag: 'wx' })
+      return 1
+    }
+    catch (e) {
+      if ((e.code == 'EEXIST') == 0)
+        throw e
+    }
+    holder = queueLockHolder()
+    if ((holder.host == undefined) ||
+        ((holder.host == Os.hostname()) && (Claims.alive(holder.pid) == 0))) {
+      try {
+        Fs.unlinkSync(queueLockPath())
+      }
+      catch {
+        // another waiter removed it first; retry the exclusive create
+      }
+      continue
+    }
+    if (Date.now() > deadline)
+      throw new Error('loop: queue lock timed out; held by pid ' + holder.pid)
+    sleep(20)
+  }
+}
+
+function releaseQueueLock
+() {
+  Fs.rmSync(queueLockPath(), { force: true })
 }
 
 // `--wait`: a merge that loses the lock race waits for it instead of refusing.
@@ -3330,7 +3400,7 @@ function logMerge
 // written by `round`, which a worker does not run.
 function noteCmd
 () {
-  let id, item, q, text
+  let id, text
 
   // A queue write must happen in the canonical checkout. `root` is resolved
   // from the script's directory, so a worker running this from its lane
@@ -3347,16 +3417,24 @@ function noteCmd
   if ((id == undefined) || (text.length == 0))
     return usage()
 
-  q = loadQueue()
-  item = q.items.filter(x => x.id == id)[ 0 ]
-  if (item == undefined) {
-    console.error('loop: no queue item ' + id)
-    return 1
+  acquireQueueLock()
+  try {
+    let item, q
+
+    q = loadQueue()
+    item = q.items.filter(x => x.id == id)[ 0 ]
+    if (item == undefined) {
+      console.error('loop: no queue item ' + id)
+      return 1
+    }
+    item.note = text
+    commitQueue(q, 'loop: note ' + id)
+    console.log('noted    ' + id)
+    return 0
   }
-  item.note = text
-  commitQueue(q, 'loop: note ' + id)
-  console.log('noted    ' + id)
-  return 0
+  finally {
+    releaseQueueLock()
+  }
 }
 
 // A worker's account of its own turn, which the process exit cannot carry.
@@ -3462,7 +3540,7 @@ function workerSlot
 // is what lets the next pick park its lane instead of refusing it.
 function retractCmd
 () {
-  let claim, force, id, item, q, why
+  let id, why
 
   // A queue write must happen in the canonical checkout. `root` is resolved
   // from the script's directory, so a worker running this from its lane
@@ -3484,34 +3562,42 @@ function retractCmd
     console.error('loop: retract wants --why "what superseded it"')
     return 1
   }
-  q = loadQueue()
-  item = q.items.filter(x => x.id == id)[ 0 ]
-  if (item == undefined) {
-    console.error('loop: no queue item ' + id)
-    return 1
+  acquireQueueLock()
+  try {
+    let claim, force, item, q
+
+    q = loadQueue()
+    item = q.items.filter(x => x.id == id)[ 0 ]
+    if (item == undefined) {
+      console.error('loop: no queue item ' + id)
+      return 1
+    }
+    if (item.status == 'done') {
+      console.error('loop: retract refuses ' + id + ': it is done, and its hash is the record')
+      return 1
+    }
+    // Retiring a row is deciding that its work must not land, so it is never a
+    // stranger's call: a live lease makes the row its holder's, and `--force` is
+    // the operator's override.
+    force = flag('--force')
+    claim = Claims.list(loopDir).filter(c => (c.id == id) && liveClaim(c))[ 0 ]
+    if (claim && (ownClaim(claim) == 0) && (force == 0)) {
+      console.error('loop: retract refuses ' + id + ': it is held by ' + holderOf(claim))
+      console.error('      a row is its holder\'s to retire, or pass --force')
+      return 1
+    }
+    item.retracted = why.trim()
+    item.status = 'retired'
+    item.notes = ((item.notes || '').replace(/\s+$/, '').length > 0
+                    ? item.notes.replace(/\s+$/, '') + ' '
+                    : '') + 'RETRACTED: ' + why.trim()
+    commitQueue(q, 'loop: retract ' + id + '\n\nLoop-retract: ' + id)
+    console.log('retracted ' + id + '  ' + item.retracted)
+    return 0
   }
-  if (item.status == 'done') {
-    console.error('loop: retract refuses ' + id + ': it is done, and its hash is the record')
-    return 1
+  finally {
+    releaseQueueLock()
   }
-  // Retiring a row is deciding that its work must not land, so it is never a
-  // stranger's call: a live lease makes the row its holder's, and `--force` is
-  // the operator's override.
-  force = flag('--force')
-  claim = Claims.list(loopDir).filter(c => (c.id == id) && liveClaim(c))[ 0 ]
-  if (claim && (ownClaim(claim) == 0) && (force == 0)) {
-    console.error('loop: retract refuses ' + id + ': it is held by ' + holderOf(claim))
-    console.error('      a row is its holder\'s to retire, or pass --force')
-    return 1
-  }
-  item.retracted = why.trim()
-  item.status = 'retired'
-  item.notes = ((item.notes || '').replace(/\s+$/, '').length > 0
-                  ? item.notes.replace(/\s+$/, '') + ' '
-                  : '') + 'RETRACTED: ' + why.trim()
-  commitQueue(q, 'loop: retract ' + id + '\n\nLoop-retract: ' + id)
-  console.log('retracted ' + id + '  ' + item.retracted)
-  return 0
 }
 
 // Whether this process is the one a lease names: the agent's session id, or the
@@ -3689,8 +3775,6 @@ function tryCmd
 // write that test and promote the row.
 function fileCmd
 () {
-  let area, entry, entries, files, id, lane, n, notes, q, repro, source, title, tryN
-
   // A queue write must happen in the canonical checkout. `root` is resolved
   // from the script's directory, so a worker running this from its lane
   // worktree would edit the LANE's queue -- committing a done row to a branch
@@ -3700,6 +3784,19 @@ function fileCmd
     console.error('loop: file runs from the main checkout; the lanes have their own worktrees')
     return 1
   }
+
+  acquireQueueLock()
+  try {
+    return fileLocked()
+  }
+  finally {
+    releaseQueueLock()
+  }
+}
+
+function fileLocked
+() {
+  let area, entry, entries, files, id, lane, n, notes, q, repro, source, title, tryN
 
   q = loadQueue()
   tryN = option('--try')
@@ -3987,58 +4084,66 @@ function leastLoaded
 // Returns the same shape the command reports, so the two cannot drift.
 function applyMerges
 () {
-  let applied, corrected, i, log, q
+  let log
 
   log = readMerges()
   if (log.length == 0)
     return { log: 0, applied: 0, corrected: 0, problems: [] }
 
-  q = loadQueue()
-  applied = 0
-  corrected = 0
-  i = 0
+  acquireQueueLock()
+  try {
+    let applied, corrected, i, q
 
-  while (i < log.length) {
-    let item, landed, rec
+    q = loadQueue()
+    applied = 0
+    corrected = 0
+    i = 0
 
-    rec = log[ i ]
-    i += 1
-    item = q.items.filter(x => x.id == rec.id)[ 0 ]
-    if (item == undefined)
-      continue
-    // A done row is skipped, but its hash is still checked: a landing whose
-    // commit `land` rewrote names a commit main does not contain, and the row is
-    // done already -- so no later merge would ever correct it. That is the
-    // state main was in when th44 was filed: five rows marked by today's merges.
-    if (item.status == 'done') {
-      landed = landedCommit(item, item.doneHash)
-      if (landed && (landed == item.doneHash) == 0) {
-        item.doneHash = landed
-        corrected += 1
+    while (i < log.length) {
+      let item, landed, rec
+
+      rec = log[ i ]
+      i += 1
+      item = q.items.filter(x => x.id == rec.id)[ 0 ]
+      if (item == undefined)
+        continue
+      // A done row is skipped, but its hash is still checked: a landing whose
+      // commit `land` rewrote names a commit main does not contain, and the row is
+      // done already -- so no later merge would ever correct it. That is the
+      // state main was in when th44 was filed: five rows marked by today's merges.
+      if (item.status == 'done') {
+        landed = landedCommit(item, item.doneHash)
+        if (landed && (landed == item.doneHash) == 0) {
+          item.doneHash = landed
+          corrected += 1
+        }
+        continue
       }
-      continue
+      // Idempotent: a line for an item already marked is skipped, so running
+      // settle twice, or after a crash, changes nothing.
+      landed = landedCommit(item, rec.hash)
+      Queue.finish(q, rec.id, landed == 0 ? rec.hash : landed)
+      // A triage row was gated on a `Loop-proof:` trailer, and the row had no
+      // proof of its own. Write it here, once, so the derived queue says how the
+      // item was gated: `finish` sets the status and hash but knows nothing about
+      // where the gate came from.
+      if (rec.proof && (item.proof == undefined))
+        item.proof = rec.proof
+      if (rec.already)
+        item.note = (item.note ? item.note + ' ' : '') + 'already integrated; nothing merged'
+      applied += 1
     }
-    // Idempotent: a line for an item already marked is skipped, so running
-    // settle twice, or after a crash, changes nothing.
-    landed = landedCommit(item, rec.hash)
-    Queue.finish(q, rec.id, landed == 0 ? rec.hash : landed)
-    // A triage row was gated on a `Loop-proof:` trailer, and the row had no
-    // proof of its own. Write it here, once, so the derived queue says how the
-    // item was gated: `finish` sets the status and hash but knows nothing about
-    // where the gate came from.
-    if (rec.proof && (item.proof == undefined))
-      item.proof = rec.proof
-    if (rec.already)
-      item.note = (item.note ? item.note + ' ' : '') + 'already integrated; nothing merged'
-    applied += 1
+
+    if ((applied == 0) && (corrected == 0))
+      return { log: log.length, applied: 0, corrected: 0, problems: [] }
+
+    commitQueue(q, 'loop: settle ' + applied + (applied == 1 ? ' merge' : ' merges') +
+                   (corrected > 0 ? ', ' + corrected + (corrected == 1 ? ' hash' : ' hashes') : ''))
+    return { log: log.length, applied, corrected, problems: Queue.check(q) }
   }
-
-  if ((applied == 0) && (corrected == 0))
-    return { log: log.length, applied: 0, corrected: 0, problems: [] }
-
-  commitQueue(q, 'loop: settle ' + applied + (applied == 1 ? ' merge' : ' merges') +
-                 (corrected > 0 ? ', ' + corrected + (corrected == 1 ? ' hash' : ' hashes') : ''))
-  return { log: log.length, applied, corrected, problems: Queue.check(q) }
+  finally {
+    releaseQueueLock()
+  }
 }
 
 function settleCmd
@@ -4072,9 +4177,8 @@ function settleCmd
 
 function markCmd
 () {
-  let q, file, i, pairs
+  let file, pairs
 
-  q = loadQueue()
   file = queueFile()
   pairs = args.slice(1)
 
@@ -4083,25 +4187,34 @@ function markCmd
     return 2
   }
 
-  i = 0
+  acquireQueueLock()
+  try {
+    let i, q
 
-  while (i < pairs.length) {
-    let parts, pair
+    q = loadQueue()
+    i = 0
 
-    parts = pairs[ i ].split('=')
-    pair = (parts.length == 2) && (parts[ 1 ].length > 6)
-    if (pair == 0) {
-      console.error('loop: mark wants <id>=<hash>, got ' + pairs[ i ])
-      return 1
+    while (i < pairs.length) {
+      let parts, pair
+
+      parts = pairs[ i ].split('=')
+      pair = (parts.length == 2) && (parts[ 1 ].length > 6)
+      if (pair == 0) {
+        console.error('loop: mark wants <id>=<hash>, got ' + pairs[ i ])
+        return 1
+      }
+      Queue.finish(q, parts[ 0 ], parts[ 1 ])
+      i += 1
     }
-    Queue.finish(q, parts[ 0 ], parts[ 1 ])
-    i += 1
-  }
 
-  Queue.save(file, q)
-  console.log('marked   ' + i + ' item(s) done in ' + file)
-  console.log('next: commit it on the round branch with the record, then: bin/loop.mjs land <n>')
-  return 0
+    Queue.save(file, q)
+    console.log('marked   ' + i + ' item(s) done in ' + file)
+    console.log('next: commit it on the round branch with the record, then: bin/loop.mjs land <n>')
+    return 0
+  }
+  finally {
+    releaseQueueLock()
+  }
 }
 
 function landCmd

@@ -34,6 +34,12 @@ last two hours, not counting the loop's own commits. An item whose files are
 busy is `next`, whatever its status was before.
 
 <!-- loop:queue -->
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch439 | code | a1 | triage | Code Sessions draws a stale list or search reply over the current view | ext/code/sessions.mjs, test/code-sessions-search-race.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

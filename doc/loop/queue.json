@@ -11449,6 +11449,20 @@
       "note": "The fim command asked for a description and then dropped it: the prompt callback called fim(p.dir, p.view) with no message, and inside fim gen() passed the enclosing prompt(type, model) function as its prompt field. Restored the message argument, trimmed the typed text, rebuilt the prompt as the buffer prefix plus '\\n// please insert the following: ' plus the description plus '\\n', and sent that string as prompt. Added test/query-fim-prompt.mjs, which submits the real nested fim prompt and stubs Ollama.generate to inspect the request; at base it failed with 'fim sent a function as the prompt', and after the fix it passes along with test/query-llm-prompt.mjs and npm run check.",
       "doneHash": "96e70fba",
       "proof": "npx mocha --exit --timeout 5000 test/query-fim-prompt.mjs"
+    },
+    {
+      "id": "ch439",
+      "area": "code",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "Code Sessions draws a stale list or search reply over the current view",
+      "files": [
+        "ext/code/sessions.mjs",
+        "test/code-sessions-search-race.mjs"
+      ],
+      "repro": "quit or restart a Code Sessions search while code.searchSessions is pending: viewInit sets searchActive to 0 and fetches the list, then the older search reply overwrites the list with hits; likewise an older code.listSessions reply overwrites newer search results"
     }
   ],
   "measures": {

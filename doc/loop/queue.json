@@ -11807,7 +11807,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "Code Sessions search treats % and _ in the phrase as SQL wildcards",
       "files": [
@@ -11815,7 +11815,9 @@
         "test/main-code-search.mjs"
       ],
       "repro": "Open Code Sessions and search for a phrase containing an underscore or percent sign, e.g. a_b or 100%. searchSessions interpolates the phrase into three LIKE '%...%' patterns without escaping LIKE's own wildcards, so '_' matches every session with any character at that position (so '_' alone matches every non-empty session and '%' alone matches every session) instead of only sessions whose title or message contains that literal text.",
-      "notes": "Found reading js/main-code-search.mjs after pick --claim exited 2 with TRY.md exhausted and all open triage rows claimed by other workers."
+      "notes": "Found reading js/main-code-search.mjs after pick --claim exited 2 with TRY.md exhausted and all open triage rows claimed by other workers.",
+      "doneHash": "2f453b67",
+      "proof": "npx mocha --exit test/main-code-search.mjs"
     },
     {
       "id": "ch456",

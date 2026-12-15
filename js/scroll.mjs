@@ -38,7 +38,6 @@ function getLineHeightPx
 // True when the surface is showing its end, within a few pixels: a fractional
 // scroll (hidpi, a zoom) can stop just short of the exact bottom and a reader
 // there still means "follow the listing".
-export
 function atEnd
 (surf) {
   return Math.abs((surf.scrollHeight - Math.ceil(surf.scrollTop)) - surf.clientHeight) < 10

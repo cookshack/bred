@@ -1274,7 +1274,7 @@ function init
   Cmd.add('switch-to-buf', (u, we) => {
                              let el, id, buf
 
-                             el = we.e.target.closest('[data-buf-id]')
+                             el = we?.e?.target?.closest?.('[data-buf-id]')
                              id = el?.dataset?.bufId
                              buf = Buf.find(b => b.id == id)
                              if (buf) {

@@ -34,6 +34,12 @@ last two hours, not counting the loop's own commits. An item whose files are
 busy is `next`, whatever its status was before.
 
 <!-- loop:queue -->
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch415 | code | a3 | triage | the Code buffer's toggle details and toggle question option commands throw a TypeError from the Execute prompt | ext/code/code.mjs, test/code-eventless-toggles.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

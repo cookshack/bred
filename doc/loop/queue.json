@@ -11022,6 +11022,21 @@
       "note": "VC Annotate's show command read we.e.target.dataset.hash before checking we, so running it from the Execute prompt (Cmd.exec passes no event) threw Cannot read properties of undefined instead of using its lineCommit() fallback. Guarded the clicked hash with we?.e?.target?.dataset?.hash and added test/vc-annotate-show.mjs, which fails at base with that TypeError and passes after the guard, asserting git-show is spawned for the point line's commit.",
       "doneHash": "0f6603aa",
       "proof": "npx mocha --exit test/vc-annotate-show.mjs"
+    },
+    {
+      "id": "ch415",
+      "area": "code",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the Code buffer's toggle details and toggle question option commands throw a TypeError from the Execute prompt",
+      "files": [
+        "ext/code/code.mjs",
+        "test/code-eventless-toggles.mjs"
+      ],
+      "repro": "open a Code buffer and run A-x Execute prompt -> toggle details or toggle question option (or Cmd.exec with no event): both handlers read we.e.target.closest before any guard, so they throw Cannot read properties of undefined (reading 'e') instead of doing nothing when no message tool or option was clicked",
+      "notes": "both commands are registered with Cmd.add and only expect a click target; sibling commands toggleSubagentFilter and selectSubagent guard we?.e?.target?.closest?. and return on null. Probe with setupPanes + Code.init and Cmd.exec(name, { mode: Mode.get('code') }, 0) reproduced both TypeErrors."
     }
   ],
   "measures": {

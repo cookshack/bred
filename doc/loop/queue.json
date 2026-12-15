@@ -11107,7 +11107,8 @@
         "test/code-sessions-eventless.mjs"
       ],
       "repro": "in a Code Sessions buffer run A-x Execute prompt and pick Open Code Session or Delete Session (or Cmd.exec with no event): openCodeSession reads we.e.target and deleteSession reads we.e.target.dataset.sessionId before any guard, so both throw Cannot read properties of undefined (reading 'e') instead of doing nothing when no row was clicked",
-      "notes": "Probe with setupPanes + Sessions.init([], {}) + Cmd.exec('open code session', { mode: Mode.get('Code Sessions') }, 0) and the delete command reproduced TypeError Cannot read properties of undefined (reading 'e') for both. Sibling rows ch412/ch414/ch415/ch417 fixed the same eventless we.e shape."
+      "notes": "Probe with setupPanes + Sessions.init([], {}) + Cmd.exec('open code session', { mode: Mode.get('Code Sessions') }, 0) and the delete command reproduced TypeError Cannot read properties of undefined (reading 'e') for both. Sibling rows ch412/ch414/ch415/ch417 fixed the same eventless we.e shape.",
+      "note": "Guarded open code session and delete session against a missing event/target and a missing data-session-id, so both do nothing when run from the Execute prompt instead of throwing on we.e.target. Added test/code-sessions-eventless.mjs, which failed at base with TypeError Cannot read properties of undefined (reading 'e') for both commands and passes after the guard; test/code-sessions.mjs (48 tests) and npm run check stayed green and the suite passed at the rebased tip."
     }
   ],
   "measures": {

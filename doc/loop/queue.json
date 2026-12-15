@@ -11445,7 +11445,8 @@
         "ext/query/query.mjs",
         "test/query-fim-prompt.mjs"
       ],
-      "repro": "run M-x fim from a buffer, type a description and submit: fim(p.dir, p.view) is called without the message and gen() passes the outer prompt() function as the prompt field, so Ollama never receives the description or the buffer prefix the fim code originally built"
+      "repro": "run M-x fim from a buffer, type a description and submit: fim(p.dir, p.view) is called without the message and gen() passes the outer prompt() function as the prompt field, so Ollama never receives the description or the buffer prefix the fim code originally built",
+      "note": "The fim command asked for a description and then dropped it: the prompt callback called fim(p.dir, p.view) with no message, and inside fim gen() passed the enclosing prompt(type, model) function as its prompt field. Restored the message argument, trimmed the typed text, rebuilt the prompt as the buffer prefix plus '\\n// please insert the following: ' plus the description plus '\\n', and sent that string as prompt. Added test/query-fim-prompt.mjs, which submits the real nested fim prompt and stubs Ollama.generate to inspect the request; at base it failed with 'fim sent a function as the prompt', and after the fix it passes along with test/query-llm-prompt.mjs and npm run check."
     }
   ],
   "measures": {

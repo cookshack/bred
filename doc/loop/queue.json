@@ -11231,6 +11231,21 @@
       ],
       "repro": "in a buffer run match lines (or match buffers) and submit '[': ext/search-lines/search-lines.mjs:95 and ext/search-buffers/search-buffers.mjs:39 call new RegExp(needle, 'i') with no catch, so the prompt callback throws SyntaxError Invalid regular expression out through Cmd.run instead of reporting the bad pattern and leaving the buffer alone; js/ed.mjs:266 does the same for flush lines regex / keep lines regex. All three are user input typed at a prompt, and js/point.mjs:551 already catches the same bad-pattern case, saying an invalid pattern is a miss, not an exception through Cmd.run.",
       "notes": "Found reading the new RegExp sites after pick --claim exited 2 on a dry queue: three in-process compilations take a prompt needle unescaped and uncaught; js/switch.mjs escapes, js/shell.mjs escapes, js/point.mjs catches. Rule: a RegExp built from a prompt string must catch SyntaxError and report the bad pattern instead of throwing out of the prompt callback."
+    },
+    {
+      "id": "ch427",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "Hex self insert ignores every real key event: the guard tests we.key, but Em supplies we.e.key",
+      "files": [
+        "ext/hex/hex.mjs",
+        "test/hex-eventless.mjs"
+      ],
+      "repro": "in a Hex buffer press a printable key: ext/hex/hex.mjs insert returns because we?.key is undefined (Em wraps the key event and puts it at we.e.key), so the byte is never written; the eventless guard must test we?.e?.key and the modifier check must read we.e.key",
+      "notes": "Found from ch421: it added guard we?.key==undefined to stop the eventless Execute-prompt TypeError, but ch424's carried attempt showed Em's wrapped event has we.e.key, so every real key now returns early. The hex insert path is untested in the suite, so the full suite stayed green."
     }
   ],
   "measures": {

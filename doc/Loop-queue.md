@@ -40,6 +40,7 @@ busy is `next`, whatever its status was before.
 |----|------|------|--------|-------|-------|
 | ch424 | core | a2 | triage | the Wode self insert command throws from the Execute prompt instead of doing nothing | js/wode.mjs, test/wode-selfinsert-eventless.mjs |
 | ch426 | core | a3 | triage | a malformed regex in match lines, match buffers or the flush/keep lines regex commands throws SyntaxError instead of reporting it | js/ed.mjs, ext/search-lines/search-lines.mjs, ext/search-buffers/search-buffers.mjs, test/invalid-regex.mjs |
+| ch427 | core | a1 | triage | Hex self insert ignores every real key event: the guard tests we.key, but Em supplies we.e.key | ext/hex/hex.mjs, test/hex-eventless.mjs |
 
 ## Done
 

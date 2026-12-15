@@ -11689,7 +11689,8 @@
         "test/man-parse.mjs"
       ],
       "repro": "ManParse.parse('.Dd t\\n.Dt T 1\\n.Os\\n.Sh NAME\\n.Nm constructor\\n') prints no name, and .Xr constructor 1 prints only '1'; groff -Tutf8 -mdoc prints 'constructor' and 'constructor(1)'. mdocInlineNames, mdocNoArg and mdocEncloseNames are plain objects keyed by page names, so mdocInline's mdocInlineNames[args[end]] == undefined sees Object.prototype.constructor as an inline macro and ends the argument list before the name; manFontStyles, manFontCopies, tableCellMacros, tableRequests, manMacroNames, spaceUnits, escapeChars and escapeIgnored in the same module are plain too.",
-      "notes": "Same rule as mh8/mh9, which set the prototype of fonts/predefinedStrings/predefinedRegisters and man-roff's maps to null but left the mdoc/man table maps in js/man-parse.mjs plain."
+      "notes": "Same rule as mh8/mh9, which set the prototype of fonts/predefinedStrings/predefinedRegisters and man-roff's maps to null but left the mdoc/man table maps in js/man-parse.mjs plain.",
+      "note": "Gave every remaining page-keyed lookup table in js/man-parse.mjs a null prototype (mdocInlineNames, mdocNoArg, mdocEncloseNames, manFontStyles, manFontCopies, tableCellMacros, tableRequests, manMacroNames, spaceUnits, escapeChars, escapeIgnored, mdocAtNames, mdocLbNames, and the local mdocStandard/mdocListStart maps), matching mh8/mh9. Red at base: the new prototype tests failed with the Nm paragraph missing (0 !== 1) and Xr constructor 1 printing '1' instead of 'constructor(1)'; green after with test/man-parse.mjs 428 passing, man-parse/man-roff/man-render/man-char 507 passing, npm run check clean, suite ok at the integrated tip."
     },
     {
       "id": "ch450",

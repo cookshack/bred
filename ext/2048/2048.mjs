@@ -30,13 +30,13 @@ function init
 
                       restart = globalThis.document.getElementById('two048-restart')
 
-                      game.addEventListener('2048:game-won', () => {
-                                                               restart.innerHTML = '😎'
-                                                             })
+                      game.addEventListener('game-won', () => {
+                                                          restart.innerHTML = '😎'
+                                                        })
 
-                      game.addEventListener('2048:game-lost', () => {
-                                                                restart.innerHTML = '😑'
-                                                              })
+                      game.addEventListener('game-lost', () => {
+                                                           restart.innerHTML = '😑'
+                                                         })
                     })
   }
 

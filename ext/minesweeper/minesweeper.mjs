@@ -30,13 +30,13 @@ function init
 
                       restart = globalThis.document.getElementById('minesweeper-restart')
 
-                      sweeper.addEventListener('minesweeper:game-won', () => {
-                                                                         restart.innerHTML = '😎'
-                                                                       })
+                      sweeper.addEventListener('game-won', () => {
+                                                             restart.innerHTML = '😎'
+                                                           })
 
-                      sweeper.addEventListener('minesweeper:game-lost', () => {
-                                                                          restart.innerHTML = '😑'
-                                                                        })
+                      sweeper.addEventListener('game-lost', () => {
+                                                              restart.innerHTML = '😑'
+                                                            })
                     })
   }
 

@@ -34,6 +34,12 @@ last two hours, not counting the loop's own commits. An item whose files are
 busy is `next`, whatever its status was before.
 
 <!-- loop:queue -->
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch420 | core | a3 | triage | the Css Rules Computed command throws from the Execute prompt instead of showing Pane.current() | ext/step/step.mjs, test/step-eventless.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

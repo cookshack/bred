@@ -11111,6 +11111,21 @@
       "note": "Guarded open code session and delete session against a missing event/target and a missing data-session-id, so both do nothing when run from the Execute prompt instead of throwing on we.e.target. Added test/code-sessions-eventless.mjs, which failed at base with TypeError Cannot read properties of undefined (reading 'e') for both commands and passes after the guard; test/code-sessions.mjs (48 tests) and npm run check stayed green and the suite passed at the rebased tip.",
       "doneHash": "743d0362",
       "proof": "npx mocha --exit test/code-sessions-eventless.mjs"
+    },
+    {
+      "id": "ch420",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "hunt",
+      "title": "the Css Rules Computed command throws from the Execute prompt instead of showing Pane.current()",
+      "files": [
+        "ext/step/step.mjs",
+        "test/step-eventless.mjs"
+      ],
+      "repro": "in a Css Rules buffer run A-x Execute prompt and pick Computed (or Cmd.exec with no event): computed() tests if (we.e) before any guard, so it throws TypeError Cannot read properties of undefined (reading 'e') instead of taking the else branch that reads Pane.current(), the plain fallback it was written for",
+      "notes": "Probe from the eventless Cmd.add hunt: Cmd.add handlers that dereference the second we argument without optional chaining before a guard. Sibling rows ch412/ch414/ch415/ch417/ch419 fixed the we.e.target shape; this one is the branch that already has an eventless else."
     }
   ],
   "measures": {

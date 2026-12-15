@@ -477,7 +477,7 @@ function initQR
     st.from = st.fromBuf.text()
     st.to = st.toBuf.text()
     if (st.from.length == 0) {
-      st.from = st.fromBuf.placeholder
+      st.from = st.fromBuf.placeholder || ''
       if (st.from.length == 0) {
         Mess.toss('Empty')
         return

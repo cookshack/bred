@@ -11430,7 +11430,8 @@
       ],
       "repro": "run a query chat against a fetch whose SSE stream contains a line 'data: {oops' or an error frame 'data: {\"error\":\"boom\"}'; JSON.parse/json.choices[0] throws inside the reader.read callback, the fetch promise's catch never sees it, the read loop stops, cbEnd never runs and the buffer stays busy",
       "doneHash": "52d4ad41",
-      "proof": "npx mocha --exit test/query-chat-stream.mjs"
+      "proof": "npx mocha --exit test/query-chat-stream.mjs",
+      "note": "ext/query/query.mjs chat() now catches JSON.parse on an SSE line, reports a data frame carrying error instead of dereferencing missing choices, and skips a delta when choices is absent. The read promise is not returned to go()'s catch, so the old throw became an unhandled rejection that stopped the stream and left the buffer busy. Added test/query-chat-stream.mjs: at base both pins failed with SyntaxError (malformed frame) and TypeError reading choices[0] (error frame), and with the fix both pass; query-llm-prompt, query-subtool, query-question and query-path stayed green. Found by a JSON.parse audit: 15 call sites in js/ and ext/ (lib/node_modules excluded), 3 unguarded — the two query.mjs stream parses (this row) and js/main.mjs's Unix-socket handler at line 1121, left unfiled because its proof needs a main-process harness."
     },
     {
       "id": "ch438",

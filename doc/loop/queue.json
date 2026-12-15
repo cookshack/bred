@@ -11726,6 +11726,21 @@
       "doneHash": "4e71a71d",
       "proof": "npx mocha --exit test/rich-anchor.mjs",
       "note": "js/bred.mjs's open externally handler built [data-target=\"...\"] from the raw #fragment, so a Rich heading whose text contains a double quote (or backslash) produced an invalid selector and querySelector threw a DOMException instead of scrolling. Escaped the attribute value as a CSS string (quotes, backslashes and control characters) like js/dir.mjs's ch447 fix. Red test test/rich-anchor.mjs failed with the DOMException; green after the change. Proof: npx mocha --exit test/rich-anchor.mjs; npm run check clean; merge suite ok at 4e71a71d."
+    },
+    {
+      "id": "ch452",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "Dom.append silently drops the number 0 as text content",
+      "files": [
+        "js/dom.mjs",
+        "test/dom-css.mjs"
+      ],
+      "repro": "Dom.append accepts a number as text content (typeof content == 'number' branch), but its outer 'if (content)' skips 0 as falsy, so Dom.append(el, 0) appends nothing; test/dom-css.mjs only checks 3. Reproduce: Dom.append(d, 0) leaves d.childNodes empty instead of containing the text '0'.",
+      "notes": "Found reading js/dom.mjs after pick exited 2 on an empty queue. append's contract says text OR element OR array, and the number branch proves numbers are content; 0 is the only number it drops."
     }
   ],
   "measures": {

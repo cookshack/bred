@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch450 | core | a2 | triage | a stale LSP reply overwrites the Assist sidebar's Def, Callers and Signature after the cursor moves | ext/assist/assist.mjs, test/assist-callers-race.mjs |
+| ch452 | core | a1 | triage | Dom.append silently drops the number 0 as text content | js/dom.mjs, test/dom-css.mjs |
 
 ## Done
 

@@ -78,12 +78,13 @@ async function shownCommit
   return p
 }
 
-// Answer `git log --format=%H` (the list `<` and `>` ask for) with `hashes`,
-// while every other command keeps going through the harness. The shell channel
-// the run listens on is the one `setupPanes` collects, so the answer is emitted
-// to it the way test/pane-shell.mjs emits a command's output.
+// Answer `git log --format=%H` (the list `<` and `>` ask for) with `hashes`, or
+// with `fail` for a git that refused, while every other command keeps going
+// through the harness. The shell channel the run listens on is the one
+// `setupPanes` collects, so the answer is emitted to it the way
+// test/pane-shell.mjs emits a command's output.
 function fakeLog
-(hashes) {
+(hashes, fail) {
   let f, prev
 
   f = { ran: [] }
@@ -100,7 +101,7 @@ function fakeLog
 
                                  h = panes.shellChans[ch]
                                  if (h)
-                                   h({ stdout: hashes.join('\n') + '\n', close: 1, code: 0 })
+                                   h(fail || { stdout: hashes.join('\n') + '\n', close: 1, code: 0 })
                                }, 0)
                                return ch
                              }
@@ -108,6 +109,15 @@ function fakeLog
                            } }
   f.restore = () => globalThis.tron = prev
   return f
+}
+
+// The git command the step ran, as the argument list it passed.
+function gitArgs
+(f) {
+  let c
+
+  c = f.ran.find(a => a[2] == 'git')
+  return c ? c[3] : 0
 }
 
 // The git-show the app spawned, as the argument list it passed.
@@ -208,8 +218,8 @@ test('commit step', 'next commit shows the newer commit above it in the log',
        }
        deepEqual(shownArgs(f), [ '--no-prefix', 'def5678' ],
                  'the commit above abc1234 was not shown')
-       equal(f.ran.some(a => a[3]?.includes('--format=%H')) ? 1 : 0, 1,
-             'the log was not asked for its commits')
+       deepEqual(gitArgs(f), [ '--no-pager', 'log', '--format=%H' ],
+                 'the log was not asked for its commits without the pager')
      })
 
 test('commit step', 'previous commit shows the older commit below it in the log',
@@ -255,6 +265,25 @@ test('commit step', 'a commit with no log behind it says so instead of throwing'
        p.buf.vars('vc equal').args = undefined
        Cmd.runMo('next commit', 'Equal')
        equal(Mess.messages().at(-1)?.text, 'No log to find the next commit in')
+     })
+
+// When git itself refuses, the bar says why instead of only that it failed: the
+// run concatenates stdout and stderr, so the reason is in the text the callback
+// got and was being thrown away with the bad code.
+test('commit step', 'a refused git log is reported with git\'s own message',
+     async () => {
+       let f
+
+       await shownCommit()
+       f = fakeLog([], { stdout: 'fatal: not a git repository\n', close: 1, code: 128 })
+       try {
+         Cmd.runMo('next commit', 'Equal')
+         await waitFor(() => String(Mess.messages().at(-1)?.text).startsWith('git log failed') ? 1 : 0)
+       }
+       finally {
+         f.restore()
+       }
+       equal(Mess.messages().at(-1)?.text, 'git log failed: fatal: not a git repository')
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

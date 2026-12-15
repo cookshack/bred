@@ -1950,16 +1950,21 @@ function initEqual
       Mess.yell('No log to find the next commit in')
       return
     }
-    // The same log, as full hashes: `--oneline` is what the buffer showed, and
-    // `--no-decorate` names nothing here. A `-S term` and any range stay, so a
-    // search log steps through its own hits.
-    args = [ 'log', '--format=%H', ...args.filter(a => ((a == '--oneline') || (a == '--no-decorate')) ? 0 : 1) ]
+    // The same log, as full hashes: the subcommand moves in front of the
+    // options, `--oneline` is what the buffer showed, and `--no-decorate` names
+    // nothing here. A `-S term` and any range stay, so a search log steps
+    // through its own hits. `--no-pager` because the command runs on a pty
+    // (js/main-shell-run.mjs): with stdout a tty git starts the pager, which
+    // sits waiting for a keypress the run will never send, or exits non-zero
+    // itself, and either way the list never arrives.
+    args = [ '--no-pager', 'log', '--format=%H',
+             ...args.filter(a => ((a == 'log') || (a == '--oneline') || (a == '--no-decorate')) ? 0 : 1) ]
     dir = b.dir
     Shell.runToString(dir, 'git', args, 0, (str, code) => {
                                              let hashes, i, target
 
                                              if (code) {
-                                               Mess.yell('git log failed')
+                                               Mess.yell('git log failed: ' + (String(str).trim().split('\n')[0] || code))
                                                return
                                              }
                                              hashes = str.split('\n').filter(l => l.length)

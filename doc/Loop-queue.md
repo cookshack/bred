@@ -34,6 +34,12 @@ last two hours, not counting the loop's own commits. An item whose files are
 busy is `next`, whatever its status was before.
 
 <!-- loop:queue -->
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch467 | core | a2 | triage | the Assist sidebar shows percent-encoded file URI paths | ext/assist/assist.mjs, test/assist-uri.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

@@ -224,6 +224,8 @@ function init
   (u, we) {
     let p, w
 
+    if (we?.e?.key == undefined)
+      return
     p = Pane.current()
     w = p.view.ele.querySelector('.execute-w')
     if (Css.has(w, 'execute-w')) {

@@ -39,7 +39,6 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch406 | core | a3 | triage | Docker stop by clicking a row edits the point's line instead of the clicked row | ext/docker/docker.mjs, test/docker.mjs |
-| ch407 | code | a1 | triage | a Code buffer's lint opt is set with buf.opt, which is a getter, so the write is ignored | ext/code/code.mjs, ext/code/sessions.mjs, test/code-lint-opt.mjs |
 | ch408 | core | a2 | triage | context-menu step and spell commands read the clamped menu position instead of the click | ext/step/step.mjs, ext/spell/spell.mjs, test/context-click.mjs |
 
 ## Done
@@ -653,6 +652,7 @@ busy is `next`, whatever its status was before.
 | ch403 | code | a3 | done:b222bde0 | loop workers and fresh Code buffers default to goat deepseek-v4.1-flash, not synthetic 12/14 | bin/loop-run.mjs, ext/code/code.mjs, test/loop.mjs, test/code-default-model.mjs |
 | ch404 | core | a1 | done:2820b917 | search-lines and search-buffers 'select in other pane' reads the result buffer after switching panes | ext/search-lines/search-lines.mjs, ext/search-buffers/search-buffers.mjs, test/search-lines.mjs, test/search-buffers.mjs |
 | ch405 | core | a2 | done:e0ee60c7 | a code.mounts.extra entry of ~ is labelled with the full home path, not ~ | js/main-code-mounts.mjs, test/main-code-mounts.mjs |
+| ch407 | code | a1 | done:32fb0521 | a Code buffer's lint opt is set with buf.opt, which is a getter, so the write is ignored | ext/code/code.mjs, ext/code/sessions.mjs, test/code-lint-opt.mjs |
 
 ## Retired
 

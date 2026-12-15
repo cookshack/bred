@@ -10882,7 +10882,7 @@
       "area": "code",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "a Code buffer's lint opt is set with buf.opt, which is a getter, so the write is ignored",
       "files": [
@@ -10891,7 +10891,9 @@
         "test/code-lint-opt.mjs"
       ],
       "repro": "set core.lint.enabled false globally and open a Code buffer: ext/code/code.mjs and ext/code/sessions.mjs call buf.opt('core.lint.enabled', 1), but buf.opt(name) only reads and ignores the second argument, so the buffer keeps the global false instead of the true the code asks for; use buf.opts.set",
-      "notes": "found reading buf.mjs's opt() signature against its call sites; a probe with setupPanes + Code.init + Cmd.run('code') showed buf.opts.get('core.lint.enabled') undefined and buf.opt false"
+      "notes": "found reading buf.mjs's opt() signature against its call sites; a probe with setupPanes + Code.init + Cmd.run('code') showed buf.opts.get('core.lint.enabled') undefined and buf.opt false",
+      "doneHash": "32fb0521",
+      "proof": "npx mocha --exit test/code-lint-opt.mjs"
     },
     {
       "id": "ch408",

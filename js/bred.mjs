@@ -297,6 +297,16 @@ function saveAndX
                      })
 }
 
+// Escape a value for the quoted string of a CSS attribute selector. A heading
+// target may hold a double quote, a backslash or a control character, and
+// interpolating it raw into `[data-target="..."]` makes an invalid selector, so
+// querySelector throws instead of finding the heading.
+function cssAttr
+(value) {
+  return String(value)
+    .replace(/[\\"\x00-\x1f\x7f]/g, ch => '\\' + ch.charCodeAt(0).toString(16) + ' ')
+}
+
 export
 function initCmds
 () {
@@ -714,7 +724,7 @@ function initCmds
                                    let p, target
 
                                    p = Pane.current()
-                                   target = p.view.ele?.querySelector('[data-target="' + url.slice(1) + '"]')
+                                   target = p.view.ele?.querySelector('[data-target="' + cssAttr(url.slice(1)) + '"]')
                                    if (target)
                                      target.scrollIntoView()
                                    else

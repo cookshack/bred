@@ -11001,7 +11001,8 @@
         "test/step-dom.mjs"
       ],
       "repro": "open a Dom buffer (ext/step) and click a row's class text or any attribute name/value: the row is not selected and its CSS rules do not open, because the .dom-el-css and .dom-el-attrs cells are siblings in the .dom-el-line flex row with no data-run/data-id, while only .dom-el-name carries data-run select; select() also reads we.e.target.previousElementSibling, which only works when the clicked cell is .dom-el-name.",
-      "notes": "Row .dom-el-line has cells pm (data-run expand), name (data-run select), css, attrs. Arm css/attrs (and attrs children climb to attrs) with select and find the row's .dom-el-pm from closest('.dom-el-line') so every cell of the row selects it."
+      "notes": "Row .dom-el-line has cells pm (data-run expand), name (data-run select), css, attrs. Arm css/attrs (and attrs children climb to attrs) with select and find the row's .dom-el-pm from closest('.dom-el-line') so every cell of the row selects it.",
+      "note": "Fixed ext/step/step.mjs's Dom row: armed the .dom-el-css and .dom-el-attrs cells with data-run select (clicks on attribute name/value children climb to .dom-el-attrs), and changed select() to find the row's .dom-el-pm via closest('.dom-el-line') with a pmUnderPoint() fallback instead of previousElementSibling, which only matched the tag name cell. Added two tests in test/step-dom.mjs for clicking a class cell and an attribute value; both failed at base (row never got dom-active) and pass after, with test/step-dom.mjs 7 passing and npm run check clean."
     },
     {
       "id": "ch414",

@@ -106,15 +106,12 @@ function init
   (other) {
     let p, line, lines
 
-    if (other)
-      Pane.nextOrSplit()
     p = Pane.current()
-
     lines = p.buf.vars('Search Buffers').lines
     if (lines)
       line = lines[Ed.bepRow(p.view, p.view.bep)]
 
-    go(p, line)
+    goto(line, other)
   }
 
   function rerun

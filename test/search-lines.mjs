@@ -75,6 +75,48 @@ test('rerun', 'names a missing source buffer instead of scanning nothing',
        equal(err?.message, 'Missing source buffer')
      })
 
+async function shown
+(pane, buf, ms) {
+  let start
+
+  start = Date.now()
+  while ((Date.now() - start) < ms) {
+    if (pane.buf == buf)
+      return true
+    await new Promise(r => setTimeout(r, 10))
+  }
+  return false
+}
+
+test('select', 'select in other pane opens the source in the other pane',
+     async () => {
+       let panes, other, result, source, switched
+
+       panes = setupPanes()
+       await waitFor(() => panes.pA.view?.ready && panes.pB.view?.ready)
+
+       other = fileBuf('other.txt')
+       source = fileBuf('src.txt')
+       await setBuf(panes.pA, other)
+       await waitFor(() => other.anyView())
+
+       result = Buf.add('SL: content', 'Search Lines', Ed.divW(0, 0, { hideMl: 1 }), '/tmp')
+       result.addMode('view')
+       result.vars('Search Lines').lines = [ { text: 'the file content',
+                                               from: 0,
+                                               row: 0,
+                                               buf: source } ]
+       await setBuf(panes.pB, result)
+       await waitFor(() => panes.pB.view?.ready)
+       panes.pB.focus()
+
+       Cmd.run('select in other pane', result)
+       switched = await shown(panes.pA, source, 300)
+
+       equal(switched, true,
+             'the other pane must show the buffer the result line came from')
+     })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[ 0 ],
                                                            () => {
                                                              globalThis.beforeEach(() => SearchLines.init())

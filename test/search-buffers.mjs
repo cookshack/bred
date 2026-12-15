@@ -70,6 +70,35 @@ test('select', 'opens the buffer a result line came from',
        equal(switched, true, 'the pane must show the buffer the result line came from')
      })
 
+test('select', 'select in other pane opens the source in the other pane',
+     async () => {
+       let panes, other, result, source, switched
+
+       panes = setupPanes()
+       await waitFor(() => panes.pA.view?.ready && panes.pB.view?.ready)
+
+       other = fileBuf('other.txt')
+       source = fileBuf('src.txt')
+       await setBuf(panes.pA, other)
+       await waitFor(() => other.anyView())
+
+       result = Buf.add('Search Buffers: needle', 'Search Buffers', Ed.divW(0, 0, { hideMl: 1 }), '/tmp')
+       result.addMode('view')
+       result.vars('Search Buffers').lines = [ { text: 'needle here',
+                                                 from: 0,
+                                                 row: 2,
+                                                 buffer: source } ]
+       await setBuf(panes.pB, result)
+       await waitFor(() => panes.pB.view?.ready)
+       panes.pB.focus()
+
+       Cmd.run('select in other pane', result)
+       switched = await shown(panes.pA, source, 300)
+
+       equal(switched, true,
+             'the other pane must show the buffer the result line came from')
+     })
+
 // `rerun` is bound to `g` in the results mode, so pressing it must re-read the
 // buffers rather than throw. Today its last statement is Mess.toss('FIX'): the
 // key is a placeholder that reaches the user as an error.

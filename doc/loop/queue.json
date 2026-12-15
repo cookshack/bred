@@ -11637,7 +11637,8 @@
       ],
       "repro": "have a file or directory whose name contains a double quote (for example a\"b) and scroll or move the cursor in the Dir listing: js/dir.mjs builds '.dir-name[data-path=\"' + path + '\"]' and hands it to querySelector at lines 209, 216 and 360 without escaping, so the selector is invalid and querySelector throws a DOMException instead of keeping the cursor on the row; the name lookup should compare dataset.path directly, as selectFile already compares dataset.name",
       "doneHash": "182b2745",
-      "proof": "npx mocha --exit test/dir-quote.mjs"
+      "proof": "npx mocha --exit test/dir-quote.mjs",
+      "note": "Dir's row lookups built '.dir-name[data-path=\"' + path + '\"]' raw, so a filename holding a double quote made querySelector throw an invalid-selector DOMException during redraw and cursor moves. Added nameAt/cssAttr to hex-escape backslash, quotes and control characters for the attribute string and routed putByIndex and redraw through it. Pinned by test/dir-quote.mjs, which opens a Dir listing with an entry named a\"b: red at base (DOMException from happy-dom), green after the fix; test/dir-quote.mjs test/dir-scroll.mjs test/dir-click.mjs pass (22 tests) and npm run check is clean."
     },
     {
       "id": "ch448",

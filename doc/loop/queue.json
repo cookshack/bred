@@ -11455,7 +11455,7 @@
       "area": "code",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "Code Sessions draws a stale list or search reply over the current view",
       "files": [
@@ -11463,7 +11463,9 @@
         "test/code-sessions-search-race.mjs"
       ],
       "repro": "quit or restart a Code Sessions search while code.searchSessions is pending: viewInit sets searchActive to 0 and fetches the list, then the older search reply overwrites the list with hits; likewise an older code.listSessions reply overwrites newer search results",
-      "note": "Code Sessions draws the session list and search results into the same pane from two async IPC replies. Added a per-buffer draw generation (nextDrawSeq/currentDrawSeq) taken by fetchSessionList and showSearchResults, and dropped any reply older than the newest request in showSessions/showSearchResults. New test/code-sessions-search-race.mjs holds both replies pending and resolves them out of order in both directions: it failed at base with the stale reply painting over the current view and passed after the guard; code-sessions.mjs, main-code-search.mjs and npm run check are green."
+      "note": "Code Sessions draws the session list and search results into the same pane from two async IPC replies. Added a per-buffer draw generation (nextDrawSeq/currentDrawSeq) taken by fetchSessionList and showSearchResults, and dropped any reply older than the newest request in showSessions/showSearchResults. New test/code-sessions-search-race.mjs holds both replies pending and resolves them out of order in both directions: it failed at base with the stale reply painting over the current view and passed after the guard; code-sessions.mjs, main-code-search.mjs and npm run check are green.",
+      "doneHash": "80af72bc",
+      "proof": "npx mocha --exit test/code-sessions-search-race.mjs"
     },
     {
       "id": "ch440",

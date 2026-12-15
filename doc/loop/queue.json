@@ -11135,7 +11135,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "hunt",
       "title": "the Hex self insert command throws from the Execute prompt instead of doing nothing",
       "files": [
@@ -11144,7 +11144,8 @@
       ],
       "repro": "in a Hex buffer run A-x Execute prompt and pick self insert (or Cmd.exec with no event): insert() reads we.key before any guard, so it throws TypeError Cannot read properties of undefined (reading 'key') instead of doing nothing when no key was typed",
       "notes": "Probe from the eventless Cmd.add hunt: Cmd.add handlers that dereference the second we argument without optional chaining before a guard. Sibling rows ch412/ch414/ch415/ch417/ch419 fixed we.e.target; this is we.key on the mode-scoped self insert.",
-      "note": "Hex's self insert command read we.key without a guard, so running it from the A-x Execute prompt (Cmd.exec passes no event) threw TypeError Cannot read properties of undefined (reading 'key') instead of doing nothing. Added an early return when we?.key is undefined and pinned it with test/hex-eventless.mjs, which failed at base with that TypeError and passes after; test/hex.mjs and npm run check stayed green, merge gate red at base and green after rebase, suite ok at babbd829, landed at 5e87e8db."
+      "doneHash": "d7e393fa",
+      "proof": "npx mocha --exit test/hex-eventless.mjs"
     },
     {
       "id": "ch422",

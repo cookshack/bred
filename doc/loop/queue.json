@@ -11258,7 +11258,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "the Execute prompt's self insert command throws a TypeError when run with no event",
       "files": [
@@ -11266,7 +11266,9 @@
         "test/execute-selfinsert-eventless.mjs"
       ],
       "repro": "in an Execute buffer run A-x Execute prompt and pick self insert (or Cmd.exec('self insert', executeBuf, 0)): selfIns reads we.e.key with no guard, so it throws TypeError Cannot read properties of undefined (reading 'e') instead of doing nothing when no key was typed. Sibling rows ch421/ch424/ch425 fixed the same eventless shape for Hex, Wode and add char to search; the earlier hunt only read inline Cmd.add callbacks, so the named selfIns handler in js/exec.mjs was missed.",
-      "note": "The Execute mode self insert handler in js/exec.mjs read we.e.key without a guard, so running it with no event (Cmd.exec('self insert', executeBuf, 0), as the Execute prompt does) threw TypeError Cannot read properties of undefined (reading 'e'); guarded it with we?.e?.key == undefined and return. Added test/execute-selfinsert-eventless.mjs: it failed at base with that TypeError and passes after (2 passing), also pinning that a real key event still adds its char to the needle; test/exec.mjs passes (21 passing), npm run check clean, merge gate red at base and green after rebase, suite ok at cee22cae, landed at a9b84665."
+      "note": "The Execute mode self insert handler in js/exec.mjs read we.e.key without a guard, so running it with no event (Cmd.exec('self insert', executeBuf, 0), as the Execute prompt does) threw TypeError Cannot read properties of undefined (reading 'e'); guarded it with we?.e?.key == undefined and return. Added test/execute-selfinsert-eventless.mjs: it failed at base with that TypeError and passes after (2 passing), also pinning that a real key event still adds its char to the needle; test/exec.mjs passes (21 passing), npm run check clean, merge gate red at base and green after rebase, suite ok at cee22cae, landed at a9b84665.",
+      "doneHash": "cee22cae",
+      "proof": "npx mocha --exit test/execute-selfinsert-eventless.mjs"
     },
     {
       "id": "ch429",

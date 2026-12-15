@@ -11583,6 +11583,21 @@
       ],
       "repro": "in a .TS table, put .ne 5 on a line of its own (tab(;) allbox; ll. with rows a;b and c;d around it): tbl hands the .-led control line to roff, .ne asks for vertical space and prints no text, so groff -Tutf8 -t -man draws only the a/b and c/d rows; bred's tableRequest whitelist is sp/br/nf/fi (plus .IP with no tag), so the line is split on the tab and toText draws a third row '.ne 5 | '",
       "notes": "Found in p131's grooming notes as an unfiled sibling of the row-level comment fix: a .-led request outside tableRequests still becomes a row; .ne is a no-output request so tbl draws no row."
+    },
+    {
+      "id": "ch446",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a nested prompt keeps the text typed into it after cancel, so the next prompt opens pre-filled",
+      "files": [
+        "js/prompt.mjs",
+        "test/prompt-nest-cancel.mjs"
+      ],
+      "repro": "open any nested prompt on a buffer (e.g. Make Dir in Dir), type 'foo', then press Escape/C-g to cancel and open the same prompt again: js/prompt.mjs's initNest cancel retracts the nested container and clears suggestions but never clears vars.nest.promptBuf, while ensurePromptBuf reuses that prompt buffer for the next ask; submit clears it (promptBuf.clear()) but cancel does not, so the reopened prompt still shows 'foo' and Enter would act on the cancelled text",
+      "notes": "Found reading js/prompt.mjs after pick --claim exited 2 on a dry queue; reproduced with a node probe: append 'stale text' to the nested prompt buffer, Cmd.run('cancel', promptBuf), Prompt.ask({ nest: 1 }) again, and the prompt buffer reports 'stale text' again."
     }
   ],
   "measures": {

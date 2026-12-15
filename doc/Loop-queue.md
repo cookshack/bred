@@ -40,6 +40,7 @@ busy is `next`, whatever its status was before.
 |----|------|------|--------|-------|-------|
 | ch445 | core | a1 | triage | the Go prompt's search suggestions can be overwritten by a stale profile.hist.suggest reply | ext/query/query.mjs, test/query-suggest-race.mjs |
 | mh13 | man | a2 | triage | a .ne request at table-row level is drawn as a table row; groff draws no row for it | js/man-parse.mjs, test/man-parse.mjs |
+| ch446 | core | a3 | triage | a nested prompt keeps the text typed into it after cancel, so the next prompt opens pre-filled | js/prompt.mjs, test/prompt-nest-cancel.mjs |
 
 ## Done
 

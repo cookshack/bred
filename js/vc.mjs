@@ -1964,10 +1964,14 @@ function initEqual
                                              let hashes, i, target
 
                                              if (code) {
-                                               Mess.yell('git log failed: ' + (String(str).trim().split('\n')[0] || code))
+                                               Mess.yell('git log failed: ' + (String(str).split('\n')[0].trim() || code))
                                                return
                                              }
-                                             hashes = str.split('\n').filter(l => l.length)
+                                             // The run is on a pty, so every line ends
+                                             // `\r\n`: trim the `\r` or the hash goes
+                                             // to `git show` as `<hash>\r` and git
+                                             // refuses it as an unknown revision.
+                                             hashes = str.split('\n').map(l => l.trim()).filter(l => l.length)
                                              i = hashes.findIndex(h => h.startsWith(hash))
                                              if (i == -1) {
                                                Mess.yell('Commit is no longer in the log')

@@ -100,8 +100,9 @@ function fakeLog
                                  let h
 
                                  h = panes.shellChans[ch]
+                                 // CRLF, as the pty a command runs on delivers it.
                                  if (h)
-                                   h(fail || { stdout: hashes.join('\n') + '\n', close: 1, code: 0 })
+                                   h(fail || { stdout: hashes.join('\r\n') + '\r\n', close: 1, code: 0 })
                                }, 0)
                                return ch
                              }
@@ -275,7 +276,7 @@ test('commit step', 'a refused git log is reported with git\'s own message',
        let f
 
        await shownCommit()
-       f = fakeLog([], { stdout: 'fatal: not a git repository\n', close: 1, code: 128 })
+       f = fakeLog([], { stdout: 'fatal: not a git repository\r\n', close: 1, code: 128 })
        try {
          Cmd.runMo('next commit', 'Equal')
          await waitFor(() => String(Mess.messages().at(-1)?.text).startsWith('git log failed') ? 1 : 0)

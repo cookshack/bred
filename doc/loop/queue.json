@@ -11194,6 +11194,21 @@
       ],
       "repro": "in an Ed/Wode buffer run A-x Execute prompt and pick self insert (or Cmd.exec with no event): Wode.selfInsert reads we.key before any guard, so it throws TypeError Cannot read properties of undefined (reading 'key') instead of doing nothing when no key was typed",
       "notes": "Probe from the eventless Cmd.add hunt: Cmd.add('self insert', Backend.selfInsert, mo) in js/ed.mjs registers the Wode backend's selfInsert, which dereferences we.key before Ed.charForInsert(we) even runs. Siblings ch420 (step computed), ch421 (hex self insert), ch422 (VC Log click)."
+    },
+    {
+      "id": "ch425",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "hunt",
+      "title": "the add char to search command throws from the Execute prompt while a search is active",
+      "files": [
+        "js/bred.mjs",
+        "test/search-eventless.mjs"
+      ],
+      "repro": "in a Wode/Ed buffer start a search (Cmd.run('find', buf)), then run add char to search from the Execute prompt (Cmd.exec('add char to search', buf, 0)): it reads we.e.key without a guard, so with no key event it throws TypeError Cannot read properties of undefined (reading 'e') instead of leaving the search needle alone",
+      "notes": "Probe from the eventless Cmd.add hunt (d9e53a1f): addCharToSearch in js/bred.mjs reads we.e.key inside if (s.st), so the palette path throws only while an incremental search is active; sibling rows ch420-ch422/ch424 guard the same deref in step, hex, vc log and wode self insert."
     }
   ],
   "measures": {

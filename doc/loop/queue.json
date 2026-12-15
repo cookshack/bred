@@ -11816,6 +11816,21 @@
       ],
       "repro": "Open Code Sessions and search for a phrase containing an underscore or percent sign, e.g. a_b or 100%. searchSessions interpolates the phrase into three LIKE '%...%' patterns without escaping LIKE's own wildcards, so '_' matches every session with any character at that position (so '_' alone matches every non-empty session and '%' alone matches every session) instead of only sessions whose title or message contains that literal text.",
       "notes": "Found reading js/main-code-search.mjs after pick --claim exited 2 with TRY.md exhausted and all open triage rows claimed by other workers."
+    },
+    {
+      "id": "ch456",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the Switch prompt keeps the old candidate's needle when a typed needle matches nothing",
+      "files": [
+        "js/switch.mjs",
+        "test/switch.mjs"
+      ],
+      "repro": "Open the Switch prompt (C-x b) on a ring containing 'one' and 'two'. Type 'o' so 'one' becomes the candidate and the needle shows 'one' overlayed on it, then type 'z' so nothing matches. In js/switch.mjs refresh() candidate is a closure variable declared without resetting per refresh; the async Recent callback only assigns it when a match exists, so after a no-match refresh it still holds the previous buffer 'one' and overwrites the typed needle with 'one' (while the list is empty and Create buffer is shown). The needle line should stay the typed text when nothing matches.",
+      "notes": "Found reading js/switch.mjs refresh(): candidate is never reset at the top of refresh, only assigned inside the Recent callback when all/rec has a row."
     }
   ],
   "measures": {

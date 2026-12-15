@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch455 | core | a2 | triage | Code Sessions search treats % and _ in the phrase as SQL wildcards | js/main-code-search.mjs, test/main-code-search.mjs |
+| ch456 | core | a3 | triage | the Switch prompt keeps the old candidate's needle when a typed needle matches nothing | js/switch.mjs, test/switch.mjs |
 
 ## Done
 

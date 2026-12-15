@@ -11403,7 +11403,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "vc-github get never reports a body that fails to parse",
       "files": [
@@ -11412,7 +11412,9 @@
       ],
       "repro": "VcGithub.get on an ok response whose response.json() rejects: get's .then discards the res.json().then() promise instead of returning it, so the outer .catch never runs, cb is never called and the rejection is unhandled",
       "notes": "js/vc-github.mjs get() has res.text().then(...) and res.json().then(...) without return; fix return both so the outer catch reports body failures to cb",
-      "note": "js/vc-github.mjs get() called res.text().then(...) and res.json().then(...) without returning them, so a failed body read or JSON parse escaped the outer .catch: cb was never called and the rejection went unhandled. Both now return the body promise so the catch reports the error to cb. Added test/vc-github.mjs pin for a rejecting response body and fixed that file's test wrapper, which dropped the callback's returned promise and marked async tests passed before their assertions; the pin failed at base (0 !== 'bad json'), passed after the fix with the other 24 tests, and npm run check and the merge gate's suite are green."
+      "note": "js/vc-github.mjs get() called res.text().then(...) and res.json().then(...) without returning them, so a failed body read or JSON parse escaped the outer .catch: cb was never called and the rejection went unhandled. Both now return the body promise so the catch reports the error to cb. Added test/vc-github.mjs pin for a rejecting response body and fixed that file's test wrapper, which dropped the callback's returned promise and marked async tests passed before their assertions; the pin failed at base (0 !== 'bad json'), passed after the fix with the other 24 tests, and npm run check and the merge gate's suite are green.",
+      "doneHash": "25d1f057",
+      "proof": "npx mocha --exit test/vc-github.mjs"
     },
     {
       "id": "ch437",
@@ -11427,20 +11429,6 @@
         "test/query-chat-stream.mjs"
       ],
       "repro": "run a query chat against a fetch whose SSE stream contains a line 'data: {oops' or an error frame 'data: {\"error\":\"boom\"}'; JSON.parse/json.choices[0] throws inside the reader.read callback, the fetch promise's catch never sees it, the read loop stops, cbEnd never runs and the buffer stays busy"
-    },
-    {
-      "id": "ch438",
-      "area": "code",
-      "lane": "a1",
-      "type": "triage",
-      "status": "triage",
-      "source": "human",
-      "title": "the fim command ignores the typed description and sends the prompt function to Ollama",
-      "files": [
-        "ext/query/query.mjs",
-        "test/query-fim-prompt.mjs"
-      ],
-      "repro": "run M-x fim from a buffer, type a description and submit: fim(p.dir, p.view) is called without the message and gen() passes the outer prompt() function as the prompt field, so Ollama never receives the description or the buffer prefix the fmt originally built"
     }
   ],
   "measures": {

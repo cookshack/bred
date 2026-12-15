@@ -11076,7 +11076,7 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "the query-replace To field throws a TypeError when From is empty and history is empty",
       "files": [
@@ -11084,7 +11084,9 @@
         "test/qr-empty.mjs"
       ],
       "repro": "in an Ed buffer, run query replace (A-%), press Enter on the empty From field then Enter on the empty To field with no QR history: submitTo reads st.fromBuf.placeholder.length though placeholder is undefined, throwing Cannot read properties of undefined (reading 'length') instead of Mess.toss('Empty')",
-      "notes": "submitTo should default the placeholder to '' before checking its length, so an empty From reports 'Empty' instead of a TypeError; pin it in test/qr-empty.mjs"
+      "notes": "submitTo should default the placeholder to '' before checking its length, so an empty From reports 'Empty' instead of a TypeError; pin it in test/qr-empty.mjs",
+      "doneHash": "8f037b55",
+      "proof": "npx mocha --exit test/qr-empty.mjs"
     },
     {
       "id": "ch419",

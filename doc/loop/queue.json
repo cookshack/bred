@@ -11649,6 +11649,21 @@
       ],
       "repro": "chat() and chatAgent() both call reader.read().then(...) with no rejection handler; when a body stream errors mid-response the read promise rejects unhandled and cbEnd never runs, so the query buffer stays busy forever",
       "notes": "Sibling of ch437/ch443 in the same stream readers: those fixed malformed frames and final body errors inside the callback, but not a rejected reader.read() promise."
+    },
+    {
+      "id": "ch449",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "a Search Buffers scan that finishes last overwrites a newer scan's lines and re-inserts stale results",
+      "files": [
+        "ext/search-buffers/search-buffers.mjs",
+        "test/search-buffers.mjs"
+      ],
+      "repro": "searchBufs() awaits peer.psn.line per buffer with no sequence guard, then stores its lines and calls setBuf; an older scan finishing after a newer one overwrites the newer result buffer's lines and text",
+      "notes": "Same stale-async-reply family as ch439/ch444/ch445: every list/scan reply needs a sequence guard."
     }
   ],
   "measures": {

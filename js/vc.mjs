@@ -2739,7 +2739,7 @@ function initAnnotate
 
   function show
   (u, we) {
-    if (we.e.target.dataset.hash)
+    if (we?.e?.target?.dataset?.hash)
       showHash(we.e.target.dataset.hash)
     else {
       let hash

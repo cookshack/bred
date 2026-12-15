@@ -11160,7 +11160,8 @@
         "test/vc-log-click-eventless.mjs"
       ],
       "repro": "open a VC Log buffer, press A-x Execute and pick click (or Cmd.exec('click', buf, 0)): click reads we.e.x and we.e.y before checking the event, so with no event it throws TypeError Cannot read properties of undefined (reading 'e') instead of returning",
-      "notes": "Probe from the eventless Cmd.add hunt: the sibling of ch414 (VC Annotate show) and ch415/416/419. click is registered on the VC Log mode and Em.on('click', 'click', mo), so it is in Cmd.getAll(callerBuf) in the Execute prompt; Em mouse clicks supply we.e.x/y, the palette path has no event."
+      "notes": "Probe from the eventless Cmd.add hunt: the sibling of ch414 (VC Annotate show) and ch415/416/419. click is registered on the VC Log mode and Em.on('click', 'click', mo), so it is in Cmd.getAll(callerBuf) in the Execute prompt; Em mouse clicks supply we.e.x/y, the palette path has no event.",
+      "note": "The VC Log click command is registered on the VC Log mode and listed by the Execute prompt, but click read we.e.x and we.e.y before checking the event, so running it from the Execute prompt (Cmd.exec passes no event) threw TypeError Cannot read properties of undefined (reading 'e'). Guarded it with we?.e == undefined return so the eventless path does nothing while a real mouse click still looks up the token under we.e. Added test/vc-log-click-eventless.mjs: red at base with that TypeError, green after (1 passing); test/vc-log.mjs and test/vc-annotate-show.mjs pass, npm run check clean, merge gate red at base and green after rebase, suite ok, landed at ec963738."
     },
     {
       "id": "ch423",

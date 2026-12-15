@@ -488,7 +488,11 @@ function initDom
   (u, we) {
     let target, id, el
 
-    target = we.e.target.previousElementSibling // plus minus button
+    target = we?.e?.target?.closest?.('.dom-el-line')?.querySelector('.dom-el-pm') || pmUnderPoint()
+    if (target == undefined) {
+      Mess.say('Move to a row first')
+      return
+    }
     id = target.dataset.id ?? Mess.toss('Missing id')
     //domRight('1.' + id, 1)
     el = getEl(id)
@@ -554,8 +558,10 @@ function initDom
                                        'data-id': id + i }),
                                divCl('dom-el-name', ch.tagName,
                                      { 'data-run': 'select' }),
-                               divCl('dom-el-css', ch.className),
-                               divCl('dom-el-attrs', attrs(ch)) ]),
+                               divCl('dom-el-css', ch.className,
+                                     { 'data-run': 'select' }),
+                               divCl('dom-el-attrs', attrs(ch),
+                                     { 'data-run': 'select' }) ]),
                        chel ]))
     }
 

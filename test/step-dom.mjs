@@ -5,7 +5,9 @@ import Path from 'node:path'
 import Url from 'node:url'
 
 import * as Cmd from '../js/cmd.mjs'
+import * as Css from '../js/css.mjs'
 import * as Em from '../js/Em.mjs'
+import * as Frame from '../js/frame.mjs'
 import * as Mess from '../js/mess.mjs'
 import * as Pane from '../js/Pane.mjs'
 import * as Step from '../ext/step/step.mjs'
@@ -302,6 +304,97 @@ test('step', 'a planted appDir path with no file is reported',
        paths = [ { file: 'ext/x/x.mjs', rel: 'no-such-file.js' } ]
        equal(paths.filter(p => provided(p.rel) == 0).length, 1,
              'a path the tree does not have is an offender')
+     })
+
+// A Dom row is one flat `.dom-el-line` of sibling cells: the plus/minus
+// (`expand`), the tag name (`select`), the class text and the attributes. Only
+// the tag name carried the selection command, so a click on the class or an
+// attribute cell ran nothing and the row never opened its CSS rules. Every cell
+// of a row is the same target, and `select` must find the row's pm cell from the
+// row it was clicked in, not from `previousElementSibling` (which names the
+// name cell only).
+async function openDomWithProbe
+() {
+  let panes, p, tab, frames, probe
+
+  panes = setupPanes()
+  Step.init()
+  probe = globalThis.document.createElement('div')
+  probe.id = 'probe-row'
+  probe.className = 'probe-class'
+  probe.textContent = 'probe'
+  globalThis.document.documentElement.appendChild(probe)
+
+  Cmd.run('Dom')
+  await waitFor(() => Pane.current()?.buf?.mode?.key == 'dom', 2000)
+  p = Pane.current()
+  // `select` opens the CSS Rules buffer in the far-right frame, which the
+  // single-frame harness tab does not have.
+  tab = panes.frame.tab
+  frames = [ Frame.add(tab, { width: 25 }),
+             Frame.add(tab, { width: 25 }),
+             Frame.add(tab, { width: 25 }) ]
+  tab.frameRight = frames[ 0 ]
+  tab.framesRight = frames
+  p.focus()
+  return p
+}
+
+// `select` asks the step webview for matched styles; the harness has no
+// webview, so let that request stay unanswered rather than toss on an empty
+// reply.
+function quietStepSend
+(cb) {
+  let saved
+
+  saved = globalThis.tron.cmd
+  globalThis.tron.cmd = (name, args) => (name == 'step.send')
+    ? new Promise(() => {})
+    : saved(name, args)
+  try {
+    cb()
+  }
+  finally {
+    globalThis.tron.cmd = saved
+  }
+}
+
+function clickCell
+(cell, p) {
+  Em.handle({ mouse: 1,
+              name: 'click',
+              e: { button: 0, clientX: 1, clientY: 1, target: cell },
+              buf: p.buf },
+            p.view)
+}
+
+test('dom', 'a click on a Dom row\'s class cell selects the row',
+     async () => {
+       let p, row, cell
+
+       p = await openDomWithProbe()
+       row = [ ...p.view.ele.querySelectorAll('.dom-el') ]
+         .find(el => el.querySelector('.dom-el-css')?.innerText.trim() == 'probe-class')
+       equal(row == undefined, false, 'the probe row was drawn')
+       cell = row.querySelector('.dom-el-css')
+       quietStepSend(() => clickCell(cell, p))
+       equal(Css.has(row, 'dom-active'), true,
+             'the clicked class cell selected its row')
+     })
+
+test('dom', 'a click on a Dom row\'s attribute value selects the row',
+     async () => {
+       let p, row, cell
+
+       p = await openDomWithProbe()
+       row = [ ...p.view.ele.querySelectorAll('.dom-el') ]
+         .find(el => el.querySelector('.dom-el-css')?.innerText.trim() == 'probe-class')
+       equal(row == undefined, false, 'the probe row was drawn')
+       cell = row.querySelector('.dom-el-attr-val')
+       equal(cell == undefined, false, 'the probe row drew an attribute value')
+       quietStepSend(() => clickCell(cell, p))
+       equal(Css.has(row, 'dom-active'), true,
+             'the clicked attribute cell selected its row')
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

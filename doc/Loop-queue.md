@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch431 | core | a3 | triage | the switch prompt duplicates its listing and can repaint a stale one when Recent.get answers after a newer keystroke | js/switch.mjs, test/switch-refresh-race.mjs |
+| ch432 | core | a1 | triage | a click on an Extensions row's name cell does nothing: only the Add/Remove button carries data-run | js/ext.mjs, css/exts.css, test/ext-row-click.mjs |
 
 ## Done
 

@@ -19,8 +19,8 @@ function containerAuthPath
 
 function normal
 (dir) {
-  if (dir.at(-1) == '/')
-    return dir.slice(0, -1)
+  while ((dir.length > 1) && (dir.at(-1) == '/'))
+    dir = dir.slice(0, -1)
   return dir
 }
 

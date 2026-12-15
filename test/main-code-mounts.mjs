@@ -243,6 +243,24 @@ test('candidateList', 'a missing added dir is not offered',
        equal(list.some(c => c.path == home + '/src/sync'), false)
      })
 
+test('candidateList', 'the root dir keeps its slash instead of becoming empty',
+     () => {
+       let list
+
+       list = Mounts.candidateList('/w', home, () => 1, [ '/' ])
+       equal(list.some(c => c.path == ''), false)
+       equal(list.find(c => c.path == '/').label, '/')
+     })
+
+test('argList', 'a root entry mounts as /:/, not :',
+     () => {
+       let args
+
+       args = Mounts.argList('/w', '/d', '/a', null, home, () => 1, undefined, [ '/' ])
+       equal(args.includes('/:/'), true)
+       equal(args.includes(':'), false)
+     })
+
 test('candidateList', 'an added dir that is the working dir is not offered',
      () => {
        let list

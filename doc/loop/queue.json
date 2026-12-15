@@ -11781,7 +11781,8 @@
       "repro": "A line holds a file URL whose path has a space, e.g. file:///tmp/a%20b.txt. Move the point onto it and run view url at point (or browse url at point): U.urlAt returns the URL whose pathname is still /tmp/a%20b.txt, and Pane.open(url.pathname) calls Loc.expand on that plain path, which decodes nothing (Loc.expand decodes only when the path still carries the file: scheme). Pane.open then stats and opens a literal file named a%20b.txt, not a b.txt. Pane.open(url.href), or Loc.make(url.href).expand(), decodes it. Same bug in js/prompt-file.mjs's atPoint placeholder (url.pathname), left for another row.",
       "notes": "Found reading js/bred.mjs open link / url-at-point after pick --claim exited 2 with TRY.md exhausted and the hunts ledger clean; js/browse.mjs and js/prompt-file.mjs duplicate the url.pathname read.",
       "doneHash": "ee4f5d06",
-      "proof": "npx mocha --exit test/view-url-encoded.mjs"
+      "proof": "npx mocha --exit test/view-url-encoded.mjs",
+      "note": "view url at point and browse url at point handed Pane.open the URL's pathname, which keeps the percent-encoding (file:///tmp/a%20b.txt stayed /tmp/a%20b.txt); Loc.expand decodes only while the file: scheme is still present, so the commands opened a literal a%20b.txt file. Both now pass url.href to Pane.open, so Loc.expand decodes it to /tmp/a b.txt. Added test/view-url-encoded.mjs (2 cases, one per command), red at base with '/tmp/a%20b.txt' against '/tmp/a b.txt' and green after; npm run check clean, merge gate reported 3 files inside the set, red, green after rebase, suite ok at b5f8f024, landed cdf7cb6f. Left the same url.pathname read in js/prompt-file.mjs's atPoint placeholder as a follow-up."
     },
     {
       "id": "ch454",

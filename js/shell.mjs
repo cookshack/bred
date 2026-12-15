@@ -401,6 +401,7 @@ function shellOrSpawn1
  //   echo, // echo command as first line
  //   focus, // default 1, set 0 to leave focus where it is
  //   hist,
+ //   name, // what the buffer calls the command, default the full path
  //   pane, // default frame1's current pane
  //   shell,
  //   multi, // keep listening for more commands
@@ -438,7 +439,7 @@ function shellOrSpawn1
       }
     }
 
-    name = 'SC: ' + sc + (spec.args?.length ? (' ' + spec.args.join(' ')) : '')
+    name = 'SC: ' + (spec.name || sc) + (spec.args?.length ? (' ' + spec.args.join(' ')) : '')
     re = new RegExp(`^${Ed.escapeForRe(name)}(<[0-9]+>)?$`)
     b = Buf.find(b2 => re.test(b2.name))
     if (b) {

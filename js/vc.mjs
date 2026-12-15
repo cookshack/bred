@@ -1935,17 +1935,70 @@ function initEqual
                          })
   }
 
+  // `<` and `>` walk the log the commit on screen was picked from, newest first:
+  // the line above is newer and the line below is older, the same ladder a bare
+  // `vc equal` walks (`num` 0 is HEAD, 1 is HEAD~1, ...). With no log to walk
+  // (a `git show` of a hash that came from somewhere else) there is no
+  // neighbour, and a key that cannot apply is a yell, not a crash: `toss` used
+  // to name the whole `SC: <path> --no-prefix <hash>` buffer in the top bar.
+  function step
+  (b, hash, nth) {
+    let args, dir
+
+    args = b.vars('vc equal').args
+    if (args == undefined) {
+      Mess.yell('No log to find the next commit in')
+      return
+    }
+    // The same log, as full hashes: `--oneline` is what the buffer showed, and
+    // `--no-decorate` names nothing here. A `-S term` and any range stay, so a
+    // search log steps through its own hits.
+    args = [ 'log', '--format=%H', ...args.filter(a => ((a == '--oneline') || (a == '--no-decorate')) ? 0 : 1) ]
+    dir = b.dir
+    Shell.runToString(dir, 'git', args, 0, (str, code) => {
+                                             let hashes, i, target
+
+                                             if (code) {
+                                               Mess.yell('git log failed')
+                                               return
+                                             }
+                                             hashes = str.split('\n').filter(l => l.length)
+                                             i = hashes.findIndex(h => h.startsWith(hash))
+                                             if (i == -1) {
+                                               Mess.yell('Commit is no longer in the log')
+                                               return
+                                             }
+                                             target = i + nth
+                                             if (target < 0) {
+                                               Mess.yell('Start of log')
+                                               return
+                                             }
+                                             if (target >= hashes.length) {
+                                               Mess.yell('End of log')
+                                               return
+                                             }
+                                             showHash(hashes[target], b.vars('vc equal').args)
+                                           })
+  }
+
   function prev
   (nth) {
-    let b, num
+    let b, hash, num
 
     b = View.current().buf
+    hash = b.vars('vc equal').hash
+    if (hash) {
+      step(b, hash, nth)
+      return
+    }
     // Commit num is set when the buffer is created. Parsing it from the name
     // stopped working when git show moved behind bin/git-show.
     num = b.vars('vc equal').num
     num += nth
-    if (isNaN(num))
-      Mess.toss('Failed to find commit num for buf: ' + b.name)
+    if (isNaN(num)) {
+      Mess.yell('No commit number for this buffer')
+      return
+    }
     equalN(num)
   }
 
@@ -2106,8 +2159,13 @@ function reset
             yes => yes && git('git reset HEAD~1'))
 }
 
+// Open the patch for `hash`, remembering which commit it is and how the log it
+// was picked from was made (`logArgs`). `<` and `>` then ask git for the
+// neighbours in that same list (see `step`), which a distance from HEAD cannot
+// answer: `HEAD~n` follows first parents, so it disagrees with `git log` as soon
+// as a merge is in the list.
 function showHash
-(hash) {
+(hash, logArgs) {
   let args
 
   args = [ '--no-prefix' ]
@@ -2116,7 +2174,8 @@ function showHash
   // bin/git-show caps the diff at a readable size (see bin/diff-cap).
   Shell.spawn1(Loc.appDir().join('bin/git-show'),
                args,
-               { end: 1,
+               { name: 'git-show',
+                 end: 1,
                  afterEndPoint: 1,
                  onClose: b => {
                    b.mode = 'patch'
@@ -2128,6 +2187,10 @@ function showHash
                  // Next/previous commit only make sense from bare `git show`.
                  if (hash == undefined)
                    b.vars('vc equal').num = 0
+                 else {
+                   b.vars('vc equal').hash = hash
+                   b.vars('vc equal').args = logArgs
+                 }
                  b.addMode('view')
                })
 }
@@ -2228,7 +2291,7 @@ function initLog
 
       l = p.line()
       if (l.startsWith(prefix)) {
-        showHash(l.slice(prefix.length).split(' ', 1)?.at(0))
+        showHash(l.slice(prefix.length).split(' ', 1)?.at(0), p.buf.vars('vc log').args)
         return
       }
       if (p.pos.row == 0)
@@ -2239,11 +2302,12 @@ function initLog
 
   function click
   (u, we) {
-    let tok
+    let p, tok
 
+    p = Pane.current()
     tok = Ed.tokenAt(we.e.x, we.e.y)
     if (tok?.name == 'Hash')
-      showHash(tok.text)
+      showHash(tok.text, p.buf.vars('vc log').args)
   }
 
   mo = Mode.add('VC Log', { viewInit: Ed.viewInit,
@@ -2406,7 +2470,7 @@ function initLogOneLine
     if (hash) {
       if (other)
         Pane.nextOrSplit()
-      showHash(hash)
+      showHash(hash, p.buf.vars('vc log one-line').args)
     }
   }
 

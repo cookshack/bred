@@ -1,7 +1,8 @@
-import { equal } from 'node:assert/strict'
+import { deepEqual, equal } from 'node:assert/strict'
 
 import * as Buf from '../js/Buf.mjs'
 import * as Cmd from '../js/cmd.mjs'
+import * as Mess from '../js/mess.mjs'
 import * as Mode from '../js/mode.mjs'
 import * as Pane from '../js/Pane.mjs'
 import * as Vc from '../js/vc.mjs'
@@ -20,7 +21,7 @@ import { setupPanes, waitFor } from './pane-helpers.mjs'
 // reference in js/vc.mjs, and reusing that reference draws a buffer nobody can
 // reach again.
 
-let tests
+let panes, tests
 
 function test
 (group, name, cb) {
@@ -57,13 +58,65 @@ async function oneLine
 
   if (Mode.get('vc log one-line') == undefined)
     Vc.init()
-  setupPanes()
+  panes = setupPanes()
   p = Pane.current()
   Cmd.run('vc log one-line')
   await waitFor(() => (p.buf?.mode?.key == 'vc log one-line') && p.view?.ed)
   p.buf.append('abc1234 the subject\ndef5678 another subject\n')
   p.view.bufStart()
   return p
+}
+
+// The commit abc1234 of that log, opened the way Enter opens it, in the pane.
+async function shownCommit
+() {
+  let p
+
+  p = await oneLine()
+  Cmd.runMo('show commit', 'vc log one-line')
+  await waitFor(() => (commitBuf() ? 1 : 0) && (p.buf == commitBuf()))
+  return p
+}
+
+// Answer `git log --format=%H` (the list `<` and `>` ask for) with `hashes`,
+// while every other command keeps going through the harness. The shell channel
+// the run listens on is the one `setupPanes` collects, so the answer is emitted
+// to it the way test/pane-shell.mjs emits a command's output.
+function fakeLog
+(hashes) {
+  let f, prev
+
+  f = { ran: [] }
+  prev = globalThis.tron
+  globalThis.tron = { ...prev,
+                      cmd: async (name, args) => {
+                             f.ran.push(args)
+                             if (name == 'shell') {
+                               let ch
+
+                               ch = args[0]
+                               setTimeout(() => {
+                                 let h
+
+                                 h = panes.shellChans[ch]
+                                 if (h)
+                                   h({ stdout: hashes.join('\n') + '\n', close: 1, code: 0 })
+                               }, 0)
+                               return ch
+                             }
+                             return prev.cmd(name, args)
+                           } }
+  f.restore = () => globalThis.tron = prev
+  return f
+}
+
+// The git-show the app spawned, as the argument list it passed.
+function shownArgs
+(f) {
+  let c
+
+  c = f.ran.find(a => String(a[2]).endsWith('/bin/git-show'))
+  return c ? c[3] : 0
 }
 
 tests = {}
@@ -131,6 +184,77 @@ test('one-line', 'closing the log and running the command again makes a listed b
        equal(p.buf == log ? 1 : 0, 0, 'a closed log is not reused')
        equal(Buf.shared().buffers.includes(p.buf) ? 1 : 0, 1, 'the new log is a buffer')
        equal(Buf.shared().ring.includes(p.buf) ? 1 : 0, 1, 'the new log is in the buffers list')
+     })
+
+// `<` and `>` in a picked commit step through the log it was picked from. The
+// buffer used to carry no commit number (`showHash` sets one only for a bare
+// `git show`, whose diff is HEAD's), so both keys read undefined, turned it into
+// NaN and killed the command with the whole `SC: <path> --no-prefix <hash>` line
+// in the top bar. The neighbours come from that same log, asked for as full
+// hashes: `HEAD~n` follows first parents, so a distance from HEAD stops agreeing
+// with the list once a merge is in it.
+test('commit step', 'next commit shows the newer commit above it in the log',
+     async () => {
+       let f
+
+       await shownCommit()
+       f = fakeLog([ 'def5678', 'abc1234' ])
+       try {
+         Cmd.runMo('next commit', 'Equal')
+         await waitFor(() => Buf.find(b => b.name == 'SC: git-show --no-prefix def5678') ? 1 : 0)
+       }
+       finally {
+         f.restore()
+       }
+       deepEqual(shownArgs(f), [ '--no-prefix', 'def5678' ],
+                 'the commit above abc1234 was not shown')
+       equal(f.ran.some(a => a[3]?.includes('--format=%H')) ? 1 : 0, 1,
+             'the log was not asked for its commits')
+     })
+
+test('commit step', 'previous commit shows the older commit below it in the log',
+     async () => {
+       let f
+
+       await shownCommit()
+       f = fakeLog([ 'def5678', 'abc1234', '9999999' ])
+       try {
+         Cmd.runMo('previous commit', 'Equal')
+         await waitFor(() => Buf.find(b => b.name == 'SC: git-show --no-prefix 9999999') ? 1 : 0)
+       }
+       finally {
+         f.restore()
+       }
+       deepEqual(shownArgs(f), [ '--no-prefix', '9999999' ],
+                 'the commit below abc1234 was not shown')
+     })
+
+test('commit step', 'there is nothing above the first commit of the log',
+     async () => {
+       let f
+
+       await shownCommit()
+       // The log is asked for the commit on screen first, so the step finds it
+       // at the top of the list.
+       f = fakeLog([ 'abc1234', 'def5678' ])
+       try {
+         Cmd.runMo('next commit', 'Equal')
+         await waitFor(() => Mess.messages().at(-1)?.text == 'Start of log' ? 1 : 0)
+       }
+       finally {
+         f.restore()
+       }
+       equal(shownArgs(f), 0, 'a commit was shown past the top of the log')
+     })
+
+test('commit step', 'a commit with no log behind it says so instead of throwing',
+     async () => {
+       let p
+
+       p = await shownCommit()
+       p.buf.vars('vc equal').args = undefined
+       Cmd.runMo('next commit', 'Equal')
+       equal(Mess.messages().at(-1)?.text, 'No log to find the next commit in')
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

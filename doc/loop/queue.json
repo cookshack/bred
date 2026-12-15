@@ -11284,6 +11284,23 @@
       ],
       "repro": "in a query-replace prompt (mode qr), run close qr and pass through from the Execute prompt (Cmd.exec('close qr and pass through', qrBuf, 0) with no event): closeQr runs, then closeAndPassThrough reads we.mouse with we undefined and throws TypeError Cannot read properties of undefined (reading 'mouse') instead of simply closing the prompt.",
       "notes": "same eventless shape as ch421/ch424/ch425/ch428; the earlier hunts only inspected Cmd.add handlers that read we.e, not we.mouse."
+    },
+    {
+      "id": "ch430",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the click, choose and Shell self insert commands throw a TypeError from the Execute prompt",
+      "files": [
+        "js/bred.mjs",
+        "js/prompt.mjs",
+        "js/shell.mjs",
+        "test/eventless-named-commands.mjs"
+      ],
+      "repro": "from the Execute prompt (Cmd.exec(name, buf, 0), no event): click and click aux call focus(we), which reads we.e; Prompt.choose's choose reads we.e while a chooser is open and chooseCb is armed; Shell mode's self insert calls Ed.charForInsert(we) while a shell process is busy. All three handlers are named functions (or guard only we.e?, optional on e rather than we), so the earlier inline-handler hunt missed them and each throws TypeError Cannot read properties of undefined instead of doing nothing",
+      "notes": "Sibling ch428 found the same blind spot in Execute's named selfIns; checked the remaining named handlers against we usage"
     }
   ],
   "measures": {

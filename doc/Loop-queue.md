@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch429 | core | a1 | triage | close qr and pass through throws a TypeError when run with no event | js/ed.mjs, test/close-qr-eventless.mjs |
+| ch430 | core | a2 | triage | the click, choose and Shell self insert commands throw a TypeError from the Execute prompt | js/bred.mjs, js/prompt.mjs, js/shell.mjs, test/eventless-named-commands.mjs |
 
 ## Done
 

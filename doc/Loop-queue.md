@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch406 | core | a3 | triage | Docker stop by clicking a row edits the point's line instead of the clicked row | ext/docker/docker.mjs, test/docker.mjs |
+| ch407 | code | a1 | triage | a Code buffer's lint opt is set with buf.opt, which is a getter, so the write is ignored | ext/code/code.mjs, ext/code/sessions.mjs, test/code-lint-opt.mjs |
 
 ## Done
 

@@ -11831,6 +11831,20 @@
       ],
       "repro": "Open the Switch prompt (C-x b) on a ring containing 'one' and 'two'. Type 'o' so 'one' becomes the candidate and the needle shows 'one' overlayed on it, then type 'z' so nothing matches. In js/switch.mjs refresh() candidate is a closure variable declared without resetting per refresh; the async Recent callback only assigns it when a match exists, so after a no-match refresh it still holds the previous buffer 'one' and overwrites the typed needle with 'one' (while the list is empty and Create buffer is shown). The needle line should stay the typed text when nothing matches.",
       "notes": "Found reading js/switch.mjs refresh(): candidate is never reset at the top of refresh, only assigned inside the Recent callback when all/rec has a row."
+    },
+    {
+      "id": "ch457",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "assist callers cannot read a file whose path has a space in its LSP URI",
+      "files": [
+        "js/main-files.mjs",
+        "test/main-files.mjs"
+      ],
+      "repro": "An LSP returns a percent-encoded file URI such as file:///tmp/a%20b.js for a caller's source file. js/main-files.mjs onLines does U.stripFilePrefix(file.from.uri) without decoding the URI, so it calls Fs.readFileSync('/tmp/a%20b.js'), gets ENOENT, and every caller range carries err instead of its line text. Reproduce by creating /tmp/a b.js and calling MainFiles.onLines with uri new URL('file:///tmp/a b.js').href; the reply has err ENOENT for the file and no line text."
     }
   ],
   "measures": {

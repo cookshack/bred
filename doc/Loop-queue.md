@@ -40,6 +40,7 @@ busy is `next`, whatever its status was before.
 |----|------|------|--------|-------|-------|
 | ch455 | core | a2 | triage | Code Sessions search treats % and _ in the phrase as SQL wildcards | js/main-code-search.mjs, test/main-code-search.mjs |
 | ch456 | core | a3 | triage | the Switch prompt keeps the old candidate's needle when a typed needle matches nothing | js/switch.mjs, test/switch.mjs |
+| ch457 | core | a1 | triage | assist callers cannot read a file whose path has a space in its LSP URI | js/main-files.mjs, test/main-files.mjs |
 
 ## Done
 

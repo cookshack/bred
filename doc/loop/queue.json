@@ -12070,14 +12070,16 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "a literal path with a percent escape under the point opens a different file",
       "files": [
         "js/common-util.mjs",
         "test/common-util.mjs"
       ],
-      "repro": "U.urlAt('/tmp/a%20b', 0) builds file:///tmp/a%20b by string concatenation, so view url at point / Open at point hands Loc a URL that percent-decodes to /tmp/a b -- a different file. A path is a literal name and must percent-encode its own % (and #, ?) before becoming a file URL, as Open.link and dir-ops do; http URLs stay as they are."
+      "repro": "U.urlAt('/tmp/a%20b', 0) builds file:///tmp/a%20b by string concatenation, so view url at point / Open at point hands Loc a URL that percent-decodes to /tmp/a b -- a different file. A path is a literal name and must percent-encode its own % (and #, ?) before becoming a file URL, as Open.link and dir-ops do; http URLs stay as they are.",
+      "doneHash": "ae530be7",
+      "proof": "npx mocha --exit test/common-util.mjs test/prompt-file-atpoint.mjs"
     }
   ],
   "measures": {

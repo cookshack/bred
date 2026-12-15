@@ -39,7 +39,6 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch468 | code | a1 | triage | a split Code view loses the docker container id, so the docker icon says Missing container id | ext/code/code.mjs, test/code-viewcopy-docker.mjs |
-| ch470 | core | a3 | triage | a literal path with a percent escape under the point opens a different file | js/common-util.mjs, test/common-util.mjs |
 
 ## Done
 
@@ -716,6 +715,7 @@ busy is `next`, whatever its status was before.
 | ch465 | core | a3 | done:c17b795b | Dir's external and web-browser commands percent-mangle a path holding % or # | js/dir-ops.mjs, test/dir-ops-url.mjs |
 | ch466 | core | a1 | done:4befabed | Open.link's mime check strips file:// from a percent-encoded URL without decoding it | js/open.mjs, test/open-link.mjs |
 | ch467 | core | a2 | done:2e8a9738 | the Assist sidebar shows percent-encoded file URI paths | ext/assist/assist.mjs, test/assist-uri.mjs |
+| ch470 | core | a3 | done:ae530be7 | a literal path with a percent escape under the point opens a different file | js/common-util.mjs, test/common-util.mjs |
 
 ## Retired
 

@@ -32,6 +32,14 @@ test('build', 'keeps the existing config and adds the providers',
        equal(config.providers.goat.settings.headerTimeout, 60000)
      })
 
+test('build', 'an added mount is passed on as a reference when selected',
+     () => {
+       let config
+
+       config = Config.build([ '/tmp' ], '/w', [ '/tmp' ])
+       equal(config.references['-tmp'].path, '/tmp')
+     })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,
                                                                                                      t.cb))))

@@ -279,12 +279,13 @@ test('healthCheck', 'a timeout rejects with what it waited on',
 // The container must run in the host's zone, or `date` and git stamps inside it
 // disagree with the tool that started it.
 function runArgs
-(tz) {
+(tz, mounts, added) {
   return Server.dockerRunArgs({ name: 'bred-code-x',
                                 workingDir: '/home/matt/src/bred',
                                 dataDir: '/home/matt/.local/state/bred/code-data-x',
                                 authPath: '/home/matt/.local/share/opencode/auth.json',
-                                mounts: [],
+                                mounts: mounts || [],
+                                added,
                                 worktreeDir: '/home/matt/worktrees/w',
                                 workspaceID: 'w',
                                 password: 'pw',
@@ -306,6 +307,14 @@ test('dockerRunArgs', 'passes no TZ when the zone is unknown',
 
        args = runArgs('')
        equal(args.some(a => a.startsWith('TZ=')), false, 'no empty TZ= is passed')
+     })
+
+test('dockerRunArgs', 'an added mount is mounted when selected',
+     () => {
+       let args
+
+       args = runArgs('', [ '/tmp' ], [ '/tmp' ])
+       equal(args.includes('/tmp:/tmp'), true)
      })
 
 // docker reads the image name as the first argument that is not a flag, so an

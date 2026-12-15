@@ -306,16 +306,16 @@ function refreshMounts
       Ui.updateMounts(buf, list)
       return
     }
-    Tron.acmd('code.mounts', [ buf.dir ]).then(candidates => {
-                                                 if (buf.vars('code').deferSpawn == 0)
-                                                   return
-                                                 if (Array.isArray(candidates) == 0)
-                                                   return
-                                                 buf.vars('code').mountCandidates = candidates
-                                                 if (buf.vars('code').mounts == null)
-                                                   buf.vars('code').mounts = Util.mountPaths(candidates)
-                                                 Ui.updateMounts(buf, candidates)
-                                               }).catch(err => Mess.warn('CO mounts: ' + err.message))
+    Tron.acmd('code.mounts', [ buf.dir, Opt.get('code.mounts.extra') ]).then(candidates => {
+                                                                               if (buf.vars('code').deferSpawn == 0)
+                                                                                 return
+                                                                               if (Array.isArray(candidates) == 0)
+                                                                                 return
+                                                                               buf.vars('code').mountCandidates = candidates
+                                                                               if (buf.vars('code').mounts == null)
+                                                                                 buf.vars('code').mounts = Util.mountPaths(candidates)
+                                                                               Ui.updateMounts(buf, candidates)
+                                                                             }).catch(err => Mess.warn('CO mounts: ' + err.message))
   }
   else
     Ui.updateMounts(buf, 0)
@@ -4210,6 +4210,11 @@ function init
   Opt.declare('code.provider.agent', 'str', 'goat')
   Opt.declare('code.variant.agent', 'str', '')
   Opt.declare('code.key', 'str', '')
+  // Extra directories offered as mount checkboxes. Kept an option so personal
+  // repositories live in the user's init, not this public tree: entries are a
+  // path string or { path, ro: 1, value: 0 } (`~` expands, `value` is the
+  // checkbox's starting state, default 1).
+  Opt.declare('code.mounts.extra', 'array', [])
   mo = Mode.add('code',
                 { viewInit,
                   viewCopy,

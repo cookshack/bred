@@ -14,9 +14,9 @@ function providers
 
 export
 function build
-(mounts, workingDir) {
+(mounts, workingDir, added) {
   return { websearch: { provider: 'exa' },
-           references: Mounts.references(mounts, workingDir),
+           references: Mounts.references(mounts, workingDir, undefined, undefined, added),
            permission: { external_directory: 'allow',
                          websearch: 'allow',
                          read: { [Mounts.containerAuthPath()]: 'deny' },

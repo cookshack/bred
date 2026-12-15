@@ -1034,15 +1034,15 @@ function init
 
     function chooseMounts
     () {
-      Tron.acmd('code.mounts', [ sessionDir ]).then(candidates => {
-                                                      if ((Array.isArray(candidates) == 0) || (candidates.length == 0)) {
-                                                        open(null)
-                                                        return
-                                                      }
-                                                      showMounts(candidates)
-                                                    }).catch(() => {
-                                                               open(null)
-                                                             })
+      Tron.acmd('code.mounts', [ sessionDir, Opt.get('code.mounts.extra') ]).then(candidates => {
+                                                                                    if ((Array.isArray(candidates) == 0) || (candidates.length == 0)) {
+                                                                                      open(null)
+                                                                                      return
+                                                                                    }
+                                                                                    showMounts(candidates)
+                                                                                  }).catch(() => {
+                                                                                             open(null)
+                                                                                           })
     }
 
     // A click lands on one of the row's cells and the facts are on the row

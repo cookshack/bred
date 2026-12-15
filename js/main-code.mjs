@@ -23,7 +23,7 @@ function basicAuth
 export
 async function onSpawn
 (e, ch, args) {
-  let [ bufferID, workingDir, statusCh, mounts, workspaceID ] = args
+  let [ bufferID, workingDir, statusCh, mounts, workspaceID, added ] = args
   let external, name
 
   external = process.env.BRED_OC_SERVER_URL
@@ -46,8 +46,9 @@ async function onSpawn
                                    workingDir,
                                    workspaceID,
                                    mounts,
+                                   added,
                                    send: msg => e.sender.send(statusCh, msg),
-                                   config: Config.build(mounts, workingDir) })
+                                   config: Config.build(mounts, workingDir, added) })
 
     servers.set(bufferID, server)
     e.sender.send(ch, { url: server.url,
@@ -221,9 +222,9 @@ async function onUsage
 export
 function onMounts
 (e, args) {
-  let [ workingDir ] = args
+  let [ workingDir, added ] = args
 
-  return Mounts.candidateList(workingDir)
+  return Mounts.candidateList(workingDir, undefined, undefined, added)
 }
 
 // Sweep the containers of bred runs that are gone. Called at startup and on an

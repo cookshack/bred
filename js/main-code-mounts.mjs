@@ -47,9 +47,12 @@ function argFor
 }
 
 // Directories the agent can see beyond the buffer's own dir. These are the
-// ones offered as checkboxes on the first prompt. An unticked extra is offered
-// but starts off: it is only mounted when the user ticks it.
-function extras
+// ones offered as checkboxes on the first prompt. `ro` mounts one read-only and
+// `value` is the checkbox's starting state: 1 (the default) is mounted, 0 is
+// offered and left for the user to tick. Personal repositories are not named
+// here: the user lists them in the `code.mounts.extra` option, passed in as
+// `added`.
+function builtin
 (home) {
   return [ { src: home + '/fresh/main' },
            { src: home + '/src/review' },
@@ -59,13 +62,63 @@ function extras
            { src: home + '/src/bin' },
            { src: home + '/src/conventions' },
            { src: home + '/sessions' },
-           { src: home + '/4', unticked: 1 },
-           { src: home + '/src/infra', unticked: 1 },
            { src: home + '/alts/main/openvas/plugins', ro: 1 },
            { src: home + '/alts/main/gvm/cert-data', ro: 1 },
            { src: home + '/alts/main/gvm/scap-data', ro: 1 },
            { src: home + '/alts/main/gvm/data-objects/gvmd/22.04', ro: 1 },
            { src: home + '/src/opencode', ro: 1 } ]
+}
+
+// One user entry, normalised: a bare string is a path, `~/` is the home
+// directory, a trailing slash goes, `value` defaults to 1 and `ro` to 0.
+function entry
+(spec, home) {
+  let path, src, ro, value
+
+  if (typeof spec == 'string')
+    path = spec
+  else if (spec && (typeof spec.path == 'string'))
+    path = spec.path
+  if (path == null)
+    return 0
+  if (path == '~')
+    src = home
+  else if (path.startsWith('~/'))
+    src = home + path.slice(1)
+  else
+    src = path
+  ro = (spec && spec.ro) ? 1 : 0
+  value = (spec && (spec.value == null)) ? 1 : (spec.value ? 1 : 0)
+  return { src: normal(src), ro, value }
+}
+
+// The builtin list followed by the user's `added` entries, minus any that
+// repeat a path already present: the builtin row keeps its flags.
+function extras
+(home, added) {
+  let seen, out
+
+  out = []
+  seen = new Set()
+  builtin(home).forEach(m => {
+                          let e
+
+                          e = { src: normal(m.src),
+                                ro: m.ro || 0,
+                                value: (m.value == null) ? 1 : (m.value || 0) }
+                          seen.add(e.src)
+                          out.push(e)
+                        })
+  ;(added || []).forEach(m => {
+                           let e
+
+                           e = entry(m, home)
+                           if (e && (seen.has(e.src) == 0)) {
+                             seen.add(e.src)
+                             out.push(e)
+                           }
+                         })
+  return out
 }
 
 // Host-visible root for one container's agent worktrees. The container's home
@@ -100,30 +153,30 @@ function infra
 
 export
 function candidateList
-(workingDir, home, exists) {
+(workingDir, home, exists, added) {
   home = home || process.env.HOME
   exists = exists || fs.existsSync
   workingDir = normal(workingDir)
-  return extras(home)
+  return extras(home, added)
     .filter(m => exists(m.src))
     .filter(m => (m.src == workingDir) ? 0 : 1)
     .map(m => ({ path: m.src,
                  label: labelFor(home, m.src),
-                 ro: m.ro || 0,
-                 unticked: m.unticked || 0 }))
+                 ro: m.ro,
+                 value: m.value }))
 }
 
 // The mounts a candidate list starts with are chosen in the renderer, which is
 // where the grid is built: `Util.mountPaths` in ext/code/util.mjs states the
-// rule (drop the unticked) and ui.mjs, code.mjs and sessions.mjs all call it.
-// A copy lived here too, `defaultSelection`, and no production code called it;
-// a second copy of a rule is a place for the two to drift, so it is gone and
-// test/main-code-mounts.mjs counts the implementations.
+// rule (keep the candidates whose start value is 1) and ui.mjs, code.mjs and
+// sessions.mjs all call it. A copy lived here too, `defaultSelection`, and no
+// production code called it; a second copy of a rule is a place for the two to
+// drift, so it is gone and test/main-code-mounts.mjs counts the implementations.
 
 function picked
 (selected, m) {
   if (selected == null)
-    return m.unticked ? 0 : 1
+    return m.value
   return selected.includes(m.src)
 }
 
@@ -131,14 +184,14 @@ function picked
 // Names must avoid slashes, whitespace, backticks and commas.
 export
 function references
-(selected, workingDir, home, exists) {
+(selected, workingDir, home, exists, added) {
   let refs
 
   home = home || process.env.HOME
   exists = exists || fs.existsSync
   workingDir = normal(workingDir)
   refs = {}
-  extras(home)
+  extras(home, added)
     .filter(m => exists(m.src))
     .filter(m => (m.src == workingDir) ? 0 : 1)
     .filter(m => picked(selected, m))
@@ -156,7 +209,7 @@ function references
 // the caller creates it on the host before starting the container.
 export
 function argList
-(workingDir, dataDir, authPath, selected, home, exists, worktreeDir) {
+(workingDir, dataDir, authPath, selected, home, exists, worktreeDir, added) {
   let list
 
   home = home || process.env.HOME
@@ -164,7 +217,7 @@ function argList
   workingDir = normal(workingDir)
 
   list = [ { src: workingDir } ]
-  list.push(...extras(home)
+  list.push(...extras(home, added)
     .filter(m => exists(m.src))
     .filter(m => (m.src == workingDir) ? 0 : 1)
     .filter(m => picked(selected, m)))

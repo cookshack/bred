@@ -68,16 +68,19 @@ async function withGlobals
 
   // mess.isElement asks these about every object logged; without them the
   // base's `d({ data })` throws instead of pushing the line under test.
-  saved = [ globalThis.tron, globalThis.Element, globalThis.HTMLDocument ]
+  saved = [ globalThis.tron, globalThis.bred, globalThis.Element, globalThis.HTMLDocument ]
   globalThis.Element = globalThis.Element || class {}
   globalThis.HTMLDocument = globalThis.HTMLDocument || class {}
+  // ensureClient reads the `code.mounts.extra` option on the spawn, so the
+  // shared opt store has to exist even in a test with no app around it.
+  globalThis.bred = globalThis.bred || { _shared: () => ({ opt: { values: {} } }) }
   try {
     // Await here, not just return: a plain `return cb()` restores the globals
     // as the promise is handed back, before the spawn reply has arrived.
     return await cb()
   }
   finally {
-    [ globalThis.tron, globalThis.Element, globalThis.HTMLDocument ] = saved
+    [ globalThis.tron, globalThis.bred, globalThis.Element, globalThis.HTMLDocument ] = saved
   }
 }
 

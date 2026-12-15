@@ -459,7 +459,7 @@ function dockerRunArgs
   // Who made this container, for a person reading `docker ps` on the host and
   // for a sweep that would rather ask than parse a name.
   args.push('--label', 'bred.code=1', '--label', 'bred.pid=' + process.pid)
-  args.push(...Mounts.argList(o.workingDir, o.dataDir, o.authPath, o.mounts, undefined, undefined, o.worktreeDir))
+  args.push(...Mounts.argList(o.workingDir, o.dataDir, o.authPath, o.mounts, undefined, undefined, o.worktreeDir, o.added))
   args.push('-e', 'BRED_WORKTREE_ROOT=' + o.worktreeDir)
   args.push('-e', 'BRED_WORKSPACE=' + o.workspaceID)
   args.push('-e', 'EXA_API_KEY')
@@ -520,6 +520,7 @@ async function spawnDocker
                          dataDir,
                          authPath,
                          mounts: spec.mounts,
+                         added: spec.added,
                          worktreeDir,
                          workspaceID,
                          password,

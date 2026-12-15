@@ -795,9 +795,10 @@ function usageCls
   return ''
 }
 
-// The candidate mounts to start with: the ones not marked unticked.
+// The candidate mounts to start with: those whose starting value is 1 (a
+// missing value means 1, the same default main uses).
 export
 function mountPaths
 (candidates) {
-  return candidates.filter(c => (c.unticked ? 0 : 1)).map(c => c.path)
+  return candidates.filter(c => c.value == null || c.value).map(c => c.path)
 }

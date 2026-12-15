@@ -690,10 +690,16 @@ test('usageHover', 'labels, percentages and countdowns in columns',
                + '</table>')
      })
 
-test('mountPaths', 'skips unticked candidates',
+test('mountPaths', 'skips candidates whose start value is 0',
      () => {
-       equal(CodeUtil.mountPaths([ { path: '/a' }, { path: '/b', unticked: 1 } ]).join(','),
+       equal(CodeUtil.mountPaths([ { path: '/a' }, { path: '/b', value: 0 } ]).join(','),
              '/a')
+     })
+
+test('mountPaths', 'a missing start value counts as 1',
+     () => {
+       equal(CodeUtil.mountPaths([ { path: '/a' }, { path: '/b', value: 1 } ]).join(','),
+             '/a,/b')
      })
 
 test('subagent', 'the active filter keeps only running lanes',

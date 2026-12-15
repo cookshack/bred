@@ -60,6 +60,27 @@ It still runs last. `js/bred.mjs`'s `loadInit` loads it from `start3`, after eve
 other extension, so a binding it makes overrides one an extension set -- the
 order the old wrapper had.
 
+## Code mounts
+
+Code buffers offer extra directories as mount checkboxes on the first prompt.
+Bred's own list is in `js/main-code-mounts.mjs`; personal repositories belong
+here instead, in the `code.mounts.extra` option:
+
+```javascript
+import * as Opt from '../../js/opt.mjs'
+
+Opt.set('code.mounts.extra', [ { path: '~/4', value: 0 },
+                               { path: '~/src/infra', value: 0 },
+                               { path: '~/src/sync' } ])
+```
+
+An entry is a path string or `{ path, ro, value }`. `~/` is expanded against
+your home directory, `ro: 1` mounts it read-only, and `value` is the
+checkbox's starting state: 1 (the default) starts mounted, 0 is offered but
+starts off until you tick it. Missing directories are not offered, the working
+directory is never offered, and an entry repeating a builtin one is ignored
+(the builtin keeps its flags).
+
 ## Secrets
 
 **Keep secrets out of every repository, including a private one.** Bred reads

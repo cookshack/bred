@@ -201,19 +201,20 @@ function init
                                 Mess.toss('Error getting extensions')
 
                               all = data.exts?.map(ext => {
-                                                     let b
+                                                     let attrs, b
 
-                                                     if (ext.mandatory)
+                                                     if (ext.mandatory) {
+                                                       attrs = {}
                                                        b = []
-                                                     else if (ext.added)
-                                                       b = button('Remove', '', { 'data-run': 'Remove Extension',
-                                                                                  'data-name': ext.name })
-                                                     else
-                                                       b = button('Add', '', { 'data-run': 'Add Extension',
-                                                                               'data-name': ext.name })
+                                                     }
+                                                     else {
+                                                       attrs = { 'data-run': ext.added ? 'Remove Extension' : 'Add Extension',
+                                                                 'data-name': ext.name }
+                                                       b = button(ext.added ? 'Remove' : 'Add', '', attrs)
+                                                     }
 
-                                                     return [ divCl('bred-exts-name', ext.name),
-                                                              div(b) ]
+                                                     return [ divCl('bred-exts-name', ext.name, attrs),
+                                                              div(b, '', attrs) ]
                                                    })
                               append(w,
                                      divCl('bred-exts-h', 'Extensions'),
@@ -221,6 +222,43 @@ function init
                               if (cb)
                                 cb(view)
                             })
+  }
+
+  // A row is one flat grid: the name cell, then the cell holding its button, as
+  // siblings. Whichever cell was clicked, the command reads the row's name and
+  // disables its button without overwriting the extension's own name.
+  function rowOf
+  (target) {
+    let nameEl, wrap
+
+    if (target.tagName == 'BUTTON') {
+      wrap = target.parentNode
+      nameEl = wrap.previousElementSibling
+    }
+    else if (Css.has(target, 'bred-exts-name')) {
+      nameEl = target
+      wrap = target.nextElementSibling
+    }
+    else {
+      wrap = target
+      nameEl = target.previousElementSibling
+    }
+    return { nameEl,
+             wrap,
+             button: wrap?.querySelector('button') }
+  }
+
+  function setRowCommand
+  (row, cmd) {
+    let els, i
+
+    els = [ row.nameEl, row.wrap, row.button ]
+    i = 0
+    while (i < els.length) {
+      if (els[ i ])
+        els[ i ].dataset.run = cmd
+      i++
+    }
   }
 
   function add
@@ -235,11 +273,14 @@ function init
       Mess.toss('Need an extension')
 
     if (name) {
-      Css.disable(target)
+      let row
+
+      row = rowOf(target)
+      Css.disable(row.wrap)
       Tron.cmd('ext.add', [ name ], err => {
                                       let dir
 
-                                      Css.enable(target)
+                                      Css.enable(row.wrap)
                                       if (err)
                                         Mess.toss('Error: ' + err.message)
 
@@ -247,8 +288,8 @@ function init
                                       dir.join('ext')
                                       dir.ensureSlash()
                                       load(dir, name, () => {
-                                                        target.innerText = 'Remove'
-                                                        target.dataset.run = 'Remove Extension'
+                                                        row.button.innerText = 'Remove'
+                                                        setRowCommand(row, 'Remove Extension')
                                                       })
                                     })
     }
@@ -266,16 +307,19 @@ function init
       Mess.toss('Need an extension')
 
     if (name) {
-      Css.disable(target)
+      let row
+
+      row = rowOf(target)
+      Css.disable(row.wrap)
       Tron.cmd('ext.remove', [ name ], err => {
-                                         Css.enable(target)
+                                         Css.enable(row.wrap)
                                          if (err)
                                            Mess.toss('Error removing extension: ' + err.message)
 
                                          unload(name)
 
-                                         target.innerText = 'Add'
-                                         target.dataset.run = 'Add Extension'
+                                         row.button.innerText = 'Add'
+                                         setRowCommand(row, 'Add Extension')
                                        })
     }
   }

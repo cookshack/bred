@@ -38,3 +38,12 @@
   display: flex;
   align-items: center;
 }
+
+/* Every cell of an extension row carries its Add/Remove command (`js/ext.mjs`'s
+   viewInit), so `bred.css`'s `[data-run]` emph colour would turn the extension
+   name into a link. A row is one click target: the cells keep the colour they
+   had, and the pointer and the hover fill say the row answers. */
+.bred-exts-name[data-run],
+.bred-exts-all > div[data-run] {
+  color: inherit;
+}

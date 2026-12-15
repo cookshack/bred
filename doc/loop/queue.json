@@ -11986,7 +11986,7 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "Dir's external and web-browser commands percent-mangle a path holding % or #",
       "files": [
@@ -11994,7 +11994,9 @@
         "test/dir-ops-url.mjs"
       ],
       "repro": "Open a directory containing a file literally named a%20b.txt (or a#b.txt) and run 'open in external web browser' (W) or 'open in web browser' (w) on it. js/dir-ops.mjs builds the URL as 'file://' + el.dataset.path, so file:///tmp/a%20b.txt is handed to shell.openExternal and a%20b.txt is opened as 'a b.txt' (and '#' becomes a fragment). The literal path's segments must be percent-encoded before the file:// URL is built.",
-      "notes": "Found auditing the remaining 'file://' + literal path producers after ch460/ch462; dir-ops' shell.open (extern/editIfSupported/view) and Browse.browse still prepend file:// to an unescaped dataset.path. shell.show strips the prefix without decoding so it is not affected."
+      "notes": "Found auditing the remaining 'file://' + literal path producers after ch460/ch462; dir-ops' shell.open (extern/editIfSupported/view) and Browse.browse still prepend file:// to an unescaped dataset.path. shell.show strips the prefix without decoding so it is not affected.",
+      "doneHash": "c17b795b",
+      "proof": "npx mocha --exit test/dir-ops-url.mjs"
     },
     {
       "id": "ch466",

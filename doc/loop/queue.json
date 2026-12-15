@@ -11628,14 +11628,16 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "a Dir entry whose name holds a double quote makes redraw and cursor movement throw an invalid-selector error",
       "files": [
         "js/dir.mjs",
         "test/dir-quote.mjs"
       ],
-      "repro": "have a file or directory whose name contains a double quote (for example a\"b) and scroll or move the cursor in the Dir listing: js/dir.mjs builds '.dir-name[data-path=\"' + path + '\"]' and hands it to querySelector at lines 209, 216 and 360 without escaping, so the selector is invalid and querySelector throws a DOMException instead of keeping the cursor on the row; the name lookup should compare dataset.path directly, as selectFile already compares dataset.name"
+      "repro": "have a file or directory whose name contains a double quote (for example a\"b) and scroll or move the cursor in the Dir listing: js/dir.mjs builds '.dir-name[data-path=\"' + path + '\"]' and hands it to querySelector at lines 209, 216 and 360 without escaping, so the selector is invalid and querySelector throws a DOMException instead of keeping the cursor on the row; the name lookup should compare dataset.path directly, as selectFile already compares dataset.name",
+      "doneHash": "182b2745",
+      "proof": "npx mocha --exit test/dir-quote.mjs"
     },
     {
       "id": "ch448",

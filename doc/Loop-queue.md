@@ -38,7 +38,6 @@ busy is `next`, whatever its status was before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch447 | core | a2 | triage | a Dir entry whose name holds a double quote makes redraw and cursor movement throw an invalid-selector error | js/dir.mjs, test/dir-quote.mjs |
 | ch448 | core | a2 | triage | a query chat or agent response stream whose read rejects leaves the buffer busy forever and throws an unhandled rejection | ext/query/query.mjs, test/query-chat-stream.mjs |
 | ch449 | core | a3 | triage | a Search Buffers scan that finishes last overwrites a newer scan's lines and re-inserts stale results | ext/search-buffers/search-buffers.mjs, test/search-buffers.mjs |
 
@@ -696,6 +695,7 @@ busy is `next`, whatever its status was before.
 | mh13 | man | a2 | done:be89e97b | a .ne request at table-row level is drawn as a table row; groff draws no row for it | js/man-parse.mjs, test/man-parse.mjs |
 | ch446 | core | a3 | done:96dd0009 | a nested prompt keeps the text typed into it after cancel, so the next prompt opens pre-filled | js/prompt.mjs, test/prompt-nest-cancel.mjs |
 | th61 | tooling | a1 | done:6937fb03 | a queue writer clobbers rows added while it works from a stale queue | bin/loop.mjs, test/loop.mjs |
+| ch447 | core | a2 | done:182b2745 | a Dir entry whose name holds a double quote makes redraw and cursor movement throw an invalid-selector error | js/dir.mjs, test/dir-quote.mjs |
 
 ## Retired
 

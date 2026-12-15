@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch454 | core | a1 | triage | the Open prompt's at-point placeholder keeps a file URL's percent-encoded path | js/prompt-file.mjs, test/prompt-file-atpoint.mjs |
+| ch455 | core | a2 | triage | Code Sessions search treats % and _ in the phrase as SQL wildcards | js/main-code-search.mjs, test/main-code-search.mjs |
 
 ## Done
 

@@ -1441,7 +1441,7 @@ function init
   }
 
   function fim
-  (dir, view) {
+  (dir, view, message) {
     let text, off, bep, buf, gen, suffix
 
     function add
@@ -1464,9 +1464,10 @@ function init
     buf = view.buf // in case view changes, still issues if eg buf removed
     bep = view.bep
 
+    message = text.slice(0, off) + '\n// please insert the following: ' + message + '\n'
     suffix = text.slice(off)
     gen({ model: view.buf?.opt('query.model.agent') || view.buf?.opt('query.model.chat'),
-          prompt,
+          prompt: message,
           suffix,
           stream: true,
           raw: true,
@@ -2086,7 +2087,8 @@ User →
                                 p = Pane.current()
 
                                 hist.add(message)
-                                fim(p.dir, p.view)
+                                message = message.trim()
+                                fim(p.dir, p.view, message)
                               })
                  })
 

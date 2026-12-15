@@ -884,7 +884,14 @@ function init
     scroll.renderItem = (el, i) => appendM(el, messages[i])
     view.buf.vars('messages').scroll = scroll
     scroll.onScroll = () => redraw(view)
+    // The log is read from its end: a fault the reader came here to read is the
+    // newest line, and drawing from the top shows the oldest page of a log that
+    // holds thousands. The first render builds the full scroll height from the
+    // gap padding, so the position can be set before the surface is laid out
+    // and the row count is corrected when it is (Scroll observes its box).
     scroll.render()
+    if (messages.length)
+      scroll.toIndex(messages.length - 1)
 
     if (cb)
       cb(view)

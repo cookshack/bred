@@ -46,7 +46,7 @@ function atEnd
 
 export function make
 (surf, spec) {
-  let onEndCb, onScrollCb, rafId
+  let onEndCb, onScrollCb, rafId, ro
 
   function getFirstVisible
   () {
@@ -168,6 +168,17 @@ export function make
 
   rafId = 0
 
+  // A surface drawn before it was laid out measures a height of zero, and
+  // `render` then draws only the five overscan rows and leaves the rest of the
+  // pane blank until a scroll redraws it: that is the message log showing its
+  // first five entries with empty space below. Observe the box so the first real
+  // size draws the page, and a later resize keeps the rows matching the space.
+  // Border-box, so the scrollbar a surface grows when its content becomes
+  // scrollable is not itself a resize (browse.mjs observes the same box).
+  if (globalThis.ResizeObserver)
+    ro = new globalThis.ResizeObserver(() => render(), { box: 'border-box' })
+  ro?.observe(surf)
+
   surf.addEventListener('scroll', onScroll)
   surf.addEventListener('wheel', onWheel)
 
@@ -253,6 +264,7 @@ export function make
              if (rafId)
                globalThis.cancelAnimationFrame(rafId)
              rafId = 0
+             ro?.disconnect()
              surf.removeEventListener('scroll', onScroll)
              surf.removeEventListener('wheel', onWheel)
              surf.dispatchEvent(new globalThis.CustomEvent(destroyEvent))

@@ -11293,7 +11293,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "the click, choose and Shell self insert commands throw a TypeError from the Execute prompt",
       "files": [
@@ -11304,7 +11304,9 @@
       ],
       "repro": "from the Execute prompt (Cmd.exec(name, buf, 0), no event): click and click aux call focus(we), which reads we.e; Prompt.choose's choose reads we.e while a chooser is open and chooseCb is armed; Shell mode's self insert calls Ed.charForInsert(we) while a shell process is busy. All three handlers are named functions (or guard only we.e?, optional on e rather than we), so the earlier inline-handler hunt missed them and each throws TypeError Cannot read properties of undefined instead of doing nothing",
       "notes": "Sibling ch428 found the same blind spot in Execute's named selfIns; checked the remaining named handlers against we usage",
-      "note": "Guarded the remaining eventless command handlers missed by the inline-handler sweep: Bred.focus now returns when we?.e is absent so Click and Click Aux no-op from Execute, Prompt's Choose returns with no event instead of dereferencing we.e while a chooser is armed, and Shell self insert returns when we?.e?.key is undefined while a process is busy. Added test/eventless-named-commands.mjs, which failed on all three with TypeError reading 'e' before the change and passes after; merge reported red at base, green after rebase, suite ok at 3f22bd97, check passed."
+      "note": "Guarded the remaining eventless command handlers missed by the inline-handler sweep: Bred.focus now returns when we?.e is absent so Click and Click Aux no-op from Execute, Prompt's Choose returns with no event instead of dereferencing we.e while a chooser is armed, and Shell self insert returns when we?.e?.key is undefined while a process is busy. Added test/eventless-named-commands.mjs, which failed on all three with TypeError reading 'e' before the change and passes after; merge reported red at base, green after rebase, suite ok at 3f22bd97, check passed.",
+      "doneHash": "3f22bd97",
+      "proof": "npx mocha --exit test/eventless-named-commands.mjs"
     }
   ],
   "measures": {

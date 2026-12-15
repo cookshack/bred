@@ -34,12 +34,6 @@ last two hours, not counting the loop's own commits. An item whose files are
 busy is `next`, whatever its status was before.
 
 <!-- loop:queue -->
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch430 | core | a2 | triage | the click, choose and Shell self insert commands throw a TypeError from the Execute prompt | js/bred.mjs, js/prompt.mjs, js/shell.mjs, test/eventless-named-commands.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -675,6 +669,7 @@ busy is `next`, whatever its status was before.
 | ch427 | core | a1 | done:871d8fe4 | Hex self insert ignores every real key event: the guard tests we.key, but Em supplies we.e.key | ext/hex/hex.mjs, test/hex-eventless.mjs |
 | ch428 | core | a2 | done:cee22cae | the Execute prompt's self insert command throws a TypeError when run with no event | js/exec.mjs, test/execute-selfinsert-eventless.mjs |
 | ch429 | core | a1 | done:5426125d | close qr and pass through throws a TypeError when run with no event | js/ed.mjs, test/close-qr-eventless.mjs |
+| ch430 | core | a2 | done:3f22bd97 | the click, choose and Shell self insert commands throw a TypeError from the Execute prompt | js/bred.mjs, js/prompt.mjs, js/shell.mjs, test/eventless-named-commands.mjs |
 
 ## Retired
 

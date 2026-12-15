@@ -2313,6 +2313,8 @@ function initLog
   (u, we) {
     let p, tok
 
+    if (we?.e == undefined)
+      return
     p = Pane.current()
     tok = Ed.tokenAt(we.e.x, we.e.y)
     if (tok?.name == 'Hash')

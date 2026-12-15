@@ -34,12 +34,6 @@ last two hours, not counting the loop's own commits. An item whose files are
 busy is `next`, whatever its status was before.
 
 <!-- loop:queue -->
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch414 | core | a2 | triage | the VC Annotate show command throws a TypeError when run from the Execute prompt | js/vc.mjs, test/vc-annotate-show.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -659,6 +653,7 @@ busy is `next`, whatever its status was before.
 | ch411 | core | a1 | done:d8e575a8 | minesweeper and 2048 listen for prefixed game-won/game-lost events the web components never dispatch, so the restart emoji never changes | ext/2048/2048.mjs, ext/minesweeper/minesweeper.mjs, test/game-events.mjs |
 | ch412 | core | a3 | done:e7327239 | the Options and Help: Buffer toggle option commands throw a TypeError when run from the Execute prompt | js/opt-ui.mjs, js/about.mjs, test/toggle-option-eventless.mjs |
 | ch413 | core | a1 | done:a9cbcd82 | a click on a Step Dom row's class or attribute cells does nothing, while the tag name cell selects the row | ext/step/step.mjs, test/step-dom.mjs |
+| ch414 | core | a2 | done:0f6603aa | the VC Annotate show command throws a TypeError when run from the Execute prompt | js/vc.mjs, test/vc-annotate-show.mjs |
 
 ## Retired
 

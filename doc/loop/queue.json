@@ -11010,7 +11010,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "the VC Annotate show command throws a TypeError when run from the Execute prompt",
       "files": [
@@ -11019,7 +11019,9 @@
       ],
       "repro": "in a VC Annotate buffer, A-x Execute and pick Show (or any Cmd.exec with no event): show() reads we.e.target.dataset.hash before checking we, so it throws Cannot read properties of undefined (reading 'e') instead of showing the commit on the line",
       "notes": "js/vc.mjs's VC Annotate show has an else branch that falls back to lineCommit() when there is no clicked hash, so it is meant to work from the keyboard/Execute prompt; guard we?.e?.target?.dataset?.hash like showPr does.",
-      "note": "VC Annotate's show command read we.e.target.dataset.hash before checking we, so running it from the Execute prompt (Cmd.exec passes no event) threw Cannot read properties of undefined instead of using its lineCommit() fallback. Guarded the clicked hash with we?.e?.target?.dataset?.hash and added test/vc-annotate-show.mjs, which fails at base with that TypeError and passes after the guard, asserting git-show is spawned for the point line's commit."
+      "note": "VC Annotate's show command read we.e.target.dataset.hash before checking we, so running it from the Execute prompt (Cmd.exec passes no event) threw Cannot read properties of undefined instead of using its lineCommit() fallback. Guarded the clicked hash with we?.e?.target?.dataset?.hash and added test/vc-annotate-show.mjs, which fails at base with that TypeError and passes after the guard, asserting git-show is spawned for the point line's commit.",
+      "doneHash": "0f6603aa",
+      "proof": "npx mocha --exit test/vc-annotate-show.mjs"
     }
   ],
   "measures": {

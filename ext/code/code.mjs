@@ -995,7 +995,9 @@ function toggleQuestionOption
 (u, we) {
   let opt, item, multiple
 
-  opt = we.e.target.closest('.code-question-option')
+  opt = we?.e?.target?.closest?.('.code-question-option')
+  if (opt == null)
+    return
   item = opt.closest('.code-question-item')
   multiple = item.dataset.multiple == '1'
   if (Css.has(opt, 'code-option-selected'))
@@ -2669,7 +2671,7 @@ function toggleDetails
 (u, we) {
   let el, w
 
-  el = we.e.target.closest('.code-msg-tool')
+  el = we?.e?.target?.closest?.('.code-msg-tool')
   if (el == null)
     return
   w = el.closest('.code-w')

@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch464 | core | a2 | triage | Recent records a literal % in a directory path as a URL escape | js/recent.mjs, test/recent.mjs |
+| ch465 | core | a3 | triage | Dir's external and web-browser commands percent-mangle a path holding % or # | js/dir-ops.mjs, test/dir-ops-url.mjs |
 
 ## Done
 

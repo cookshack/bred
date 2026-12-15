@@ -11947,7 +11947,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "LSP document URIs are not percent-encoded, so a path with a space or % names another document",
       "files": [
@@ -11958,7 +11958,9 @@
         "test/fixtures/lsp/fake-clangd"
       ],
       "repro": "Open /tmp/My File.js in an LSP buffer: js/lsp.mjs and js/main-lsp.mjs build textDocument URIs as 'file://' + file, so didOpen and completion send file:///tmp/My File.js instead of file:///tmp/My%20File.js, and a literal % is decoded as an escape by the server. Each path segment must be percent-encoded.",
-      "notes": "Found by auditing the producer side of the file:// URI surface that ch457/ch460/ch462 covered on the decode/Recent side; also affects workspaceFolders.url in initialize."
+      "notes": "Found by auditing the producer side of the file:// URI surface that ch457/ch460/ch462 covered on the decode/Recent side; also affects workspaceFolders.url in initialize.",
+      "doneHash": "a7894e76",
+      "proof": "npx mocha --exit test/lsp-uri.mjs"
     },
     {
       "id": "ch464",

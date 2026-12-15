@@ -38,7 +38,6 @@ busy is `next`, whatever its status was before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch463 | core | a1 | triage | LSP document URIs are not percent-encoded, so a path with a space or % names another document | js/common-util.mjs, js/lsp.mjs, js/main-lsp.mjs, test/lsp-uri.mjs, test/fixtures/lsp/fake-clangd |
 | ch464 | core | a2 | triage | Recent records a literal % in a directory path as a URL escape | js/recent.mjs, test/recent.mjs |
 
 ## Done
@@ -711,6 +710,7 @@ busy is `next`, whatever its status was before.
 | ch460 | core | a2 | done:418012f6 | Open.link decodes percent escapes in a literal directory path | js/open.mjs, test/open-link.mjs |
 | ch461 | core | a1 | done:18df18f0 | LSP diagnostics never attach for a file whose path holds a space | ext/core/lint.mjs, test/lint.mjs |
 | ch462 | core | a2 | done:c4271107 | Recent records a literal % in a file path as a URL escape, so a%20b opens as a b | js/recent.mjs, test/recent.mjs |
+| ch463 | core | a1 | done:a7894e76 | LSP document URIs are not percent-encoded, so a path with a space or % names another document | js/common-util.mjs, js/lsp.mjs, js/main-lsp.mjs, test/lsp-uri.mjs, test/fixtures/lsp/fake-clangd |
 
 ## Retired
 

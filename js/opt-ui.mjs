@@ -105,10 +105,13 @@ function init
           mo)
 
   Cmd.add('toggle option', (u, we) => {
-                             if (we.e.target.dataset.name)
-                               Opt.toggle(we.e.target.dataset.name)
+                             let name
+
+                             name = we?.e?.target?.dataset?.name
+                             if (name)
+                               Opt.toggle(name)
                              else
-                               Mess.toss('missing name')
+                               Mess.yell('Missing name')
                            },
           mo)
 

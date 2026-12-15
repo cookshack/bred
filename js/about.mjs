@@ -271,16 +271,18 @@ function initHelp
 
   function toggle
   (u, we) {
-    if (we.e.target.dataset.name) {
-      let name, callerBuf
+    let name
 
-      name = we.e.target.dataset.name
+    name = we?.e?.target?.dataset?.name
+    if (name) {
+      let callerBuf
+
       callerBuf = Win.shared().helpBuffer.callerBuf
       callerBuf?.opts.set(name,
                           callerBuf.opt(name) ? 0 : 1)
     }
     else
-      Mess.toss('missing name')
+      Mess.yell('Missing name')
   }
 
   if (Win.root())

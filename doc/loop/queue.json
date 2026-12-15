@@ -11187,7 +11187,7 @@
       "area": "core",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "hunt",
       "title": "the Wode self insert command throws from the Execute prompt instead of doing nothing",
       "files": [
@@ -11196,7 +11196,9 @@
       ],
       "repro": "in an Ed/Wode buffer run A-x Execute prompt and pick self insert (or Cmd.exec with no event): Wode.selfInsert reads we.key before any guard, so it throws TypeError Cannot read properties of undefined (reading 'key') instead of doing nothing when no key was typed",
       "notes": "Probe from the eventless Cmd.add hunt: Cmd.add('self insert', Backend.selfInsert, mo) in js/ed.mjs registers the Wode backend's selfInsert, which dereferences we.key before Ed.charForInsert(we) even runs. Siblings ch420 (step computed), ch421 (hex self insert), ch422 (VC Log click).",
-      "note": "Wode.selfInsert now returns when there is no key event, reading the key from we.e.key (where Ed.charForInsert and Em's wrapped key events put it) in both the guard and the modifier check. A carried commit on the lane had guarded we?.key, which made the guard return for every real key and broke insertion; this corrects it and extends test/wode-selfinsert-eventless.mjs to pin both the eventless Execute-prompt call (no throw) and a real { e: { key: 'x' } } event still inserting at point. Measured: test/wode-selfinsert-eventless.mjs 2 passing, test/wode-view-e2e.mjs 'selfInsert types char' passing, npm run check clean, merge gate red at base, green after rebase, suite ok at 788e1173, landed at fd94d3d2."
+      "note": "Attempted on a2: guarded Wode.selfInsert with we?.key == undefined, but Em's wrapped event carries the key at we.e.key (not we.key), so the guard made every real key insert a no-op; the full suite failed test/wode-view-e2e.mjs 'selfInsert types char' (v1 !== xv1). Correct guard is we?.e?.key == undefined, and the modifier check below should read we.e.key. The merge parked and released the claim; lane a2 was retaken by another worker with the commit still there.",
+      "doneHash": "788e1173",
+      "proof": "npx mocha --exit test/wode-selfinsert-eventless.mjs"
     },
     {
       "id": "ch425",

@@ -11937,7 +11937,8 @@
         "test/recent.mjs"
       ],
       "repro": "Recent.add('/tmp/a%20b', 'text/plain') sends file:///tmp/a%20b to add-recent; Loc.cleanHref decodes it back to /tmp/a b, a different file. A literal path must escape its own % as %25 before prepending file://, as Open.link already does (ch460).",
-      "notes": "Read while checking file:// URI handling after ch460. Same write-side shape as ch460 in js/open.mjs, but Recent.add still prepends file:// to the literal path unescaped."
+      "notes": "Read while checking file:// URI handling after ch460. Same write-side shape as ch460 in js/open.mjs, but Recent.add still prepends file:// to the literal path unescaped.",
+      "note": "Recent.add prepended file:// to a literal file path without escaping the path's own %, so a file literally named /tmp/a%20b was recorded as file:///tmp/a%20b and decoded by Loc back to /tmp/a b, a different file. It now replaces % with %25 before prefixing, the same rule Open.link got in ch460. Added a test asserting the recorded add-recent URL is file:///tmp/a%2520b: it failed at base with file:///tmp/a%20b and passes after. test/recent.mjs 9 passing; npm run check clean; merge gate red at base, green after rebase, suite ok at d572522c; landed a6564443."
     },
     {
       "id": "ch463",

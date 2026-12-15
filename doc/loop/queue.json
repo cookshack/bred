@@ -11911,7 +11911,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "LSP diagnostics never attach for a file whose path holds a space",
       "files": [
@@ -11920,7 +11920,9 @@
       ],
       "repro": "Open /tmp/My File.js, let the language server publish diagnostics for uri file:///tmp/My%20File.js; ext/core/lint.mjs handleLspDiagnostics does uri.slice(7), comparing '/tmp/My%20File.js' to Buf.path '/tmp/My File.js', finds no buffer, and drops every diagnostic. The URI must be percent-decoded like js/main-files.mjs's uriPath.",
       "notes": "Found auditing file:// URI path handling after ch457; remaining raw slice in ext/core/lint.mjs.",
-      "note": "ext/core/lint.mjs handleLspDiagnostics stripped file:// without percent-decoding the URI, so an LSP push for a path with a space compared /tmp/My%20File.js against Buf.path /tmp/My File.js, found no buffer, and dropped every diagnostic. Added uriPath to decode file URI paths, keep plain paths untouched, and fall back to raw text on malformed escapes; exposed handleLspDiagnostics via _internals and pinned both cases in test/lint.mjs. The space test failed at base with no diagnostics dispatched (0 !== 1), passes after; npx mocha --exit test/lint.mjs and npm run check are green."
+      "note": "ext/core/lint.mjs handleLspDiagnostics stripped file:// without percent-decoding the URI, so an LSP push for a path with a space compared /tmp/My%20File.js against Buf.path /tmp/My File.js, found no buffer, and dropped every diagnostic. Added uriPath to decode file URI paths, keep plain paths untouched, and fall back to raw text on malformed escapes; exposed handleLspDiagnostics via _internals and pinned both cases in test/lint.mjs. The space test failed at base with no diagnostics dispatched (0 !== 1), passes after; npx mocha --exit test/lint.mjs and npm run check are green.",
+      "doneHash": "18df18f0",
+      "proof": "npx mocha --exit test/lint.mjs"
     },
     {
       "id": "ch462",

@@ -353,6 +353,16 @@ test('urlAt', 'tilde expands home',
        U.homeSet()
      })
 
+test('urlAt', 'a literal path escapes its own percent and URL syntax',
+     () => {
+       let u
+
+       u = U.urlAt('/tmp/a%20b', 0)
+       equal(u.href, 'file:///tmp/a%2520b')
+       u = U.urlAt('/tmp/a#b?c', 0)
+       equal(u.href, 'file:///tmp/a%23b%3Fc')
+     })
+
 test('urlAt', 'not a url returns 0',
      () => equal(U.urlAt('hello world', 2), 0))
 

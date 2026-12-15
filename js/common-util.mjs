@@ -207,10 +207,12 @@ function urlAt
   l = l.slice(pos)
   l = stripAnsi(l)
 
+  // A path in the text is a literal file name, not a URL: escape its own `%`,
+  // `#` and `?` so building the file URL does not change which file it names.
   if (l.startsWith('~/'))
-    l = 'file://' + home() + l.slice(2)
+    l = fileUri(home() + l.slice(2))
   else if (l.startsWith('/'))
-    l = 'file://' + l
+    l = fileUri(l)
   try {
     return new URL(l.split(' ')[0])
   }

@@ -6,7 +6,7 @@ import * as Cmd from '../js/cmd.mjs'
 import * as Ed from '../js/ed.mjs'
 import * as MainPeer from '../js/main-peer.mjs'
 import * as SearchBuffers from '../ext/search-buffers/search-buffers.mjs'
-import { fileBuf, setBuf, setupPanes, waitFor } from './pane-helpers.mjs'
+import { fileBuf, setBuf, setupPanes, wait, waitFor } from './pane-helpers.mjs'
 
 let tests
 
@@ -154,6 +154,71 @@ test('rerun', 're-reads the buffers and replaces the stored results',
 
          equal(lines[0].text, 'needle here', 'the rerun must store the line the buffer has now')
          equal(lines[0].buffer == source, true, 'the result must name the buffer it came from')
+       }
+       finally {
+         globalThis.tron.acmd = acmd
+       }
+     })
+
+test('race', 'an older scan finishing last does not overwrite a newer result',
+     async () => {
+       let acmd, control, panes, result, source
+
+       function peer
+       (name, args) {
+         if (name == 'peer.psn.line') {
+           if (args[0] == source.id) {
+             control.lineCalls++
+             return Promise.resolve({ text: control.lineCalls == 1 ? 'needle old' : 'needle new' })
+           }
+           return Promise.resolve({ text: '' })
+         }
+         if (name == 'peer.psn.lineNext') {
+           if (args[0] == source.id) {
+             control.nextCalls++
+             if (control.nextCalls == 1)
+               return new Promise(resolve => setTimeout(() => resolve({ more: 0 }), 100))
+             return Promise.resolve({ more: 0 })
+           }
+           return Promise.resolve({ more: 0 })
+         }
+         return acmd(name, args)
+       }
+
+       control = { lineCalls: 0, nextCalls: 0 }
+
+       panes = setupPanes()
+       await waitFor(() => panes.pA.view?.ready && panes.pB.view?.ready)
+
+       source = fileBuf('src.txt')
+       await setBuf(panes.pA, source)
+       await waitFor(() => source.views[0]?.ed)
+
+       result = Buf.add('Search Buffers: needle', 'Search Buffers', Ed.divW(0, 0, { hideMl: 1 }), '/tmp')
+       result.addMode('view')
+       result.vars('Search Buffers').needle = 'needle'
+       result.vars('Search Buffers').regex = 0
+       result.vars('Search Buffers').lines = []
+       await setBuf(panes.pB, result)
+       await waitFor(() => panes.pB.view?.ready)
+       panes.pB.focus()
+
+       acmd = globalThis.tron.acmd
+       globalThis.tron.acmd = peer
+
+       try {
+         // Two reruns: the older sees "needle old", the newer "needle new".
+         Cmd.run('rerun', result)
+         Cmd.run('rerun', result)
+         await waitFor(() => (result.vars('Search Buffers').lines[0]?.text == 'needle new'), 2000)
+         await wait(150)
+
+         equal(result.vars('Search Buffers').lines.length, 1,
+               'the stale scan wrote its lines over the newer scan')
+         equal(result.vars('Search Buffers').lines[0].text, 'needle new',
+               'the stale scan overwrote the newer result line')
+         equal(result.text().includes('needle old'), false,
+               'the stale scan re-inserted its old line into the result buffer')
        }
        finally {
          globalThis.tron.acmd = acmd

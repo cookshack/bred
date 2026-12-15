@@ -15,10 +15,12 @@ import * as U from '../../js/common-util.mjs'
 import * as CMState from '../../lib/@codemirror/state.js'
 import * as CMView from '../../lib/@codemirror/view.js'
 
+let searchSeq
+
 async function searchBufs
 (dir, regex, needle, hist) {
   if (needle && needle.length) {
-    let p, buf, name, lines, re
+    let p, buf, name, lines, re, seq
 
     if (regex)
       try {
@@ -29,6 +31,8 @@ async function searchBufs
         return
       }
 
+    seq = (searchSeq || 0) + 1
+    searchSeq = seq
     hist.add(needle)
 
     name = 'Search Buffers: ' + needle
@@ -55,11 +59,15 @@ async function searchBufs
       for (let buffer of bufs) {
         let psn
 
+        if (seq < searchSeq)
+          return
         psn = buffer.makePsn()
         do {
           let text
 
           text = await psn.line
+          if (seq < searchSeq)
+            return
           if (typeof text == 'string') {
             if (regex ? regex.test(text) : U.includes(text, needle, 1))
               lines.push({ text, from: psn.bep, row: psn.row, buffer })
@@ -70,6 +78,8 @@ async function searchBufs
         while (await psn.lineNext())
       }
     }
+    if (seq < searchSeq)
+      return
     buf.vars('Search Buffers').lines = lines
     p = Pane.current()
     p.setBuf(buf, {}, view => {

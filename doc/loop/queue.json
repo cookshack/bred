@@ -11668,7 +11668,8 @@
         "test/search-buffers.mjs"
       ],
       "repro": "searchBufs() awaits peer.psn.line per buffer with no sequence guard, then stores its lines and calls setBuf; an older scan finishing after a newer one overwrites the newer result buffer's lines and text",
-      "notes": "Same stale-async-reply family as ch439/ch444/ch445: every list/scan reply needs a sequence guard."
+      "notes": "Same stale-async-reply family as ch439/ch444/ch445: every list/scan reply needs a sequence guard.",
+      "note": "Added a sequence guard to searchBufs() so a scan that finishes after a newer scan is dropped before it writes its lines or calls setBuf; added a race test with a delayed older peer read that fails at base with the stale line overwriting the newer result and now passes. Checked with test/search-buffers.mjs (4 passing) and npm run check."
     }
   ],
   "measures": {

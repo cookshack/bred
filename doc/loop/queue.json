@@ -11867,7 +11867,8 @@
       "repro": "Open the Switch prompt (C-x b) on a ring containing a buffer named 'one two'. Type 'o t' so the split-word filter matches 'one two'. In js/switch.mjs refresh(), the candidate block only handles a needle that is a literal substring of the candidate name: lname.indexOf(lneedle) is -1, and needle = name.slice(0, -1 + lneedle.length) replaces 'o t' with 'on', so the needle line shows 'on' instead of the typed words. Expected: the displayed needle keeps the typed split-word text ('o t').",
       "notes": "Found writing the red test for the previous stale-candidate row while reading js/switch.mjs refresh().",
       "doneHash": "90c1ddc6",
-      "proof": "npx mocha --exit test/switch.mjs"
+      "proof": "npx mocha --exit test/switch.mjs",
+      "note": "Switch prompt needle overlay: refresh() only handled a needle that was a literal substring of the candidate name, so a split-word filter like 'o t' against 'one two' used indexOf() -1 and sliced the candidate name from -1, displaying 'on' instead of the typed words. It now applies the candidate's casing only when the lowercased needle actually occurs in the lowercased name, otherwise keeps the typed text. Red first: the new test in test/switch.mjs asserted the needle text was 'o t' and failed at base with 'on' !== 'o t'; after the fix test/switch.mjs is 14 passing and npm run check is clean. Merge gated red at base, green after the rebase, suite ok at a0d6a771, landed at ef8b2d6e."
     },
     {
       "id": "ch459",

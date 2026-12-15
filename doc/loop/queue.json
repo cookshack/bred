@@ -11126,6 +11126,21 @@
       ],
       "repro": "in a Css Rules buffer run A-x Execute prompt and pick Computed (or Cmd.exec with no event): computed() tests if (we.e) before any guard, so it throws TypeError Cannot read properties of undefined (reading 'e') instead of taking the else branch that reads Pane.current(), the plain fallback it was written for",
       "notes": "Probe from the eventless Cmd.add hunt: Cmd.add handlers that dereference the second we argument without optional chaining before a guard. Sibling rows ch412/ch414/ch415/ch417/ch419 fixed the we.e.target shape; this one is the branch that already has an eventless else."
+    },
+    {
+      "id": "ch421",
+      "area": "core",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "hunt",
+      "title": "the Hex self insert command throws from the Execute prompt instead of doing nothing",
+      "files": [
+        "ext/hex/hex.mjs",
+        "test/hex-eventless.mjs"
+      ],
+      "repro": "in a Hex buffer run A-x Execute prompt and pick self insert (or Cmd.exec with no event): insert() reads we.key before any guard, so it throws TypeError Cannot read properties of undefined (reading 'key') instead of doing nothing when no key was typed",
+      "notes": "Probe from the eventless Cmd.add hunt: Cmd.add handlers that dereference the second we argument without optional chaining before a guard. Sibling rows ch412/ch414/ch415/ch417/ch419 fixed we.e.target; this is we.key on the mode-scoped self insert."
     }
   ],
   "measures": {

@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch420 | core | a3 | triage | the Css Rules Computed command throws from the Execute prompt instead of showing Pane.current() | ext/step/step.mjs, test/step-eventless.mjs |
+| ch421 | core | a1 | triage | the Hex self insert command throws from the Execute prompt instead of doing nothing | ext/hex/hex.mjs, test/hex-eventless.mjs |
 
 ## Done
 

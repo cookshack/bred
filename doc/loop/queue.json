@@ -11172,7 +11172,8 @@
       "repro": "the module-exports rule applied to js/scroll.mjs names atEnd as an export no Scroll.atEnd use outside the module reads; atEnd is called only inside js/scroll.mjs, so the export is a dead surface (the same rule test/module-exports.mjs pins for vc, ed, shell and the rest)",
       "notes": "Add js/scroll.mjs with alias Scroll to test/module-exports.mjs, watch it fail naming atEnd, then drop the export keyword from atEnd and leave its internal callers unchanged.",
       "doneHash": "aa5ce671",
-      "proof": "npx mocha --exit test/module-exports.mjs"
+      "proof": "npx mocha --exit test/module-exports.mjs",
+      "note": "Expanded test/module-exports.mjs to pin js/scroll.mjs under alias Scroll; at base it failed naming atEnd, and removing the export keyword from atEnd makes it pass while atEnd stays in place for the module's own scroll-end check. Measured: test/module-exports.mjs 5 passing and test/scroll.mjs 30 passing (35 together), npm run check clean, merge gate red at base and green after rebase, suite ok at aa5ce671, landed at 1401e562."
     }
   ],
   "measures": {

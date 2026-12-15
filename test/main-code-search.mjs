@@ -162,6 +162,28 @@ test('searchSessions', 'a phrase with no match is an empty result',
        db.close()
      })
 
+// LIKE gives `%` and `_` their own meaning unless they are escaped: `%` is any
+// run of characters and `_` is one character, so a search for `_` matched every
+// session with any non-empty title or message and `100%` matched anything with
+// `100`. A phrase is literal text the user typed, so both, and the escape
+// character itself, must match themselves.
+test('searchSessions', 'a phrase with LIKE wildcards matches them literally',
+     () => {
+       let db, out
+
+       db = store([ [ 'ses_1', 'a_b', null, 'plain message' ],
+                    [ 'ses_2', 'plain', null, '100% done' ],
+                    [ 'ses_3', 'plain', null, 'back\\slash' ],
+                    [ 'ses_4', 'plain', null, 'nothing special' ] ])
+       out = Search.searchSessions(db, '_')
+       equal(hits(out).join(), 'ses_1', 'an underscore matches only itself')
+       out = Search.searchSessions(db, '%')
+       equal(hits(out).join(), 'ses_2', 'a percent sign matches only itself')
+       out = Search.searchSessions(db, '\\')
+       equal(hits(out).join(), 'ses_3', 'a backslash matches only itself')
+       db.close()
+     })
+
 // The old query stopped at 50 and said nothing, so a phrase with more matches
 // than that looked exhausted. Now the cap is the only limit and it reports it.
 test('searchSessions', 'reads past the old 50-row limit',

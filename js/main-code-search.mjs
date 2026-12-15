@@ -53,27 +53,37 @@ function columns
 // first, and carry the first matching message row for the snippet. The
 // snippet subquery is guarded by the same LIKE, so a hit with no message hit
 // (a title-only match) does not scan its transcript.
+// LIKE treats `%` and `_` (and the escape character itself) as syntax, so a
+// phrase typed by the user has to be escaped before it is put between the two
+// `%` wildcards. Without this, searching `_` matched every session with any
+// non-empty title or message.
+function likePattern
+(phrase) {
+  return '%' + phrase.replace(/[\\%_]/g, ch => '\\' + ch) + '%'
+}
+
 export
 function searchSessions
 (db, phrase, limit) {
-  let table, cols, rows, more
+  let table, cols, rows, more, pattern
 
   limit = limit || maxMatches()
   table = sessionTable(db)
   cols = columns(db, table)
+  pattern = likePattern(phrase)
   rows = db.prepare(`
     SELECT s.id, s.title, s.directory, s.time_created, s.time_updated, s.parent_id, s.agent,
            ${cols.metadata ? 's.metadata' : 'NULL'} as metadata,
            (SELECT m2.data FROM session_message m2
-            WHERE m2.session_id = s.id AND m2.data LIKE ?
+            WHERE m2.session_id = s.id AND m2.data LIKE ? ESCAPE '\\'
             LIMIT 1) as snippet_source
     FROM ${table} s
-    WHERE s.title LIKE ?
+    WHERE s.title LIKE ? ESCAPE '\\'
        OR EXISTS (SELECT 1 FROM session_message m
-                  WHERE m.session_id = s.id AND m.data LIKE ?)
+                  WHERE m.session_id = s.id AND m.data LIKE ? ESCAPE '\\')
     ORDER BY s.time_created DESC
     LIMIT ?
-  `).all('%' + phrase + '%', '%' + phrase + '%', '%' + phrase + '%', limit + 1)
+  `).all(pattern, pattern, pattern, limit + 1)
 
   // One extra row is asked for, so a full page is known to have more behind it
   // rather than assuming it does.

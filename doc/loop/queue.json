@@ -11313,7 +11313,7 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "the switch prompt duplicates its listing and can repaint a stale one when Recent.get answers after a newer keystroke",
       "files": [
@@ -11321,7 +11321,9 @@
         "test/switch-refresh-race.mjs"
       ],
       "repro": "open the switch prompt (C-x b) with three buffers and type two characters before Recent.get answers: each refresh clears .switch-under before issuing Recent.get but its async callback appends another .switch-list without clearing, so the prompt shows three copies of every row (7 .switch-name cells where the ring has 3), and if an older callback answers after a newer one the stale unfiltered listing is appended on top.",
-      "notes": "Reproduced in node with test/pane-helpers setupPanes: stub tron file.get to hold the xbel reply, open switch, append 'o' then 'n', resolve the three pending replies -> .switch-under holds 3 .switch-list nodes and 7 .switch-name cells. The prompt's refresh has no request generation guard, unlike a debounce/seq."
+      "notes": "Reproduced in node with test/pane-helpers setupPanes: stub tron file.get to hold the xbel reply, open switch, append 'o' then 'n', resolve the three pending replies -> .switch-under holds 3 .switch-list nodes and 7 .switch-name cells. The prompt's refresh has no request generation guard, unlike a debounce/seq.",
+      "doneHash": "4fdf693a",
+      "proof": "npx mocha --exit test/switch-refresh-race.mjs"
     },
     {
       "id": "ch432",

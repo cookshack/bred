@@ -38,7 +38,6 @@ busy is `next`, whatever its status was before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| ch431 | core | a3 | triage | the switch prompt duplicates its listing and can repaint a stale one when Recent.get answers after a newer keystroke | js/switch.mjs, test/switch-refresh-race.mjs |
 | ch432 | core | a1 | triage | a click on an Extensions row's name cell does nothing: only the Add/Remove button carries data-run | js/ext.mjs, css/exts.css, test/ext-row-click.mjs |
 | ch433 | core | a2 | triage | the stash open, apply and drop commands throw a TypeError on a nonempty buffer line with no stash@{n} | js/vc.mjs, test/stash-nonstash-line.mjs |
 
@@ -678,6 +677,7 @@ busy is `next`, whatever its status was before.
 | ch428 | core | a2 | done:cee22cae | the Execute prompt's self insert command throws a TypeError when run with no event | js/exec.mjs, test/execute-selfinsert-eventless.mjs |
 | ch429 | core | a1 | done:5426125d | close qr and pass through throws a TypeError when run with no event | js/ed.mjs, test/close-qr-eventless.mjs |
 | ch430 | core | a2 | done:3f22bd97 | the click, choose and Shell self insert commands throw a TypeError from the Execute prompt | js/bred.mjs, js/prompt.mjs, js/shell.mjs, test/eventless-named-commands.mjs |
+| ch431 | core | a3 | done:4fdf693a | the switch prompt duplicates its listing and can repaint a stale one when Recent.get answers after a newer keystroke | js/switch.mjs, test/switch-refresh-race.mjs |
 
 ## Retired
 

@@ -728,6 +728,8 @@ function initQR
     let view
 
     closeQr()
+    if (we == undefined)
+      return
 
     if (we.mouse) {
       let target

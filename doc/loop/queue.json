@@ -12047,7 +12047,8 @@
         "ext/code/code.mjs",
         "test/code-viewcopy-docker.mjs"
       ],
-      "repro": "open a Code buffer attached to a docker container, then split it so the new view is copied from the existing one (viewCopy): the copied header copies the container name but leaves .code-docker's data-id empty, so clicking the docker icon in the copied view calls docker details with id '' and yells Missing container id instead of opening the container's details buffer"
+      "repro": "open a Code buffer attached to a docker container, then split it so the new view is copied from the existing one (viewCopy): the copied header copies the container name but leaves .code-docker's data-id empty, so clicking the docker icon in the copied view calls docker details with id '' and yells Missing container id instead of opening the container's details buffer",
+      "note": "viewCopy copied the Code header's docker container name but not its id, so a split view's docker icon called docker details with an empty data-id and yelled Missing container id instead of opening the container. It now copies containerID onto .code-docker alongside the name; added test/code-viewcopy-docker.mjs, which fails at base with the copied header's data-id '' and passes after, and the merge gate reported red at base, green after rebase, suite ok at 0f5c96c2, landed at 3532b8e7."
     },
     {
       "id": "ch469",

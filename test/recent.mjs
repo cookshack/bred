@@ -295,6 +295,31 @@ test('add', 'a file path with a percent escape keeps its percent in the recorded
        equal(calls[0][3][0], 'file:///tmp/a%2520b', 'the recorded URL kept the literal path')
      })
 
+// A directory takes the other branch of Recent.add: it goes to profile.hist.add
+// rather than add-recent, and the profile store prepends `file://` to a literal
+// path. Passing the path unescaped recorded `file:///tmp/a%20b`, which the
+// Recent list decodes to `/tmp/a b` -- a different directory.
+test('add', 'a directory path with a percent escape keeps its percent in the recorded URL',
+     () => {
+       let calls, prev
+
+       calls = []
+       prev = globalThis.tron
+       globalThis.tron = { acmd: (name, args) => {
+                                    calls.push([ name, args ])
+                                    return Promise.resolve()
+                                  } }
+       try {
+         Recent.add('/tmp/a%20b', 'inode/directory')
+       }
+       finally {
+         globalThis.tron = prev
+       }
+       equal(calls.length, 1)
+       equal(calls[0][0], 'profile.hist.add')
+       equal(calls[0][1][0], '/tmp/a%2520b', 'the recorded directory path kept the literal percent')
+     })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,
                                                                                                      t.cb))))

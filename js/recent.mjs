@@ -27,6 +27,10 @@ async function add
     // unhandled rejection and left the directory out of Recent with nothing
     // said about why. console.warn, not Mess.warn, for the reason `get` reports
     // the same failure that way: an unwritable profile db is not fatal.
+    // A path is a file name, not a URL: the profile store prepends `file://` to
+    // a literal path, so escape its own `%` first or Loc decodes it as a URL.
+    if (path.startsWith('/'))
+      path = path.replace(/%/g, '%25')
     Tron.acmd('profile.hist.add', [ path, { type: 'dir' } ])
       .catch(err => console.warn('Error saving recent: ' + err.message))
     return

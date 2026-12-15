@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch461 | core | a1 | triage | LSP diagnostics never attach for a file whose path holds a space | ext/core/lint.mjs, test/lint.mjs |
+| ch462 | core | a2 | triage | Recent records a literal % in a file path as a URL escape, so a%20b opens as a b | js/recent.mjs, test/recent.mjs |
 
 ## Done
 

@@ -11920,6 +11920,21 @@
       ],
       "repro": "Open /tmp/My File.js, let the language server publish diagnostics for uri file:///tmp/My%20File.js; ext/core/lint.mjs handleLspDiagnostics does uri.slice(7), comparing '/tmp/My%20File.js' to Buf.path '/tmp/My File.js', finds no buffer, and drops every diagnostic. The URI must be percent-decoded like js/main-files.mjs's uriPath.",
       "notes": "Found auditing file:// URI path handling after ch457; remaining raw slice in ext/core/lint.mjs."
+    },
+    {
+      "id": "ch462",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "Recent records a literal % in a file path as a URL escape, so a%20b opens as a b",
+      "files": [
+        "js/recent.mjs",
+        "test/recent.mjs"
+      ],
+      "repro": "Recent.add('/tmp/a%20b', 'text/plain') sends file:///tmp/a%20b to add-recent; Loc.cleanHref decodes it back to /tmp/a b, a different file. A literal path must escape its own % as %25 before prepending file://, as Open.link already does (ch460).",
+      "notes": "Read while checking file:// URI handling after ch460. Same write-side shape as ch460 in js/open.mjs, but Recent.add still prepends file:// to the literal path unescaped."
     }
   ],
   "measures": {

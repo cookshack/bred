@@ -1189,6 +1189,8 @@ function initSearch
 
   function addCharToSearch
   (u, we) {
+    if (we?.e?.key == undefined)
+      return
     if (s.st) {
       let match
 

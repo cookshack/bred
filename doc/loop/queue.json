@@ -11681,7 +11681,7 @@
       "area": "man",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "an mdoc name that is an Object.prototype property is taken as a macro, so .Nm constructor prints nothing and .Xr constructor 1 loses the name",
       "files": [
@@ -11690,7 +11690,9 @@
       ],
       "repro": "ManParse.parse('.Dd t\\n.Dt T 1\\n.Os\\n.Sh NAME\\n.Nm constructor\\n') prints no name, and .Xr constructor 1 prints only '1'; groff -Tutf8 -mdoc prints 'constructor' and 'constructor(1)'. mdocInlineNames, mdocNoArg and mdocEncloseNames are plain objects keyed by page names, so mdocInline's mdocInlineNames[args[end]] == undefined sees Object.prototype.constructor as an inline macro and ends the argument list before the name; manFontStyles, manFontCopies, tableCellMacros, tableRequests, manMacroNames, spaceUnits, escapeChars and escapeIgnored in the same module are plain too.",
       "notes": "Same rule as mh8/mh9, which set the prototype of fonts/predefinedStrings/predefinedRegisters and man-roff's maps to null but left the mdoc/man table maps in js/man-parse.mjs plain.",
-      "note": "Gave every remaining page-keyed lookup table in js/man-parse.mjs a null prototype (mdocInlineNames, mdocNoArg, mdocEncloseNames, manFontStyles, manFontCopies, tableCellMacros, tableRequests, manMacroNames, spaceUnits, escapeChars, escapeIgnored, mdocAtNames, mdocLbNames, and the local mdocStandard/mdocListStart maps), matching mh8/mh9. Red at base: the new prototype tests failed with the Nm paragraph missing (0 !== 1) and Xr constructor 1 printing '1' instead of 'constructor(1)'; green after with test/man-parse.mjs 428 passing, man-parse/man-roff/man-render/man-char 507 passing, npm run check clean, suite ok at the integrated tip."
+      "note": "Gave every remaining page-keyed lookup table in js/man-parse.mjs a null prototype (mdocInlineNames, mdocNoArg, mdocEncloseNames, manFontStyles, manFontCopies, tableCellMacros, tableRequests, manMacroNames, spaceUnits, escapeChars, escapeIgnored, mdocAtNames, mdocLbNames, and the local mdocStandard/mdocListStart maps), matching mh8/mh9. Red at base: the new prototype tests failed with the Nm paragraph missing (0 !== 1) and Xr constructor 1 printing '1' instead of 'constructor(1)'; green after with test/man-parse.mjs 428 passing, man-parse/man-roff/man-render/man-char 507 passing, npm run check clean, suite ok at the integrated tip.",
+      "doneHash": "faaa6268",
+      "proof": "npx mocha --exit test/man-parse.mjs"
     },
     {
       "id": "ch450",

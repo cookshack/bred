@@ -34,12 +34,6 @@ last two hours, not counting the loop's own commits. An item whose files are
 busy is `next`, whatever its status was before.
 
 <!-- loop:queue -->
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch438 | code | a3 | triage | the fim command ignores the typed description and sends the prompt function to Ollama | ext/query/query.mjs, test/query-fim-prompt.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -683,6 +677,7 @@ busy is `next`, whatever its status was before.
 | ch435 | core | a1 | done:adf542e0 | opening a Docker details buffer reports the view ready twice, once before its details arrive | ext/docker/docker.mjs, test/docker.mjs |
 | ch436 | core | a2 | done:25d1f057 | vc-github get never reports a body that fails to parse | js/vc-github.mjs, test/vc-github.mjs |
 | ch437 | code | a1 | done:52d4ad41 | a malformed or error SSE frame stops a query chat and leaves it busy | ext/query/query.mjs, test/query-chat-stream.mjs |
+| ch438 | code | a3 | done:96e70fba | the fim command ignores the typed description and sends the prompt function to Ollama | ext/query/query.mjs, test/query-fim-prompt.mjs |
 
 ## Retired
 

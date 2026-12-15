@@ -10974,7 +10974,7 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "the Options and Help: Buffer toggle option commands throw a TypeError when run from the Execute prompt",
       "files": [
@@ -10984,7 +10984,9 @@
       ],
       "repro": "open Options (or Help: Buffer) and run A-x then pick toggle option: Cmd.exec calls the command with no we event, and both handlers read we.e.target before any guard, so it throws Cannot read properties of undefined (reading 'e') instead of saying no option was named",
       "notes": "js/opt-ui.mjs toggle option and js/about.mjs toggle both do 'if (we.e.target.dataset.name) ... else Mess.toss(...)'; with we undefined from the Execute prompt, we.e throws. Guard we?.e?.target?.dataset?.name and report the missing name with Mess.yell rather than throwing.",
-      "note": "Both Options and Help: Buffer register a toggle option command that read we.e.target.dataset.name unguarded, so running it from the A-x Execute prompt (which passes no event) threw TypeError Cannot read properties of undefined (reading 'e'). Guarded we?.e?.target?.dataset?.name and report the missing name with Mess.yell instead. Added test/toggle-option-eventless.mjs: red at base with the TypeError, green after the fix (2 passing), and test/options-click.mjs still passes (4 passing)."
+      "note": "Both Options and Help: Buffer register a toggle option command that read we.e.target.dataset.name unguarded, so running it from the A-x Execute prompt (which passes no event) threw TypeError Cannot read properties of undefined (reading 'e'). Guarded we?.e?.target?.dataset?.name and report the missing name with Mess.yell instead. Added test/toggle-option-eventless.mjs: red at base with the TypeError, green after the fix (2 passing), and test/options-click.mjs still passes (4 passing).",
+      "doneHash": "e7327239",
+      "proof": "npx mocha --exit test/toggle-option-eventless.mjs"
     },
     {
       "id": "ch413",

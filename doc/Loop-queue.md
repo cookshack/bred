@@ -38,7 +38,6 @@ busy is `next`, whatever its status was before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| mh15 | man | a2 | triage | a man page link with a quoted # fragment throws instead of scrolling to its anchor | js/man.mjs, test/man-viewer.mjs |
 | ch453 | core | a3 | triage | view url at point opens a file URL's percent-encoded pathname instead of the file | js/bred.mjs, js/browse.mjs, test/view-url-encoded.mjs |
 
 ## Done
@@ -701,6 +700,7 @@ busy is `next`, whatever its status was before.
 | mh14 | man | a1 | done:faaa6268 | an mdoc name that is an Object.prototype property is taken as a macro, so .Nm constructor prints nothing and .Xr constructor 1 loses the name | js/man-parse.mjs, test/man-parse.mjs |
 | ch450 | core | a2 | done:2687e996 | a stale LSP reply overwrites the Assist sidebar's Def, Callers and Signature after the cursor moves | ext/assist/assist.mjs, test/assist-callers-race.mjs |
 | ch451 | core | a3 | done:4e71a71d | an internal markdown link to a heading with a double quote throws an invalid-selector error instead of scrolling | js/bred.mjs, test/rich-anchor.mjs |
+| mh15 | man | a2 | done:b62032f2 | a man page link with a quoted # fragment throws instead of scrolling to its anchor | js/man.mjs, test/man-viewer.mjs |
 
 ## Retired
 

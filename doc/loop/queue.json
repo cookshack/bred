@@ -11752,7 +11752,7 @@
       "area": "man",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "a man page link with a quoted # fragment throws instead of scrolling to its anchor",
       "files": [
@@ -11761,7 +11761,9 @@
       ],
       "repro": "A man page whose .UR target is an in-page fragment with a double quote or backslash, e.g. .UR #x\"y, renders an anchor href=\"#x\\\"y\". Clicking it enters follow() and runs contentEl(view).querySelector(\"[id=\\\"\" + href.slice(1) + \"\\\"]\") with the raw fragment; the selector is invalid and querySelector throws a DOMException instead of scrolling, while gotoSection already matches ids with a find.",
       "notes": "Found while auditing unescaped values interpolated into quoted CSS attribute selectors after ch451 fixed the rich anchor lookup: js/man.mjs:234 is the remaining site fed page text.",
-      "note": "js/man.mjs follow() interpolated an in-page href fragment raw into [id=\"...\"]; a quote or backslash made querySelector throw a DOMException, so clicking .UR #x\"y did not scroll. It now matches the content id directly with a find, like gotoSection. New test in test/man-viewer.mjs appends an element with id x\"y, clicks the link, and checks no window error and scrollIntoView ran; at base it failed with \"Failed to execute querySelectorAll ... [id=\\\"x\\\"y] is not a valid selector\", after the fix it passes. Measured: test/man-viewer.mjs 161 passing; npm run check clean; merge gate suite ok at e819695a."
+      "note": "js/man.mjs follow() interpolated an in-page href fragment raw into [id=\"...\"]; a quote or backslash made querySelector throw a DOMException, so clicking .UR #x\"y did not scroll. It now matches the content id directly with a find, like gotoSection. New test in test/man-viewer.mjs appends an element with id x\"y, clicks the link, and checks no window error and scrollIntoView ran; at base it failed with \"Failed to execute querySelectorAll ... [id=\\\"x\\\"y] is not a valid selector\", after the fix it passes. Measured: test/man-viewer.mjs 161 passing; npm run check clean; merge gate suite ok at e819695a.",
+      "doneHash": "b62032f2",
+      "proof": "npx mocha --exit test/man-viewer.mjs"
     },
     {
       "id": "ch453",

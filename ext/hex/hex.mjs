@@ -212,6 +212,8 @@ function init
   (u, we) {
     let char, p, line, u8es
 
+    if (we?.key == undefined)
+      return
     if ([ 'Alt', 'Control', 'CapsLock', 'Shift' ].includes(we.key))
       return
 

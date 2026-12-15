@@ -120,19 +120,24 @@ function onStopResult
 }
 
 function showDetails
-(split) {
+(split, we) {
   let p
 
   p = Pane.current()
   if (p.buf.mode.name == 'Docker') {
-    let row, ids, id
+    let id
 
-    row = Ed.bepRow(p.view, p.view.bep)
-    if (row == 0)
-      return Mess.say('That is the header')
+    id = we?.e?.target?.closest?.('[data-id]')?.dataset?.id || we?.e?.target?.dataset?.id
+    if (id == undefined) {
+      let row, ids
 
-    ids = p.buf.vars('docker').ids
-    id = ids?.[row - 1]
+      row = Ed.bepRow(p.view, p.view.bep)
+      if (row == 0)
+        return Mess.say('That is the header')
+
+      ids = p.buf.vars('docker').ids
+      id = ids?.[row - 1]
+    }
     if (id)
       showDetailsInner(id, p.dir, split)
     else
@@ -321,7 +326,11 @@ function init
                   initFns: Ed.initModeFns,
                   parentsForEm: 'ed',
                   decorators: [ { regex: /^[0-9a-f]{12}  (\S+)  /d,
-                                  decor: [ { attr: { 'data-run': 'show details' } } ] },
+                                  decor: [ { ref
+                                             (view, match, line) {
+                                               return Ed.makeDecor({ attr: { 'data-run': 'show details',
+                                                                             'data-id': line.text.slice(0, 12) } })
+                                             } } ] },
                                  { regex: /(⏹)$/d,
                                    decor: [ { ref
                                               (view, match, line) {
@@ -345,10 +354,10 @@ function init
   Cmd.add('stop container', (u, we) => stop(we), mo)
   Em.on('s', 'stop container', mo)
 
-  Cmd.add('show details', () => showDetails(0), mo)
+  Cmd.add('show details', (u, we) => showDetails(0, we), mo)
   Em.on('Enter', 'show details', mo)
 
-  Cmd.add('show details other pane', () => showDetails(1), mo)
+  Cmd.add('show details other pane', (u, we) => showDetails(1, we), mo)
   Em.on('o', 'show details other pane', mo)
 
   Cmd.add('refresh docker', () => refresh(), mo)

@@ -93,6 +93,37 @@ test('stop', 'a click on a row edits that row rather than the point line',
              'the clicked container is the one stopped')
      })
 
+test('show details', 'a click on a row opens the clicked container, not the point',
+     async () => {
+       let panes, buf, id, details
+
+       panes = setupPanes()
+       await waitFor(() => panes.pA.view?.ready && panes.pB.view?.ready)
+       Docker.init()
+       fakeShell()
+       panes.pA.focus()
+       buf = Buf.add('Docker', 'Docker', Ed.divW(0, 'Docker Containers'), '/tmp')
+       buf.addMode('view')
+       await setBuf(panes.pA, buf)
+       await waitFor(() => panes.pA.view?.ready)
+       panes.pA.view.insert('ID  NAME  IMAGE\n' +
+                            'aaaaaaaaaaaa  one  img  ⏹\n' +
+                            'bbbbbbbbbbbb  two  img  ⏹\n')
+       buf.vars('docker').ids = [ 'aaaaaaaaaaaa', 'bbbbbbbbbbbb' ]
+       // the point sits on the header, while the click names the second row
+       panes.pA.view.bufStart()
+       id = 'bbbbbbbbbbbb'
+       Cmd.run('show details', buf, 0, { mouse: 1,
+                                         name: 'Left',
+                                         e: { button: 0,
+                                              target: { dataset: { id } } } })
+       details = Buf.find(b => b.mode.key == 'docker details')
+       equal(details?.vars('docker details').id, id,
+             'the clicked container is the one shown, not the point row')
+       equal(details?.name, 'Docker > ' + id,
+             'the details buffer is named for the clicked container')
+     })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => {
                                                              globalThis.afterEach(() => Docker.free())

@@ -235,6 +235,14 @@ test('candidateList', 'an added entry repeating a builtin keeps the builtin row'
        equal(list.find(c => c.path == home + '/src/opencode').value, 1)
      })
 
+test('candidateList', 'a home entry is labelled ~',
+     () => {
+       let list
+
+       list = Mounts.candidateList('/w', home, () => 1, [ '~' ])
+       equal(list.find(c => c.path == home).label, '~')
+     })
+
 test('candidateList', 'a missing added dir is not offered',
      () => {
        let list

@@ -26,6 +26,8 @@ function normal
 
 function labelFor
 (home, src) {
+  if (src == home)
+    return '~'
   if (src.startsWith(home + '/'))
     return '~' + src.slice(home.length)
   return src

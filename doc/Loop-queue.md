@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch419 | code | a1 | triage | the Code Sessions open and delete session commands throw a TypeError from the Execute prompt | ext/code/sessions.mjs, test/code-sessions-eventless.mjs |
+| ch420 | core | a2 | triage | js/scroll.mjs exports atEnd, which only the module itself calls | js/scroll.mjs, test/module-exports.mjs |
 
 ## Done
 

@@ -11109,6 +11109,21 @@
       "repro": "in a Code Sessions buffer run A-x Execute prompt and pick Open Code Session or Delete Session (or Cmd.exec with no event): openCodeSession reads we.e.target and deleteSession reads we.e.target.dataset.sessionId before any guard, so both throw Cannot read properties of undefined (reading 'e') instead of doing nothing when no row was clicked",
       "notes": "Probe with setupPanes + Sessions.init([], {}) + Cmd.exec('open code session', { mode: Mode.get('Code Sessions') }, 0) and the delete command reproduced TypeError Cannot read properties of undefined (reading 'e') for both. Sibling rows ch412/ch414/ch415/ch417 fixed the same eventless we.e shape.",
       "note": "Guarded open code session and delete session against a missing event/target and a missing data-session-id, so both do nothing when run from the Execute prompt instead of throwing on we.e.target. Added test/code-sessions-eventless.mjs, which failed at base with TypeError Cannot read properties of undefined (reading 'e') for both commands and passes after the guard; test/code-sessions.mjs (48 tests) and npm run check stayed green and the suite passed at the rebased tip."
+    },
+    {
+      "id": "ch420",
+      "area": "core",
+      "lane": "a2",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "js/scroll.mjs exports atEnd, which only the module itself calls",
+      "files": [
+        "js/scroll.mjs",
+        "test/module-exports.mjs"
+      ],
+      "repro": "the module-exports rule applied to js/scroll.mjs names atEnd as an export no Scroll.atEnd use outside the module reads; atEnd is called only inside js/scroll.mjs, so the export is a dead surface (the same rule test/module-exports.mjs pins for vc, ed, shell and the rest)",
+      "notes": "Add js/scroll.mjs with alias Scroll to test/module-exports.mjs, watch it fail naming atEnd, then drop the export keyword from atEnd and leave its internal callers unchanged."
     }
   ],
   "measures": {

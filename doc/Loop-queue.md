@@ -34,6 +34,12 @@ last two hours, not counting the loop's own commits. An item whose files are
 busy is `next`, whatever its status was before.
 
 <!-- loop:queue -->
+## Triage
+
+| id | area | lane | status | title | files |
+|----|------|------|--------|-------|-------|
+| ch445 | core | a1 | triage | the Go prompt's search suggestions can be overwritten by a stale profile.hist.suggest reply | ext/query/query.mjs, test/query-suggest-race.mjs |
+
 ## Done
 
 | id | area | lane | status | title | files |

@@ -10940,7 +10940,7 @@
       "area": "code",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "a click on a Docker row opens the point's container details, not the clicked row",
       "files": [
@@ -10948,7 +10948,8 @@
         "test/docker.mjs"
       ],
       "repro": "in a Docker Containers buffer, put the point on row A (or the header) and click row B's name: the row decoration runs 'show details' with no data-id, and showDetails() ignores we and reads Ed.bepRow(p.view, p.view.bep), so the details buffer it opens is for row A (or it says 'That is the header') instead of the clicked row B.",
-      "note": "Docker row clicks now carry the row's container id: the name decorator's attr includes data-id and showDetails reads the clicked target's id before falling back to the point row for the Enter key; clicking a row while the point sits elsewhere opens that row's details instead of the point's (or 'That is the header'). Added test/docker.mjs coverage; proof npx mocha --exit test/docker.mjs passes (2 tests)."
+      "doneHash": "737348fb",
+      "proof": "npx mocha --exit test/docker.mjs"
     },
     {
       "id": "ch411",

@@ -329,7 +329,7 @@ function initCssRules
   (u, we) {
     let p, el
 
-    if (we.e)
+    if (we?.e)
       p = Pane.holding(we.e.target)
     else
       p = Pane.current()

@@ -11385,7 +11385,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "opening a Docker details buffer reports the view ready twice, once before its details arrive",
       "files": [
@@ -11394,7 +11394,9 @@
       ],
       "repro": "open a Docker container details buffer (show details on a docker ps row): onDetailsViewInit calls the view-ready cb immediately and onDetailsPs calls the same cb again when docker ps returns, so the whenReady callback runs twice",
       "notes": "ext/docker/docker.mjs onDetailsViewInit starts Shell.runToString with cb -> onDetailsPs (which calls cb on every path) and then calls cb(v) synchronously as well; the id-missing else path still needs its own cb",
-      "note": "Docker Details reported the view-ready callback twice: onDetailsViewInit called cb(v) immediately and also passed it to onDetailsPs, which called it again when docker ps returned. Dropped the cb parameter and its three calls from onDetailsPs, keeping the immediate ready callback in onDetailsViewInit (so a shell spawn failure still reports ready). Added test/docker.mjs coverage that opens a details buffer, delivers the docker ps close, and asserts the whenReady callback ran once; it failed 2 !== 1 at base and passes (3 passing) with npx mocha --exit test/docker.mjs; npm run check clean."
+      "note": "Docker Details reported the view-ready callback twice: onDetailsViewInit called cb(v) immediately and also passed it to onDetailsPs, which called it again when docker ps returned. Dropped the cb parameter and its three calls from onDetailsPs, keeping the immediate ready callback in onDetailsViewInit (so a shell spawn failure still reports ready). Added test/docker.mjs coverage that opens a details buffer, delivers the docker ps close, and asserts the whenReady callback ran once; it failed 2 !== 1 at base and passes (3 passing) with npx mocha --exit test/docker.mjs; npm run check clean.",
+      "doneHash": "adf542e0",
+      "proof": "npx mocha --exit test/docker.mjs"
     }
   ],
   "measures": {

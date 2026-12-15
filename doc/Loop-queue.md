@@ -34,12 +34,6 @@ last two hours, not counting the loop's own commits. An item whose files are
 busy is `next`, whatever its status was before.
 
 <!-- loop:queue -->
-## Triage
-
-| id | area | lane | status | title | files |
-|----|------|------|--------|-------|-------|
-| ch435 | core | a1 | triage | opening a Docker details buffer reports the view ready twice, once before its details arrive | ext/docker/docker.mjs, test/docker.mjs |
-
 ## Done
 
 | id | area | lane | status | title | files |
@@ -680,6 +674,7 @@ busy is `next`, whatever its status was before.
 | ch432 | core | a1 | done:0010a1fa | a click on an Extensions row's name cell does nothing: only the Add/Remove button carries data-run | js/ext.mjs, css/exts.css, test/ext-row-click.mjs |
 | ch433 | core | a2 | done:938d8962 | the stash open, apply and drop commands throw a TypeError on a nonempty buffer line with no stash@{n} | js/vc.mjs, test/stash-nonstash-line.mjs |
 | ch434 | core | a3 | done:f0217bdb | the llm command sends the prompt function instead of the typed text to llm | ext/query/query.mjs, test/query-llm-prompt.mjs |
+| ch435 | core | a1 | done:adf542e0 | opening a Docker details buffer reports the view ready twice, once before its details arrive | ext/docker/docker.mjs, test/docker.mjs |
 
 ## Retired
 

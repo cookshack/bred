@@ -10867,7 +10867,7 @@
       "area": "core",
       "lane": "a3",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "Docker stop by clicking a row edits the point's line instead of the clicked row",
       "files": [
@@ -10875,7 +10875,9 @@
         "test/docker.mjs"
       ],
       "repro": "in a Docker Containers buffer with two rows, leave the point on the header (bufStart puts it there) and click the second row's stop glyph: the click names the right container id, but stop() removes the glyph and inserts 'Stopping...' at the point's row, mangling the header, while the clicked row keeps its glyph; the clicked row's id must be located in vars.ids and that row edited",
-      "notes": "ext/docker/docker.mjs stop(): the click branch reads id from we.e.target.dataset.id, then unconditionally edits the line at Ed.Backend.vgetBep(p.view) instead of the line of the clicked id. Mouse clicks don't move the point, so clicking ⏹ on another row edits the point's row. The key path has no click target and must still edit the point's row; both can find the row from vars('docker').ids."
+      "notes": "ext/docker/docker.mjs stop(): the click branch reads id from we.e.target.dataset.id, then unconditionally edits the line at Ed.Backend.vgetBep(p.view) instead of the line of the clicked id. Mouse clicks don't move the point, so clicking ⏹ on another row edits the point's row. The key path has no click target and must still edit the point's row; both can find the row from vars('docker').ids.",
+      "doneHash": "a305546d",
+      "proof": "npx mocha --exit test/docker.mjs"
     },
     {
       "id": "ch407",

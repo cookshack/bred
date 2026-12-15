@@ -11497,7 +11497,8 @@
         "test/wode-save-as.mjs"
       ],
       "repro": "open a file buffer, C-x C-w and give a path whose write fails (e.g. a directory you cannot write); file.save answers an error and the Messages log shows it, but buf.dir/buf.file/buf.name were already changed before the write, so the buffer and its tab are renamed to the failed target and the next save tries there instead of the original file",
-      "notes": "Found reading js/wode.mjs vsaveAs: write(loc) assigns view.buf.dir/file/name before saveTo and only calls addToRecents after success, so the failed path sticks. test/wode-save-as.mjs pins only the success path."
+      "notes": "Found reading js/wode.mjs vsaveAs: write(loc) assigns view.buf.dir/file/name before saveTo and only calls addToRecents after success, so the failed path sticks. test/wode-save-as.mjs pins only the success path.",
+      "note": "vsaveAs's write() assigned buf.dir/file/name before saveTo, so a failed Save As renamed the buffer and its tab to the path it failed to write and sent the next save there. Moved the dir/file/name assignments into saveTo's success branch, beside addToRecents. Added a failing-write case to test/wode-save-as.mjs using a fake file.save that answers EACCES: red at base with b.path '/tmp/b.txt' instead of '/tmp/a.txt', green after (3 passing in the file); npm run check clean; merge gate red at base, green after rebase, suite ok, landed 8a3757f8."
     },
     {
       "id": "ch442",

@@ -39,7 +39,6 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch426 | core | a3 | triage | a malformed regex in match lines, match buffers or the flush/keep lines regex commands throws SyntaxError instead of reporting it | js/ed.mjs, ext/search-lines/search-lines.mjs, ext/search-buffers/search-buffers.mjs, test/invalid-regex.mjs |
-| ch427 | core | a1 | triage | Hex self insert ignores every real key event: the guard tests we.key, but Em supplies we.e.key | ext/hex/hex.mjs, test/hex-eventless.mjs |
 
 ## Done
 
@@ -672,6 +671,7 @@ busy is `next`, whatever its status was before.
 | ch423 | core | a2 | done:aa5ce671 | js/scroll.mjs exports atEnd, which only the module itself calls | js/scroll.mjs, test/module-exports.mjs |
 | ch424 | core | a2 | done:788e1173 | the Wode self insert command throws from the Execute prompt instead of doing nothing | js/wode.mjs, test/wode-selfinsert-eventless.mjs |
 | ch425 | core | a1 | done:80865e32 | the add char to search command throws from the Execute prompt while a search is active | js/bred.mjs, test/search-eventless.mjs |
+| ch427 | core | a1 | done:871d8fe4 | Hex self insert ignores every real key event: the guard tests we.key, but Em supplies we.e.key | ext/hex/hex.mjs, test/hex-eventless.mjs |
 
 ## Retired
 

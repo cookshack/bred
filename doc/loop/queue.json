@@ -11239,7 +11239,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "Hex self insert ignores every real key event: the guard tests we.key, but Em supplies we.e.key",
       "files": [
@@ -11248,7 +11248,8 @@
       ],
       "repro": "in a Hex buffer press a printable key: ext/hex/hex.mjs insert returns because we?.key is undefined (Em wraps the key event and puts it at we.e.key), so the byte is never written; the eventless guard must test we?.e?.key and the modifier check must read we.e.key",
       "notes": "Found from ch421: it added guard we?.key==undefined to stop the eventless Execute-prompt TypeError, but ch424's carried attempt showed Em's wrapped event has we.e.key, so every real key now returns early. The hex insert path is untested in the suite, so the full suite stayed green.",
-      "note": "The eventless guard ch421 added to ext/hex/hex.mjs's self insert checked we.key, but Em wraps a key event and puts the key at we.e.key, so every real printable key returned early and Hex editing was a no-op. Changed the guard to we?.e?.key == undefined and the modifier check to we.e.key. Extended test/hex-eventless.mjs with a real wrapped-key insert test over a minimal Hex row: at base it failed 0 !== 97; after the fix it writes byte 97, updates the hex column to 61 and the ascii column to a, while the eventless Execute-prompt test still does nothing without throwing. Proof: npx mocha --exit test/hex-eventless.mjs test/hex.mjs (6 passing); npm run check passed; merge gate red/green and full suite ok; landed at 871d8fe4."
+      "doneHash": "871d8fe4",
+      "proof": "npx mocha --exit test/hex-eventless.mjs test/hex.mjs"
     }
   ],
   "measures": {

@@ -11411,7 +11411,8 @@
         "test/vc-github.mjs"
       ],
       "repro": "VcGithub.get on an ok response whose response.json() rejects: get's .then discards the res.json().then() promise instead of returning it, so the outer .catch never runs, cb is never called and the rejection is unhandled",
-      "notes": "js/vc-github.mjs get() has res.text().then(...) and res.json().then(...) without return; fix return both so the outer catch reports body failures to cb"
+      "notes": "js/vc-github.mjs get() has res.text().then(...) and res.json().then(...) without return; fix return both so the outer catch reports body failures to cb",
+      "note": "js/vc-github.mjs get() called res.text().then(...) and res.json().then(...) without returning them, so a failed body read or JSON parse escaped the outer .catch: cb was never called and the rejection went unhandled. Both now return the body promise so the catch reports the error to cb. Added test/vc-github.mjs pin for a rejecting response body and fixed that file's test wrapper, which dropped the callback's returned promise and marked async tests passed before their assertions; the pin failed at base (0 !== 'bad json'), passed after the fix with the other 24 tests, and npm run check and the merge gate's suite are green."
     },
     {
       "id": "ch437",

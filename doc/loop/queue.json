@@ -11195,7 +11195,8 @@
         "test/wode-selfinsert-eventless.mjs"
       ],
       "repro": "in an Ed/Wode buffer run A-x Execute prompt and pick self insert (or Cmd.exec with no event): Wode.selfInsert reads we.key before any guard, so it throws TypeError Cannot read properties of undefined (reading 'key') instead of doing nothing when no key was typed",
-      "notes": "Probe from the eventless Cmd.add hunt: Cmd.add('self insert', Backend.selfInsert, mo) in js/ed.mjs registers the Wode backend's selfInsert, which dereferences we.key before Ed.charForInsert(we) even runs. Siblings ch420 (step computed), ch421 (hex self insert), ch422 (VC Log click)."
+      "notes": "Probe from the eventless Cmd.add hunt: Cmd.add('self insert', Backend.selfInsert, mo) in js/ed.mjs registers the Wode backend's selfInsert, which dereferences we.key before Ed.charForInsert(we) even runs. Siblings ch420 (step computed), ch421 (hex self insert), ch422 (VC Log click).",
+      "note": "Attempted on a2: guarded Wode.selfInsert with we?.key == undefined, but Em's wrapped event carries the key at we.e.key (not we.key), so the guard made every real key insert a no-op; the full suite failed test/wode-view-e2e.mjs 'selfInsert types char' (v1 !== xv1). Correct guard is we?.e?.key == undefined, and the modifier check below should read we.e.key. The merge parked and released the claim; lane a2 was retaken by another worker with the commit still there."
     },
     {
       "id": "ch425",

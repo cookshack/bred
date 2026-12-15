@@ -39,6 +39,7 @@ busy is `next`, whatever its status was before.
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
 | ch448 | core | a2 | triage | a query chat or agent response stream whose read rejects leaves the buffer busy forever and throws an unhandled rejection | ext/query/query.mjs, test/query-chat-stream.mjs |
+| mh14 | man | a1 | triage | an mdoc name that is an Object.prototype property is taken as a macro, so .Nm constructor prints nothing and .Xr constructor 1 loses the name | js/man-parse.mjs, test/man-parse.mjs |
 
 ## Done
 

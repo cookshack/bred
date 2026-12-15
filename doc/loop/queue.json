@@ -11672,6 +11672,21 @@
       "note": "Added a sequence guard to searchBufs() so a scan that finishes after a newer scan is dropped before it writes its lines or calls setBuf; added a race test with a delayed older peer read that fails at base with the stale line overwriting the newer result and now passes. Checked with test/search-buffers.mjs (4 passing) and npm run check.",
       "doneHash": "a32b3269",
       "proof": "npx mocha --exit test/search-buffers.mjs"
+    },
+    {
+      "id": "mh14",
+      "area": "man",
+      "lane": "a1",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "an mdoc name that is an Object.prototype property is taken as a macro, so .Nm constructor prints nothing and .Xr constructor 1 loses the name",
+      "files": [
+        "js/man-parse.mjs",
+        "test/man-parse.mjs"
+      ],
+      "repro": "ManParse.parse('.Dd t\\n.Dt T 1\\n.Os\\n.Sh NAME\\n.Nm constructor\\n') prints no name, and .Xr constructor 1 prints only '1'; groff -Tutf8 -mdoc prints 'constructor' and 'constructor(1)'. mdocInlineNames, mdocNoArg and mdocEncloseNames are plain objects keyed by page names, so mdocInline's mdocInlineNames[args[end]] == undefined sees Object.prototype.constructor as an inline macro and ends the argument list before the name; manFontStyles, manFontCopies, tableCellMacros, tableRequests, manMacroNames, spaceUnits, escapeChars and escapeIgnored in the same module are plain too.",
+      "notes": "Same rule as mh8/mh9, which set the prototype of fonts/predefinedStrings/predefinedRegisters and man-roff's maps to null but left the mdoc/man table maps in js/man-parse.mjs plain."
     }
   ],
   "measures": {

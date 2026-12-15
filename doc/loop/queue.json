@@ -11331,7 +11331,7 @@
       "area": "core",
       "lane": "a1",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "hunt",
       "title": "a click on an Extensions row's name cell does nothing: only the Add/Remove button carries data-run",
       "files": [
@@ -11341,7 +11341,9 @@
       ],
       "repro": "the Extensions page (.bred-exts-all) is a flat two-column grid whose cells are siblings; each extension row's .bred-exts-name carries no data-run and no data-name, so js/Em.mjs's weRun climbs from the name cell and finds no command and only the Add/Remove button answers, while the same flat-grid row rule already makes every cell the target in switch, Buffers, Dir, Options and the tab bar",
       "notes": "found reading the row builders the ch388/ch399 hunt covered, Extensions was omitted from its population",
-      "note": "Extensions rows are two cells of a flat grid, so viewInit now puts the same data-run and data-name on the name cell and the cell wrapping the button (and the button), add/remove resolve the row from whichever cell was clicked and only disable/rename its button, and css/exts.css keeps the name cell's own colour under [data-run]. test/ext-row-click.mjs failed at base on a click on the name cell, and now clicks the Add name cell, the Remove name cell and the button cell and measures each dispatches ext.add/ext.remove with that row's name and disables the row's button; check and the suite pass."
+      "note": "Extensions rows are two cells of a flat grid, so viewInit now puts the same data-run and data-name on the name cell and the cell wrapping the button (and the button), add/remove resolve the row from whichever cell was clicked and only disable/rename its button, and css/exts.css keeps the name cell's own colour under [data-run]. test/ext-row-click.mjs failed at base on a click on the name cell, and now clicks the Add name cell, the Remove name cell and the button cell and measures each dispatches ext.add/ext.remove with that row's name and disables the row's button; check and the suite pass.",
+      "doneHash": "0010a1fa",
+      "proof": "npx mocha --exit test/ext-row-click.mjs"
     },
     {
       "id": "ch433",

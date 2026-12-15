@@ -55,8 +55,8 @@ function frames
   return new Response(stream, { status: 200 })
 }
 
-async function runChat
-(chunks) {
+async function runQuery
+(command, prefix, chunks) {
   let fetched, prevFetch, rejected, prevUnhandled
 
   setupPanes()
@@ -82,9 +82,9 @@ async function runChat
     input = fileBuf('input.txt')
     await setBuf(p, input)
     input.append('describe this')
-    Cmd.run('chat buffer')
-    await waitFor(() => Buf.find(b => b.name.startsWith('Chat:') && b.name.includes('describe this')), 1000)
-    buf = Buf.find(b => b.name.startsWith('Chat:') && b.name.includes('describe this'))
+    Cmd.run(command)
+    await waitFor(() => Buf.find(b => b.name.startsWith(prefix) && b.name.includes('describe this')), 1000)
+    buf = Buf.find(b => b.name.startsWith(prefix) && b.name.includes('describe this'))
     await waitFor(() => fetched.some(url => url.includes('chat/completions')), 1000)
     await wait(150)
     return { buf, fetched, rejected }
@@ -94,6 +94,16 @@ async function runChat
     process.removeAllListeners('unhandledRejection')
     prevUnhandled.forEach(fn => process.on('unhandledRejection', fn))
   }
+}
+
+function runChat
+(chunks) {
+  return runQuery('chat buffer', 'Chat:', chunks)
+}
+
+function runAgent
+(chunks) {
+  return runQuery('agent buffer', 'Agent:', chunks)
 }
 
 test('chat stream', 'a malformed SSE frame does not stop the stream or leave it busy',
@@ -120,6 +130,40 @@ test('chat stream', 'an SSE error frame completes the chat instead of stopping i
        equal(res.rejected.length, 0, 'the error frame threw: ' + res.rejected[0])
        equal(res.buf.vars('query').busy, 0, 'the chat stayed busy after the error frame')
        equal(res.buf.text().includes('boom'), true, 'the error frame was not reported')
+     })
+
+// chatAgent reads the whole response and parses it once, in the same
+// reader.read().then callback: a body that is not JSON, an error body with no
+// choices, or a body missing choices throws or returns before cbEnd, leaving
+// the agent buffer busy forever.
+test('agent response', 'a malformed final body does not leave the agent busy',
+     async () => {
+       let res
+
+       res = await runAgent([ 'not json' ])
+       equal(res.rejected.length, 0, 'the malformed body threw: ' + res.rejected[0])
+       equal(res.buf.vars('query').busy, 0, 'the agent stayed busy after the malformed body')
+       equal(res.buf.text().includes('fetch failed'), true, 'the malformed body was not reported')
+     })
+
+test('agent response', 'an error body completes the agent and reports the message',
+     async () => {
+       let res
+
+       res = await runAgent([ '{"error":{"message":"boom"}}' ])
+       equal(res.rejected.length, 0, 'the error body threw: ' + res.rejected[0])
+       equal(res.buf.vars('query').busy, 0, 'the agent stayed busy after the error body')
+       equal(res.buf.text().includes('boom'), true, 'the error body was not reported')
+     })
+
+test('agent response', 'a body with no choices completes the agent instead of throwing',
+     async () => {
+       let res
+
+       res = await runAgent([ '{}' ])
+       equal(res.rejected.length, 0, 'the body without choices threw: ' + res.rejected[0])
+       equal(res.buf.vars('query').busy, 0, 'the agent stayed busy after a body without choices')
+       equal(res.buf.text().includes('choices'), true, 'the missing choices were not reported')
      })
 
 Object.entries(tests).forEach(group => globalThis.describe(group[0],

@@ -1244,11 +1244,31 @@ function init
 
                                // parse the buffer
 
-                               json = JSON.parse(buffer)
-                               if (json.error)
+                               try {
+                                 json = JSON.parse(buffer)
+                               }
+                               catch (err) {
+                                 cb && cb({ content: 'fetch failed: ' + err.message })
+                                 cbEnd && cbEnd()
                                  return
-                               message = json.choices[0].message
-                               if (message.content?.length) {
+                               }
+                               if (json.error) {
+                                 let text
+
+                                 text = (typeof json.error == 'string')
+                                   ? json.error
+                                   : (json.error.message || JSON.stringify(json.error))
+                                 cb && cb({ content: '\n' + text })
+                                 cbEnd && cbEnd()
+                                 return
+                               }
+                               if ((Array.isArray(json.choices) == 0) || (json.choices.length == 0)) {
+                                 cb && cb({ content: 'fetch failed: missing choices' })
+                                 cbEnd && cbEnd()
+                                 return
+                               }
+                               message = json.choices[0]?.message
+                               if (message?.content?.length) {
                                  let args
 
                                  delete message.refusal

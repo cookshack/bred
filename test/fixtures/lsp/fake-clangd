@@ -54,7 +54,14 @@ function handle () {
     catch (err) {
       json = 0
     }
-    note({ declared, method: json ? json.method : 0, parsed: json ? 1 : 0, leftover: buffer.length })
+    const uri = json && json.params && json.params.textDocument && json.params.textDocument.uri
+    const roots = json && json.params && json.params.workspaceFolders
+    note({ declared,
+           method: json ? json.method : 0,
+           parsed: json ? 1 : 0,
+           leftover: buffer.length,
+           uri: uri || 0,
+           roots: roots ? roots.map(w => w.url) : 0 })
     if (json == 0)
       process.exit(0)
     if (json.id == 1) {

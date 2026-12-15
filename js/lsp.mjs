@@ -2,6 +2,7 @@ import * as Ed from './ed.mjs'
 import * as Mess from './mess.mjs'
 import * as Timing from './timing.mjs'
 import * as Tron from './tron.mjs'
+import * as U from './common-util.mjs'
 let id, cbs
 
 function call
@@ -53,7 +54,7 @@ function callers
          file,
          bufId,
          'textDocument/prepareCallHierarchy',
-         { textDocument: { uri: 'file://' + file },
+         { textDocument: { uri: U.fileUri(file) },
            // 0 based
            position: { line: word.row,
                        character: word.col } },
@@ -90,7 +91,7 @@ function callers
                   file,
                   bufId,
                   'textDocument/signatureHelp',
-                  { textDocument: { uri: 'file://' + file },
+                  { textDocument: { uri: U.fileUri(file) },
                     position: { line: word.row,
                                 character: word.col } },
                   r3 => {
@@ -181,7 +182,7 @@ function complete
        file,
        bufId,
        'textDocument/completion',
-       { textDocument: { uri: 'file://' + file },
+       { textDocument: { uri: U.fileUri(file) },
          // 0 based
          position: { line: Ed.bepRow(word.view, word.to),
                      character: Ed.bepCol(word.view, word.to) },

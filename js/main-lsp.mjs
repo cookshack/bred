@@ -3,6 +3,7 @@ import { fork, spawn } from 'node:child_process'
 import Path from 'node:path'
 import * as Peer from './main-peer.mjs'
 import * as Project from './main-project.mjs'
+import * as U from './common-util.mjs'
 
 let win, bufIdToFile
 
@@ -122,7 +123,7 @@ function make
                      capabilities,
                      rootPath: '.',
                      rootUri: null,
-                     workspaceFolders: dir ? [ { name: dir, url: 'file://' + dir } ] : [],
+                     workspaceFolders: dir ? [ { name: dir, url: U.fileUri(dir) } ] : [],
                      initializationOptions: { tsserver: { logDirectory: '/tmp/',
                                                           logVerbosity: 'verbose',
                                                           trace: 'off' } }, // off/messages/verbose delivered through LSP messages
@@ -139,7 +140,7 @@ function make
   (language, file, text) {
     if (initialized)
       _req({ method: 'textDocument/didOpen',
-             params: { textDocument: { uri: 'file://' + file,
+             params: { textDocument: { uri: U.fileUri(file),
                                        // ids listed under interface here
                                        // https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/#textDocumentItem
                                        languageId: language,
@@ -151,7 +152,7 @@ function make
   (language, file, text) {
     if (initialized)
       _req({ method: 'textDocument/didChange',
-             params: { textDocument: { uri: 'file://' + file,
+             params: { textDocument: { uri: U.fileUri(file),
                                        version: 0 },
                        contentChanges: [ { text } ] } })
   }

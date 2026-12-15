@@ -111,6 +111,14 @@ function stripFilePrefix
   return path
 }
 
+// A file: URI is percent-encoded per path segment, so a space or a literal
+// `%` in a path names the file rather than reading as a different URI.
+export
+function fileUri
+(path) {
+  return 'file://' + path.split('/').map(encodeURIComponent).join('/')
+}
+
 export
 function stripAnsi
 (str) {

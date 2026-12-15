@@ -474,6 +474,39 @@ test('click', 'a click on a recent row\'s icon opens that file',
        }
      })
 
+// The split-word filter matches a shortcut like `o t` against `one two`, but
+// the needle overlay only knew prefix matching: when the typed needle is not a
+// literal substring of the candidate name it sliced `name.indexOf(needle) + 1`
+// (indexOf -1), so the displayed needle became the candidate's first word
+// instead of the words that were typed.
+test('needle', 'a split-word needle keeps the text that was typed',
+     async () => {
+       let saved
+
+       saved = globalThis.DOMParser
+       globalThis.DOMParser = class {
+         parseFromString
+         () {
+           return { querySelectorAll: () => [] }
+         }
+       }
+
+       try {
+         let buf
+
+         await switchWith([ 'one two' ])
+         buf = Pane.current().buf
+         buf.append('o t')
+         await wait(200)
+         equal(Pane.current().view.ele.querySelector('.switch-needle').textContent,
+               'o t',
+               'the matching needle is drawn as typed')
+       }
+       finally {
+         globalThis.DOMParser = saved
+       }
+     })
+
 Object.entries(tests).forEach(group => globalThis.describe(group[0],
                                                            () => group[1].forEach(t => globalThis.it(t.name,
                                                                                                      t.cb))))

@@ -148,18 +148,20 @@ function init
                       name = candidate.name
                       common = Math.min(needle.length, name.length)
                       if (common >= needle.length) {
-                        let lname, lneedle
+                        let at, lname
 
                         lname = name.toLowerCase()
-                        lneedle = needle.toLowerCase()
-                        if (lname.startsWith(lneedle))
-                          needle = name.slice(0, needle.length)
+                        at = lname.indexOf(needle)
+                        // A split-word needle (`o t` for `one two`) is not a
+                        // literal substring of the name; keep the typed text
+                        // rather than slicing from index -1 into the name.
+                        if (at >= 0)
+                          needles = name.slice(at, at + needle.length)
                         else
-                          needle = name.slice(0, lname.indexOf(lneedle) + lneedle.length)
+                          needles = text
                       }
                       else
-                        needle = name + needle.slice(name.length)
-                      needles = needle
+                        needles = text
                     }
 
                     if ((all.length == 0) && (rec.length == 0) && vars.full)

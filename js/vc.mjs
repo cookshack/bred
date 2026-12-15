@@ -96,7 +96,7 @@ function initStash
                           else {
                             let st
 
-                            st = /[^@]+@{([^}]+)/.exec(line)[1]
+                            st = /[^@]+@{([^}]+)/.exec(line)?.[1]
                             if (st && st.length)
                               git('git stash show --no-prefix -p ' + st,
                                   'patch',
@@ -116,7 +116,7 @@ function initStash
                            else {
                              let st
 
-                             st = /[^@]+@{([^}]+)/.exec(line)[1]
+                             st = /[^@]+@{([^}]+)/.exec(line)?.[1]
                              if (st && st.length)
                                git(Loc.appDir().join('bin/git-stash-apply') + ' ' + st,
                                    'stash apply')
@@ -134,7 +134,7 @@ function initStash
                           else {
                             let st
 
-                            st = /[^@]+@{([^}]+)/.exec(line)[1]
+                            st = /[^@]+@{([^}]+)/.exec(line)?.[1]
                             if (st && st.length)
                               git(Loc.appDir().join('bin/git-stash-drop') + ' ' + st)
                             else

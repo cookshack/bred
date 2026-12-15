@@ -11861,6 +11861,21 @@
       ],
       "repro": "Open the Switch prompt (C-x b) on a ring containing a buffer named 'one two'. Type 'o t' so the split-word filter matches 'one two'. In js/switch.mjs refresh(), the candidate block only handles a needle that is a literal substring of the candidate name: lname.indexOf(lneedle) is -1, and needle = name.slice(0, -1 + lneedle.length) replaces 'o t' with 'on', so the needle line shows 'on' instead of the typed words. Expected: the displayed needle keeps the typed split-word text ('o t').",
       "notes": "Found writing the red test for the previous stale-candidate row while reading js/switch.mjs refresh()."
+    },
+    {
+      "id": "ch459",
+      "area": "core",
+      "lane": "a3",
+      "type": "triage",
+      "status": "triage",
+      "source": "human",
+      "title": "the switch prompt's Recent rows show percent-encoded file URLs undecoded",
+      "files": [
+        "js/switch.mjs",
+        "test/switch.mjs"
+      ],
+      "repro": "Open a file whose name contains a space (it enters Recent as file:///.../My%20File.txt), open the switch prompt (C-x b), and its Recent row shows My%20File.txt instead of My File.txt, so typing the actual name matches nothing. switch.mjs builds the row with Loc.make(r.href) but never calls expand(), which is where Loc decodes a file: URL.",
+      "notes": "Found reading js/switch.mjs after pick --claim found the queue empty."
     }
   ],
   "measures": {

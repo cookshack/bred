@@ -38,7 +38,6 @@ busy is `next`, whatever its status was before.
 
 | id | area | lane | status | title | files |
 |----|------|------|--------|-------|-------|
-| mh13 | man | a2 | triage | a .ne request at table-row level is drawn as a table row; groff draws no row for it | js/man-parse.mjs, test/man-parse.mjs |
 | ch446 | core | a3 | triage | a nested prompt keeps the text typed into it after cancel, so the next prompt opens pre-filled | js/prompt.mjs, test/prompt-nest-cancel.mjs |
 
 ## Done
@@ -692,6 +691,7 @@ busy is `next`, whatever its status was before.
 | ch443 | code | a1 | done:8e63a9d8 | chatAgent's final response buffer is parsed unguarded, so a malformed or error body leaves the agent busy forever | ext/query/query.mjs, test/query-chat-stream.mjs |
 | ch444 | core | a3 | done:a2e13451 | the Open prompt's directory listing can be overwritten by a stale dir.get reply | js/prompt-file.mjs, test/prompt-file-race.mjs |
 | ch445 | core | a1 | done:e7f01896 | the Go prompt's search suggestions can be overwritten by a stale profile.hist.suggest reply | ext/query/query.mjs, test/query-suggest-race.mjs |
+| mh13 | man | a2 | done:be89e97b | a .ne request at table-row level is drawn as a table row; groff draws no row for it | js/man-parse.mjs, test/man-parse.mjs |
 
 ## Retired
 

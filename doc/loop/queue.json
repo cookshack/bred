@@ -11576,7 +11576,7 @@
       "area": "man",
       "lane": "a2",
       "type": "triage",
-      "status": "triage",
+      "status": "done",
       "source": "human",
       "title": "a .ne request at table-row level is drawn as a table row; groff draws no row for it",
       "files": [
@@ -11585,7 +11585,8 @@
       ],
       "repro": "in a .TS table, put .ne 5 on a line of its own (tab(;) allbox; ll. with rows a;b and c;d around it): tbl hands the .-led control line to roff, .ne asks for vertical space and prints no text, so groff -Tutf8 -t -man draws only the a/b and c/d rows; bred's tableRequest whitelist is sp/br/nf/fi (plus .IP with no tag), so the line is split on the tab and toText draws a third row '.ne 5 | '",
       "notes": "Found in p131's grooming notes as an unfiled sibling of the row-level comment fix: a .-led request outside tableRequests still becomes a row; .ne is a no-output request so tbl draws no row.",
-      "note": "js/man-parse.mjs's tableRequests whitelist did not include .ne, so a .ne 5 request on its own line in a .TS table body was split on the tab into a fake row ('.ne 5 | '); groff -Tutf8 -t -man hands the line to roff, where .ne only asks for vertical space and prints no row. Added ne:1 to the dropped requests and a tables pin asserting the a;b / .ne 5 / c;d table keeps its two rows and no '.ne' text. Red at base 3 !== 2 rows; test/man-parse.mjs is 426 passing after the fix, npm run check clean, merge gate red at base, green after rebase, suite ok at 87538c7c, landed 04db1e75."
+      "doneHash": "be89e97b",
+      "proof": "npx mocha --exit test/man-parse.mjs"
     },
     {
       "id": "ch446",

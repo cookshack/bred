@@ -11086,7 +11086,8 @@
       "repro": "in an Ed buffer, run query replace (A-%), press Enter on the empty From field then Enter on the empty To field with no QR history: submitTo reads st.fromBuf.placeholder.length though placeholder is undefined, throwing Cannot read properties of undefined (reading 'length') instead of Mess.toss('Empty')",
       "notes": "submitTo should default the placeholder to '' before checking its length, so an empty From reports 'Empty' instead of a TypeError; pin it in test/qr-empty.mjs",
       "doneHash": "8f037b55",
-      "proof": "npx mocha --exit test/qr-empty.mjs"
+      "proof": "npx mocha --exit test/qr-empty.mjs",
+      "note": "js/ed.mjs submitTo now defaults a missing From placeholder to '' before checking its length, so an empty query-replace From with no history reaches the intended Mess.toss('Empty') instead of throwing a TypeError; test/qr-empty.mjs drives query replace with setupPanes and caught the TypeError at base, green after the change."
     },
     {
       "id": "ch419",
